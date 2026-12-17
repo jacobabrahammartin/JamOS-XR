@@ -13,6 +13,55 @@
       html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; }
       #app { display: block; width: 100%; height: 100%; }
     </style>
+    <!-- #region Web utility controls: post-entry presentation gate -->
+    <style id="jamos-entry-utility-gate">
+      html:not([data-jamos-entry-utilities="ready"]) :is(#a11y-btn, #ops-btn) {
+        visibility: hidden !important;
+        pointer-events: none !important;
+        transition: none !important;
+        animation: none !important;
+      }
+    </style>
+    <script>
+      (() => {
+        "use strict";
+
+        const root = document.documentElement;
+        const selector = "#a11y-btn, #ops-btn";
+        const reveal = () => {
+          // The runtime owns boot completion and subsequent HUD/XR visibility.
+          // Release only this pre-entry gate; never force display or pointer state.
+          root.dataset.jamosEntryUtilities = "ready";
+
+          const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+          document.querySelectorAll(selector).forEach((control) => {
+            const visual = window.getComputedStyle(control);
+            const canReveal = !reducedMotion
+              && typeof control.animate === "function"
+              && visual.display !== "none"
+              && visual.visibility === "visible"
+              && Number(visual.opacity) > 0;
+
+            canReveal && control.animate(
+              [
+                { opacity: 0, filter: "blur(12px)" },
+                { opacity: Number(visual.opacity), filter: visual.filter }
+              ],
+              {
+                duration: 800,
+                easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+                fill: "none"
+              }
+            );
+          });
+        };
+
+        // Registered before the main ES module so fast boot paths cannot miss it.
+        // Once released, route changes and XR handoffs cannot replay this reveal.
+        window.addEventListener("jamos:boot-sequence-complete", reveal, { once: true });
+      })();
+    </script>
+    <!-- #endregion Web utility controls -->
     <script type="importmap">
     {
       "imports": {
