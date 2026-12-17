@@ -2,6 +2,12 @@ name: Import PASS69.516 Web project media
 
 on:
   workflow_dispatch:
+    inputs:
+      transfer_revision:
+        description: 'Verified staging commit (blank uses release attachments)'
+        required: false
+        type: string
+        default: ''
   release:
     types: [published]
 
@@ -24,7 +30,48 @@ jobs:
       - uses: actions/checkout@v6
         with:
           ref: main
+      - name: Reconstruct bundles from verified Git staging objects
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.transfer_revision != '' }}
+        env:
+          TRANSFER_REVISION: ${{ inputs.transfer_revision }}
+        run: |
+          set -euo pipefail
+          [[ "$TRANSFER_REVISION" =~ ^[0-9a-f]{40}$ ]]
+          git fetch --no-tags --depth=1 origin refs/heads/jamos-transfer-69516
+          test "$(git rev-parse FETCH_HEAD)" = "$TRANSFER_REVISION"
+          mkdir -p "$RUNNER_TEMP/pass69516"
+          python3 - <<'PY'
+          import hashlib, os, subprocess, zipfile, shutil
+          from pathlib import Path
+          root = Path(os.environ["RUNNER_TEMP"]) / "pass69516"
+          revision = os.environ["TRANSFER_REVISION"]
+          chunk_size = 4 * 1024 * 1024
+          bundles = [
+              (1, 171635586, "413240892a7ed4372e539b0637dadf31d5b0090db01f480fce74247a094066dd"),
+              (2, 142867810, "d8487bdd743e0785c3bf337a8bc44edac5280c136a2fcc71eb9d0577c3df1993"),
+          ]
+          for number, size, expected in bundles:
+              path = root / f"JamOS_69516_Bundle_{number}.zip"
+              h = hashlib.sha256()
+              with path.open("xb") as out:
+                  for index, offset in enumerate(range(0, size, chunk_size)):
+                      obj = f"{revision}:.jamos-transfer/pass69.516/bundle-{number}/part-{index:04d}.bin"
+                      data = subprocess.check_output(["git", "show", obj])
+                      assert len(data) == min(chunk_size, size-offset), obj
+                      h.update(data)
+                      out.write(data)
+              assert h.hexdigest() == expected, path.name
+              print("Verified", path.name)
+              numbers = range(1,4) if number == 1 else range(4,7)
+              names = {f"JamOS_69516_Media_{n:02d}.zip" for n in numbers}
+              with zipfile.ZipFile(path) as z:
+                  assert set(z.namelist()) == names and len(z.namelist()) == len(names)
+                  for name in sorted(names):
+                      with z.open(name) as src, (root / name).open("xb") as dst:
+                          shutil.copyfileobj(src, dst)
+          PY
       - name: Download verified media bundles or original packages
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.transfer_revision == '' }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -53,6 +100,10 @@ jobs:
           else
             gh release download v69.516-media --repo "$GITHUB_REPOSITORY" --pattern 'JamOS_69516_Media_*.zip' --dir .
           fi
+      - name: Verify all six original media package checksums
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/pass69516"
           sha256sum --check <<'HASHES'
           049e10425b586f24516be5983afc3a2c5efe84474be59ddb4ebf42921bb6386d  JamOS_69516_Media_01.zip
           afef2b7583822cd5c68cffb37f43ef4beb6d7eefb36cf60015b8a0c3bedfb315  JamOS_69516_Media_02.zip
