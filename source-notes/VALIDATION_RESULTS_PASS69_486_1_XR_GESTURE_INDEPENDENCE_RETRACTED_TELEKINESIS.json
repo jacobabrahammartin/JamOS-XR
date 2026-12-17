@@ -1,0 +1,49 @@
+{
+  "pass": "PASS69.486.1",
+  "baseline": "PASS69.486",
+  "runtime_js_parse": {
+    "source": 361,
+    "deploy": 361,
+    "passed": true
+  },
+  "relative_esm_imports": {
+    "source": 588,
+    "deploy": 588,
+    "missing": 0,
+    "passed": true
+  },
+  "source_deploy_runtime_parity": true,
+  "runtime_change_fence": {
+    "modified": [
+      "xr/hands/XRHandRayPointerSystem.js",
+      "xr/hands/XRImmersiveHandRuntimeAuthority.js"
+    ],
+    "added": [],
+    "removed": []
+  },
+  "protected": {
+    "xr/hands/XRImmersiveCardRailGestureSystem.js": true,
+    "xr/hands/XRImmersiveCardRailHandInteraction.js": true,
+    "xr/hands/XRHandPointerLifecycleAuthority.js": true,
+    "xr/hands/XRStructuralPointerFrameResolver.js": true,
+    "xr/hands/XRIndexAimResolver.js": true,
+    "xr/hands/XRHandConfirmGestureResolver.js": true,
+    "xr/hands/XRPhysicalPokeSystem.js": true,
+    "xr/input/XRInputSourceRegistry.js": true,
+    "XRInputArbiter.js": true,
+    "xr/controllers/XRControllerGrabDragSystem.js": true,
+    "xr/hands/XRHolographicHandRenderer.js": true,
+    "xr/spatial-keyboard/SpatialCardRailKeyboardXR.js": true,
+    "xr/spatial-keyboard/XRSpatialWorkspaceHeightAdjuster.js": true,
+    "main.js": true,
+    "JamOSXRAdapter.js": true
+  },
+  "headset_acceptance_required": true,
+  "synthetic_checks": {
+    "pass486_mixed_modality_regression": true,
+    "gesture_system_hash_unchanged": true,
+    "rail_gesture_only_interaction_lane_present": true,
+    "rail_only_visual_pointer_suppressed": true,
+    "retracted_dormant_default_preserved": true
+  }
+}

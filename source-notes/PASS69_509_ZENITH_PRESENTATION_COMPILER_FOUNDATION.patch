@@ -1,0 +1,427 @@
+--- /mnt/data/pass69_509_work/srcpkg/src/xr/assets/JamOSXRBakedUILuminanceAuthority.js	2026-08-18 19:06:58.000000000 +0000
++++ /mnt/data/pass69_509_compiler_work/srcpkg/src/xr/assets/JamOSXRBakedUILuminanceAuthority.js	2026-08-26 15:22:35.124945217 +0000
+@@ -236,59 +236,287 @@
+     updateManagedMaterial(record, getXRBakedUILuminanceMode());
+     return record;
+ }
+-function existingColorAt(attribute, index) {
++function sourceAttributeComponent(attribute, index, component) {
+     if (!attribute)
+-        return [1, 1, 1, 1];
+-    const alpha = attribute.itemSize >= 4 ? attribute.getW(index) : 1;
+-    return [attribute.getX(index), attribute.getY(index), attribute.getZ(index), alpha];
++        return 1;
++    if (attribute.isInterleavedBufferAttribute) {
++        return attribute.data.array[(index * attribute.data.stride) + attribute.offset + component];
++    }
++    return attribute.array[(index * attribute.itemSize) + component];
+ }
+-function materialForVertex(materials, groups, vertexIndex) {
++function sourceColorComponent(attribute, index, component) {
++    if (!attribute)
++        return 1;
++    if (component === 0)
++        return attribute.getX(index);
++    if (component === 1)
++        return attribute.getY(index);
++    if (component === 2)
++        return attribute.getZ(index);
++    if (component === 3)
++        return attribute.getW(index);
++    return sourceAttributeComponent(attribute, index, component);
++}
++function writeBakedVertexRGBA(existingColor, sourceVertexIndex, descriptor, target, offset) {
++    const authoredR = existingColor ? sourceColorComponent(existingColor, sourceVertexIndex, 0) : 1;
++    const authoredG = existingColor ? sourceColorComponent(existingColor, sourceVertexIndex, 1) : 1;
++    const authoredB = existingColor ? sourceColorComponent(existingColor, sourceVertexIndex, 2) : 1;
++    const authoredA = existingColor && existingColor.itemSize >= 4
++        ? sourceColorComponent(existingColor, sourceVertexIndex, 3)
++        : 1;
++    const alpha = THREE.MathUtils.clamp(authoredA * descriptor.opacity, 0, 1);
++    const alphaColorScale = descriptor.flattenAlpha ? alpha : 1;
++    target[offset] = Math.fround(authoredR * descriptor.baseColor.r * alphaColorScale);
++    target[offset + 1] = Math.fround(authoredG * descriptor.baseColor.g * alphaColorScale);
++    target[offset + 2] = Math.fround(authoredB * descriptor.baseColor.b * alphaColorScale);
++    target[offset + 3] = descriptor.flattenAlpha ? 1 : Math.fround(alpha);
++}
++function bakedColorMatches(target, offsetA, scratch, offsetB = 0) {
++    return target[offsetA] === scratch[offsetB]
++        && target[offsetA + 1] === scratch[offsetB + 1]
++        && target[offsetA + 2] === scratch[offsetB + 2]
++        && target[offsetA + 3] === scratch[offsetB + 3];
++}
++function bakedColorKey(values, offset = 0) {
++    return `${values[offset]}|${values[offset + 1]}|${values[offset + 2]}|${values[offset + 3]}`;
++}
++function createMaterialBakeDescriptors(sourceMaterials, alphaPolicy) {
++    const flattenAlpha = alphaPolicy === 'bake-alpha-to-opaque';
++    return sourceMaterials.map((source) => ({
++        source,
++        baseColor: materialBaseColor(source),
++        opacity: materialOpacity(source),
++        flattenAlpha,
++        visibleTransparency: !flattenAlpha && sourceHasVisibleTransparency(source),
++    }));
++}
++function createMaterialIndexByElement(groups, elementCount, materialCount) {
++    const result = new Int32Array(elementCount);
++    if (!groups || groups.length === 0 || materialCount <= 1)
++        return result;
++    // Preserve the previous first-matching-group semantics while avoiding an
++    // O(elementCount * groupCount) material lookup in the color-bake hot path.
++    const assigned = new Uint8Array(elementCount);
+     for (const group of groups) {
+-        if (vertexIndex >= group.start && vertexIndex < group.start + group.count) {
+-            return materials[Math.max(0, Math.min(materials.length - 1, group.materialIndex ?? 0))] ?? materials[0];
++        const start = Math.max(0, Math.trunc(Number(group.start ?? 0)));
++        const end = Math.min(elementCount, start + Math.max(0, Math.trunc(Number(group.count ?? 0))));
++        const materialIndex = Math.max(0, Math.min(materialCount - 1, Math.trunc(Number(group.materialIndex ?? 0))));
++        for (let elementIndex = start; elementIndex < end; elementIndex++) {
++            if (assigned[elementIndex])
++                continue;
++            assigned[elementIndex] = 1;
++            result[elementIndex] = materialIndex;
+         }
+     }
+-    return materials[0];
++    return result;
++}
++function cloneVertexAttributeBySourceMap(sourceAttribute, sourceVertexByRuntimeVertex) {
++    if (!sourceAttribute || sourceAttribute.count === 0)
++        return sourceAttribute?.clone?.() ?? sourceAttribute;
++    const itemSize = sourceAttribute.itemSize;
++    const SourceArray = sourceAttribute.isInterleavedBufferAttribute
++        ? sourceAttribute.data.array.constructor
++        : sourceAttribute.array.constructor;
++    const values = new SourceArray(sourceVertexByRuntimeVertex.length * itemSize);
++    for (let runtimeVertex = 0; runtimeVertex < sourceVertexByRuntimeVertex.length; runtimeVertex++) {
++        const sourceVertex = sourceVertexByRuntimeVertex[runtimeVertex];
++        const targetOffset = runtimeVertex * itemSize;
++        for (let component = 0; component < itemSize; component++) {
++            values[targetOffset + component] = sourceAttributeComponent(sourceAttribute, sourceVertex, component);
++        }
++    }
++    const attribute = sourceAttribute.isInstancedBufferAttribute
++        ? new THREE.InstancedBufferAttribute(values, itemSize, sourceAttribute.normalized, sourceAttribute.meshPerAttribute)
++        : new THREE.BufferAttribute(values, itemSize, sourceAttribute.normalized);
++    attribute.name = sourceAttribute.name ?? '';
++    if (typeof attribute.setUsage === 'function' && sourceAttribute.usage != null)
++        attribute.setUsage(sourceAttribute.usage);
++    if ('gpuType' in sourceAttribute)
++        attribute.gpuType = sourceAttribute.gpuType;
++    return attribute;
++}
++function buildIndexedBoundarySplitGeometry(sourceGeometry, runtimeIndices, sourceVertexByRuntimeVertex) {
++    const geometry = sourceGeometry.clone();
++    const sourcePositionCount = sourceGeometry.getAttribute('position')?.count ?? 0;
++    for (const [name, sourceAttribute] of Object.entries(sourceGeometry.attributes)) {
++        if (name === 'color')
++            continue;
++        if (sourceAttribute.count !== sourcePositionCount) {
++            geometry.setAttribute(name, sourceAttribute.clone());
++            continue;
++        }
++        geometry.setAttribute(name, cloneVertexAttributeBySourceMap(sourceAttribute, sourceVertexByRuntimeVertex));
++    }
++    const nextMorphAttributes = {};
++    for (const [name, morphList] of Object.entries(sourceGeometry.morphAttributes ?? {})) {
++        nextMorphAttributes[name] = morphList.map((sourceAttribute) => sourceAttribute.count === sourcePositionCount
++            ? cloneVertexAttributeBySourceMap(sourceAttribute, sourceVertexByRuntimeVertex)
++            : sourceAttribute.clone());
++    }
++    geometry.morphAttributes = nextMorphAttributes;
++    const IndexArray = sourceVertexByRuntimeVertex.length > 65535 ? Uint32Array : Uint16Array;
++    geometry.setIndex(new THREE.BufferAttribute(new IndexArray(runtimeIndices), 1));
++    return geometry;
++}
++function annotateCompiledGeometry(geometry, sourceGeometry, metrics) {
++    geometry.userData = {
++        ...(geometry.userData ?? {}),
++        jamosXRCompositionColorBaked: true,
++        jamosXRSourceGeometryUuid: sourceGeometry.uuid,
++        jamosXRPresentationCompiler: {
++            pass: '69.509',
++            policy: metrics.policy,
++            sourceIndexed: Boolean(sourceGeometry.index),
++            sourceVertices: metrics.sourceVertices,
++            runtimeVertices: metrics.runtimeVertices,
++            sourceIndices: metrics.sourceIndices,
++            runtimeIndices: metrics.runtimeIndices,
++            runtimeVertexDelta: metrics.runtimeVertices - metrics.sourceVertices,
++            boundarySplitVertices: metrics.boundarySplitVertices,
++            preservedSourceIndexBuffer: metrics.preservedSourceIndexBuffer,
++        },
++    };
+ }
+ function bakeSourceMaterialColorsIntoGeometry(mesh, alphaPolicy = 'preserve-authored-alpha') {
+     const sourceGeometry = mesh.geometry;
+-    const geometry = sourceGeometry.index ? sourceGeometry.toNonIndexed() : sourceGeometry.clone();
+-    const position = geometry.getAttribute('position');
+-    const existingColor = geometry.getAttribute('color');
++    const sourcePosition = sourceGeometry.getAttribute('position');
++    const existingColor = sourceGeometry.getAttribute('color');
+     const sourceMaterials = (Array.isArray(mesh.material) ? mesh.material : [mesh.material]).filter(Boolean);
+-    const groups = geometry.groups.length > 0
+-        ? geometry.groups
+-        : [{ start: 0, count: position.count, materialIndex: 0 }];
+-    const values = new Float32Array(position.count * 4);
++    const descriptors = createMaterialBakeDescriptors(sourceMaterials, alphaPolicy);
++    const fallbackDescriptor = descriptors[0] ?? {
++        source: null,
++        baseColor: new THREE.Color(0xffffff),
++        opacity: 1,
++        flattenAlpha: alphaPolicy === 'bake-alpha-to-opaque',
++        visibleTransparency: false,
++    };
++    const sourceIndex = sourceGeometry.getIndex();
++    const elementCount = sourceIndex?.count ?? sourcePosition.count;
++    const groups = sourceGeometry.groups.length > 0
++        ? sourceGeometry.groups
++        : [{ start: 0, count: elementCount, materialIndex: 0 }];
++    const materialIndexByElement = createMaterialIndexByElement(groups, elementCount, Math.max(1, descriptors.length));
++    const scratch = new Float32Array(4);
+     let transparent = false;
+-    for (let i = 0; i < position.count; i++) {
+-        const sourceMaterial = materialForVertex(sourceMaterials, groups, i);
+-        const base = materialBaseColor(sourceMaterial);
+-        const opacity = materialOpacity(sourceMaterial);
+-        const [r, g, b, a] = existingColorAt(existingColor, i);
+-        const alpha = THREE.MathUtils.clamp(a * opacity, 0, 1);
+-        const offset = i * 4;
+-        const flattenAlpha = alphaPolicy === 'bake-alpha-to-opaque';
+-        // PASS69.137: MP3/playlist translucency was a second source of headset-angle
+-        // brightness variation after PBR was removed. Bake the authored alpha into
+-        // RGB once, then render opaque so coverage, depth, and luminance are stable
+-        // across both eyes and the full field of view.
+-        const alphaColorScale = flattenAlpha ? alpha : 1;
+-        values[offset] = r * base.r * alphaColorScale;
+-        values[offset + 1] = g * base.g * alphaColorScale;
+-        values[offset + 2] = b * base.b * alphaColorScale;
+-        values[offset + 3] = flattenAlpha ? 1 : alpha;
+-        if (!flattenAlpha && (alpha < 0.999 || sourceHasVisibleTransparency(sourceMaterial)))
+-            transparent = true;
++
++    // Non-indexed geometry already has one independent vertex per draw corner.
++    // Preserve that authored topology and bake RGBA directly without changing
++    // any other attribute or semantic hierarchy.
++    if (!sourceIndex) {
++        const geometry = sourceGeometry.clone();
++        const values = new Float32Array(sourcePosition.count * 4);
++        for (let vertexIndex = 0; vertexIndex < sourcePosition.count; vertexIndex++) {
++            const descriptor = descriptors[materialIndexByElement[vertexIndex]] ?? fallbackDescriptor;
++            writeBakedVertexRGBA(existingColor, vertexIndex, descriptor, values, vertexIndex * 4);
++            transparent ||= descriptor.visibleTransparency || (!descriptor.flattenAlpha && values[(vertexIndex * 4) + 3] < 0.999);
++        }
++        geometry.setAttribute('color', new THREE.BufferAttribute(values, 4));
++        geometry.clearGroups();
++        annotateCompiledGeometry(geometry, sourceGeometry, {
++            policy: 'nonindexed-rgba-bake-preserve-authored-topology',
++            sourceVertices: sourcePosition.count,
++            runtimeVertices: sourcePosition.count,
++            sourceIndices: 0,
++            runtimeIndices: 0,
++            boundarySplitVertices: 0,
++            preservedSourceIndexBuffer: false,
++        });
++        return { geometry, transparent, metrics: geometry.userData.jamosXRPresentationCompiler };
++    }
++
++    // PASS69.509 Zenith compiler: first prove whether each indexed source vertex
++    // receives one baked RGBA value across every draw corner. The common case
++    // (including single-material GLTF primitives) can then retain the source
++    // index buffer and every other attribute byte-for-byte in the clone.
++    const assigned = new Uint8Array(sourcePosition.count);
++    const sourceVertexColors = new Float32Array(sourcePosition.count * 4);
++    let requiresBoundarySplit = false;
++    for (let elementIndex = 0; elementIndex < sourceIndex.count; elementIndex++) {
++        const sourceVertex = sourceIndex.getX(elementIndex);
++        const descriptor = descriptors[materialIndexByElement[elementIndex]] ?? fallbackDescriptor;
++        writeBakedVertexRGBA(existingColor, sourceVertex, descriptor, scratch, 0);
++        transparent ||= descriptor.visibleTransparency || (!descriptor.flattenAlpha && scratch[3] < 0.999);
++        const colorOffset = sourceVertex * 4;
++        if (!assigned[sourceVertex]) {
++            assigned[sourceVertex] = 1;
++            sourceVertexColors[colorOffset] = scratch[0];
++            sourceVertexColors[colorOffset + 1] = scratch[1];
++            sourceVertexColors[colorOffset + 2] = scratch[2];
++            sourceVertexColors[colorOffset + 3] = scratch[3];
++            continue;
++        }
++        if (!bakedColorMatches(sourceVertexColors, colorOffset, scratch)) {
++            requiresBoundarySplit = true;
++            break;
++        }
++    }
++    if (!requiresBoundarySplit) {
++        // Unreferenced vertices are non-rendering, but keep deterministic authored
++        // color data on them as well so the cloned geometry remains complete if a
++        // later drawRange/index edit exposes them.
++        for (let sourceVertex = 0; sourceVertex < sourcePosition.count; sourceVertex++) {
++            if (assigned[sourceVertex])
++                continue;
++            writeBakedVertexRGBA(existingColor, sourceVertex, fallbackDescriptor, sourceVertexColors, sourceVertex * 4);
++        }
++        const geometry = sourceGeometry.clone();
++        geometry.setAttribute('color', new THREE.BufferAttribute(sourceVertexColors, 4));
++        geometry.clearGroups();
++        annotateCompiledGeometry(geometry, sourceGeometry, {
++            policy: 'indexed-rgba-bake-preserve-source-index',
++            sourceVertices: sourcePosition.count,
++            runtimeVertices: sourcePosition.count,
++            sourceIndices: sourceIndex.count,
++            runtimeIndices: sourceIndex.count,
++            boundarySplitVertices: 0,
++            preservedSourceIndexBuffer: true,
++        });
++        return { geometry, transparent, metrics: geometry.userData.jamosXRPresentationCompiler };
++    }
++
++    // Only shared vertices that genuinely require multiple baked RGBA values are
++    // split. All vertex-aligned attributes and morph targets follow the same exact
++    // source-vertex mapping. This replaces the former all-or-nothing toNonIndexed()
++    // expansion while preserving the existing single-material visual contract.
++    const variantsBySourceVertex = new Array(sourcePosition.count);
++    const sourceVertexByRuntimeVertex = [];
++    const runtimeColorValues = [];
++    const runtimeIndices = new Array(sourceIndex.count);
++    transparent = false;
++    for (let elementIndex = 0; elementIndex < sourceIndex.count; elementIndex++) {
++        const sourceVertex = sourceIndex.getX(elementIndex);
++        const descriptor = descriptors[materialIndexByElement[elementIndex]] ?? fallbackDescriptor;
++        writeBakedVertexRGBA(existingColor, sourceVertex, descriptor, scratch, 0);
++        transparent ||= descriptor.visibleTransparency || (!descriptor.flattenAlpha && scratch[3] < 0.999);
++        let variants = variantsBySourceVertex[sourceVertex];
++        if (!variants) {
++            variants = new Map();
++            variantsBySourceVertex[sourceVertex] = variants;
++        }
++        const key = bakedColorKey(scratch);
++        let runtimeVertex = variants.get(key);
++        if (runtimeVertex == null) {
++            runtimeVertex = sourceVertexByRuntimeVertex.length;
++            variants.set(key, runtimeVertex);
++            sourceVertexByRuntimeVertex.push(sourceVertex);
++            runtimeColorValues.push(scratch[0], scratch[1], scratch[2], scratch[3]);
++        }
++        runtimeIndices[elementIndex] = runtimeVertex;
+     }
+-    geometry.setAttribute('color', new THREE.BufferAttribute(values, 4));
++    const geometry = buildIndexedBoundarySplitGeometry(sourceGeometry, runtimeIndices, sourceVertexByRuntimeVertex);
++    geometry.setAttribute('color', new THREE.BufferAttribute(new Float32Array(runtimeColorValues), 4));
+     geometry.clearGroups();
+-    geometry.userData = {
+-        ...(geometry.userData ?? {}),
+-        jamosXRCompositionColorBaked: true,
+-        jamosXRSourceGeometryUuid: sourceGeometry.uuid,
+-    };
+-    return { geometry, transparent };
++    const referencedSourceVertices = variantsBySourceVertex.reduce((count, variants) => count + (variants ? 1 : 0), 0);
++    annotateCompiledGeometry(geometry, sourceGeometry, {
++        policy: 'indexed-rgba-bake-minimal-material-boundary-split',
++        sourceVertices: sourcePosition.count,
++        runtimeVertices: sourceVertexByRuntimeVertex.length,
++        sourceIndices: sourceIndex.count,
++        runtimeIndices: sourceIndex.count,
++        boundarySplitVertices: Math.max(0, sourceVertexByRuntimeVertex.length - referencedSourceVertices),
++        preservedSourceIndexBuffer: false,
++    });
++    return { geometry, transparent, metrics: geometry.userData.jamosXRPresentationCompiler };
+ }
+ function getOrCreateSharedFamilyMaterial(familyId, profile, compositionId) {
+     const existing = sharedFamilyMaterialRecords.get(familyId);
+@@ -340,6 +568,7 @@
+     const colorMaps = new Set();
+     const alphaMaps = new Set();
+     const ownedGeometries = [];
++    const compilerMetrics = [];
+     for (const mesh of composition.meshes) {
+         const sources = (Array.isArray(mesh.material) ? mesh.material : [mesh.material]).filter(Boolean);
+         for (const source of sources) {
+@@ -356,6 +585,7 @@
+         const baked = bakeSourceMaterialColorsIntoGeometry(mesh, composition.alphaPolicy ?? 'preserve-authored-alpha');
+         mesh.geometry = baked.geometry;
+         ownedGeometries.push(baked.geometry);
++        compilerMetrics.push(baked.metrics);
+         anyTransparent ||= baked.transparent;
+     }
+     // A single shared map is safe. Multiple source maps require an authored atlas
+@@ -409,7 +639,7 @@
+         mesh.userData.jamosXRCompositionId = composition.id;
+         mesh.userData.jamosXRMaterialAuthority = 'central-unlit-ui';
+     }
+-    return { materialRecord, ownedGeometries };
++    return { materialRecord, ownedGeometries, compilerMetrics };
+ }
+ function materialSignature(source, mesh) {
+     const sourceAny = source;
+@@ -620,10 +850,12 @@
+     for (const contract of contracts) {
+         let materials;
+         let ownedGeometries = [];
++        let compilerMetrics = [];
+         if (contract.materialPolicy === 'single-unlit-material') {
+             const single = createSingleCompositionMaterial(contract);
+             materials = [single.materialRecord];
+             ownedGeometries = single.ownedGeometries;
++            compilerMetrics = single.compilerMetrics;
+         }
+         else {
+             materials = convertMinimumUnlitComposition(contract);
+@@ -644,6 +876,7 @@
+             ...contract,
+             materials,
+             ownedGeometries,
++            compilerMetrics,
+             alphaPolicy: contract.alphaPolicy ?? 'preserve-authored-alpha',
+             opacityMultiplier: 1,
+         };
+@@ -678,11 +911,13 @@
+     const compositionId = `${entry.id}:${root.uuid}:shared-family:${familyId}`;
+     const record = getOrCreateSharedFamilyMaterial(familyId, profile, compositionId);
+     const ownedGeometries = [];
++    const compilerMetrics = [];
+     let requiresTransparency = false;
+     for (const mesh of meshes) {
+         const baked = bakeSourceMaterialColorsIntoGeometry(mesh);
+         mesh.geometry = baked.geometry;
+         ownedGeometries.push(baked.geometry);
++        compilerMetrics.push(baked.metrics);
+         requiresTransparency ||= baked.transparent;
+         mesh.material = record.material;
+         mesh.castShadow = false;
+@@ -704,6 +939,7 @@
+         materialPolicy: 'single-unlit-material',
+         materials: [record],
+         ownedGeometries,
++        compilerMetrics,
+         alphaPolicy: 'preserve-authored-alpha',
+         opacityMultiplier: 1,
+     };
+@@ -899,6 +1135,19 @@
+                         transparentMaterialCount += 1;
+                 }
+             }
++            const compilerMetrics = composition.compilerMetrics ?? [];
++            const compiler = compilerMetrics.length > 0
++                ? {
++                    meshCount: compilerMetrics.length,
++                    sourceVertices: compilerMetrics.reduce((sum, item) => sum + Number(item.sourceVertices ?? 0), 0),
++                    runtimeVertices: compilerMetrics.reduce((sum, item) => sum + Number(item.runtimeVertices ?? 0), 0),
++                    sourceIndices: compilerMetrics.reduce((sum, item) => sum + Number(item.sourceIndices ?? 0), 0),
++                    runtimeIndices: compilerMetrics.reduce((sum, item) => sum + Number(item.runtimeIndices ?? 0), 0),
++                    boundarySplitVertices: compilerMetrics.reduce((sum, item) => sum + Number(item.boundarySplitVertices ?? 0), 0),
++                    preservedSourceIndexMeshCount: compilerMetrics.filter((item) => item.preservedSourceIndexBuffer === true).length,
++                    policies: Array.from(new Set(compilerMetrics.map((item) => item.policy))),
++                }
++                : null;
+             compositions.push({
+                 id: composition.id,
+                 assetId: rootRecord.entry.id,
+@@ -909,6 +1158,7 @@
+                 uniqueMaterialCount: compositionMaterials.size,
+                 materialUuids: Array.from(compositionMaterials).map((material) => material.uuid),
+                 opacityMultiplier: composition.opacityMultiplier,
++                compiler,
+             });
+         }
+     }

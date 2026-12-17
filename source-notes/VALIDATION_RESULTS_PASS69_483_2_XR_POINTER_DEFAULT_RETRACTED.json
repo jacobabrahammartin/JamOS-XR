@@ -1,0 +1,24 @@
+{
+  "pass": "69.483.2",
+  "runtime_js_count": 359,
+  "parse_failures": [],
+  "relative_import_count": 586,
+  "unresolved_relative_imports": [],
+  "runtime_changed_vs_483_1": [
+    "src/xr/hands/XRHandPointerLifecycleAuthority.js"
+  ],
+  "runtime_added_vs_483_1": [],
+  "runtime_removed_vs_483_1": [],
+  "source_deploy_runtime_mismatches": [],
+  "invariants": {
+    "create_default_retracted": true,
+    "reset_default_retracted": true,
+    "startup_unarmed": true,
+    "separation_arms": true,
+    "extend_completion_extended": true,
+    "retract_completion_retracted": true,
+    "retracted_distance_sleep": true,
+    "retracted_visual_ring": true
+  },
+  "lifecycle_unit_test": "POINTER_LIFECYCLE_TEST_PASS"
+}

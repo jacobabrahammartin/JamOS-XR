@@ -1,0 +1,91 @@
+{
+  "pass": "69.488",
+  "title": "XR About Me Arc Hand Interaction + Occlusion Foundation",
+  "baseline": "PASS69.487",
+  "runtime_change_fence": {
+    "added": [
+      "src/xr/hands/XRAboutArcHandGestureResolver.js"
+    ],
+    "modified": [
+      "src/ArcSpineSpatial3D.js",
+      "src/xr/hands/XRHandRayPointerSystem.js",
+      "src/xr/hands/XRImmersiveHandRuntimeAuthority.js"
+    ],
+    "removed": []
+  },
+  "static_validation": {
+    "source_runtime_js_parse": 366,
+    "deploy_runtime_js_parse": 366,
+    "relative_esm_imports_source": 595,
+    "relative_esm_imports_deploy": 595,
+    "missing_relative_imports": 0,
+    "runtime_source_deploy_file_parity": true,
+    "runtime_file_count_each": 406,
+    "protected_runtime_hashes_pass": true
+  },
+  "architecture_assertions": {
+    "about_arc_global_scanner_created": false,
+    "about_lane_cache_refresh_tied_to_registry_revision": true,
+    "open_palm_resolver_samples_xrframe": false,
+    "open_palm_resolver_scene_traversal": false,
+    "open_palm_resolver_timer_or_raf": false,
+    "canonical_hand_aim_reused_for_about_gesture": true,
+    "about_gesture_visible_general_pointer_required": false,
+    "direct_poke_uses_existing_physical_poke_system": true,
+    "arc_targets_block_hits_behind": true,
+    "registry_occlusion_precedes_priority_scoring": true,
+    "arc_geometry_or_layout_math_changed": false,
+    "advanced_arc_modes_added": false,
+    "writing_or_ripple_orb_added": false,
+    "wrist_ar_vr_selector_added": false
+  },
+  "functional_tests": {
+    "open_palm_classification": true,
+    "curled_hand_rejected": true,
+    "active_primary_pinch_not_classified_as_open_palm": true,
+    "partial_joint_set_rejected_without_throw": true,
+    "frontmost_blocker_beats_higher_priority_rear_target": true,
+    "open_palm_push_one_shot": true,
+    "held_forward_pose_does_not_repeat_push": true,
+    "retreat_rearms_push": true,
+    "open_palm_pinch_selects_established_arc_target": true,
+    "restricted_arc_events_use_about_interaction_type": true
+  },
+  "initial_tuning": {
+    "open_palm_min_mean_extension_ratio": 0.82,
+    "open_palm_min_tip_span_palm_widths": 1.02,
+    "open_palm_min_thumb_gap_palm_widths": 0.24,
+    "push_commit_meters": 0.032,
+    "push_commit_window_ms": [
+      45,
+      460
+    ],
+    "push_max_lateral_meters": 0.055,
+    "push_rearm_retreat_meters": 0.014,
+    "direct_poke_priority_all_arc_targets": 128
+  },
+  "protected_hashes": {
+    "xr/hands/XRStructuralPointerFrameResolver.js": true,
+    "xr/hands/XRIndexAimResolver.js": true,
+    "xr/hands/XRHandPointerLifecycleAuthority.js": true,
+    "xr/hands/XRHandConfirmGestureResolver.js": true,
+    "xr/hands/XRImmersiveCardRailGestureSystem.js": true,
+    "xr/hands/XRImmersiveCardRailHandInteraction.js": true,
+    "xr/hands/XRPhysicalPokeSystem.js": true,
+    "xr/input/XRInputSourceRegistry.js": true,
+    "XRInputArbiter.js": true,
+    "xr/controllers/XRControllerGrabDragSystem.js": true,
+    "xr/hands/XRHolographicHandRenderer.js": true,
+    "xr/hands/XRHandSprawlGestureResolver.js": true,
+    "xr/hands/XRHandPresentationAuthority.js": true,
+    "xr/hands/XRHandMaterializationEffect.js": true,
+    "xr/hands/XRHandDematerializationEffect.js": true,
+    "xr/spatial-keyboard/XRSpatialWorkspaceHeightAdjuster.js": true,
+    "xr/spatial-keyboard/XRSpatialLevelerIndicatorMaterial.js": true,
+    "xr/keyboard/XRTextInputKeyboard.js": true,
+    "main.js": true,
+    "JamOSXRAdapter.js": true
+  },
+  "headset_acceptance_required": true,
+  "provenance": "runtime-source snapshot / prebuilt Netlify bundle lineage; no npm/tsc/vite rebuild claimed"
+}

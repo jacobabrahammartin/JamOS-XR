@@ -1,0 +1,923 @@
+diff --git a/src/XRInputRaycaster.js b/src/XRInputRaycaster.js
+index 0d9a0bc..fe08d24 100644
+--- a/src/XRInputRaycaster.js
++++ b/src/XRInputRaycaster.js
+@@ -53,6 +53,38 @@ const CONTROLLER_RAYCAST_DIRECTION_DOT_MIN = 0.99975; // ~1.3deg.
+ const HAND_RAYCAST_DIRECTION_DOT_MIN = 0.9994; // ~2deg.
+ const EMPTY_GAMEPAD_BUTTONS = Object.freeze([]);
+ const EMPTY_GAMEPAD_AXES = Object.freeze([]);
++
++// PASS69.500 — source presence, spatial pose, ownership, and interaction are
++// separate truths. A WebXR source may exist before a current-frame pose does;
++// unresolved pose must never render or emit a spatial interaction at XR origin.
++const XR_CONTROLLER_POSE_PHASE = Object.freeze({
++    UNAVAILABLE: "unavailable",
++    AWAITING_CURRENT_POSE: "awaiting-current-pose",
++    TRACKED: "tracked",
++    POSE_LOST: "pose-lost",
++});
++
++function resolveControllerPosePhase(previousPhase, sourcePresent, pose) {
++    if (!sourcePresent)
++        return XR_CONTROLLER_POSE_PHASE.UNAVAILABLE;
++    if (pose)
++        return XR_CONTROLLER_POSE_PHASE.TRACKED;
++    return previousPhase === XR_CONTROLLER_POSE_PHASE.TRACKED
++        || previousPhase === XR_CONTROLLER_POSE_PHASE.POSE_LOST
++        ? XR_CONTROLLER_POSE_PHASE.POSE_LOST
++        : XR_CONTROLLER_POSE_PHASE.AWAITING_CURRENT_POSE;
++}
++
++function readCurrentXRPose(frame, space, referenceSpace) {
++    if (!frame || !space || !referenceSpace)
++        return null;
++    try {
++        return frame.getPose(space, referenceSpace) ?? null;
++    }
++    catch {
++        return null;
++    }
++}
+ export class XRInputRaycaster {
+     optimizationAuthority = "PASS69.217-zero-visual-delta-xr-hot-path";
+     renderer;
+@@ -78,6 +110,7 @@ export class XRInputRaycaster {
+     pointerStates = [];
+     inputSourceScratch = [];
+     usedInputSourceScratch = new Set();
++    controllerPoseSession = null;
+     intersectionsScratch = [];
+     pressCaptureObjectsScratch = [];
+     // PASS69.391 — structural interaction ownership. Empty means the existing
+@@ -776,6 +809,11 @@ export class XRInputRaycaster {
+         entry.__jamosBoundSourceRef = null;
+         entry.sourcePresent = false;
+         entry.poseSampleInitialized = false;
++        entry.gripPosePhase = XR_CONTROLLER_POSE_PHASE.UNAVAILABLE;
++        entry.targetRayPosePhase = XR_CONTROLLER_POSE_PHASE.UNAVAILABLE;
++        if (entry.gripGroup)
++            entry.gripGroup.visible = false;
++        this.controllerEntryPresentation.controllerPoseLost(entry.index, nowMs);
+         const actuator = previousSource?.gamepad?.hapticActuators?.[0];
+         try { actuator?.reset?.(); } catch { }
+     }
+@@ -787,6 +825,19 @@ export class XRInputRaycaster {
+         }
+         const session = this.renderer.xr.getSession();
+         const referenceSpace = this.renderer.xr.getReferenceSpace?.();
++
++        if (this.controllerPoseSession !== session) {
++            this.controllerPoseSession = session ?? null;
++            for (const entry of this.controllers) {
++                entry.gripPosePhase = XR_CONTROLLER_POSE_PHASE.UNAVAILABLE;
++                entry.targetRayPosePhase = XR_CONTROLLER_POSE_PHASE.UNAVAILABLE;
++                entry.poseSampleInitialized = false;
++                entry.spatialPoseEpoch += 1;
++                if (entry.gripGroup)
++                    entry.gripGroup.visible = false;
++            }
++        }
++
+         const inputSources = this.inputSourceScratch;
+         inputSources.length = 0;
+         const sessionSources = session?.inputSources;
+@@ -795,7 +846,10 @@ export class XRInputRaycaster {
+                 inputSources.push(source);
+         }
+         const nowMs = performance.now();
+-        this.sourceRegistry.updateFromSources(inputSources, nowMs);
++        // PASS69.500 — registry observes both standard inputSources and any
++        // additional tracked hand sources. Controller resolution below remains
++        // on JAM's established inputSources transport.
++        this.sourceRegistry.updateFromSession(session, nowMs);
+         const usedSources = this.usedInputSourceScratch;
+         usedSources.clear();
+         let hasController = false;
+@@ -821,15 +875,82 @@ export class XRInputRaycaster {
+             else {
+                 entry.sourcePresent = isControllerSource;
+             }
+-            if (entry.gripGroup)
+-                entry.gripGroup.visible = isControllerSource;
+-
++            // Preserve the established Three.js controller group world-matrix
++            // maintenance for downstream consumers, but do not use that matrix
++            // as proof of current pose validity.
+             entry.group.updateMatrixWorld(true);
+-            this.tempMatrix.identity().extractRotation(entry.group.matrixWorld);
+-            this.origin.setFromMatrixPosition(entry.group.matrixWorld);
+-            this.direction.set(0, 0, -1).applyMatrix4(this.tempMatrix).normalize();
+-            entry.raycaster.set(this.origin, this.direction);
+-            entry.currentPoseQuaternion.setFromRotationMatrix(this.tempMatrix);
++
++            const gripPose = isControllerSource
++                ? readCurrentXRPose(frame, source?.gripSpace, referenceSpace)
++                : null;
++            const targetRayPose = isControllerSource
++                ? readCurrentXRPose(frame, source?.targetRaySpace, referenceSpace)
++                : null;
++
++            const previousGripPosePhase = entry.gripPosePhase;
++            const nextGripPosePhase = resolveControllerPosePhase(
++                previousGripPosePhase,
++                isControllerSource,
++                gripPose,
++            );
++            entry.gripPosePhase = nextGripPosePhase;
++            if (previousGripPosePhase !== nextGripPosePhase) {
++                entry.spatialPoseEpoch += 1;
++                entry.lastGripPoseTransitionAtMs = nowMs;
++                if (nextGripPosePhase === XR_CONTROLLER_POSE_PHASE.TRACKED)
++                    this.controllerEntryPresentation.controllerPoseTracked(entry.index, nowMs);
++                else if (previousGripPosePhase === XR_CONTROLLER_POSE_PHASE.TRACKED
++                    || nextGripPosePhase === XR_CONTROLLER_POSE_PHASE.POSE_LOST
++                    || nextGripPosePhase === XR_CONTROLLER_POSE_PHASE.AWAITING_CURRENT_POSE)
++                    this.controllerEntryPresentation.controllerPoseLost(entry.index, nowMs);
++            }
++
++            const previousTargetRayPosePhase = entry.targetRayPosePhase;
++            entry.targetRayPosePhase = resolveControllerPosePhase(
++                previousTargetRayPosePhase,
++                isControllerSource,
++                targetRayPose,
++            );
++            if (previousTargetRayPosePhase !== entry.targetRayPosePhase) {
++                entry.spatialPoseEpoch += 1;
++                entry.lastTargetRayPoseTransitionAtMs = nowMs;
++            }
++
++            if (gripPose) {
++                const position = gripPose.transform.position;
++                const orientation = gripPose.transform.orientation;
++                entry.gripPosePosition.set(position.x, position.y, position.z);
++                entry.gripPoseQuaternion.set(
++                    orientation.x,
++                    orientation.y,
++                    orientation.z,
++                    orientation.w,
++                ).normalize();
++            }
++
++            const targetRayTracked = entry.targetRayPosePhase === XR_CONTROLLER_POSE_PHASE.TRACKED;
++            if (targetRayPose) {
++                const position = targetRayPose.transform.position;
++                const orientation = targetRayPose.transform.orientation;
++                entry.targetRayPosePosition.set(position.x, position.y, position.z);
++                entry.targetRayPoseQuaternion.set(
++                    orientation.x,
++                    orientation.y,
++                    orientation.z,
++                    orientation.w,
++                ).normalize();
++
++                this.origin.copy(entry.targetRayPosePosition);
++                this.direction
++                    .set(0, 0, -1)
++                    .applyQuaternion(entry.targetRayPoseQuaternion)
++                    .normalize();
++                entry.raycaster.set(this.origin, this.direction);
++                entry.currentPoseQuaternion.copy(entry.targetRayPoseQuaternion);
++            }
++
++            if (entry.gripGroup)
++                entry.gripGroup.visible = entry.gripPosePhase === XR_CONTROLLER_POSE_PHASE.TRACKED;
+ 
+             const buttons = source?.gamepad?.buttons ?? EMPTY_GAMEPAD_BUTTONS;
+             const axes = source?.gamepad?.axes ?? EMPTY_GAMEPAD_AXES;
+@@ -859,16 +980,23 @@ export class XRInputRaycaster {
+                 && !rawThumbPress
+                 && stickMagnitude <= AXIS_INPUT_DEADZONE;
+ 
+-            const motion = isControllerSource && entry.poseSampleInitialized
++            const motion = targetRayTracked && entry.poseSampleInitialized
+                 ? this.origin.distanceTo(entry.lastOrigin)
+                 : 0;
+-            const angularMotion = isControllerSource && entry.poseSampleInitialized
++            const angularMotion = targetRayTracked && entry.poseSampleInitialized
+                 ? entry.currentPoseQuaternion.angleTo(entry.lastPoseQuaternion)
+                 : 0;
+             if (isControllerSource) {
+-                entry.lastOrigin.copy(this.origin);
+-                entry.lastPoseQuaternion.copy(entry.currentPoseQuaternion);
+-                entry.poseSampleInitialized = true;
++                if (targetRayTracked) {
++                    entry.lastOrigin.copy(this.origin);
++                    entry.lastPoseQuaternion.copy(entry.currentPoseQuaternion);
++                    entry.poseSampleInitialized = true;
++                }
++                else {
++                    // Do not bridge motion across a pose-loss interval; the first
++                    // reacquired pose is a new spatial sample, not a teleport.
++                    entry.poseSampleInitialized = false;
++                }
+                 this.sourceRegistry.observeControllerState?.(
+                     physicalHandedness,
+                     {
+@@ -919,7 +1047,12 @@ export class XRInputRaycaster {
+                     entry.lastSourceTransitionReason = "controller-neutral-armed";
+                 }
+             }
+-            const controllerCanInteract = controllerOwned && entry.interactionArmed;
++            const controllerSpatiallyTracked =
++                entry.targetRayPosePhase === XR_CONTROLLER_POSE_PHASE.TRACKED;
++            const controllerCanInteract =
++                controllerOwned
++                && entry.interactionArmed
++                && controllerSpatiallyTracked;
+ 
+             // WebXR select/squeeze events are authoritative fallbacks on Quest-class
+             // runtimes. Some browser/gamepad model combinations expose a grip button
+@@ -956,7 +1089,7 @@ export class XRInputRaycaster {
+             entry.thumbstickY = controllerCanInteract ? nextThumbY : 0;
+             entry.rawThumbstickX = controllerCanInteract ? rawThumbX : 0;
+             entry.rawThumbstickY = controllerCanInteract ? rawThumbY : 0;
+-            entry.confidence = entry.connected ? 1 : 0;
++            entry.confidence = entry.connected && controllerSpatiallyTracked ? 1 : 0;
+ 
+             if (isControllerSource
+                 && entry.controllerModel
+@@ -980,8 +1113,8 @@ export class XRInputRaycaster {
+                 || angularMotion > 0.035));
+ 
+             entry.hovered = false;
+-            entry.group.visible = entry.connected;
+-            entry.line.visible = entry.connected;
++            entry.group.visible = entry.connected && controllerSpatiallyTracked;
++            entry.line.visible = entry.connected && controllerSpatiallyTracked;
+             if (!entry.connected) {
+                 entry.line.scale.z = 3;
+                 entry.thumbstickX = 0;
+@@ -1170,7 +1303,7 @@ export class XRInputRaycaster {
+         this.hasTrackedControllerForSort = false;
+         this.hasTrackedHandForSort = false;
+         for (const entry of this.controllers)
+-            if (entry.connected) {
++            if (entry.connected && entry.group.visible) {
+                 this.hasTrackedControllerForSort = true;
+                 break;
+             }
+@@ -1577,6 +1710,15 @@ export class XRInputRaycaster {
+             currentPoseQuaternion: new THREE.Quaternion(),
+             lastPoseQuaternion: new THREE.Quaternion(),
+             poseSampleInitialized: false,
++            gripPosePhase: XR_CONTROLLER_POSE_PHASE.UNAVAILABLE,
++            targetRayPosePhase: XR_CONTROLLER_POSE_PHASE.UNAVAILABLE,
++            gripPosePosition: new THREE.Vector3(),
++            gripPoseQuaternion: new THREE.Quaternion(),
++            targetRayPosePosition: new THREE.Vector3(),
++            targetRayPoseQuaternion: new THREE.Quaternion(),
++            spatialPoseEpoch: 0,
++            lastGripPoseTransitionAtMs: 0,
++            lastTargetRayPoseTransitionAtMs: 0,
+             __jamosBoundSourceRef: null,
+             lastSourceTransitionAtMs: 0,
+             lastSourceTransitionReason: "created",
+@@ -1722,8 +1864,11 @@ export class XRInputRaycaster {
+                 (pointer.group.userData ??= {}).__jamosInputSourceRef = event?.data ?? null;
+                 pointer.handedness = event?.data?.handedness ?? pointer.handedness;
+                 pointer.interactionArmed = false;
++                pointer.gripPosePhase = XR_CONTROLLER_POSE_PHASE.AWAITING_CURRENT_POSE;
++                pointer.targetRayPosePhase = XR_CONTROLLER_POSE_PHASE.AWAITING_CURRENT_POSE;
++                pointer.poseSampleInitialized = false;
+                 pointer.lastSourceTransitionAtMs = performance.now();
+-                pointer.lastSourceTransitionReason = "controller-connected-await-neutral";
++                pointer.lastSourceTransitionReason = "controller-connected-await-current-pose";
+                 pointer.controllerExposureMaterialCount = this.synchronizeControllerModelPresentation(i, controllerModel, "controller-connected", gripGroup);
+                 const controllerConnectedAtMs = performance.now();
+                 this.controllerWireframeVFX.controllerConnected(i, controllerConnectedAtMs);
+@@ -1735,8 +1880,6 @@ export class XRInputRaycaster {
+                     pointer.controllerExposureMaterialCount = this.synchronizeControllerModelPresentation(i, controllerModel, "controller-profile-loaded", gripGroup);
+                     pointer.controllerExposureAuditAt = performance.now();
+                 }, 500);
+-                if (pointer.gripGroup)
+-                    pointer.gripGroup.visible = true;
+             }));
+             controllerGroup.addEventListener?.("disconnected", (() => {
+                 const previousSource = pointer.__jamosBoundSourceRef ?? pointer.group.userData?.__jamosInputSourceRef ?? null;
+@@ -1751,6 +1894,9 @@ export class XRInputRaycaster {
+                 this.nativeCursorSqueezeEndPending.delete(pointer.id);
+                 this.controllerEntryPresentation.controllerDisconnected(i);
+                 this.controllerWireframeVFX.controllerDisconnected(i);
++                pointer.gripPosePhase = XR_CONTROLLER_POSE_PHASE.UNAVAILABLE;
++                pointer.targetRayPosePhase = XR_CONTROLLER_POSE_PHASE.UNAVAILABLE;
++                pointer.poseSampleInitialized = false;
+                 if (pointer.gripGroup)
+                     pointer.gripGroup.visible = false;
+             }));
+@@ -1891,5 +2037,6 @@ export class XRInputRaycaster {
+         this.controllerGrabDragSystem.cancelAll(this.semanticEventQueue);
+         this.controllerEntryPresentation.dispose();
+         this.controllerWireframeVFX.dispose();
++        this.controllerPoseSession = null;
+     }
+ }
+diff --git a/src/xr/controllers/XRControllerEntryPresentationAuthority.js b/src/xr/controllers/XRControllerEntryPresentationAuthority.js
+index 4360640..ff8f528 100644
+--- a/src/xr/controllers/XRControllerEntryPresentationAuthority.js
++++ b/src/xr/controllers/XRControllerEntryPresentationAuthority.js
+@@ -219,6 +219,7 @@ class ControllerEntryChannel {
+     phase = 'dormant';
+     entrySerial = 0;
+     sourceState = 'disconnected';
++    poseState = 'unavailable';
+     modelRoot = null;
+     gripGroup = null;
+     startedAtMs = 0;
+@@ -242,7 +243,13 @@ class ControllerEntryChannel {
+     arm(entrySerial, nowMs = currentTimeMs()) {
+         this.cancelTransientPresentation('entry-rearm');
+         this.entrySerial = entrySerial;
+-        this.phase = this.sourceState === 'connected' ? 'awaiting-model' : 'awaiting-controller';
++        // A fresh immersive entry invalidates any pose inherited from a prior
++        // session. Source presence may survive/rebind before the first current
++        // grip pose, but presentation cannot begin until that pose is observed.
++        this.poseState = this.sourceState === 'connected'
++            ? 'awaiting-current-pose'
++            : 'unavailable';
++        this.phase = this.sourceState === 'connected' ? 'awaiting-pose' : 'awaiting-controller';
+         this.wireframeAuthority?.prepareEntry?.(this.controllerIndex, nowMs);
+         this.tryStart(nowMs);
+     }
+@@ -261,7 +268,7 @@ class ControllerEntryChannel {
+             for (const mesh of newlyObserved)
+                 this.prepareSourceMesh(mesh);
+         }
+-        else if (this.phase === 'awaiting-model') {
++        else if (this.phase === 'awaiting-model' || this.phase === 'awaiting-pose') {
+             this.tryStart(nowMs);
+         }
+         return newlyObserved.length;
+@@ -283,16 +290,51 @@ class ControllerEntryChannel {
+ 
+     controllerConnected(nowMs = currentTimeMs()) {
+         this.sourceState = 'connected';
+-        if (this.phase !== 'awaiting-controller' && this.phase !== 'awaiting-model')
++        if (this.phase !== 'awaiting-controller'
++            && this.phase !== 'awaiting-model'
++            && this.phase !== 'awaiting-pose')
+             return;
+-        this.phase = 'awaiting-model';
++        if (this.poseState !== 'tracked')
++            this.poseState = 'awaiting-current-pose';
++        this.phase = this.poseState === 'tracked' ? 'awaiting-model' : 'awaiting-pose';
+         this.wireframeAuthority?.prepareEntry?.(this.controllerIndex, nowMs);
+         this.tryStart(nowMs);
+     }
+ 
++    controllerPoseTracked(nowMs = currentTimeMs()) {
++        const changed = this.poseState !== 'tracked';
++        this.poseState = 'tracked';
++        if (this.phase === 'awaiting-pose') {
++            this.phase = 'awaiting-model';
++            this.tryStart(nowMs);
++        }
++        return changed;
++    }
++
++    controllerPoseLost(nowMs = currentTimeMs()) {
++        void nowMs;
++        const previousPoseState = this.poseState;
++        this.poseState = this.sourceState === 'connected'
++            ? 'pose-lost'
++            : 'unavailable';
++
++        // Initial entry choreography is spatially disposable. If current grip
++        // truth vanishes during the transaction, restore the real controller
++        // body and discard temporary GPU resources rather than leaving them at a
++        // stale/default transform. A controller that already completed entry
++        // remains in held presentation state and simply becomes hidden by the
++        // outer pose gate until tracking returns; it does not replay entry.
++        if (this.phase === 'awaiting-model' || this.phase === 'awaiting-pose' || this.isTransitionActive()) {
++            this.cancelTransientPresentation('controller-current-pose-lost');
++            this.phase = this.sourceState === 'connected' ? 'awaiting-pose' : 'awaiting-controller';
++        }
++        return previousPoseState !== this.poseState;
++    }
++
+     controllerDisconnected() {
+         this.sourceState = 'disconnected';
+-        if (this.phase === 'awaiting-model' || this.isTransitionActive()) {
++        this.poseState = 'unavailable';
++        if (this.phase === 'awaiting-model' || this.phase === 'awaiting-pose' || this.isTransitionActive()) {
+             this.cancelTransientPresentation('controller-disconnected');
+             this.phase = 'awaiting-controller';
+             return;
+@@ -303,12 +345,20 @@ class ControllerEntryChannel {
+ 
+     cancelSession(reason = 'session-ended') {
+         this.sourceState = 'disconnected';
++        this.poseState = 'unavailable';
+         this.cancelTransientPresentation(reason);
+         this.phase = 'dormant';
+     }
+ 
+     tryStart(nowMs = currentTimeMs()) {
+-        if (this.phase !== 'awaiting-model' || this.sourceState !== 'connected')
++        if (this.sourceState !== 'connected')
++            return false;
++        if (this.poseState !== 'tracked') {
++            if (this.phase !== 'held' && this.phase !== 'dormant')
++                this.phase = 'awaiting-pose';
++            return false;
++        }
++        if (this.phase !== 'awaiting-model')
+             return false;
+         if (!this.modelRoot || !this.gripGroup)
+             return false;
+@@ -523,8 +573,12 @@ class ControllerEntryChannel {
+         return Object.freeze({
+             controllerIndex: this.controllerIndex,
+             phase: this.phase,
+-            entryArmed: this.phase === 'awaiting-controller' || this.phase === 'awaiting-model' || this.isTransitionActive(),
++            entryArmed: this.phase === 'awaiting-controller'
++                || this.phase === 'awaiting-model'
++                || this.phase === 'awaiting-pose'
++                || this.isTransitionActive(),
+             sourceState: this.sourceState,
++            poseState: this.poseState,
+             entrySerial: this.entrySerial,
+             sourceMeshCount: this.sourceMeshes.size,
+             hologramOverlayCount: this.hologramOverlays.size,
+@@ -537,6 +591,7 @@ class ControllerEntryChannel {
+ 
+     dispose() {
+         this.sourceState = 'disconnected';
++        this.poseState = 'unavailable';
+         this.restoreControllerBodyMaterials();
+         this.disposeTransientResources();
+         this.sourceMeshes.clear();
+@@ -593,6 +648,14 @@ export class XRControllerEntryPresentationAuthority {
+         this.channels[controllerIndex]?.controllerDisconnected();
+     }
+ 
++    controllerPoseTracked(controllerIndex, nowMs = currentTimeMs()) {
++        return this.channels[controllerIndex]?.controllerPoseTracked(nowMs) ?? false;
++    }
++
++    controllerPoseLost(controllerIndex, nowMs = currentTimeMs()) {
++        return this.channels[controllerIndex]?.controllerPoseLost(nowMs) ?? false;
++    }
++
+     cancelEntry(reason = 'entry-cancelled') {
+         for (const channel of this.channels) {
+             channel.cancelSession(reason);
+diff --git a/src/xr/hands/XRControllerHandGraspSolver.js b/src/xr/hands/XRControllerHandGraspSolver.js
+index b81eaed..69d3efa 100644
+--- a/src/xr/hands/XRControllerHandGraspSolver.js
++++ b/src/xr/hands/XRControllerHandGraspSolver.js
+@@ -105,6 +105,7 @@ const LAB_HELD_SCORE = 0.66;
+ const LAB_RELEASED_SCORE = 0.30;
+ const LAB_PICKUP_HOLD_SECONDS = 0.18;
+ const LAB_RELEASE_HOLD_SECONDS = 0.35;
++const LAB_TRACKING_LOSS_GRACE_SECONDS = 0.45;
+ const LAB_DISTANCE_NEAR_METERS = 0.070;
+ const LAB_DISTANCE_FAR_METERS = 0.190;
+ const LAB_FINGER_NEAR_METERS = 0.055;
+@@ -314,6 +315,7 @@ function createHeldPresentationState() {
+             motionCorrelation: 0,
+             supportingInput: 0,
+             candidateSeconds: 0,
++            trackingLossSeconds: 0,
+             hasPrevious: false,
+             previousPalm: new THREE.Vector3(),
+             previousController: new THREE.Vector3(),
+@@ -613,6 +615,21 @@ export class XRControllerHandGraspSolver {
+                 : null;
+     }
+ 
++    hasCurrentGripPose(controller) {
++        return controller?.sourcePresent === true
++            && controller?.gripPosePhase === "tracked"
++            && controller?.gripPosePosition?.isVector3 === true
++            && controller?.gripPoseQuaternion?.isQuaternion === true;
++    }
++
++    readCurrentGripPose(controller, positionOut, quaternionOut) {
++        if (!this.hasCurrentGripPose(controller))
++            return false;
++        positionOut.copy(controller.gripPosePosition);
++        quaternionOut.copy(controller.gripPoseQuaternion).normalize();
++        return true;
++    }
++
+     computeTrackedPalmCenter(handState, out) {
+         out.set(0, 0, 0);
+         let count = 0;
+@@ -695,13 +712,11 @@ export class XRControllerHandGraspSolver {
+ 
+     collectHeldCalibrationSample(state, handState, controller) {
+         const held = state?.heldPresentation;
+-        const grip = this.resolveGripFrame(controller);
+-        if (!held || !grip?.isObject3D || !this.computeTrackedPalmFrame(handState, state.side, this.palmPosition, this.palmQuaternion))
++        if (!held
++            || !this.readCurrentGripPose(controller, this.gripWorldPosition, this.gripWorldQuaternion)
++            || !this.computeTrackedPalmFrame(handState, state.side, this.palmPosition, this.palmQuaternion))
+             return false;
+ 
+-        grip.updateWorldMatrix(true, false);
+-        grip.getWorldPosition(this.gripWorldPosition);
+-        grip.getWorldQuaternion(this.gripWorldQuaternion);
+         this.gripWorldQuaternionInverse.copy(this.gripWorldQuaternion).invert();
+ 
+         this.relativeGripPalmPosition
+@@ -799,10 +814,23 @@ export class XRControllerHandGraspSolver {
+         if (!held)
+             return false;
+ 
++        const currentGripPoseAvailable = this.hasCurrentGripPose(controller);
+         if (held.active) {
++            if (!currentGripPoseAvailable) {
++                // Relationship confidence may survive a short Lab-proven tracking
++                // dropout, but spatial palm authority cannot. Return immediately
++                // to the current optical hand while preserving an already-accepted
++                // calibration for a clean same-relationship reacquisition.
++                held.active = false;
++                held.articulationJointCount = 0;
++                held.reason = "controller-current-pose-lost-raw-optical-hand";
++                this.resetHeldContactState(state);
++                state.bridgeActive = false;
++                return false;
++            }
++
+             const physicalState = held.physical?.state ?? "released";
+             const mayRemainHeld = (physicalState === "held" || physicalState === "release-candidate")
+-                && controller?.sourcePresent === true
+                 && state.wristAnchorDistance <= HELD_PRESENTATION_FORCE_RELEASE_METERS;
+             if (!mayRemainHeld) {
+                 this.deactivateHeldPresentation(state, "controller-rooted-live-hand-released");
+@@ -811,12 +839,21 @@ export class XRControllerHandGraspSolver {
+             return true;
+         }
+ 
+-        if (held.physical?.state !== "held" || controller?.sourcePresent !== true) {
+-            if (held.sampleCount > 0 || held.hasPreviousRelative)
++        if (held.physical?.state !== "held" || !currentGripPoseAvailable) {
++            // Preserve only a previously accepted calibration during current
++            // controller-pose loss. Interrupted pre-lock calibration samples are
++            // not stable evidence and must restart.
++            if (held.calibrationEpoch <= 0 && (held.sampleCount > 0 || held.hasPreviousRelative))
+                 this.clearHeldCalibration(state, `awaiting-physical-held-${held.physical?.state ?? "unknown"}`);
+             return false;
+         }
+ 
++        if (held.calibrationEpoch > 0 && held.sampleCount >= HELD_CALIBRATION_TARGET_SAMPLES) {
++            held.active = true;
++            held.reason = "controller-rooted-live-hand-pose-reacquired";
++            return true;
++        }
++
+         this.collectHeldCalibrationSample(state, handState, controller);
+         if (held.sampleCount >= HELD_CALIBRATION_TARGET_SAMPLES)
+             this.commitHeldCalibration(state);
+@@ -825,16 +862,14 @@ export class XRControllerHandGraspSolver {
+ 
+     applyControllerRootedTrackedPose(entry, state, handState, controller) {
+         const held = state?.heldPresentation;
+-        const grip = this.resolveGripFrame(controller);
+         const parent = entry?.jointParent;
+-        if (!held?.active || !grip?.isObject3D || !parent?.isObject3D)
++        if (!held?.active
++            || !parent?.isObject3D
++            || !this.readCurrentGripPose(controller, this.gripWorldPosition, this.gripWorldQuaternion))
+             return false;
+         if (!this.computeTrackedPalmFrame(handState, state.side, this.palmPosition, this.palmQuaternion))
+             return false;
+ 
+-        grip.updateWorldMatrix(true, false);
+-        grip.getWorldPosition(this.gripWorldPosition);
+-        grip.getWorldQuaternion(this.gripWorldQuaternion);
+         this.heldPalmWorldPosition.copy(held.measuredGripToPalmPosition);
+         if (held.trimEnabled)
+             this.heldPalmWorldPosition.add(held.trimPositionMeters);
+@@ -1134,9 +1169,8 @@ export class XRControllerHandGraspSolver {
+     computeLabPhysicalRelationship(state, handState, controller, dt) {
+         const held = state?.heldPresentation;
+         const physical = held?.physical;
+-        const grip = this.resolveGripFrame(controller);
+         const deltaSeconds = Math.min(0.1, Math.max(0, Number(dt) || 0));
+-        if (!physical || controller?.sourcePresent !== true || !grip?.isObject3D) {
++        if (!physical || controller?.sourcePresent !== true) {
+             physical && Object.assign(physical, {
+                 state: "released",
+                 score: 0,
+@@ -1145,6 +1179,7 @@ export class XRControllerHandGraspSolver {
+                 motionCorrelation: 0,
+                 supportingInput: 0,
+                 candidateSeconds: 0,
++                trackingLossSeconds: 0,
+                 hasPrevious: false,
+             });
+             state.wristAnchorDistance = Number.POSITIVE_INFINITY;
+@@ -1154,6 +1189,34 @@ export class XRControllerHandGraspSolver {
+             return false;
+         }
+ 
++        if (!this.readCurrentGripPose(controller, this.gripWorldPosition, this.gripWorldQuaternion)) {
++            physical.trackingLossSeconds += deltaSeconds;
++            physical.hasPrevious = false;
++            state.wristAnchorDistance = Number.POSITIVE_INFINITY;
++            state.contactConfidence = 0;
++            state.orientationConfidence = 0;
++            state.graspConfidence = 0;
++
++            if (physical.state === "held"
++                && physical.trackingLossSeconds < LAB_TRACKING_LOSS_GRACE_SECONDS) {
++                held.reason = `controller-pose-loss-held-grace-${physical.trackingLossSeconds.toFixed(2)}s`;
++                return true;
++            }
++
++            physical.score = 0;
++            physical.palmDistanceMeters = Number.POSITIVE_INFINITY;
++            physical.fingerEnclosure = 0;
++            physical.motionCorrelation = 0;
++            physical.supportingInput = 0;
++            this.setPhysicalPresentationState(
++                state,
++                "unknown",
++                "controller-current-grip-pose-unavailable",
++            );
++            return false;
++        }
++        physical.trackingLossSeconds = 0;
++
+         if (!this.computeTrackedPalmFrame(handState, state.side, this.palmPosition, this.palmQuaternion)) {
+             this.setPhysicalPresentationState(state, "unknown", "same-side-hand-palm-unavailable");
+             physical.hasPrevious = false;
+@@ -1164,10 +1227,6 @@ export class XRControllerHandGraspSolver {
+             return false;
+         }
+ 
+-        grip.updateWorldMatrix(true, false);
+-        grip.getWorldPosition(this.gripWorldPosition);
+-        grip.getWorldQuaternion(this.gripWorldQuaternion);
+-
+         const palmDistance = this.palmPosition.distanceTo(this.gripWorldPosition);
+         const distanceScore = 1 - this.inverseLerpClamped(
+             LAB_DISTANCE_NEAR_METERS,
+@@ -1993,8 +2052,10 @@ export class XRControllerHandGraspSolver {
+                 heldPhysicalMotionCorrelation: Number(state?.heldPresentation?.physical?.motionCorrelation ?? 0),
+                 heldPhysicalSupportingInput: Number(state?.heldPresentation?.physical?.supportingInput ?? 0),
+                 heldPhysicalCandidateSeconds: Number(state?.heldPresentation?.physical?.candidateSeconds ?? 0),
++                heldPhysicalTrackingLossSeconds: Number(state?.heldPresentation?.physical?.trackingLossSeconds ?? 0),
+                 heldPhysicalPickupHoldSeconds: LAB_PICKUP_HOLD_SECONDS,
+                 heldPhysicalReleaseHoldSeconds: LAB_RELEASE_HOLD_SECONDS,
++                heldPhysicalTrackingLossGraceSeconds: LAB_TRACKING_LOSS_GRACE_SECONDS,
+                 heldCalibrationEpoch: Number(state?.heldPresentation?.calibrationEpoch ?? 0),
+                 heldCalibrationSamples: Number(state?.heldPresentation?.sampleCount ?? 0),
+                 heldCalibrationTargetSamples: HELD_CALIBRATION_TARGET_SAMPLES,
+diff --git a/src/xr/hands/XRHandPresentationAuthority.js b/src/xr/hands/XRHandPresentationAuthority.js
+index 5dac46c..d5b8a35 100644
+--- a/src/xr/hands/XRHandPresentationAuthority.js
++++ b/src/xr/hands/XRHandPresentationAuthority.js
+@@ -227,9 +227,21 @@ export class XRHandPresentationAuthority {
+         }
+ 
+         if (controllerOwned) {
+-            record.automaticHistory = AUTOMATIC_HISTORY.WARM;
+-            record.automaticObservation = "dynamic-controller-grasp";
+-            this.materializeHand(handedness, "automatic-controller-grasp", nowMs);
++            // PASS69.500 — controller ownership may request dynamic-grasp
++            // presentation policy, but it may not manufacture spatial hand
++            // existence. A real current articulated-hand observation is required
++            // before automatic controller-grasp materialization can begin.
++            const currentHandPoseAvailable = Number(handState?.validJoints ?? 0) > 0;
++            if (currentHandPoseAvailable) {
++                record.automaticHistory = AUTOMATIC_HISTORY.WARM;
++                record.automaticObservation = "dynamic-controller-grasp";
++                this.materializeHand(handedness, "automatic-controller-grasp", nowMs);
++                return record.automaticObservation;
++            }
++
++            record.automaticObservation = record.automaticHistory === AUTOMATIC_HISTORY.WARM
++                ? "dynamic-controller-pose-withheld"
++                : "dynamic-controller-await-hand-pose";
+             return record.automaticObservation;
+         }
+ 
+diff --git a/src/xr/hands/XRHolographicHandRenderer.js b/src/xr/hands/XRHolographicHandRenderer.js
+index bd7c262..f4b5f34 100644
+--- a/src/xr/hands/XRHolographicHandRenderer.js
++++ b/src/xr/hands/XRHolographicHandRenderer.js
+@@ -19,6 +19,13 @@ const ONE = new THREE.Vector3(1, 1, 1);
+ const FAR_TIP = new THREE.Vector3(999, 999, 999);
+ const HAND_TRANSPARENT_RENDER_ORDER = 120;
+ 
++const XR_HAND_SPATIAL_PHASE = Object.freeze({
++    AWAITING_CURRENT_POSE: "awaiting-current-pose",
++    TRACKED: "tracked",
++    DEGRADED: "degraded",
++    POSE_LOST: "pose-lost",
++});
++
+ function disposeMaterial(material) {
+     if (Array.isArray(material)) {
+         for (const item of material)
+@@ -68,6 +75,20 @@ export class XRHolographicHandRenderer {
+         void this.loadSide("right", HAND_ASSETS.right, revision);
+     }
+ 
++    beginSession() {
++        // PASS69.500 — model/material lifetime is independent from XR-session
++        // spatial truth. Keep loaded holographic assets, but discard every pose
++        // relationship that belonged to the previous session.
++        this.controllerGrasp.reset?.();
++        for (const entry of this.entries.values()) {
++            entry.root.visible = false;
++            entry.lastPoseEpoch = -1;
++            entry.lastPoseSource = "none";
++            entry.spatialPhase = XR_HAND_SPATIAL_PHASE.AWAITING_CURRENT_POSE;
++            entry.currentSessionPoseEstablished = false;
++        }
++    }
++
+     async loadSide(side, url, revision) {
+         try {
+             const gltf = await createGLTFLoader().loadAsync(url);
+@@ -162,6 +183,8 @@ export class XRHolographicHandRenderer {
+             voxelPresenter,
+             lastPoseEpoch: -1,
+             lastPoseSource: "none",
++            spatialPhase: XR_HAND_SPATIAL_PHASE.AWAITING_CURRENT_POSE,
++            currentSessionPoseEstablished: false,
+             presentationSample: {
+                 handedness: side,
+                 phase: "dematerialized",
+@@ -247,29 +270,59 @@ export class XRHolographicHandRenderer {
+             entry.presentationSample,
+         ) ?? entry.presentationSample;
+ 
+-        let poseSource = "retained";
++        let poseSource = "withheld-no-current-pose";
++        let updatedJointCount = 0;
+         const liveJointsUsable = this.controllerGrasp.hasUsableLiveHandJoints?.(state) === true;
+         if (liveJointsUsable && this.controllerGrasp.applyTracked?.(entry, state, controller, nowMs)) {
+             const graspPhase = this.controllerGrasp.getState?.(entry.side)?.phase ?? "free";
+             poseSource = graspPhase === "free"
+                 ? "tracked-live-free"
+                 : `tracked-live-${graspPhase}`;
++            updatedJointCount = Number(state?.validJoints ?? 0);
+         }
+         // PASS69.498E — no synthetic controller-driven hand presentation. When a
+         // real articulated hand is absent, JAM does not invent one from controller
+         // buttons. Existing hand visibility/materialization authority remains the
+         // sole owner of whether a hand is presented.
+         else if (state?.validJoints > 0) {
+-            // Partial tracking remains preferable to inventing a controller pose
+-            // whenever there is no active controller-grasp fallback relationship.
+-            this.applyJointPose(entry, state);
++            // Partial tracking remains preferable to inventing a controller pose.
++            // The root is still withheld on a fresh session until one complete
++            // current-session rig has been observed.
++            updatedJointCount = this.applyJointPose(entry, state);
+             poseSource = "tracked-partial-free";
+         }
++
++        const fullCurrentRig = state?.capabilities?.fullVisualRigValid === true
++            && updatedJointCount === XR_HAND_JOINTS.length;
++        if (!entry.currentSessionPoseEstablished && fullCurrentRig) {
++            entry.currentSessionPoseEstablished = true;
++            entry.spatialPhase = XR_HAND_SPATIAL_PHASE.TRACKED;
++        }
++        else if (!entry.currentSessionPoseEstablished) {
++            entry.spatialPhase = XR_HAND_SPATIAL_PHASE.AWAITING_CURRENT_POSE;
++        }
++        else if (updatedJointCount <= 0) {
++            entry.spatialPhase = XR_HAND_SPATIAL_PHASE.POSE_LOST;
++        }
++        else if (fullCurrentRig) {
++            entry.spatialPhase = XR_HAND_SPATIAL_PHASE.TRACKED;
++        }
++        else {
++            entry.spatialPhase = XR_HAND_SPATIAL_PHASE.DEGRADED;
++        }
++
++        const spatialPoseCurrent = entry.currentSessionPoseEstablished
++            && updatedJointCount > 0;
++        if (!spatialPoseCurrent)
++            poseSource = "withheld-no-current-pose";
++
+         entry.lastPoseEpoch = Number(sample.poseEpoch ?? 0);
+         entry.lastPoseSource = poseSource;
+ 
+         const sourceSuppressed = this.suppressedHandedness.has(state?.handedness);
+-        entry.root.visible = !sourceSuppressed && sample.visibility === "visible";
++        entry.root.visible = !sourceSuppressed
++            && sample.visibility === "visible"
++            && spatialPoseCurrent;
+ 
+         const uniforms = entry.material.uniforms;
+         uniforms.uMaterialization.value = sample.materialization;
+@@ -299,9 +352,10 @@ export class XRHolographicHandRenderer {
+     applyJointPose(entry, state) {
+         const parent = entry.jointParent;
+         if (!parent?.isObject3D)
+-            return;
++            return 0;
+         parent.updateWorldMatrix(true, false);
+         this.parentInverse.copy(parent.matrixWorld).invert();
++        let updated = 0;
+         for (let i = 0; i < XR_HAND_JOINTS.length; i++) {
+             const name = XR_HAND_JOINTS[i];
+             const joint = state.joints.get(name);
+@@ -315,8 +369,10 @@ export class XRHolographicHandRenderer {
+             this.poseMatrix.decompose(bone.position, bone.quaternion, this.poseScale);
+             bone.scale.set(1, 1, 1);
+             bone.updateMatrix();
++            updated += 1;
+         }
+         entry.root.updateMatrixWorld(true);
++        return updated;
+     }
+ 
+     getDiagnostics(nowMs = performance.now()) {
+@@ -340,6 +396,8 @@ export class XRHolographicHandRenderer {
+                 poseMode: state?.poseMode ?? XR_HAND_PRESENTATION_POSE.TRACKED_FREE,
+                 poseEpoch: Number(state?.poseEpoch ?? 0),
+                 poseSource: entry?.lastPoseSource ?? "unavailable",
++                spatialPhase: entry?.spatialPhase ?? XR_HAND_SPATIAL_PHASE.AWAITING_CURRENT_POSE,
++                currentSessionPoseEstablished: entry?.currentSessionPoseEstablished === true,
+                 dynamicGrasp: graspDiagnostics.get(side) ?? null,
+                 voxelMaterializationEnabled: this.voxelMaterializationEnabled,
+                 voxelMaterialization: entry?.voxelPresenter?.getDiagnostics?.() ?? null,
+diff --git a/src/xr/hands/XRImmersiveHandRuntimeAuthority.js b/src/xr/hands/XRImmersiveHandRuntimeAuthority.js
+index d293549..1049e70 100644
+--- a/src/xr/hands/XRImmersiveHandRuntimeAuthority.js
++++ b/src/xr/hands/XRImmersiveHandRuntimeAuthority.js
+@@ -367,8 +367,13 @@ export class XRImmersiveHandRuntimeAuthority {
+         this.handSprawlGesture.reset?.();
+         this.handPresentation.reset?.(performance.now());
+         this.limbMotion.reset?.();
++        // PASS69.500 — session coordinates are not reusable evidence. Reset the
++        // sampler before attaching the new XRSession, and reset only holographic
++        // spatial/grasp state while preserving already-loaded hand assets.
++        this.sampler.reset?.();
+         this.sampler.attachSession?.(session ?? null);
+         this.holographicHands.start();
++        this.holographicHands.beginSession?.();
+         for (const lane of this.handLaneBySide.values()) {
+             lane.active = false;
+             lane.interactionArmed = false;
+diff --git a/src/xr/input/XRInputSourceRegistry.js b/src/xr/input/XRInputSourceRegistry.js
+index 2e691d3..5b9e05f 100644
+--- a/src/xr/input/XRInputSourceRegistry.js
++++ b/src/xr/input/XRInputSourceRegistry.js
+@@ -80,6 +80,13 @@ export class XRInputSourceRegistry {
+         this.activity = new Map();
+         this.revision = 0;
+         this.lastUpdatedAtMs = 0;
++        // PASS69.500 — one reusable observation buffer for session-level
++        // physical-source reconciliation. Controllers remain sourced from the
++        // existing inputSources transport; trackedSources contributes only
++        // additional articulated-hand presence until JAM owns an equivalent
++        // tracked-controller bridge.
++        this.sessionSourceScratch = [];
++        this.sessionSourceSeen = new Set();
+     }
+ 
+     getLane(handedness) {
+@@ -95,7 +102,44 @@ export class XRInputSourceRegistry {
+     }
+ 
+     updateFromSession(session, nowMs = performance.now()) {
+-        this.updateFromSources(session?.inputSources ?? [], nowMs);
++        const sources = this.sessionSourceScratch;
++        const seen = this.sessionSourceSeen;
++        sources.length = 0;
++        seen.clear();
++
++        const inputSources = session?.inputSources;
++        if (inputSources) {
++            for (const source of inputSources) {
++                if (!source || seen.has(source))
++                    continue;
++                seen.add(source);
++                sources.push(source);
++            }
++        }
++
++        const trackedSources = session?.trackedSources;
++        if (trackedSources) {
++            if (typeof trackedSources[Symbol.iterator] === "function") {
++                for (const source of trackedSources) {
++                    if (!source?.hand || seen.has(source))
++                        continue;
++                    seen.add(source);
++                    sources.push(source);
++                }
++            }
++            else {
++                const length = Number(trackedSources.length) || 0;
++                for (let i = 0; i < length; i++) {
++                    const source = trackedSources[i];
++                    if (!source?.hand || seen.has(source))
++                        continue;
++                    seen.add(source);
++                    sources.push(source);
++                }
++            }
++        }
++
++        this.updateFromSources(sources, nowMs);
+     }
+ 
+     updateFromSources(sources, nowMs = performance.now()) {

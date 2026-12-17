@@ -1,0 +1,60 @@
+{
+  "pass": "69.486",
+  "name": "XR Per-Side Mixed-Modality Ownership Hardening",
+  "parse": {
+    "source": {
+      "files": 361,
+      "bad": []
+    },
+    "deploy": {
+      "files": 361,
+      "bad": []
+    }
+  },
+  "relative_imports": {
+    "source": {
+      "count": 588,
+      "missing": []
+    },
+    "deploy": {
+      "count": 588,
+      "missing": []
+    }
+  },
+  "runtime_parity": true,
+  "change_fence": {
+    "added": [],
+    "modified": [
+      "XRInputArbiter.js",
+      "XRInputRaycaster.js",
+      "xr/controllers/XRControllerGrabDragSystem.js",
+      "xr/hands/XRHolographicHandRenderer.js",
+      "xr/hands/XRImmersiveHandRuntimeAuthority.js",
+      "xr/hands/XRPhysicalPokeSystem.js",
+      "xr/input/XRInputSourceRegistry.js"
+    ],
+    "removed": []
+  },
+  "protected_hashes": {
+    "xr/hands/XRStructuralPointerFrameResolver.js": true,
+    "xr/hands/XRIndexAimResolver.js": true,
+    "xr/hands/XRHandRayPointerSystem.js": true,
+    "xr/hands/XRHandPointerLifecycleAuthority.js": true,
+    "xr/hands/XRHandConfirmGestureResolver.js": true,
+    "xr/hands/XRImmersiveCardRailGestureSystem.js": true,
+    "xr/spatial-keyboard/XRSpatialWorkspaceHeightAdjuster.js": true,
+    "xr/spatial-keyboard/XRSpatialLevelerIndicatorMaterial.js": true,
+    "xr/spatial-keyboard/SpatialCardRailKeyboardXR.js": true,
+    "xr/keyboard/XRTextInputKeyboard.js": true,
+    "main.js": true,
+    "JamOSXRAdapter.js": true
+  },
+  "synthetic_tests": {
+    "opposite_side_hand_controller_coexistence": true,
+    "same_side_controller_priority": true,
+    "hand_restore_after_controller_loss": true,
+    "source_object_rebind_detected_locally": true,
+    "arbiter_release_source_preserves_other_source_lock": true
+  },
+  "manual_headset_required": true
+}

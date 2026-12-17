@@ -1,0 +1,57 @@
+{
+  "pass": "PASS69.510",
+  "scope": "XR controller entry physical-truth handoff and entry mesh-map CPU preparation",
+  "baseline": {
+    "runtime_source": "JamOS_PASS69_509_ZENITH_PERFORMANCE_FOUNDATION_RUNTIME_SOURCE-2.zip",
+    "netlify_deploy": "JamOS_PASS69_509_NETLIFY_DEPLOY-5.zip"
+  },
+  "production_delta": {
+    "exactly_five_existing_files_changed": true,
+    "files": [
+      "src/XRInputRaycaster.js",
+      "src/xr/controllers/XRControllerEntryPresentationAuthority.js",
+      "src/xr/controllers/XRControllerLocatorAuthority.js",
+      "src/xr/hands/XRControllerHandGraspSolver.js",
+      "src/xr/hands/XRImmersiveHandRuntimeAuthority.js"
+    ],
+    "production_files_removed": 0,
+    "new_runtime_authorities_added": 0
+  },
+  "architecture_checks": {
+    "entry_completion_no_longer_declares_held": true,
+    "typed_entry_physical_disposition": [
+      "unresolved",
+      "held-observed",
+      "released-observed"
+    ],
+    "cold_or_no_source_physical_truth_is_unknown": true,
+    "released_entry_reuses_existing_release_committed_transition": true,
+    "held_entry_reuses_existing_held_observed_transition": true,
+    "released_handoff_requires_current_locator_point": true,
+    "pending_released_handoff_reconciles_on_point_phase_edge_to_current": true,
+    "found_remains_distinct_from_pickup": true,
+    "no_origin_or_floor_pose_fallback_added": true,
+    "authored_body_restore_at_entry_60_percent_unblocked": true,
+    "voxel_topology_cached_per_source_mesh": true,
+    "new_raf_loop": false,
+    "new_timer_loop": false,
+    "new_interval": false,
+    "new_frame_counter": false,
+    "new_update_dt_semantic_orchestrator": false,
+    "new_held_at_entry_boolean": false,
+    "quest_specific_delay": false
+  },
+  "static_validation": {
+    "changed_source_files_node_check": "PASS",
+    "runtime_source_js_parse": "386/386 PASS",
+    "netlify_deploy_js_parse": "388/388 PASS",
+    "exact_patch_dry_run": "PASS",
+    "source_zip_integrity": "PASS",
+    "deploy_zip_integrity": "PASS",
+    "source_deploy_changed_file_bytes_match": true,
+    "source_glb_count": 31,
+    "deploy_glb_count": 425,
+    "node_modules_entries": 0
+  },
+  "physical_quest_testing": "NOT PERFORMED — user performs headset validation"
+}

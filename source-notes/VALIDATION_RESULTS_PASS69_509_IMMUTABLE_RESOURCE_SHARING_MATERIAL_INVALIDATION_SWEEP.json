@@ -1,0 +1,127 @@
+{
+  "checkpoint": "PASS69.509 / Immutable Resource Sharing + Material Invalidation Sweep",
+  "productionDeltaFromPrevious509": 7,
+  "changedProductionFiles": [
+    "src/xr/effects/XRNativeWaterRippleField.js",
+    "src/xr/input/XRNativeCursorSystem.js",
+    "src/xr/input/XRRetroMouseAtlasFlipbookPlayer.js",
+    "src/xr/interaction/XRProceduralGlowExtension.js",
+    "src/xr/text/XRImmersiveCardRailTextOcclusionAuthority.js",
+    "src/xr/projects/XRProjectMediaSurfacePresenter.js",
+    "src/xr/ImmersiveCardRailXR.js"
+  ],
+  "resourceSharing": {
+    "nativeWorldRippleDefaultSlots": 96,
+    "previousGeometryObjectsAtDefault": 96,
+    "currentGeometryObjectsAtDefault": 1,
+    "geometryObjectsAvoidedAtDefault": 95,
+    "privateSlotMaterialCountPreserved": 96,
+    "perSlotGeometryMutation": "none; transforms and private material uniforms only"
+  },
+  "materialInvalidationAudit": {
+    "auditedFalseProgramInvalidationSites": 13,
+    "removedEntirely": 9,
+    "convertedToTopologyGatedNullTextureTransitions": 4,
+    "keptLegitimateCategories": [
+      "side/toneMapped shader topology changes",
+      "null <-> texture USE_MAP transitions",
+      "Texture.needsUpdate pixel/resource uploads",
+      "BufferAttribute/instanceMatrix needsUpdate data uploads"
+    ],
+    "selectedNeedsUpdateLinesBefore": 22,
+    "selectedNeedsUpdateLinesAfter": 13,
+    "netProgramInvalidationLinesRemoved": 9
+  },
+  "checks": {
+    "ripple_default_pool_size_96": true,
+    "ripple_pool_uses_shared_geometry": true,
+    "ripple_pool_geometry_clone_removed": true,
+    "ripple_shared_geometry_disposed_once": true,
+    "ripple_private_materials_preserved": true,
+    "native_cursor_map_invalidation_topology_gated": true,
+    "retro_map_invalidation_topology_gated": true,
+    "procedural_glow_has_no_material_needs_update": true,
+    "text_occlusion_has_no_material_needs_update": true,
+    "project_media_only_keeps_authored_shader_setup_invalidation": true,
+    "cardrail_persistent_map_uniform_swaps_no_program_invalidation": true,
+    "asset_registry_already_shares_clone_resources": true,
+    "all_changed_source_deploy_match": true,
+    "all_static_checks_pass": true
+  },
+  "sourceDeployParity": {
+    "src/xr/effects/XRNativeWaterRippleField.js": true,
+    "src/xr/input/XRNativeCursorSystem.js": true,
+    "src/xr/input/XRRetroMouseAtlasFlipbookPlayer.js": true,
+    "src/xr/interaction/XRProceduralGlowExtension.js": true,
+    "src/xr/text/XRImmersiveCardRailTextOcclusionAuthority.js": true,
+    "src/xr/projects/XRProjectMediaSurfacePresenter.js": true,
+    "src/xr/ImmersiveCardRailXR.js": true
+  },
+  "assetIntegrityVsPrevious509": {
+    "sourceGlbs": {
+      "previousCount": 31,
+      "currentCount": 31,
+      "byteIdentical": true,
+      "diffs": []
+    },
+    "deployGlbs": {
+      "previousCount": 425,
+      "currentCount": 425,
+      "byteIdentical": true,
+      "diffs": []
+    },
+    "contactSnapshotPngs": {
+      "previousCount": 9,
+      "currentCount": 9,
+      "byteIdentical": true,
+      "diffs": []
+    }
+  },
+  "physicalQuestTestRun": false,
+  "integratedProductionDeltaCount": 28,
+  "integratedNodeCheck": {
+    "sourceFilesChecked": 28,
+    "deployFilesChecked": 28,
+    "passed": true
+  },
+  "integratedSourceDeployParity": true,
+  "contactSnapshotDimensions": {
+    "github-page-1.png": [
+      3360,
+      2000
+    ],
+    "github-page-2.png": [
+      3360,
+      2000
+    ],
+    "github-page-3.png": [
+      3360,
+      2000
+    ],
+    "linkedin-page-1.png": [
+      3360,
+      2000
+    ],
+    "linkedin-page-2.png": [
+      3360,
+      2000
+    ],
+    "linkedin-page-3.png": [
+      3360,
+      2000
+    ],
+    "portfolio-v15-page-1.png": [
+      3360,
+      2000
+    ],
+    "portfolio-v15-page-2.png": [
+      3360,
+      2000
+    ],
+    "portfolio-v15-page-3.png": [
+      3360,
+      2000
+    ]
+  },
+  "patchDryRunPassed": true
+}

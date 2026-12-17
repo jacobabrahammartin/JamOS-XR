@@ -1,0 +1,255 @@
+{
+  "pass": "69.499",
+  "baseline": "PASS69.498E XR Zenith exact lab hysteresis/direct release/synthetic grasp retirement runtime source snapshot",
+  "allowedRuntimeChanges": [
+    "src/XRInputRaycaster.js",
+    "src/xr/controllers/XRControllerWireframeVFXAuthority.js",
+    "src/xr/controllers/XRControllerEntryPresentationAuthority.js"
+  ],
+  "runtimeChangePolicy": "controller-entry presentation only; no session/input/hand/XRWB authority rewrite",
+  "protected": {
+    "src/main.js": {
+      "baselineSha256": "7ab9db5ddfb3e849b560d497ce8d8b3973f4a110b2e3038ff8ad247a4c4f9644",
+      "runtimeSha256": "7ab9db5ddfb3e849b560d497ce8d8b3973f4a110b2e3038ff8ad247a4c4f9644",
+      "matchesBaseline": true
+    },
+    "src/JamOSXRAdapter.js": {
+      "baselineSha256": "98433cb659076b4c0564a0d5597f4fc48c329ee5000340887a51c8b15ffc486c",
+      "runtimeSha256": "98433cb659076b4c0564a0d5597f4fc48c329ee5000340887a51c8b15ffc486c",
+      "matchesBaseline": true
+    },
+    "src/XRSessionManager.js": {
+      "baselineSha256": "bbf7180c3121a07de50df24e30d8ff99a7692e07ab8e498b12ad462da4226252",
+      "runtimeSha256": "bbf7180c3121a07de50df24e30d8ff99a7692e07ab8e498b12ad462da4226252",
+      "matchesBaseline": true
+    },
+    "src/xr/controllers/XRControllerInputSystem.js": {
+      "baselineSha256": "b515d5c71f115e5e8ff25b71bd9ba2e54866cd7ef5da6badd10724aad260f0b2",
+      "runtimeSha256": "b515d5c71f115e5e8ff25b71bd9ba2e54866cd7ef5da6badd10724aad260f0b2",
+      "matchesBaseline": true
+    },
+    "src/xr/controllers/XRControllerRaySystem.js": {
+      "baselineSha256": "fda6328aa6c1aa238e55a3e2a1598f24a0a02676ba6689225893507f9ce25495",
+      "runtimeSha256": "fda6328aa6c1aa238e55a3e2a1598f24a0a02676ba6689225893507f9ce25495",
+      "matchesBaseline": true
+    },
+    "src/xr/controllers/XRControllerGrabDragSystem.js": {
+      "baselineSha256": "fecb9cf9fb00f285e86a9a61c48a9398a876db7378ec57003cce001e0ac3c905",
+      "runtimeSha256": "fecb9cf9fb00f285e86a9a61c48a9398a876db7378ec57003cce001e0ac3c905",
+      "matchesBaseline": true
+    },
+    "src/xr/input/XRInputSourceRegistry.js": {
+      "baselineSha256": "d27a525556cb9c3a186a2565c140d5f3bd2da4d6769b397d8c1d827f70b83f8a",
+      "runtimeSha256": "d27a525556cb9c3a186a2565c140d5f3bd2da4d6769b397d8c1d827f70b83f8a",
+      "matchesBaseline": true
+    },
+    "src/xr/hands/XRControllerHandGraspSolver.js": {
+      "baselineSha256": "f845a19de917f1d653e067ed08fbe15a80be62c49228b7dc4046807d45f315e5",
+      "runtimeSha256": "f845a19de917f1d653e067ed08fbe15a80be62c49228b7dc4046807d45f315e5",
+      "matchesBaseline": true
+    },
+    "src/xr/hands/XRHolographicHandRenderer.js": {
+      "baselineSha256": "cddd645f1b23cbd8b62ab9f859d061ce3e6bca7006162021e4bde01380402d15",
+      "runtimeSha256": "cddd645f1b23cbd8b62ab9f859d061ce3e6bca7006162021e4bde01380402d15",
+      "matchesBaseline": true
+    },
+    "src/xr/hands/XRImmersiveHandRuntimeAuthority.js": {
+      "baselineSha256": "4735c8332deb459b041ea2b40fcae8512020634e726633126306727c663afbf6",
+      "runtimeSha256": "4735c8332deb459b041ea2b40fcae8512020634e726633126306727c663afbf6",
+      "matchesBaseline": true
+    },
+    "src/xr/hands/XRHandPresentationAuthority.js": {
+      "baselineSha256": "c9b5c553f00196d38de75cd2f1c1e7e926ee817805826c524b86b33123520aa6",
+      "runtimeSha256": "c9b5c553f00196d38de75cd2f1c1e7e926ee817805826c524b86b33123520aa6",
+      "matchesBaseline": true
+    },
+    "src/xr/hands/XRHandJointSampler.js": {
+      "baselineSha256": "59ab8a733acd386b6906d18fb657c8fb8067a08f7c56a2303e9320192fcb675c",
+      "runtimeSha256": "59ab8a733acd386b6906d18fb657c8fb8067a08f7c56a2303e9320192fcb675c",
+      "matchesBaseline": true
+    },
+    "src/xr/hands/XRHolographicHandMaterial.js": {
+      "baselineSha256": "8aea282b2603a866d03c1407b3305cb011ebc5b5b6c57dc118c24277d9a1ee63",
+      "runtimeSha256": "8aea282b2603a866d03c1407b3305cb011ebc5b5b6c57dc118c24277d9a1ee63",
+      "matchesBaseline": true
+    },
+    "src/xr/hands/XRHandMaterializationEffect.js": {
+      "baselineSha256": "3367f1d55fd2a00275b69eb05f9b886f1a5b3c0c4d191ea40fe20aea66b87fb3",
+      "runtimeSha256": "3367f1d55fd2a00275b69eb05f9b886f1a5b3c0c4d191ea40fe20aea66b87fb3",
+      "matchesBaseline": true
+    },
+    "src/xr/hands/XRHandDematerializationEffect.js": {
+      "baselineSha256": "0724e551b99e8f7f21d0af3e0f193dd3755bb081af8cabd10026d1a788c46de7",
+      "runtimeSha256": "0724e551b99e8f7f21d0af3e0f193dd3755bb081af8cabd10026d1a788c46de7",
+      "matchesBaseline": true
+    },
+    "src/xr/hands/XRHandVoxelMaterial.js": {
+      "baselineSha256": "a52da608ca6a0cdb841c1d6a156f0a33f88d02e3e8493a9a459c3cab3bb2c4c5",
+      "runtimeSha256": "a52da608ca6a0cdb841c1d6a156f0a33f88d02e3e8493a9a459c3cab3bb2c4c5",
+      "matchesBaseline": true
+    },
+    "src/xr/hands/XRHandVoxelCertificationPresenter.js": {
+      "baselineSha256": "f9aebb768b676da932a118e525ab9e38c55e1961a34a0786b4988a80544a324b",
+      "runtimeSha256": "f9aebb768b676da932a118e525ab9e38c55e1961a34a0786b4988a80544a324b",
+      "matchesBaseline": true
+    },
+    "src/xr/hands/XRPhysicalPokeSystem.js": {
+      "baselineSha256": "7a40c2d8b7e89f1fac66c1fa0a59ade23c2584a8dce552366e4c5ee883ecd693",
+      "runtimeSha256": "7a40c2d8b7e89f1fac66c1fa0a59ade23c2584a8dce552366e4c5ee883ecd693",
+      "matchesBaseline": true
+    },
+    "src/xr/hands/XRHandGrabDragSystem.js": {
+      "baselineSha256": "0515144d2d012ea940b1839db7f7b48688f97fd20a608f846b7c6d1273a888a3",
+      "runtimeSha256": "0515144d2d012ea940b1839db7f7b48688f97fd20a608f846b7c6d1273a888a3",
+      "matchesBaseline": true
+    },
+    "src/xr/hands/XRImmersiveCardRailHandInteraction.js": {
+      "baselineSha256": "0b75505a7379f85ef462ba5cd0ee5b81a93f8cdf40cf5e955770abd154d4e357",
+      "runtimeSha256": "0b75505a7379f85ef462ba5cd0ee5b81a93f8cdf40cf5e955770abd154d4e357",
+      "matchesBaseline": true
+    },
+    "src/xr/hands/XRImmersiveCardRailGestureSystem.js": {
+      "baselineSha256": "455c63deb8de0c606fc0baaa5e069f15138f69cbb3e011f8585d70197c5a87d8",
+      "runtimeSha256": "455c63deb8de0c606fc0baaa5e069f15138f69cbb3e011f8585d70197c5a87d8",
+      "matchesBaseline": true
+    },
+    "src/xr/hands/XRImmersiveLimbNavigationGestureResolver.js": {
+      "baselineSha256": "2684e00810004d295ba755b07adc7a04cf7d8593124ffe38ad0d7e471c8bcd7e",
+      "runtimeSha256": "2684e00810004d295ba755b07adc7a04cf7d8593124ffe38ad0d7e471c8bcd7e",
+      "matchesBaseline": true
+    },
+    "src/xr/hands/XRHandSprawlGestureResolver.js": {
+      "baselineSha256": "075c238819b32321683ffff27eb64eb447f46333a6b3136321612b4886939a9d",
+      "runtimeSha256": "075c238819b32321683ffff27eb64eb447f46333a6b3136321612b4886939a9d",
+      "matchesBaseline": true
+    },
+    "src/xr/hands/XRAboutArcHandGestureResolver.js": {
+      "baselineSha256": "dbf6096b27a2c74da51a9ac5417de2710a118d185ebe0deb9f7492ff0709671d",
+      "runtimeSha256": "dbf6096b27a2c74da51a9ac5417de2710a118d185ebe0deb9f7492ff0709671d",
+      "matchesBaseline": true
+    }
+  },
+  "xrwbAuthorityRelock": [
+    {
+      "file": "src/main.js",
+      "authoritySha256": "7ab9db5ddfb3e849b560d497ce8d8b3973f4a110b2e3038ff8ad247a4c4f9644",
+      "runtimeSha256": "7ab9db5ddfb3e849b560d497ce8d8b3973f4a110b2e3038ff8ad247a4c4f9644",
+      "matchesAuthority": true
+    },
+    {
+      "file": "src/input/XRBrowserWebRailNavigation.js",
+      "authoritySha256": "8090fdc73dee31e972cae0954fc3f2a847423628696c1bb8cba55b2393290c90",
+      "runtimeSha256": "8090fdc73dee31e972cae0954fc3f2a847423628696c1bb8cba55b2393290c90",
+      "matchesAuthority": true
+    },
+    {
+      "file": "src/input/JamOSInputOwnershipDirector.js",
+      "authoritySha256": "6c09c41a2283408a13cc90244a4c796fdbc40f851d1554841052bdf620981e72",
+      "runtimeSha256": "6c09c41a2283408a13cc90244a4c796fdbc40f851d1554841052bdf620981e72",
+      "matchesAuthority": true
+    },
+    {
+      "file": "src/CardRail.js",
+      "authoritySha256": "4c1caeaa373f2859c6eb9327e726c17b9dbc0f5d02a1c43cff7affb35882f833",
+      "runtimeSha256": "4c1caeaa373f2859c6eb9327e726c17b9dbc0f5d02a1c43cff7affb35882f833",
+      "matchesAuthority": true
+    },
+    {
+      "file": "src/CardRailFocusOverlay.js",
+      "authoritySha256": "70c5229fa2d529f622d09bcba74b88e75eb7bd84ea21c504abfa42f70e216275",
+      "runtimeSha256": "70c5229fa2d529f622d09bcba74b88e75eb7bd84ea21c504abfa42f70e216275",
+      "matchesAuthority": true
+    },
+    {
+      "file": "src/CardRailGlassWrapper.js",
+      "authoritySha256": "f3ecaa9d07b29a1098a56574d2a6a3f976324cba9ffaf1bf0f43cfd64c3ba9cc",
+      "runtimeSha256": "f3ecaa9d07b29a1098a56574d2a6a3f976324cba9ffaf1bf0f43cfd64c3ba9cc",
+      "matchesAuthority": true
+    },
+    {
+      "file": "src/BrowserAnimationOwnershipGate.js",
+      "authoritySha256": "a6e890613bbec5ada6c118df3b3d3de369336fcd70d50209f60a2fe477b20a23",
+      "runtimeSha256": "a6e890613bbec5ada6c118df3b3d3de369336fcd70d50209f60a2fe477b20a23",
+      "matchesAuthority": true
+    },
+    {
+      "file": "src/DOMPresenterEventGuard.js",
+      "authoritySha256": "04903bf7af126cca9ab788fcdcb54034b19334e76b88f0284eeb99aa4d7357b2",
+      "runtimeSha256": "04903bf7af126cca9ab788fcdcb54034b19334e76b88f0284eeb99aa4d7357b2",
+      "matchesAuthority": true
+    },
+    {
+      "file": "src/JamOSBrowserSurfaceAuthority.js",
+      "authoritySha256": "f34712fbd2539ceee84f520bc4b6d3d02464fb755c6d737f4c247b130e63fe9e",
+      "runtimeSha256": "f34712fbd2539ceee84f520bc4b6d3d02464fb755c6d737f4c247b130e63fe9e",
+      "matchesAuthority": true
+    },
+    {
+      "file": "src/JamOSWebAdapter.js",
+      "authoritySha256": "6d27c6d9bfea09c5c19e6c506b3d79659ac07c77f32726d10337efc2640a0d3d",
+      "runtimeSha256": "6d27c6d9bfea09c5c19e6c506b3d79659ac07c77f32726d10337efc2640a0d3d",
+      "matchesAuthority": true
+    },
+    {
+      "file": "src/CursorSystem.js",
+      "authoritySha256": "25af5e24cb9e5fbd639df7af0cf8e96f5a997db1f853681387c42e54b29c2cc9",
+      "runtimeSha256": "25af5e24cb9e5fbd639df7af0cf8e96f5a997db1f853681387c42e54b29c2cc9",
+      "matchesAuthority": true
+    },
+    {
+      "file": "src/ModeGate.js",
+      "authoritySha256": "10aa020e4c8042dc85b46aad51794c786bdad1a8cc04a4845f3df3426fe0b47f",
+      "runtimeSha256": "10aa020e4c8042dc85b46aad51794c786bdad1a8cc04a4845f3df3426fe0b47f",
+      "matchesAuthority": true
+    },
+    {
+      "file": "src/ExperienceModeEvents.js",
+      "authoritySha256": "15ed8b71b25202ad423b2a3b3faee9e9f63f3cabf5962db46907c35116ed50f2",
+      "runtimeSha256": "15ed8b71b25202ad423b2a3b3faee9e9f63f3cabf5962db46907c35116ed50f2",
+      "matchesAuthority": true
+    },
+    {
+      "file": "src/WebEnvironmentalModePanel.js",
+      "authoritySha256": "b22d1bd6c0ee9701336d27b80efe77862ddcc4e995ac78f30b3802a5b12d3f7d",
+      "runtimeSha256": "b22d1bd6c0ee9701336d27b80efe77862ddcc4e995ac78f30b3802a5b12d3f7d",
+      "matchesAuthority": true
+    },
+    {
+      "file": "src/JamOSExperienceChooserGate.js",
+      "authoritySha256": "a7ae0e6e3a30486a691e61e8651b66878271f3459bb75dcfe8031d33cabae1e8",
+      "runtimeSha256": "a7ae0e6e3a30486a691e61e8651b66878271f3459bb75dcfe8031d33cabae1e8",
+      "matchesAuthority": true
+    },
+    {
+      "file": "src/JamOSPresenterOwnershipRegistry.js",
+      "authoritySha256": "968659fc982a9976420601f7dd815eea39fe77ba15d1e2c51edb0b9193b541b4",
+      "runtimeSha256": "968659fc982a9976420601f7dd815eea39fe77ba15d1e2c51edb0b9193b541b4",
+      "matchesAuthority": true
+    },
+    {
+      "file": "src/JamOSRuntimeDormancyAuthority.js",
+      "authoritySha256": "372b5b3edf1ef3155bd0e0ff6b4988ed59d63205b746d880a262884c973e9e2c",
+      "runtimeSha256": "372b5b3edf1ef3155bd0e0ff6b4988ed59d63205b746d880a262884c973e9e2c",
+      "matchesAuthority": true
+    },
+    {
+      "file": "src/JamOSDomOwnershipReclaimer.js",
+      "authoritySha256": "e59b856edcbdf7b07973de64ad934b243b501f85ebbb659ef246cb74e65f4338",
+      "runtimeSha256": "e59b856edcbdf7b07973de64ad934b243b501f85ebbb659ef246cb74e65f4338",
+      "matchesAuthority": true
+    },
+    {
+      "file": "src/sections.js",
+      "authoritySha256": "9e9e3d045e36a0326e7a475eb7f270168e852fd562e1173b14adece076c0e762",
+      "runtimeSha256": "9e9e3d045e36a0326e7a475eb7f270168e852fd562e1173b14adece076c0e762",
+      "matchesAuthority": true
+    },
+    {
+      "file": "src/router.js",
+      "authoritySha256": "12d60f9d6ee8d14b5126b2674a285466abc5bb0e6c108d357137327f06d5f59c",
+      "runtimeSha256": "12d60f9d6ee8d14b5126b2674a285466abc5bb0e6c108d357137327f06d5f59c",
+      "matchesAuthority": true
+    }
+  ],
+  "generatedAt": "2026-08-25T17:41:39Z"
+}

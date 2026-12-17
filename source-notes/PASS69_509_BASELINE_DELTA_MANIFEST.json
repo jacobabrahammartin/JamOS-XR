@@ -1,0 +1,227 @@
+{
+  "pass": "PASS69.509 ZENITH PERFORMANCE FOUNDATION",
+  "baseline": "PASS69.508",
+  "productionDeltaCount": 34,
+  "files": [
+    {
+      "path": "src/ImmersiveCardRailXR.js",
+      "sourceSha256": "4e5a55d02db6f546c9a9ee156816d10f161c75db454429cd121f6f9bc5eff226",
+      "deploySha256": "4e5a55d02db6f546c9a9ee156816d10f161c75db454429cd121f6f9bc5eff226",
+      "sourceDeployMatch": true
+    },
+    {
+      "path": "src/XRInputRaycaster.js",
+      "sourceSha256": "17c0d377061f4b109c63e40f160ed36fce6bcb0cb6041923997756b07e34f34a",
+      "deploySha256": "17c0d377061f4b109c63e40f160ed36fce6bcb0cb6041923997756b07e34f34a",
+      "sourceDeployMatch": true
+    },
+    {
+      "path": "src/main.js",
+      "sourceSha256": "e59c7a6d76a871714fe0c046eccba479c8a62a006f91428b4e20b5aac08b2d02",
+      "deploySha256": "e59c7a6d76a871714fe0c046eccba479c8a62a006f91428b4e20b5aac08b2d02",
+      "sourceDeployMatch": true
+    },
+    {
+      "path": "src/xr/ImmersiveCardRailXR.js",
+      "sourceSha256": "09b9755d5cf8cc519b7ffea612a6d8f9dfec1d12643eff2590a684b6a4cf64ee",
+      "deploySha256": "09b9755d5cf8cc519b7ffea612a6d8f9dfec1d12643eff2590a684b6a4cf64ee",
+      "sourceDeployMatch": true
+    },
+    {
+      "path": "src/xr/XRNativeSceneVisuals.js",
+      "sourceSha256": "bf18f404d373f8ffd4667e8750eddf3fe02ef8f4d1e48c0026d619f263698888",
+      "deploySha256": "bf18f404d373f8ffd4667e8750eddf3fe02ef8f4d1e48c0026d619f263698888",
+      "sourceDeployMatch": true
+    },
+    {
+      "path": "src/xr/assets/JamOSXRAssetBoundsAtlas.js",
+      "sourceSha256": "fdaa8c95289eaba45e3fa8a48e06bdb148bc991407fbb26e8b17476087280836",
+      "deploySha256": "fdaa8c95289eaba45e3fa8a48e06bdb148bc991407fbb26e8b17476087280836",
+      "sourceDeployMatch": true
+    },
+    {
+      "path": "src/xr/assets/JamOSXRAssetManifest.js",
+      "sourceSha256": "a4defac133d9f365aba8f8043f237dd1eb574e29f7dc83711bf8d0da32d0391f",
+      "deploySha256": "a4defac133d9f365aba8f8043f237dd1eb574e29f7dc83711bf8d0da32d0391f",
+      "sourceDeployMatch": true
+    },
+    {
+      "path": "src/xr/assets/JamOSXRAssetRegistry.js",
+      "sourceSha256": "74496b40e35e8b334b7edebcc4d9960e5e33e60e44c7193aab6c2098378741f1",
+      "deploySha256": "74496b40e35e8b334b7edebcc4d9960e5e33e60e44c7193aab6c2098378741f1",
+      "sourceDeployMatch": true
+    },
+    {
+      "path": "src/xr/assets/JamOSXRBakedUILuminanceAuthority.js",
+      "sourceSha256": "ed7da279aec24ce3d95d10498d7787d17aba33f00850a4975aaf3e4a08a49b74",
+      "deploySha256": "ed7da279aec24ce3d95d10498d7787d17aba33f00850a4975aaf3e4a08a49b74",
+      "sourceDeployMatch": true
+    },
+    {
+      "path": "src/xr/assets/JamOSXRSemanticBatchIslandCompiler.js",
+      "sourceSha256": "f99ac31454f3777c8e8c4ebf36b8dd30a5f33add7f5a63fd346207f44485a269",
+      "deploySha256": "f99ac31454f3777c8e8c4ebf36b8dd30a5f33add7f5a63fd346207f44485a269",
+      "sourceDeployMatch": true
+    },
+    {
+      "path": "src/xr/badge/XRBadgeScaleAnimationController.js",
+      "sourceSha256": "8b4918ef17d988dd43a6ec363e5f45462d5ec1ac45e92c68bdebd45280c48b76",
+      "deploySha256": "8b4918ef17d988dd43a6ec363e5f45462d5ec1ac45e92c68bdebd45280c48b76",
+      "sourceDeployMatch": true
+    },
+    {
+      "path": "src/xr/contact/XRWebSnapshotDocumentSession.js",
+      "sourceSha256": "1bd3214dad6fa4240a60ca10af1486be44a16f2a89503705a4d7932d0c57c93f",
+      "deploySha256": "1bd3214dad6fa4240a60ca10af1486be44a16f2a89503705a4d7932d0c57c93f",
+      "sourceDeployMatch": true
+    },
+    {
+      "path": "src/xr/contact/XRWebSnapshotSurface.js",
+      "sourceSha256": "a607285ffac5c5a160a878efeb744b86eebf390f02cd474087818d27ecfc9779",
+      "deploySha256": "a607285ffac5c5a160a878efeb744b86eebf390f02cd474087818d27ecfc9779",
+      "sourceDeployMatch": true
+    },
+    {
+      "path": "src/xr/controllers/XRControllerGrabDragSystem.js",
+      "sourceSha256": "7a931557193a64ac9099605426411e49dfd426e286de7b8e368fca75a071f15d",
+      "deploySha256": "7a931557193a64ac9099605426411e49dfd426e286de7b8e368fca75a071f15d",
+      "sourceDeployMatch": true
+    },
+    {
+      "path": "src/xr/effects/XRNativeWaterRippleField.js",
+      "sourceSha256": "72b5599d56f92efb9f5bfcbfabd56881e842c13b42d1ec0e0f263ae13cc98d06",
+      "deploySha256": "72b5599d56f92efb9f5bfcbfabd56881e842c13b42d1ec0e0f263ae13cc98d06",
+      "sourceDeployMatch": true
+    },
+    {
+      "path": "src/xr/hands/XRControllerHandGraspSolver.js",
+      "sourceSha256": "2b1ba1af70ad2a0617b204f2aefbb1bcc69684973e0d8670551589d974969616",
+      "deploySha256": "2b1ba1af70ad2a0617b204f2aefbb1bcc69684973e0d8670551589d974969616",
+      "sourceDeployMatch": true
+    },
+    {
+      "path": "src/xr/hands/XRDirectTouchRegionTransformAtlas.js",
+      "sourceSha256": "409b7902760ec7cece482622543b7ecdee8d18b1fd0c3b9a430a7f67a2f6b492",
+      "deploySha256": "409b7902760ec7cece482622543b7ecdee8d18b1fd0c3b9a430a7f67a2f6b492",
+      "sourceDeployMatch": true
+    },
+    {
+      "path": "src/xr/hands/XRHolographicHandRenderer.js",
+      "sourceSha256": "47fd7cc4093131a7038fb6f60e96779fa72d18c98d74d1ba573824ac20e689a3",
+      "deploySha256": "47fd7cc4093131a7038fb6f60e96779fa72d18c98d74d1ba573824ac20e689a3",
+      "sourceDeployMatch": true
+    },
+    {
+      "path": "src/xr/hands/XRImmersiveHandRuntimeAuthority.js",
+      "sourceSha256": "e293f0040646a0316778cc16e17c617f8631108ed51f7d9824cc9f37ee460ddd",
+      "deploySha256": "e293f0040646a0316778cc16e17c617f8631108ed51f7d9824cc9f37ee460ddd",
+      "sourceDeployMatch": true
+    },
+    {
+      "path": "src/xr/hands/XRImmersiveLimbNavigationGestureResolver.js",
+      "sourceSha256": "838ca44e9df83a09e10a1c9834208fa85b5cdcb6a2430df68f00686b3d073e06",
+      "deploySha256": "838ca44e9df83a09e10a1c9834208fa85b5cdcb6a2430df68f00686b3d073e06",
+      "sourceDeployMatch": true
+    },
+    {
+      "path": "src/xr/hands/XRPerSideLimbMotionAuthority.js",
+      "sourceSha256": "80ef6efacb6515073fe23f56f95cd3ac82482a5112dffef89ceb7cf7bce7188b",
+      "deploySha256": "80ef6efacb6515073fe23f56f95cd3ac82482a5112dffef89ceb7cf7bce7188b",
+      "sourceDeployMatch": true
+    },
+    {
+      "path": "src/xr/hands/XRPhysicalPokeSystem.js",
+      "sourceSha256": "fb50de986f3f56450b34ef756bfd2e3bab9f03200011b6a74ba14a5f2f2f5d5f",
+      "deploySha256": "fb50de986f3f56450b34ef756bfd2e3bab9f03200011b6a74ba14a5f2f2f5d5f",
+      "sourceDeployMatch": true
+    },
+    {
+      "path": "src/xr/input/XRInputPoseFrame.js",
+      "sourceSha256": "7e71ae88feffc697ed66c839149345b42436654df2bc43e624cbc43730c96b1f",
+      "deploySha256": "7e71ae88feffc697ed66c839149345b42436654df2bc43e624cbc43730c96b1f",
+      "sourceDeployMatch": true
+    },
+    {
+      "path": "src/xr/input/XRInteractionTargetRegistry.js",
+      "sourceSha256": "be0befb7b42d4265f7930cd4776965c3996c349599a9cd0c9a1a2e9094f5c1e5",
+      "deploySha256": "be0befb7b42d4265f7930cd4776965c3996c349599a9cd0c9a1a2e9094f5c1e5",
+      "sourceDeployMatch": true
+    },
+    {
+      "path": "src/xr/input/XRNativeCursorSystem.js",
+      "sourceSha256": "d6d1fc2d9b2195fb0b7a5d576301f84bca85ee6d69d78286e09b77ec8b1ef828",
+      "deploySha256": "d6d1fc2d9b2195fb0b7a5d576301f84bca85ee6d69d78286e09b77ec8b1ef828",
+      "sourceDeployMatch": true
+    },
+    {
+      "path": "src/xr/input/XRRetroMouseAtlasFlipbookPlayer.js",
+      "sourceSha256": "5f48e7c8171e36a89cf0c7662f1c3a6ea2b0d47cabdcc01256378b1e39a245a9",
+      "deploySha256": "5f48e7c8171e36a89cf0c7662f1c3a6ea2b0d47cabdcc01256378b1e39a245a9",
+      "sourceDeployMatch": true
+    },
+    {
+      "path": "src/xr/interaction/XRProceduralGlowExtension.js",
+      "sourceSha256": "85b02ca9bc5d2431c9071dc86b77aa286ad740c143dabf618d880a1b430ce435",
+      "deploySha256": "85b02ca9bc5d2431c9071dc86b77aa286ad740c143dabf618d880a1b430ce435",
+      "sourceDeployMatch": true
+    },
+    {
+      "path": "src/xr/presenters/XRAuthoredMeshGroupPresenter.js",
+      "sourceSha256": "75f9d717824a4b8b1a917f847290f1e6b09fbe7ac9540b43efc5fd59061c58b2",
+      "deploySha256": "75f9d717824a4b8b1a917f847290f1e6b09fbe7ac9540b43efc5fd59061c58b2",
+      "sourceDeployMatch": true
+    },
+    {
+      "path": "src/xr/presenters/XRExperienceModeMeshPanelPresenter.js",
+      "sourceSha256": "53f32ad65b55002a245c2044447837f2ed65b27f2052c1c7b1b98d01166543a5",
+      "deploySha256": "53f32ad65b55002a245c2044447837f2ed65b27f2052c1c7b1b98d01166543a5",
+      "sourceDeployMatch": true
+    },
+    {
+      "path": "src/xr/presenters/XRIndexedBoxArtPresenter.js",
+      "sourceSha256": "a7a98af3e9c31f60c16117966c74a80da0c09ae006a27306885aeea3e9763b05",
+      "deploySha256": "a7a98af3e9c31f60c16117966c74a80da0c09ae006a27306885aeea3e9763b05",
+      "sourceDeployMatch": true
+    },
+    {
+      "path": "src/xr/projects/XRProjectMediaSurfacePresenter.js",
+      "sourceSha256": "a549f0747b6713ffcb488274e8e2d652ebc9f7c0b7269bf3cacee302e0c753ae",
+      "deploySha256": "a549f0747b6713ffcb488274e8e2d652ebc9f7c0b7269bf3cacee302e0c753ae",
+      "sourceDeployMatch": true
+    },
+    {
+      "path": "src/xr/resources/XRResourceAdmissionAuthority.js",
+      "sourceSha256": "bf915fcf0cf6010d1000e010803fc8dc3ae193c44db05d3392c093f0c81283c3",
+      "deploySha256": "bf915fcf0cf6010d1000e010803fc8dc3ae193c44db05d3392c093f0c81283c3",
+      "sourceDeployMatch": true
+    },
+    {
+      "path": "src/xr/text/XRCardSpotlightTextExtrusionPresenter.js",
+      "sourceSha256": "ca9ddb399d847f75a8b7d752774b61ed148b94c88c17f4b47531200336f43100",
+      "deploySha256": "ca9ddb399d847f75a8b7d752774b61ed148b94c88c17f4b47531200336f43100",
+      "sourceDeployMatch": true
+    },
+    {
+      "path": "src/xr/text/XRImmersiveCardRailTextOcclusionAuthority.js",
+      "sourceSha256": "dc8d6ac15bb0c7772b787d04354800f23a41046486743f88429b9c2751d8a046",
+      "deploySha256": "dc8d6ac15bb0c7772b787d04354800f23a41046486743f88429b9c2751d8a046",
+      "sourceDeployMatch": true
+    }
+  ],
+  "bootRegressionRepair": {
+    "retained": true,
+    "moduleModeParseGate": true
+  },
+  "xrInputRelationshipGestureRepair": {
+    "productionFilesChangedFromPrevious509": 3,
+    "files": [
+      "src/xr/hands/XRControllerHandGraspSolver.js",
+      "src/xr/hands/XRHolographicHandRenderer.js",
+      "src/xr/hands/XRImmersiveLimbNavigationGestureResolver.js"
+    ],
+    "newSubsystems": 0,
+    "sourceRegistryChanged": false,
+    "manualSprawlResolverChanged": false,
+    "handPresentationAuthorityChanged": false
+  }
+}

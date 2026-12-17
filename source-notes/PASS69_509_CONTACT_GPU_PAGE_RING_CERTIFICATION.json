@@ -1,0 +1,56 @@
+{
+  "pass": "69.509",
+  "umbrella": "ZENITH PERFORMANCE FOUNDATION",
+  "workstream": "Contact XR GPU Page Ring / Texture Upload Optimization",
+  "baseline": "prior PASS69.509 Residency + Static-Transform checkpoint",
+  "contract": {
+    "pageRingSlotCount": 3,
+    "statusCanvasRole": "loading / failure / closed presentation only",
+    "readyDocumentRole": "fixed viewport mesh sampling GPU-resident page textures",
+    "scrollMutation": "scrollY shader uniform + bounded ring residency only",
+    "ordinaryReadyScrollCanvasTextureUpload": false,
+    "sourcePageResolution": "3360x2000 packaged lossless PNGs unchanged",
+    "pageRasterDecode": "ImageBitmap with explicit flipY orientation for direct texture sampling",
+    "maxDecodedPageWorkingSet": 3,
+    "maxPageTextureWorkingSet": 3,
+    "ringAdmission": "all visible pages plus nearest directional/adjacent page up to hard slot bound",
+    "eviction": "LRU only outside protected active ring; GPU texture disposed with raster eviction",
+    "noNewPermanentFrameLoop": true,
+    "inputSemanticsChanged": false,
+    "contactScrollThresholdsChanged": false,
+    "contactHandScrollSemanticsChanged": false,
+    "contactPanelScaleOrLifecycleChanged": false,
+    "authoredShellChanged": false
+  },
+  "productionFilesChangedRelativeToPrior509": [
+    "src/xr/contact/XRWebSnapshotDocumentSession.js",
+    "src/xr/contact/XRWebSnapshotSurface.js"
+  ],
+  "integratedProductionFilesChangedRelativeToPass69508": [
+    "src/main.js",
+    "src/xr/assets/JamOSXRAssetManifest.js",
+    "src/xr/assets/JamOSXRAssetRegistry.js",
+    "src/xr/assets/JamOSXRBakedUILuminanceAuthority.js",
+    "src/xr/contact/XRWebSnapshotDocumentSession.js",
+    "src/xr/contact/XRWebSnapshotSurface.js"
+  ],
+  "diagnostics": [
+    "pageRing.activePages",
+    "pageRing.residentTexturePages",
+    "pageRing.ringRotations",
+    "pageRing.ringCommits",
+    "pageRing.pageTextureUploadRequests",
+    "pageRing.pageTextureUploadsCompleted",
+    "pageRing.pageTextureDisposals",
+    "pageRing.canvasFullUploadRequests",
+    "pageRing.canvasFullUploadsSinceLastRingCommit",
+    "pageRing.presentation"
+  ],
+  "assetIntegrity": {
+    "snapshotPageCount": 9,
+    "allSnapshotPages3360x2000": true,
+    "snapshotPagesByteIdenticalToPrior509": true,
+    "deployGLBCount": 425,
+    "deployGLBsByteIdenticalToPrior509": true
+  }
+}

@@ -1,0 +1,467 @@
+diff -ruN /mnt/data/pass69_489_base/DEPLOY_THIS_BUNDLE_PASS69_490.md /mnt/data/jamos488_src/DEPLOY_THIS_BUNDLE_PASS69_490.md
+--- /mnt/data/pass69_489_base/DEPLOY_THIS_BUNDLE_PASS69_490.md	1970-01-01 00:00:00.000000000 +0000
++++ /mnt/data/jamos488_src/DEPLOY_THIS_BUNDLE_PASS69_490.md	2026-08-21 22:54:15.393048537 +0000
+@@ -0,0 +1,8 @@
++# DEPLOY THIS BUNDLE — PASS69.490
++
++Bundle name:
++`JamOS_PASS69_490_XR_ABOUT_ARC_REALITY_SKIP_ZERO_ALLOC_RESPONDER_FIELD_NETLIFY_BUILD_BUNDLE.zip`
++
++Deploy by dropping the extracted bundle contents into Netlify Drop. Do not nest the folder.
++
++PASS69.490 is a scoped follow-up to PASS69.489. It strengthens the Arc Timeline local reality-skip field by adding zero-allocation pressure sampling, field response metrics, local Arc visual responders, and an immediate code-level enable/disable state API.
+diff -ruN /mnt/data/pass69_489_base/HEADSET_TEST_GUIDE_PASS69_490_XR_ABOUT_ARC_REALITY_SKIP_ZERO_ALLOC_RESPONDER_FIELD.md /mnt/data/jamos488_src/HEADSET_TEST_GUIDE_PASS69_490_XR_ABOUT_ARC_REALITY_SKIP_ZERO_ALLOC_RESPONDER_FIELD.md
+--- /mnt/data/pass69_489_base/HEADSET_TEST_GUIDE_PASS69_490_XR_ABOUT_ARC_REALITY_SKIP_ZERO_ALLOC_RESPONDER_FIELD.md	1970-01-01 00:00:00.000000000 +0000
++++ /mnt/data/jamos488_src/HEADSET_TEST_GUIDE_PASS69_490_XR_ABOUT_ARC_REALITY_SKIP_ZERO_ALLOC_RESPONDER_FIELD.md	2026-08-21 22:54:15.391053536 +0000
+@@ -0,0 +1,35 @@
++# PASS69.490 Headset Test Guide — XR About Arc Reality-Skip Zero-Allocation Responder Field
++
++## Goal
++Verify that the Arc Timeline reality-skip still appears after the Advanced About Arc line reveal, and that PASS69.490 adds a more responsive local virtual-matter shimmer without disturbing interaction ownership.
++
++## Test path
++1. Launch JAM OS XR in VR.
++2. Navigate to the XR About Me section.
++3. Trigger or observe the Advanced Arc Timeline entry.
++4. Watch the medium-size white write-head orb ride ahead of the line reveal.
++5. At the end of the reveal, confirm the orb performs the curved-state skip toward the raised center-apex.
++6. Observe the local virtual-matter response:
++   - Arc stroke/glow should subtly intensify around the active field.
++   - The orb glow/rim should respond to the dimple/crest energy.
++   - The effect should remain restrained and clear, not cyan-water-like.
++7. Confirm normal UI, controllers, hands, unrelated GLBs, route systems, and panels do not visually react to this local Arc field.
++
++## Toggle check
++In debug/runtime console, if accessible:
++
++```js
++window.__JAMOS_ARCSPINE3D__?.setRealitySkipEnabled(false, 'headset-test');
++window.__JAMOS_ARCSPINE3D__?.setRealitySkipEnabled(true, 'headset-test');
++```
++
++Expected behavior:
++- Off clears active local field sources and stops the skip/ripple visual response.
++- On returns the system to clean readiness for the next Arc entry cycle.
++
++## Failure signals
++- The Arc line becomes permanently brighter after the skip.
++- The orb remains scaled up after reseal.
++- The skip affects controller models or normal UI panels.
++- The Arc field continues rendering after source count reaches zero.
++- Any black-screen, XR entry, controller, hand, or route regression.
+diff -ruN /mnt/data/pass69_489_base/IMPLEMENTATION_REPORT_PASS69_490_XR_ABOUT_ARC_REALITY_SKIP_ZERO_ALLOC_RESPONDER_FIELD.md /mnt/data/jamos488_src/IMPLEMENTATION_REPORT_PASS69_490_XR_ABOUT_ARC_REALITY_SKIP_ZERO_ALLOC_RESPONDER_FIELD.md
+--- /mnt/data/pass69_489_base/IMPLEMENTATION_REPORT_PASS69_490_XR_ABOUT_ARC_REALITY_SKIP_ZERO_ALLOC_RESPONDER_FIELD.md	1970-01-01 00:00:00.000000000 +0000
++++ /mnt/data/jamos488_src/IMPLEMENTATION_REPORT_PASS69_490_XR_ABOUT_ARC_REALITY_SKIP_ZERO_ALLOC_RESPONDER_FIELD.md	2026-08-21 22:54:15.389868280 +0000
+@@ -0,0 +1,89 @@
++# PASS69.490 — XR About Arc Reality-Skip Zero-Allocation Responder Field
++
++## Scope
++PASS69.490 continues the PASS69.489 local Arc Timeline reality-skip work without changing the broader JAM OS / JAM OS XR route, CardRail, hand tracking, or front-stage UI ownership model.
++
++This pass keeps the medium-size white interaction orb / write-head sphere behavior from PASS69.489 and strengthens the local virtual-matter field implementation around it.
++
++## Implemented
++
++### 1. Zero-allocation field sampling repair
++`src/xr/about/XRRealityBendLocalField.js` previously returned a fresh pressure object from every `evaluateSourcePressure(...)` call. Since `sampleDisplacement(...)` is used while rebuilding the Arc line geometry during active ripple work, that could allocate repeatedly during the exact transition we are trying to keep Quest-friendly.
++
++PASS69.490 replaces that with reusable pressure/sample structures:
++
++- `tmpPressure`
++- `tmpFieldSample`
++- `evaluateSourcePressure(..., outPressure)`
++- `sampleField(localPoint, out, options)`
++- `resetFieldSample(out)`
++
++The runtime field now exposes reusable pressure components without allocating per segment or per responder sample.
++
++### 2. Structured local field response sampling
++The field can now return more than displacement:
++
++- `energy`
++- `dimple`
++- `crest`
++- `echo`
++- `pre`
++- `boundary`
++- `directional`
++- `radial`
++- optional displacement vector
++
++This makes the Arc Timeline able to react to the actual waveform instead of treating the field as only a positional offset.
++
++### 3. Arc visual responder layer
++`src/ArcSpineSpatial3D.js` now samples the local field at the orb/write-head probe point during the skip and uses the waveform energy to drive restrained local visual response:
++
++- Arc stroke opacity bias
++- Arc glow opacity bias
++- write-head glow opacity bias
++- write-head prism rim opacity bias
++- tiny write-head core scale response
++
++This remains local to the Arc Timeline. It does not affect controllers, hands, normal front-stage UI, unrelated GLBs, panels, or route systems.
++
++### 4. First-class runtime toggle
++The Arc Timeline now has a production-ready code toggle:
++
++```js
++arcSpine.setRealitySkipEnabled(true, 'settings-or-debug-reason');
++arcSpine.setRealitySkipEnabled(false, 'settings-or-debug-reason');
++```
++
++The method routes to the local field's user-enabled state, cancels active skip work when disabled, clears active field sources, resets visual response, and leaves the system ready for future XR Settings mesh integration without a retrofit.
++
++## Files changed
++
++- `src/xr/about/XRRealityBendLocalField.js`
++- `src/ArcSpineSpatial3D.js`
++
++## Preserved
++
++- PASS69.488 About Arc hand interaction and occlusion foundation.
++- PASS69.489 medium-size white orb / write-head interpretation.
++- Curved state: reality-skip toward raised center-apex.
++- Flat/reverse state: linear movement toward center header.
++- Arc transition authority stays separate from local field authority.
++- No scene-wide traversal every frame.
++- No CPU particle simulation.
++- No mesh creation/disposal per skip.
++- No global framebuffer refraction pipeline.
++- No DOM, browser CardRail, XRWB, or route changes.
++
++## Validation
++
++```text
++node --check src/main.js
++node --check src/ArcSpineSpatial3D.js
++node --check src/xr/about/XRRealityBendLocalField.js
++node --check src/xr/about/XRAboutArcOrbRippleTransition.js
++```
++
++All syntax checks pass.
++
++## Known limitation
++This runtime source snapshot still does not include a package.json/Vite build chain, so a full npm build was not available in-container. The Netlify bundle was updated by copying the changed direct-module source files into the deploy bundle's `src/` tree.
+diff -ruN /mnt/data/pass69_489_base/README_PASS69_490_RUNTIME_SOURCE_SNAPSHOT.md /mnt/data/jamos488_src/README_PASS69_490_RUNTIME_SOURCE_SNAPSHOT.md
+--- /mnt/data/pass69_489_base/README_PASS69_490_RUNTIME_SOURCE_SNAPSHOT.md	1970-01-01 00:00:00.000000000 +0000
++++ /mnt/data/jamos488_src/README_PASS69_490_RUNTIME_SOURCE_SNAPSHOT.md	2026-08-21 22:54:15.393679512 +0000
+@@ -0,0 +1,18 @@
++# JAM OS XR PASS69.490 Runtime Source Snapshot
++
++PASS69.490: XR About Arc Reality-Skip Zero-Allocation Responder Field.
++
++This source snapshot is based on PASS69.489 and keeps the next-pass scope limited to the local Arc Timeline reality-skip field.
++
++Primary implementation files:
++
++- `src/xr/about/XRRealityBendLocalField.js`
++- `src/xr/about/XRAboutArcOrbRippleTransition.js`
++- `src/ArcSpineSpatial3D.js`
++
++New in PASS69.490:
++
++- zero-allocation pressure sampling in the local field hot path,
++- reusable `sampleField(...)` response API,
++- local Arc stroke/glow/orb responder bias driven by waveform energy,
++- immediate `setRealitySkipEnabled(...)` toggle for future XR Settings integration.
+diff -ruN /mnt/data/pass69_489_base/VALIDATION_RESULTS_PASS69_490_XR_ABOUT_ARC_REALITY_SKIP_ZERO_ALLOC_RESPONDER_FIELD.json /mnt/data/jamos488_src/VALIDATION_RESULTS_PASS69_490_XR_ABOUT_ARC_REALITY_SKIP_ZERO_ALLOC_RESPONDER_FIELD.json
+--- /mnt/data/pass69_489_base/VALIDATION_RESULTS_PASS69_490_XR_ABOUT_ARC_REALITY_SKIP_ZERO_ALLOC_RESPONDER_FIELD.json	1970-01-01 00:00:00.000000000 +0000
++++ /mnt/data/jamos488_src/VALIDATION_RESULTS_PASS69_490_XR_ABOUT_ARC_REALITY_SKIP_ZERO_ALLOC_RESPONDER_FIELD.json	2026-08-21 22:54:15.394263923 +0000
+@@ -0,0 +1,13 @@
++{
++  "pass": "PASS69.490_XR_ABOUT_ARC_REALITY_SKIP_ZERO_ALLOC_RESPONDER_FIELD",
++  "checks": [
++    { "command": "node --check src/main.js", "status": "pass" },
++    { "command": "node --check src/ArcSpineSpatial3D.js", "status": "pass" },
++    { "command": "node --check src/xr/about/XRRealityBendLocalField.js", "status": "pass" },
++    { "command": "node --check src/xr/about/XRAboutArcOrbRippleTransition.js", "status": "pass" }
++  ],
++  "full_build": {
++    "status": "not_run",
++    "reason": "Runtime source snapshot has no package.json/Vite build chain in the uploaded bundle."
++  }
++}
+diff -ruN /mnt/data/pass69_489_base/jamos-deploy-version.json /mnt/data/jamos488_src/jamos-deploy-version.json
+--- /mnt/data/pass69_489_base/jamos-deploy-version.json	2026-08-21 21:19:09.000000000 +0000
++++ /mnt/data/jamos488_src/jamos-deploy-version.json	2026-08-21 22:54:24.947384292 +0000
+@@ -1,11 +1,11 @@
+ {
+   "app": "jam-os-xr",
+-  "deployId": "pass69_488_xr_about_me_arc_hand_interaction_occlusion_foundation_20260821",
+-  "pass": "69.488",
+-  "purpose": "PASS69.488 adds XR About Me-only ArcSpineSpatial3D hand interaction: canonical index-ray hover/pinch, retracted-pointer open-palm distance hover/push, direct physical poke/touch, and strict frontmost Arc occlusion while preserving PASS69.487 manual holographic hand presentation, PASS69.486.2 mixed-modality/gesture repairs, PASS69.485 ARK aim, existing About lifecycle, Arc geometry, controller semantics, Rail, Contact, Projects, Spatial UI, and Grid behavior.",
++  "deployId": "pass69_490_xr_about_arc_reality_skip_zero_alloc_responder_field_20260821",
++  "pass": "69.490",
++  "purpose": "PASS69.490 strengthens the XR About Arc Timeline reality-skip local field with zero-allocation pressure sampling, reusable waveform response metrics, restrained opted-in Arc glow/orb responders, and a first-class code-level reality-skip enable/disable state API while preserving PASS69.488 hand interaction/occlusion and PASS69.489 medium white write-head orb skip choreography.",
+   "stableBundleNames": true,
+   "assetUrlRuntimeVersioning": true,
+-  "generatedAt": "2026-08-21T21:18:45Z",
++  "generatedAt": "2026-08-21T22:58:00Z",
+   "nativeEsmCacheRevalidation": true,
+   "xrNativeCursorTrailAuthority": true,
+   "xrNativeCursorTrailAdapterRole": "session-appropriation-only",
+@@ -3320,5 +3320,13 @@
+   "xrAboutArcWritingOrbAddedInPass69_488": false,
+   "xrWristArVrSelectorAddedInPass69_488": false,
+   "xrManualHandMaterializationPass69487Preserved": true,
+-  "xrArkAimMathChangedInPass69_488": false
+-}
++  "xrArkAimMathChangedInPass69_488": false,
++  "xrAboutArcRealitySkipPass": "69.490",
++  "xrAboutArcRealitySkipZeroAllocationPressureSampling": true,
++  "xrAboutArcRealitySkipSampleFieldResponseApi": true,
++  "xrAboutArcRealitySkipVisualResponderLayer": "Arc stroke/glow + medium write-head orb glow/rim only",
++  "xrAboutArcRealitySkipToggleApi": "ArcSpineSpatial3D.setRealitySkipEnabled(enabled, reason)",
++  "xrAboutArcRealitySkipSceneWideTraversal": false,
++  "xrAboutArcRealitySkipPerSkipMeshCreation": false,
++  "xrAboutArcRealitySkipNormalUIPreserved": true
++}
+\ No newline at end of file
+diff -ruN /mnt/data/pass69_489_base/src/ArcSpineSpatial3D.js /mnt/data/jamos488_src/src/ArcSpineSpatial3D.js
+--- /mnt/data/pass69_489_base/src/ArcSpineSpatial3D.js	2026-08-21 22:48:25.000000000 +0000
++++ /mnt/data/jamos488_src/src/ArcSpineSpatial3D.js	2026-08-21 22:53:32.594366325 +0000
+@@ -134,6 +134,9 @@
+     tmpWriteHeadApex = new THREE.Vector3();
+     tmpWriteHeadHeader = new THREE.Vector3();
+     tmpRealityBendDisplacement = new THREE.Vector3();
++    tmpRealityBendSample = { displacement: new THREE.Vector3(), energy: 0, dimple: 0, crest: 0, echo: 0, pre: 0, boundary: 0, directional: 0, radial: 0 };
++    realitySkipUserEnabled = true;
++    realitySkipVisualResponse = 0;
+     tuning = {
+         activeLerpSpeed: 8,
+         curveLerpSpeed: 8,
+@@ -1121,6 +1124,7 @@
+             clearCore: 0xffffff,
+         });
+         this.realityBendLocalField.install(this.contentRoot);
++        this.realityBendLocalField.setUserEnabled(this.realitySkipUserEnabled, 'arcspine-ensure-reality-skip-presentation');
+         this.writeHeadOrbRoot = this.createWriteHeadOrb();
+         this.contentRoot.add(this.writeHeadOrbRoot);
+         this.orbRippleTransition = new XRAboutArcOrbRippleTransition({
+@@ -1207,6 +1211,24 @@
+         this.writeHeadOrbRoot.visible = visible === true;
+         return this.writeHeadOrbRoot.visible;
+     }
++    setRealitySkipEnabled(enabled, reason = 'external-toggle') {
++        const next = enabled === true;
++        if (this.realitySkipUserEnabled === next) {
++            this.realityBendLocalField?.setUserEnabled?.(next, `arcspine-reality-skip:${reason}`);
++            return next;
++        }
++        this.realitySkipUserEnabled = next;
++        this.realityBendLocalField?.setUserEnabled?.(next, `arcspine-reality-skip:${reason}`);
++        if (!next) {
++            this.orbRippleTransition?.cancel?.(`reality-skip-disabled:${reason}`);
++            this.realityBendLocalField?.clear?.(`reality-skip-disabled:${reason}`);
++            this.realitySkipVisualResponse = 0;
++            this.applyRealitySkipMaterialResponse(0);
++            this.presentationInputBlocked = false;
++            this.syncXRInteractionTargetState('reality-skip-disabled', true);
++        }
++        return next;
++    }
+     resolveSpinePositionAtProgress(progress, zBias, out) {
+         const p = THREE.MathUtils.clamp(Number.isFinite(progress) ? progress : 0, 0, 1);
+         const centerX = this.totalStreamLength * 0.5;
+@@ -1240,6 +1262,11 @@
+     }
+     beginRealitySkipAfterLineReveal() {
+         this.ensureRealitySkipPresentation();
++        if (!this.realitySkipUserEnabled) {
++            this.realityBendLocalField?.clear?.('reality-skip-user-disabled');
++            this.setWriteHeadOrbVisible(false);
++            return false;
++        }
+         if (!this.orbRippleTransition || !this.writeHeadOrbRoot)
+             return false;
+         this.tmpWriteHeadFrom.copy(this.writeHeadOrbRoot.position);
+@@ -1272,17 +1299,60 @@
+             return;
+         this.realityBendLocalField.setRuntimeEnabled(!!this.enabled && !!this.group.visible, 'arcspine-update-runtime');
+         this.realityBendLocalField.update(dt, this.getCurrentRuntimeSeconds());
++        this.updateRealitySkipMaterialResponse(dt);
+         if (this.realityBendLocalField.hasActiveWork?.())
+             this.requestXRFrameWork('PASS69.489:reality-bend-local-field-active');
+         if (this.writeHeadOrbRim?.visible)
+             this.writeHeadOrbRim.rotation.z += THREE.MathUtils.clamp(dt, 0, 0.05) * 1.4;
+     }
++    updateRealitySkipMaterialResponse(dt = 0.016) {
++        const active = !!this.realityBendLocalField?.hasActiveWork?.();
++        let target = 0;
++        if (active) {
++            const probe = this.writeHeadOrbRoot?.position ?? this.tmpWriteHeadApex;
++            const sample = this.realityBendLocalField.sampleField?.(probe, this.tmpRealityBendSample, { maxDisplacement: 0 });
++            if (sample)
++                target = THREE.MathUtils.clamp((sample.energy * 0.55) + (sample.dimple * 0.45) + (sample.crest * 0.34) + (sample.echo * 0.18), 0, 1.25);
++        }
++        const delta = THREE.MathUtils.clamp(Number.isFinite(dt) ? dt : 0.016, 0, 0.08);
++        const lerp = 1 - Math.exp(-18 * delta);
++        this.realitySkipVisualResponse = THREE.MathUtils.lerp(this.realitySkipVisualResponse, target, lerp);
++        if (!active && this.realitySkipVisualResponse < 0.001)
++            this.realitySkipVisualResponse = 0;
++        this.applyRealitySkipMaterialResponse(this.realitySkipVisualResponse);
++    }
++    applyRealitySkipMaterialResponse(level = 0) {
++        const amount = THREE.MathUtils.clamp(Number(level) || 0, 0, 1.25);
++        this.applyMaterialOpacityBias(this.spineStrokeMesh?.material, 0.56, amount * 0.12);
++        this.applyMaterialOpacityBias(this.spineGlowMesh?.material, 0.20, amount * 0.22);
++        this.applyMaterialOpacityBias(this.writeHeadOrbGlow?.material, 0.18, amount * 0.18);
++        this.applyMaterialOpacityBias(this.writeHeadOrbRim?.material, 0.20, amount * 0.16);
++        if (this.writeHeadOrbCore)
++            this.writeHeadOrbCore.scale.setScalar(1 + amount * 0.035);
++    }
++    applyMaterialOpacityBias(material, baseOpacity, bias) {
++        if (!material || typeof material.opacity !== 'number')
++            return false;
++        const data = material.userData ??= {};
++        if (!Number.isFinite(data.jamosXRRealitySkipBaseOpacity))
++            data.jamosXRRealitySkipBaseOpacity = baseOpacity;
++        const nextOpacity = THREE.MathUtils.clamp(data.jamosXRRealitySkipBaseOpacity + bias, 0, 1);
++        if (Math.abs(material.opacity - nextOpacity) > 0.0001)
++            material.opacity = nextOpacity;
++        if (!material.transparent) {
++            material.transparent = true;
++            material.needsUpdate = true;
++        }
++        return true;
++    }
+     collectRealitySkipDiagnostics() {
+         return {
+             field: this.realityBendLocalField?.getDiagnostics?.() ?? null,
+             transition: this.orbRippleTransition?.getDiagnostics?.() ?? null,
+             orbVisible: !!this.writeHeadOrbRoot?.visible,
+             orbRole: this.writeHeadOrbRoot?.userData?.jamosXRAboutArcOrbRole ?? null,
++            userEnabled: this.realitySkipUserEnabled,
++            visualResponse: this.realitySkipVisualResponse,
+         };
+     }
+     // #endregion
+diff -ruN /mnt/data/pass69_489_base/src/xr/about/XRRealityBendLocalField.js /mnt/data/jamos488_src/src/xr/about/XRRealityBendLocalField.js
+--- /mnt/data/pass69_489_base/src/xr/about/XRRealityBendLocalField.js	2026-08-21 22:47:30.000000000 +0000
++++ /mnt/data/jamos488_src/src/xr/about/XRRealityBendLocalField.js	2026-08-21 22:52:55.494595133 +0000
+@@ -170,6 +170,18 @@
+     tmpQuat = new THREE.Quaternion();
+     tmpScale = new THREE.Vector3();
+     tmpSnapshot = [];
++    tmpPressure = { directional: 0, radial: 0, energy: 0, dimple: 0, crest: 0, echo: 0, pre: 0, boundary: 0 };
++    tmpFieldSample = {
++        displacement: new THREE.Vector3(),
++        energy: 0,
++        dimple: 0,
++        crest: 0,
++        echo: 0,
++        pre: 0,
++        boundary: 0,
++        directional: 0,
++        radial: 0,
++    };
+     constructor(options = {}) {
+         this.config = normalizeConfig(options);
+         this.userEnabled = this.config.enabled !== false;
+@@ -366,6 +378,21 @@
+         uniforms.uStrength.value = source.strength;
+         uniforms.uShellPulse.value = THREE.MathUtils.clamp(pulse, 0, 1.35);
+     }
++    resetFieldSample(out) {
++        const sample = out ?? this.tmpFieldSample;
++        if (!sample.displacement)
++            sample.displacement = new THREE.Vector3();
++        sample.displacement.set(0, 0, 0);
++        sample.energy = 0;
++        sample.dimple = 0;
++        sample.crest = 0;
++        sample.echo = 0;
++        sample.pre = 0;
++        sample.boundary = 0;
++        sample.directional = 0;
++        sample.radial = 0;
++        return sample;
++    }
+     sampleDisplacement(localPoint, out, options = {}) {
+         out.set(0, 0, 0);
+         if (!this.hasActiveWork() || !localPoint)
+@@ -379,15 +406,51 @@
+             const age = this.currentTime - source.startedAt;
+             if (!Number.isFinite(age) || age < 0 || age >= source.duration)
+                 continue;
+-            const pressure = this.evaluateSourcePressure(source, localPoint, age, this.tmpDir, this.tmpRadial);
+-            if (Math.abs(pressure) <= 0.00001)
++            const pressure = this.evaluateSourcePressure(source, localPoint, age, this.tmpDir, this.tmpRadial, this.tmpPressure);
++            if ((Math.abs(pressure.directional) + Math.abs(pressure.radial)) <= 0.00001)
+                 continue;
+             out.addScaledVector(this.tmpDir, pressure.directional * maxDisplacement);
+             out.addScaledVector(this.tmpRadial, pressure.radial * maxDisplacement);
+         }
+         return out;
+     }
+-    evaluateSourcePressure(source, localPoint, age, outDirection, outRadial) {
++    sampleField(localPoint, out = this.tmpFieldSample, options = {}) {
++        const sample = this.resetFieldSample(out);
++        if (!this.hasActiveWork() || !localPoint)
++            return sample;
++        const maxDisplacement = Math.max(0, Number(options.maxDisplacement ?? this.config.fieldDisplacementMeters) || 0);
++        for (const source of this.sources) {
++            if (!source.active)
++                continue;
++            const age = this.currentTime - source.startedAt;
++            if (!Number.isFinite(age) || age < 0 || age >= source.duration)
++                continue;
++            const pressure = this.evaluateSourcePressure(source, localPoint, age, this.tmpDir, this.tmpRadial, this.tmpPressure);
++            sample.energy = Math.max(sample.energy, pressure.energy);
++            sample.dimple = Math.max(sample.dimple, pressure.dimple);
++            sample.crest = Math.max(sample.crest, pressure.crest);
++            sample.echo = Math.max(sample.echo, pressure.echo);
++            sample.pre = Math.max(sample.pre, pressure.pre);
++            sample.boundary = Math.max(sample.boundary, pressure.boundary);
++            sample.directional += pressure.directional;
++            sample.radial += pressure.radial;
++            if (maxDisplacement > 0) {
++                sample.displacement.addScaledVector(this.tmpDir, pressure.directional * maxDisplacement);
++                sample.displacement.addScaledVector(this.tmpRadial, pressure.radial * maxDisplacement);
++            }
++        }
++        sample.energy = THREE.MathUtils.clamp(sample.energy, 0, 1.75);
++        return sample;
++    }
++    evaluateSourcePressure(source, localPoint, age, outDirection, outRadial, outPressure = this.tmpPressure) {
++        outPressure.directional = 0;
++        outPressure.radial = 0;
++        outPressure.energy = 0;
++        outPressure.dimple = 0;
++        outPressure.crest = 0;
++        outPressure.echo = 0;
++        outPressure.pre = 0;
++        outPressure.boundary = 0;
+         const delta = this.tmpVec.subVectors(localPoint, source.origin);
+         const forward = delta.dot(source.direction);
+         outDirection.copy(source.direction);
+@@ -402,8 +465,9 @@
+         const phase = clamp01(age / source.duration);
+         const fade = Math.pow(1 - phase, 1.4) * source.strength;
+         const boundary = 1 - smooth01((d - (source.maxRadius - source.softness * 2.0)) / Math.max(0.0001, source.softness * 2.0));
++        outPressure.boundary = boundary;
+         if (boundary <= 0.0001 || fade <= 0.0001)
+-            return { directional: 0, radial: 0 };
++            return outPressure;
+         const waveRadius = source.maxRadius * (0.08 + smooth01(phase) * 0.92);
+         const dimple = gaussian(d, this.config.dimpleRadius) * Math.exp(-age * this.config.dimpleDecay);
+         const crest = gaussian(d - waveRadius, source.softness);
+@@ -411,10 +475,14 @@
+         const pre = gaussian(d - waveRadius * 1.08, source.softness * 1.65) * this.config.prePressure;
+         const slopeBias = (crest - (dimple * 0.36) + echo - pre) * fade * boundary;
+         const directionalPull = ((pre * -0.32) + (dimple * 0.22) + (crest * 0.18)) * fade * boundary;
+-        return {
+-            directional: directionalPull,
+-            radial: slopeBias,
+-        };
++        outPressure.directional = directionalPull;
++        outPressure.radial = slopeBias;
++        outPressure.dimple = dimple * fade * boundary;
++        outPressure.crest = crest * fade * boundary;
++        outPressure.echo = echo * fade * boundary;
++        outPressure.pre = pre * fade * boundary;
++        outPressure.energy = Math.abs(slopeBias) + Math.abs(directionalPull) + (outPressure.dimple * 0.32) + (outPressure.crest * 0.82) + (outPressure.echo * 0.42) + (outPressure.pre * 0.18);
++        return outPressure;
+     }
+     getActiveSourcesSnapshot() {
+         this.tmpSnapshot.length = 0;

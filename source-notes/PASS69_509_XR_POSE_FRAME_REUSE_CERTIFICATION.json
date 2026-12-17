@@ -1,0 +1,51 @@
+{
+  "pass": "PASS69.509",
+  "workstream": "Frame-Stamped XR Pose / Matrix Reuse",
+  "authorityRule": "Existing pose/source/ownership systems remain authoritative; pose-frame layer is read-only reuse only.",
+  "productionFilesChangedFromPrevious509": [
+    "src/XRInputRaycaster.js",
+    "src/xr/controllers/XRControllerGrabDragSystem.js",
+    "src/xr/hands/XRImmersiveHandRuntimeAuthority.js",
+    "src/xr/hands/XRPerSideLimbMotionAuthority.js",
+    "src/xr/input/XRInputPoseFrame.js"
+  ],
+  "currentPoseContract": {
+    "producer": "XRInputRaycaster.updateControllers / XRFrame.getPose",
+    "stamp": "poseFrameId",
+    "acceptedOnlyWhen": [
+      "sourcePresent === true",
+      "gripPosePhase === tracked",
+      "gripPoseFrameId === current poseFrameId",
+      "position/quaternion records valid"
+    ],
+    "staleFramePolicy": "reject and use legacy matrix path"
+  },
+  "equivalenceCertification": {
+    "cadence": "once per tracked spatialPoseEpoch, not recurring",
+    "compare": [
+      "authoritative WebXR grip position",
+      "authoritative WebXR grip quaternion",
+      "existing grip Object3D world transform"
+    ],
+    "mismatchPolicy": "do not certify; consumers retain legacy matrix path"
+  },
+  "consumers": {
+    "XRPerSideLimbMotionAuthority": "certified current-frame pose, otherwise prior updateWorldMatrix+decompose",
+    "XRControllerGrabDragSystem": "pose read only when a grab event will be emitted; certified current-frame pose, otherwise prior world-matrix/world-position/quaternion read"
+  },
+  "explicitlyUntouched": [
+    "XRControllerHandGraspSolver primary grip-pose semantics",
+    "per-side ownership",
+    "physical held/released classification",
+    "neutral re-arm",
+    "hand joint sampling",
+    "Rail/Back gesture decision rules",
+    "XR-browser-web committed-slot navigation"
+  ],
+  "assetIntegrity": {
+    "sourceGLBs": "31/31 byte-identical to previous 509",
+    "deployGLBs": "425/425 byte-identical to previous 509",
+    "contactSnapshotPNGs": "9/9 byte-identical to previous 509"
+  },
+  "physicalHeadsetTestingPerformed": false
+}

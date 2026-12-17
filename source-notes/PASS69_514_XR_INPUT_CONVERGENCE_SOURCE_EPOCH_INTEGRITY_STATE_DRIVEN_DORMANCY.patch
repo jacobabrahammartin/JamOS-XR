@@ -1,0 +1,1182 @@
+--- a/src/JamOSXRAdapter.js
++++ b/src/JamOSXRAdapter.js
+@@ -464,6 +464,7 @@
+             camera: opts.camera,
+             getHandStates: () => this.immersiveHandRuntime?.getHandStates?.() ?? [],
+             getControllerPhysicalState: (handedness) => this.immersiveHandRuntime?.getControllerPhysicalState?.(handedness) ?? 'unknown',
++            isManualPresentationGestureLaneOwned: (handedness) => this.immersiveHandRuntime?.isManualPresentationGestureLaneOwned?.(handedness) === true,
+         });
+         this.realityBendResponderRegistry = new XRRealityBendResponderRegistry({
+             effect: this.realityBendRippleEffect,
+--- a/src/XRInputRaycaster.js
++++ b/src/XRInputRaycaster.js
+@@ -890,6 +890,15 @@
+         entry.lastSourceTransitionReason = reason;
+     }
+ 
++    advanceControllerSourceEpoch(entry) {
++        if (!entry)
++            return 0;
++        entry.controllerSourceEpoch = Math.max(0, Number(entry.controllerSourceEpoch ?? 0)) + 1;
++        if (!Number.isSafeInteger(entry.controllerSourceEpoch))
++            entry.controllerSourceEpoch = 1;
++        return entry.controllerSourceEpoch;
++    }
++
+     releaseControllerSource(entry, previousSource, reason = "controller-source-lost", nowMs = performance.now()) {
+         if (!entry)
+             return;
+@@ -899,6 +908,8 @@
+         // select/squeeze press even though semantic ownership was correctly reset.
+         entry.transientSelectPressed = false;
+         entry.transientSqueezePressed = false;
++        if (previousSource)
++            this.advanceControllerSourceEpoch(entry);
+         entry.__jamosBoundSourceRef = null;
+         entry.sourcePresent = false;
+         entry.poseSampleInitialized = false;
+@@ -929,6 +940,10 @@
+         if (this.controllerPoseSession !== session) {
+             this.controllerPoseSession = session ?? null;
+             for (const entry of this.controllers) {
++                // Session identity is part of controller-source identity. Even if a
++                // runtime reuses an XRInputSource object, grasp/calibration truth
++                // from the previous session cannot cross this epoch boundary.
++                this.advanceControllerSourceEpoch(entry);
+                 entry.gripPosePhase = XR_CONTROLLER_POSE_PHASE.UNAVAILABLE;
+                 entry.gripPoseFrameId = -1;
+                 entry.targetRayPoseFrameId = -1;
+@@ -969,6 +984,8 @@
+             if (previousSource && (!isControllerSource || sourceChanged))
+                 this.releaseControllerSource(entry, previousSource, sourceChanged ? "controller-source-object-rebind" : "controller-source-lost", nowMs);
+             if (sourceChanged) {
++                if (!previousSource)
++                    this.advanceControllerSourceEpoch(entry);
+                 entry.__jamosBoundSourceRef = source;
+                 entry.sourcePresent = true;
+                 entry.poseSampleInitialized = false;
+@@ -1240,14 +1257,6 @@
+             entry.rawThumbstickY = controllerCanInteract ? rawThumbY : 0;
+             entry.confidence = entry.connected && controllerRayPresentationEligible ? 1 : 0;
+ 
+-            if (isControllerSource
+-                && entry.controllerModel
+-                && Number(entry.controllerExposureMaterialCount ?? 0) <= 0
+-                && nowMs - Number(entry.controllerExposureAuditAt ?? 0) >= 1000) {
+-                entry.controllerExposureMaterialCount = this.synchronizeControllerModelPresentation(entry.index, entry.controllerModel, "controller-periodic-audit");
+-                entry.controllerExposureAuditAt = nowMs;
+-            }
+-
+             const controllerInputSample = this.controllerInputSystem.sample(source);
+             const activeStickMotion = controllerCanInteract ? stickMagnitude : 0;
+             const moved = controllerOwned && (motion > 0.0025 || angularMotion > 0.025 || activeStickMotion > 0.22);
+@@ -1292,8 +1301,10 @@
+             }
+             this.applyLineVisual(entry);
+         }
+-        this.controllerEntryPresentation.update(nowMs);
+-        this.controllerWireframeVFX.update(nowMs);
++        if (this.controllerEntryPresentation.hasActiveFrameWork?.() === true)
++            this.controllerEntryPresentation.update(nowMs);
++        if (this.controllerWireframeVFX.hasActiveFrameWork?.() === true)
++            this.controllerWireframeVFX.update(nowMs);
+         this.activityMonitor.decay(nowMs);
+         this.externalSemanticDistanceByPointerId.clear();
+         this.externalSemanticUnboundedPointerIds.clear();
+@@ -1880,6 +1891,10 @@
+             lastGripPoseTransitionAtMs: 0,
+             lastTargetRayPoseTransitionAtMs: 0,
+             __jamosBoundSourceRef: null,
++            controllerSourceEpoch: 0,
++            controllerPresentationObservedNodes: new WeakSet(),
++            controllerPresentationListenerNodes: new Set(),
++            controllerPresentationChildAddedHandler: null,
+             lastSourceTransitionAtMs: 0,
+             lastSourceTransitionReason: "created",
+             isPressed: false,
+@@ -1960,14 +1975,47 @@
+         };
+         return materialCount;
+     }
+-    synchronizeControllerModelPresentation(controllerIndex, controllerModel, reason, gripGroup = null) {
+-        const materialCount = this.makeControllerModelExposureIndependent(controllerModel, reason);
+-        if (controllerModel) {
+-            this.controllerWireframeVFX.installModel(controllerIndex, controllerModel);
+-            this.controllerEntryPresentation.installModel(controllerIndex, controllerModel, gripGroup);
+-        }
++    isControllerPresentationGeneratedNode(node) {
++        return node?.userData?.jamosXRControllerWireOverlay === true
++            || node?.userData?.jamosXRControllerEntryOverlay === true
++            || node?.userData?.jamosXRControllerEntryVoxel === true;
++    }
++
++    synchronizeControllerModelPresentation(controllerIndex, controllerModel, reason, gripGroup = null, observationRoot = controllerModel) {
++        if (!controllerModel || !observationRoot || this.isControllerPresentationGeneratedNode(observationRoot))
++            return 0;
++        const materialCount = this.makeControllerModelExposureIndependent(observationRoot, reason);
++        this.controllerWireframeVFX.installModel(controllerIndex, observationRoot);
++        this.controllerEntryPresentation.installModel(controllerIndex, controllerModel, gripGroup, performance.now(), observationRoot);
+         return materialCount;
+     }
++
++    enrollControllerModelSubtree(pointer, subtree, reason) {
++        if (!pointer || !subtree || this.isControllerPresentationGeneratedNode(subtree))
++            return 0;
++        const observedNodes = pointer.controllerPresentationObservedNodes;
++        const listenerNodes = pointer.controllerPresentationListenerNodes;
++        const handler = pointer.controllerPresentationChildAddedHandler;
++        if (!observedNodes || !listenerNodes || typeof handler !== "function")
++            return 0;
++        let newNodeCount = 0;
++        subtree.traverse((node) => {
++            if (this.isControllerPresentationGeneratedNode(node) || observedNodes.has(node))
++                return;
++            observedNodes.add(node);
++            newNodeCount += 1;
++            node.addEventListener?.("childadded", handler);
++            listenerNodes.add(node);
++        });
++        if (newNodeCount === 0)
++            return 0;
++        const materialCount = this.synchronizeControllerModelPresentation(
++            pointer.index, pointer.controllerModel, reason, pointer.gripGroup, subtree,
++        );
++        pointer.controllerExposureMaterialCount += materialCount;
++        return materialCount;
++    }
++
+     installControllers() {
+         for (let i = 0; i < 2; i++) {
+             const controllerGroup = this.renderer.xr.getController(i);
+@@ -2008,18 +2056,14 @@
+             pointer.gripGroup = gripGroup;
+             pointer.graspFrame = graspFrame;
+             pointer.controllerModel = controllerModel;
+-            pointer.controllerExposureAuditAt = 0;
+-            pointer.controllerExposureMaterialCount = this.synchronizeControllerModelPresentation(i, controllerModel, "controller-model-created", gripGroup);
+-            controllerModel.addEventListener?.("childadded", (() => {
+-                // PASS69.499 — enroll the newly resolved profile subtree in the entry
+-                // presenter immediately so a connected grip cannot flash the normal
+-                // controller body for one frame before the holographic startup owns it.
+-                this.controllerEntryPresentation.installModel(i, controllerModel, gripGroup, performance.now());
+-                requestAnimationFrame(() => {
+-                    pointer.controllerExposureMaterialCount = this.synchronizeControllerModelPresentation(i, controllerModel, "controller-model-child-added", gripGroup);
+-                    pointer.controllerExposureAuditAt = performance.now();
+-                });
+-            }));
++            pointer.controllerExposureMaterialCount = 0;
++            pointer.controllerPresentationChildAddedHandler = (event) => {
++                const child = event?.child ?? null;
++                if (!child || this.isControllerPresentationGeneratedNode(child))
++                    return;
++                this.enrollControllerModelSubtree(pointer, child, "controller-model-child-added");
++            };
++            this.enrollControllerModelSubtree(pointer, controllerModel, "controller-model-created");
+             controllerGroup.addEventListener?.("connected", ((event) => {
+                 (pointer.group.userData ??= {}).__jamosInputSourceRef = event?.data ?? null;
+                 pointer.handedness = event?.data?.handedness ?? pointer.handedness;
+@@ -2032,17 +2076,9 @@
+                 pointer.poseSampleInitialized = false;
+                 pointer.lastSourceTransitionAtMs = performance.now();
+                 pointer.lastSourceTransitionReason = "controller-connected-await-current-pose";
+-                pointer.controllerExposureMaterialCount = this.synchronizeControllerModelPresentation(i, controllerModel, "controller-connected", gripGroup);
+                 const controllerConnectedAtMs = performance.now();
+                 this.controllerWireframeVFX.controllerConnected(i, controllerConnectedAtMs);
+                 this.controllerEntryPresentation.controllerConnected(i, controllerConnectedAtMs);
+-                pointer.controllerExposureAuditAt = performance.now();
+-                // Controller profiles are loaded asynchronously by Three.js. Re-audit
+-                // after connection so late GLTF materials cannot retain tone mapping.
+-                window.setTimeout(() => {
+-                    pointer.controllerExposureMaterialCount = this.synchronizeControllerModelPresentation(i, controllerModel, "controller-profile-loaded", gripGroup);
+-                    pointer.controllerExposureAuditAt = performance.now();
+-                }, 500);
+             }));
+             controllerGroup.addEventListener?.("disconnected", (() => {
+                 const previousSource = pointer.__jamosBoundSourceRef ?? pointer.group.userData?.__jamosInputSourceRef ?? null;
+@@ -2172,6 +2208,12 @@
+     }
+     dispose() {
+         for (const entry of [...this.controllers, this.headPointer]) {
++            if (entry.controllerPresentationChildAddedHandler) {
++                for (const node of entry.controllerPresentationListenerNodes ?? [])
++                    node.removeEventListener?.("childadded", entry.controllerPresentationChildAddedHandler);
++                entry.controllerPresentationListenerNodes?.clear?.();
++                entry.controllerPresentationChildAddedHandler = null;
++            }
+             entry.group.remove(entry.line);
+             entry.line.geometry.dispose();
+             entry.line.material.dispose();
+--- a/src/main.js
++++ b/src/main.js
+@@ -47690,7 +47690,8 @@
+ pass69123WakeXRPresenters(PASS69123_ALL_PRESENTERS, 'bootstrap', 'PASS69.123:initial-presenter-reconciliation');
+ pass69123ReconcilePresenterActivities('bootstrap', 'PASS69.123:initial-activity-reconciliation');
+ function tickXR(dt, now, xrInput) {
+-    pass69125XRLoopFrameCount++;
++    if (PERF_HUD_ENABLED)
++        pass69125XRLoopFrameCount++;
+     if (xrSessionPhase === 'entry') {
+         setXRSessionPhase('immersed');
+     }
+--- a/src/xr/controllers/XRControllerEntryPresentationAuthority.js
++++ b/src/xr/controllers/XRControllerEntryPresentationAuthority.js
+@@ -358,7 +358,7 @@
+         this.tryStart(nowMs);
+     }
+ 
+-    installModel(modelRoot, gripGroup, nowMs = currentTimeMs()) {
++    installModel(modelRoot, gripGroup, nowMs = currentTimeMs(), observationRoot = modelRoot) {
+         if (modelRoot)
+             this.modelRoot = modelRoot;
+         if (gripGroup)
+@@ -366,7 +366,7 @@
+         if (!this.modelRoot)
+             return 0;
+ 
+-        const newlyObserved = this.observeModelMeshes();
++        const newlyObserved = this.observeModelMeshes(observationRoot ?? this.modelRoot);
+ 
+         if (this.isTransitionActive()) {
+             for (const mesh of newlyObserved)
+@@ -379,11 +379,11 @@
+     }
+ 
+ 
+-    observeModelMeshes() {
++    observeModelMeshes(observationRoot = this.modelRoot) {
+         const newlyObserved = [];
+-        if (!this.modelRoot)
++        if (!observationRoot)
+             return newlyObserved;
+-        this.modelRoot.traverse((object) => {
++        observationRoot.traverse((object) => {
+             if (!isControllerSourceMesh(object) || this.sourceMeshes.has(object))
+                 return;
+             this.sourceMeshes.add(object);
+@@ -522,7 +522,6 @@
+         if (!this.modelRoot || !this.gripGroup)
+             return false;
+ 
+-        this.observeModelMeshes();
+         for (const mesh of [...this.sourceMeshes]) {
+             if (!isDescendantOf(mesh, this.modelRoot))
+                 this.sourceMeshes.delete(mesh);
+@@ -1087,8 +1086,8 @@
+         return this.entrySerial;
+     }
+ 
+-    installModel(controllerIndex, modelRoot, gripGroup, nowMs = currentTimeMs()) {
+-        return this.channels[controllerIndex]?.installModel(modelRoot, gripGroup, nowMs) ?? 0;
++    installModel(controllerIndex, modelRoot, gripGroup, nowMs = currentTimeMs(), observationRoot = modelRoot) {
++        return this.channels[controllerIndex]?.installModel(modelRoot, gripGroup, nowMs, observationRoot) ?? 0;
+     }
+ 
+     controllerConnected(controllerIndex, nowMs = currentTimeMs()) {
+--- a/src/xr/controllers/XRControllerLocatorAuthority.js
++++ b/src/xr/controllers/XRControllerLocatorAuthority.js
+@@ -284,6 +284,7 @@
+         camera,
+         getHandStates = () => [],
+         getControllerPhysicalState = () => 'unknown',
++        isManualPresentationGestureLaneOwned = () => false,
+         eventTarget = typeof window !== 'undefined' ? window : null,
+     }) {
+         this.input = input;
+@@ -291,6 +292,7 @@
+         this.camera = camera;
+         this.getHandStates = getHandStates;
+         this.getControllerPhysicalState = getControllerPhysicalState;
++        this.isManualPresentationGestureLaneOwned = isManualPresentationGestureLaneOwned;
+         this.eventTarget = eventTarget;
+         this.onControllerEntryRuntimeHandoff = (event) => this.consumeControllerEntryRuntimeHandoff(event);
+         this.eventTarget?.addEventListener?.(XR_CONTROLLER_ENTRY_RUNTIME_HANDOFF_EVENT, this.onControllerEntryRuntimeHandoff);
+@@ -728,15 +730,35 @@
+         return observation;
+     }
+ 
+-    observeHands() {
+-        const hands = this.getHandStates?.() ?? [];
++    clearHandObservations() {
+         for (const observation of this.handObservations.values()) {
+             observation.openQualified = false;
+             observation.verticalQualified = false;
+         }
++    }
++
++    hasSearchRecognitionWork() {
++        for (const search of this.searches.values()) {
++            if (search.phase !== XR_CONTROLLER_SEARCH_PHASE.IDLE)
++                return true;
++            if (this.hasLocatableControllerForHand(search.handedness))
++                return true;
++        }
++        return false;
++    }
++
++    observeHands() {
++        const hands = this.getHandStates?.() ?? [];
++        this.clearHandObservations();
+         for (let i = 0; i < hands.length; i++) {
+             const hand = hands[i];
+             const handedness = hand?.handedness;
++            const search = this.getSearchState(handedness);
++            const sideNeedsSearchRecognition = search?.phase !== XR_CONTROLLER_SEARCH_PHASE.IDLE
++                || this.hasLocatableControllerForHand(handedness);
++            if (!sideNeedsSearchRecognition
++                || this.isManualPresentationGestureLaneOwned?.(handedness) === true)
++                continue;
+             const observation = this.getHandObservation(handedness);
+             if (observation)
+                 this.resolveOpenHand(hand, observation);
+@@ -747,6 +769,11 @@
+         if (!search)
+             return;
+         const handedness = search.handedness;
++        if (this.isManualPresentationGestureLaneOwned?.(handedness) === true) {
++            if (search.phase !== XR_CONTROLLER_SEARCH_PHASE.IDLE)
++                this.setSearchPhase(handedness, XR_CONTROLLER_SEARCH_PHASE.IDLE, 'manual-presentation-command-owns-hand', nowMs);
++            return;
++        }
+         if (!this.hasLocatableControllerForHand(handedness)) {
+             if (search.phase !== XR_CONTROLLER_SEARCH_PHASE.IDLE)
+                 this.setSearchPhase(handedness, XR_CONTROLLER_SEARCH_PHASE.IDLE, 'no-locatable-controller-for-hand', nowMs);
+@@ -1007,7 +1034,8 @@
+         if (this.sessionPhase !== 'active')
+             return false;
+         this.observeControllerRecords(nowMs);
+-        this.observeHands();
++        if (this.hasSearchRecognitionWork())
++            this.observeHands();
+         this.updateSearchGesture(nowMs);
+         this.updateProximity(nowMs);
+         this.updateSearchHits(nowMs);
+--- a/src/xr/hands/XRControllerHandGraspSolver.js
++++ b/src/xr/hands/XRControllerHandGraspSolver.js
+@@ -162,9 +162,9 @@
+ // adopt a controller-rooted palm presentation.
+ const LAB_HELD_SCORE = 0.66;
+ const LAB_RELEASED_SCORE = 0.30;
+-const LAB_PICKUP_HOLD_SECONDS = 0.18;
+-const LAB_RELEASE_HOLD_SECONDS = 0.35;
+-const LAB_TRACKING_LOSS_GRACE_SECONDS = 0.45;
++const LAB_PICKUP_HOLD_MS = 180;
++const LAB_RELEASE_HOLD_MS = 350;
++const LAB_TRACKING_LOSS_GRACE_MS = 450;
+ const LAB_DISTANCE_NEAR_METERS = 0.070;
+ const LAB_DISTANCE_FAR_METERS = 0.190;
+ const PARTIAL_EVIDENCE_RELEASE_STATES = new Set(["held", "release-candidate"]);
+@@ -375,9 +375,10 @@
+             fingerEnclosure: 0,
+             motionCorrelation: 0,
+             supportingInput: 0,
+-            candidateSeconds: 0,
++            stateEnteredAtMs: 0,
+             candidateOriginState: "unknown",
+-            trackingLossSeconds: 0,
++            initialReleaseEnteredAtMs: 0,
++            trackingLossEnteredAtMs: 0,
+             hasPrevious: false,
+             previousPalm: new THREE.Vector3(),
+             previousController: new THREE.Vector3(),
+@@ -407,6 +408,8 @@
+         phaseEpoch: 0,
+         phaseChangedAtMs: 0,
+         lastNowMs: 0,
++        controllerSourceRef: null,
++        controllerSourceEpoch: 0,
+         lastPoseSource: "none",
+         bridgeActive: false,
+         fallbackBridgeActive: false,
+@@ -1254,87 +1257,150 @@
+         return evidence;
+     }
+ 
+-    setPhysicalPresentationState(state, nextState, reason) {
++    resetPhysicalRelationshipMetrics(state) {
+         const physical = state?.heldPresentation?.physical;
+         if (!physical)
+             return;
+-        if (physical.state !== nextState)
+-            physical.candidateSeconds = 0;
+-        physical.state = nextState;
+-        if (nextState === "unknown" || nextState === "released" || nextState === "held")
++        physical.score = 0;
++        physical.palmDistanceMeters = Number.POSITIVE_INFINITY;
++        physical.fingerEnclosure = 0;
++        physical.motionCorrelation = 0;
++        physical.supportingInput = 0;
++        physical.hasPrevious = false;
++        state.wristAnchorDistance = Number.POSITIVE_INFINITY;
++        state.contactConfidence = 0;
++        state.orientationConfidence = 0;
++        state.graspConfidence = 0;
++    }
++
++    setPhysicalPresentationState(state, nextState, reason, nowMs = performance.now()) {
++        const physical = state?.heldPresentation?.physical;
++        if (!physical)
++            return;
++        const now = Number(nowMs) || 0;
++        if (physical.state !== nextState) {
++            physical.state = nextState;
++            physical.stateEnteredAtMs = now;
++        }
++        if (nextState === "unknown" || nextState === "released" || nextState === "held") {
+             physical.candidateOriginState = nextState;
++            physical.initialReleaseEnteredAtMs = 0;
++        }
+         state.heldPresentation.reason = reason;
+     }
+ 
+-    computeLabPhysicalRelationship(state, handState, controller, dt) {
++    physicalStateElapsedMs(physical, nowMs) {
++        const enteredAt = Number(physical?.stateEnteredAtMs ?? 0);
++        return enteredAt > 0 ? Math.max(0, (Number(nowMs) || 0) - enteredAt) : 0;
++    }
++
++    invalidateControllerSourceRelationship(state, reason, nowMs) {
++        const held = state?.heldPresentation;
++        const physical = held?.physical;
++        if (!held || !physical)
++            return false;
++        const now = Number(nowMs) || 0;
++        physical.state = "unknown";
++        physical.stateEnteredAtMs = now;
++        physical.candidateOriginState = "unknown";
++        physical.initialReleaseEnteredAtMs = 0;
++        physical.trackingLossEnteredAtMs = 0;
++        this.resetPhysicalRelationshipMetrics(state);
++        held.active = false;
++        held.rootedPhase = XR_CONTROLLER_ROOTED_PRESENTATION_PHASE.FREE;
++        held.calibrationEpoch = 0;
++        held.sampleCount = 0;
++        held.hasPreviousRelative = false;
++        held.calibrationQuality = 0;
++        held.positionResidualMeters = 0;
++        held.angularResidualRadians = 0;
++        held.articulationJointCount = 0;
++        held.measuredGripToPalmPosition.set(0, 0, 0);
++        held.measuredGripToPalmQuaternion.identity();
++        held.previousRelativePosition.set(0, 0, 0);
++        held.previousRelativeQuaternion.identity();
++        held.reason = reason;
++        this.resetHeldContactState(state);
++        state.controllerProfile.motionController = null;
++        state.controllerProfile.profileId = "unavailable";
++        state.controllerProfile.ready = false;
++        state.controllerProfile.descriptors.clear();
++        state.bridgeActive = false;
++        state.fallbackBridgeActive = false;
++        state.hasLastGrip = false;
++        state.lastPoseSource = "none";
++        this.setPhase(state, XR_CONTROLLER_GRASP_PHASE.FREE, reason, now);
++        return true;
++    }
++
++    observeControllerSourceIdentity(side, controller, nowMs = performance.now()) {
++        const state = this.getState(side);
++        if (!state)
++            return false;
++        const sourceRef = controller?.sourcePresent === true
++            ? this.resolveControllerInputSource(controller)
++            : null;
++        const sourceEpoch = Math.max(0, Number(controller?.controllerSourceEpoch ?? 0));
++        if (state.controllerSourceRef === sourceRef && state.controllerSourceEpoch === sourceEpoch)
++            return false;
++        state.controllerSourceRef = sourceRef;
++        state.controllerSourceEpoch = sourceEpoch;
++        return this.invalidateControllerSourceRelationship(
++            state,
++            sourceRef ? "controller-source-epoch-rebound" : "controller-source-unavailable",
++            nowMs,
++        );
++    }
++
++    computeLabPhysicalRelationship(state, handState, controller, nowMs) {
+         const held = state?.heldPresentation;
+         const physical = held?.physical;
+-        const deltaSeconds = Math.min(0.1, Math.max(0, Number(dt) || 0));
++        const now = Number(nowMs) || 0;
+         if (!physical || controller?.sourcePresent !== true) {
+-            physical && Object.assign(physical, {
+-                state: "unknown",
+-                score: 0,
+-                palmDistanceMeters: Number.POSITIVE_INFINITY,
+-                fingerEnclosure: 0,
+-                motionCorrelation: 0,
+-                supportingInput: 0,
+-                candidateSeconds: 0,
+-                candidateOriginState: "unknown",
+-                trackingLossSeconds: 0,
+-                hasPrevious: false,
+-            });
+-            state.wristAnchorDistance = Number.POSITIVE_INFINITY;
+-            state.contactConfidence = 0;
+-            state.orientationConfidence = 0;
+-            state.graspConfidence = 0;
++            if (physical) {
++                physical.trackingLossEnteredAtMs = 0;
++                this.resetPhysicalRelationshipMetrics(state);
++                this.setPhysicalPresentationState(state, "unknown", "controller-source-unavailable", now);
++            }
+             return false;
+         }
+ 
+         if (!this.readCurrentGripPose(controller, this.gripWorldPosition, this.gripWorldQuaternion)) {
+-            physical.trackingLossSeconds += deltaSeconds;
++            if (physical.trackingLossEnteredAtMs <= 0)
++                physical.trackingLossEnteredAtMs = now;
++            const trackingLossElapsedMs = Math.max(0, now - physical.trackingLossEnteredAtMs);
+             physical.hasPrevious = false;
+             state.wristAnchorDistance = Number.POSITIVE_INFINITY;
+             state.contactConfidence = 0;
+             state.orientationConfidence = 0;
+             state.graspConfidence = 0;
+ 
+-            if (physical.state === "held"
+-                && physical.trackingLossSeconds < LAB_TRACKING_LOSS_GRACE_SECONDS) {
+-                held.reason = `controller-pose-loss-held-grace-${physical.trackingLossSeconds.toFixed(2)}s`;
++            if (physical.state === "held" && trackingLossElapsedMs < LAB_TRACKING_LOSS_GRACE_MS) {
++                held.reason = `controller-pose-loss-held-grace-${Math.round(trackingLossElapsedMs)}ms`;
+                 return true;
+             }
+ 
+-            physical.score = 0;
+-            physical.palmDistanceMeters = Number.POSITIVE_INFINITY;
+-            physical.fingerEnclosure = 0;
+-            physical.motionCorrelation = 0;
+-            physical.supportingInput = 0;
++            this.resetPhysicalRelationshipMetrics(state);
+             this.setPhysicalPresentationState(
+                 state,
+                 "unknown",
+                 "controller-current-grip-pose-unavailable",
++                now,
+             );
+             return false;
+         }
+-        physical.trackingLossSeconds = 0;
++        physical.trackingLossEnteredAtMs = 0;
+ 
+-        // PASS69.501 — mirror the Hand Lab's physical-hand snapshot contract.
+         // Relationship classification needs wrist + five fingertips + the three
+-        // metacarpals used by the palm frame. This stronger evidence is strictly
+-        // for proving controller hold; it does not decide whether the optical hand
+-        // itself is spatially present or visible.
++        // metacarpals used by the palm frame. Partial optical evidence remains
++        // useful for proving release of an already-established hold, but can never
++        // acquire HELD on its own.
+         if (!this.hasLabRelationshipHandEvidence(handState)) {
+             physical.hasPrevious = false;
+             state.contactConfidence = 0;
+             state.orientationConfidence = 0;
+             state.graspConfidence = 0;
+ 
+-            // Release must remain provable when Quest temporarily loses one of the
+-            // strong fingertip/metacarpal samples during the act of putting a
+-            // controller down. Full Lab evidence is still mandatory to acquire or
+-            // confirm HELD. A current wrist that stays physically separated from
+-            // the current controller grip is sufficient evidence that the controller
+-            // is not held, and uses the same 0.35 s release hold.
+             const wrist = handState?.joints?.get?.("wrist");
+             const currentState = physical.state;
+             if (PARTIAL_EVIDENCE_RELEASE_STATES.has(currentState) && wrist?.valid === true) {
+@@ -1342,53 +1408,39 @@
+                 physical.palmDistanceMeters = wristDistance;
+                 state.wristAnchorDistance = wristDistance;
+                 if (wristDistance >= LAB_DISTANCE_FAR_METERS) {
+-                    physical.candidateSeconds += deltaSeconds;
+-                    physical.state = "release-candidate";
+-                    held.reason = `partial-evidence-release-candidate-${physical.candidateSeconds.toFixed(2)}s`;
+-                    if (physical.candidateSeconds >= LAB_RELEASE_HOLD_SECONDS)
+-                        this.setPhysicalPresentationState(state, "released", "partial-evidence-controller-released");
++                    if (currentState !== "release-candidate")
++                        this.setPhysicalPresentationState(state, "release-candidate", "partial-evidence-release-candidate", now);
++                    const elapsedMs = this.physicalStateElapsedMs(physical, now);
++                    held.reason = `partial-evidence-release-candidate-${Math.round(elapsedMs)}ms`;
++                    if (elapsedMs >= LAB_RELEASE_HOLD_MS)
++                        this.setPhysicalPresentationState(state, "released", "partial-evidence-controller-released", now);
+                     return true;
+                 }
+-                physical.candidateSeconds = 0;
+-                if (currentState === "held" || currentState === "release-candidate")
+-                    this.setPhysicalPresentationState(state, "held", "partial-evidence-wrist-remains-near-controller");
+-                else
+-                    held.reason = "partial-evidence-wrist-near-awaiting-full-held-proof";
++                this.setPhysicalPresentationState(state, "held", "partial-evidence-wrist-remains-near-controller", now);
+                 return true;
+             }
+ 
+             state.wristAnchorDistance = Number.POSITIVE_INFINITY;
+             physical.palmDistanceMeters = Number.POSITIVE_INFINITY;
+-            // Incomplete evidence can never promote a released/acquiring controller
+-            // into HELD. Preserve an established released state; otherwise remain
+-            // unknown until full relationship evidence returns.
+             if (currentState === "released") {
+-                physical.candidateSeconds = 0;
+                 held.reason = "released-awaiting-full-relationship-evidence";
+                 return true;
+             }
+             if (currentState === "pickup-candidate") {
+                 const fallbackState = physical.candidateOriginState === "released" ? "released" : "unknown";
+-                physical.candidateSeconds = 0;
+-                this.setPhysicalPresentationState(state, fallbackState, `pickup-cancelled-incomplete-hand-evidence-${fallbackState}`);
++                this.setPhysicalPresentationState(state, fallbackState, `pickup-cancelled-incomplete-hand-evidence-${fallbackState}`, now);
+                 return true;
+             }
+             if (currentState === "held" || currentState === "release-candidate") {
+-                // No current wrist means there is no free-hand pose to hand off to.
+-                // Retain the established controller relationship without inventing
+-                // release or pickup evidence; current spatial rendering is gated
+-                // independently by XRHolographicHandRenderer.
+-                physical.candidateSeconds = 0;
+-                physical.state = "held";
+-                held.reason = "held-awaiting-current-wrist-release-evidence";
++                this.setPhysicalPresentationState(state, "held", "held-awaiting-current-wrist-release-evidence", now);
+                 return true;
+             }
+-            this.setPhysicalPresentationState(state, "unknown", "same-side-articulated-hand-evidence-unavailable");
++            this.setPhysicalPresentationState(state, "unknown", "same-side-articulated-hand-evidence-unavailable", now);
+             return false;
+         }
+ 
+         if (!this.computeTrackedPalmFrame(handState, state.side, this.palmPosition, this.palmQuaternion)) {
+-            this.setPhysicalPresentationState(state, "unknown", "same-side-hand-palm-unavailable");
++            this.setPhysicalPresentationState(state, "unknown", "same-side-hand-palm-unavailable", now);
+             physical.hasPrevious = false;
+             state.wristAnchorDistance = Number.POSITIVE_INFINITY;
+             state.contactConfidence = 0;
+@@ -1460,48 +1512,45 @@
+         state.graspConfidence = score;
+         state.orientationConfidence = 1;
+ 
+-        // PASS69.498E — exact v1.0.5 Hand Lab time-domain hysteresis. This is
+-        // XR-frame delta accumulation, not a timer and not refresh-rate-dependent
+-        // frame counting. Controller activity remains supporting evidence only.
++        // Semantic pickup/release qualification is absolute-time state hysteresis.
++        // No frame counters, accumulated dt, intervals, or delayed callbacks own
++        // the physical relationship decision.
+         const current = physical.state;
+         if (current === "held" || current === "release-candidate") {
+             if (score <= LAB_RELEASED_SCORE) {
+-                physical.candidateSeconds += deltaSeconds;
+-                physical.state = "release-candidate";
+-                held.reason = `lab-release-candidate-${physical.candidateSeconds.toFixed(2)}s`;
+-                if (physical.candidateSeconds >= LAB_RELEASE_HOLD_SECONDS)
+-                    this.setPhysicalPresentationState(state, "released", "lab-controller-released");
++                if (current !== "release-candidate")
++                    this.setPhysicalPresentationState(state, "release-candidate", "lab-release-candidate", now);
++                const elapsedMs = this.physicalStateElapsedMs(physical, now);
++                held.reason = `lab-release-candidate-${Math.round(elapsedMs)}ms`;
++                if (elapsedMs >= LAB_RELEASE_HOLD_MS)
++                    this.setPhysicalPresentationState(state, "released", "lab-controller-released", now);
+             }
+             else {
+-                physical.candidateSeconds = 0;
+-                this.setPhysicalPresentationState(state, "held", "lab-stable-held-relationship");
++                this.setPhysicalPresentationState(state, "held", "lab-stable-held-relationship", now);
+             }
+             return true;
+         }
+ 
+         if (score >= LAB_HELD_SCORE) {
+             if (current !== "pickup-candidate") {
+-                physical.candidateSeconds = 0;
+                 physical.candidateOriginState = current === "released" ? "released" : "unknown";
++                this.setPhysicalPresentationState(state, "pickup-candidate", "lab-pickup-candidate", now);
+             }
+-            physical.candidateSeconds += deltaSeconds;
+-            physical.state = "pickup-candidate";
+-            held.reason = `lab-pickup-candidate-${physical.candidateSeconds.toFixed(2)}s`;
+-            if (physical.candidateSeconds >= LAB_PICKUP_HOLD_SECONDS)
+-                this.setPhysicalPresentationState(state, "held", "lab-controller-held");
++            const elapsedMs = this.physicalStateElapsedMs(physical, now);
++            held.reason = `lab-pickup-candidate-${Math.round(elapsedMs)}ms`;
++            if (elapsedMs >= LAB_PICKUP_HOLD_MS)
++                this.setPhysicalPresentationState(state, "held", "lab-controller-held", now);
+             return true;
+         }
+ 
+         if (current === "pickup-candidate") {
+             const fallbackState = physical.candidateOriginState === "released" ? "released" : "unknown";
+-            physical.candidateSeconds = 0;
+-            this.setPhysicalPresentationState(state, fallbackState, `lab-pickup-cancelled-${fallbackState}`);
++            this.setPhysicalPresentationState(state, fallbackState, `lab-pickup-cancelled-${fallbackState}`, now);
+             return true;
+         }
+ 
+         if (current === "released") {
+-            physical.candidateSeconds = 0;
+-            this.setPhysicalPresentationState(state, "released", "lab-stable-released-relationship");
++            this.setPhysicalPresentationState(state, "released", "lab-stable-released-relationship", now);
+             return true;
+         }
+ 
+@@ -1509,20 +1558,22 @@
+             && score <= LAB_RELEASED_SCORE
+             && palmDistance >= LAB_DISTANCE_FAR_METERS;
+         if (initialReleaseQualified) {
+-            physical.candidateSeconds += deltaSeconds;
+-            held.reason = `lab-initial-release-evidence-${physical.candidateSeconds.toFixed(2)}s`;
+-            if (physical.candidateSeconds >= LAB_RELEASE_HOLD_SECONDS)
+-                this.setPhysicalPresentationState(state, "released", "lab-initial-controller-release-proven");
++            if (physical.initialReleaseEnteredAtMs <= 0)
++                physical.initialReleaseEnteredAtMs = now;
++            const elapsedMs = Math.max(0, now - physical.initialReleaseEnteredAtMs);
++            held.reason = `lab-initial-release-evidence-${Math.round(elapsedMs)}ms`;
++            if (elapsedMs >= LAB_RELEASE_HOLD_MS)
++                this.setPhysicalPresentationState(state, "released", "lab-initial-controller-release-proven", now);
+             return true;
+         }
+ 
+-        physical.candidateSeconds = 0;
+-        this.setPhysicalPresentationState(state, "unknown", "lab-controller-relationship-unresolved");
++        physical.initialReleaseEnteredAtMs = 0;
++        this.setPhysicalPresentationState(state, "unknown", "lab-controller-relationship-unresolved", now);
+         return true;
+     }
+ 
+-    computeLiveRelationship(state, handState, controller, dt) {
+-        return this.computeLabPhysicalRelationship(state, handState, controller, dt);
++    computeLiveRelationship(state, handState, controller, nowMs) {
++        return this.computeLabPhysicalRelationship(state, handState, controller, nowMs);
+     }
+ 
+     updateLivePhase(state, hasController, nowMs) {
+@@ -1634,7 +1685,7 @@
+             return null;
+ 
+         const dt = this.computeDt(state, nowMs);
+-        const hasController = this.computeLiveRelationship(state, handState, controller, dt);
++        const hasController = this.computeLiveRelationship(state, handState, controller, nowMs);
+         this.updateLivePhase(state, hasController, nowMs);
+         this.updateHeldPresentationAuthority(state, handState, controller);
+         return dt;
+@@ -2283,12 +2334,15 @@
+                 heldPhysicalFingerEnclosure: Number(state?.heldPresentation?.physical?.fingerEnclosure ?? 0),
+                 heldPhysicalMotionCorrelation: Number(state?.heldPresentation?.physical?.motionCorrelation ?? 0),
+                 heldPhysicalSupportingInput: Number(state?.heldPresentation?.physical?.supportingInput ?? 0),
+-                heldPhysicalCandidateSeconds: Number(state?.heldPresentation?.physical?.candidateSeconds ?? 0),
++                heldPhysicalStateEnteredAtMs: Number(state?.heldPresentation?.physical?.stateEnteredAtMs ?? 0),
+                 heldPhysicalCandidateOriginState: state?.heldPresentation?.physical?.candidateOriginState ?? "unknown",
+-                heldPhysicalTrackingLossSeconds: Number(state?.heldPresentation?.physical?.trackingLossSeconds ?? 0),
+-                heldPhysicalPickupHoldSeconds: LAB_PICKUP_HOLD_SECONDS,
+-                heldPhysicalReleaseHoldSeconds: LAB_RELEASE_HOLD_SECONDS,
+-                heldPhysicalTrackingLossGraceSeconds: LAB_TRACKING_LOSS_GRACE_SECONDS,
++                heldPhysicalInitialReleaseEnteredAtMs: Number(state?.heldPresentation?.physical?.initialReleaseEnteredAtMs ?? 0),
++                heldPhysicalTrackingLossEnteredAtMs: Number(state?.heldPresentation?.physical?.trackingLossEnteredAtMs ?? 0),
++                heldPhysicalPickupHoldMs: LAB_PICKUP_HOLD_MS,
++                heldPhysicalReleaseHoldMs: LAB_RELEASE_HOLD_MS,
++                heldPhysicalTrackingLossGraceMs: LAB_TRACKING_LOSS_GRACE_MS,
++                controllerSourceEpoch: Number(state?.controllerSourceEpoch ?? 0),
++                controllerSourceBound: state?.controllerSourceRef != null,
+                 heldCalibrationEpoch: Number(state?.heldPresentation?.calibrationEpoch ?? 0),
+                 heldCalibrationSamples: Number(state?.heldPresentation?.sampleCount ?? 0),
+                 heldCalibrationTargetSamples: HELD_CALIBRATION_TARGET_SAMPLES,
+--- a/src/xr/hands/XRHandSprawlGestureResolver.js
++++ b/src/xr/hands/XRHandSprawlGestureResolver.js
+@@ -39,6 +39,22 @@
+     RELEASE_REQUIRED: "release-required",
+ });
+ 
++const XR_HAND_MANUAL_PRESENTATION_COMMAND_LANE_PHASES = new Set([
++    XR_HAND_SPRAWL_GESTURE_PHASE.CONTACT_CHORD_CANDIDATE,
++    XR_HAND_SPRAWL_GESTURE_PHASE.SPRAWL_PRIMED,
++    XR_HAND_SPRAWL_GESTURE_PHASE.SPRAWL_ARMED,
++    XR_HAND_SPRAWL_GESTURE_PHASE.RELEASE_REQUIRED,
++]);
++
++const XR_HAND_ANATOMICAL_CONTACT_EVALUATION_PHASES = new Set([
++    XR_HAND_SPRAWL_GESTURE_PHASE.FIST_SEAL_CANDIDATE,
++    XR_HAND_SPRAWL_GESTURE_PHASE.FIST_SEALED,
++    XR_HAND_SPRAWL_GESTURE_PHASE.CONTACT_CHORD_CANDIDATE,
++    XR_HAND_SPRAWL_GESTURE_PHASE.SPRAWL_PRIMED,
++    XR_HAND_SPRAWL_GESTURE_PHASE.SPRAWL_ARMED,
++    XR_HAND_SPRAWL_GESTURE_PHASE.RELEASE_REQUIRED,
++]);
++
+ const PROFILE = Object.freeze({
+     // Existing strict sealed-fist grammar is retained. PASS69.512 adds two
+     // anatomically anchored helper contacts before the sprawl may arm.
+@@ -476,9 +492,12 @@
+     ownsNavigationLane(handedness) {
+         const phase = this.getRecord(handedness)?.phase ?? XR_HAND_SPRAWL_GESTURE_PHASE.NEUTRAL;
+         return phase === XR_HAND_SPRAWL_GESTURE_PHASE.FIST_SEALED
+-            || phase === XR_HAND_SPRAWL_GESTURE_PHASE.CONTACT_CHORD_CANDIDATE
+-            || phase === XR_HAND_SPRAWL_GESTURE_PHASE.SPRAWL_PRIMED
+-            || phase === XR_HAND_SPRAWL_GESTURE_PHASE.SPRAWL_ARMED;
++            || XR_HAND_MANUAL_PRESENTATION_COMMAND_LANE_PHASES.has(phase);
++    }
++
++    ownsManualPresentationLane(handedness) {
++        const phase = this.getRecord(handedness)?.phase ?? XR_HAND_SPRAWL_GESTURE_PHASE.NEUTRAL;
++        return XR_HAND_MANUAL_PRESENTATION_COMMAND_LANE_PHASES.has(phase);
+     }
+ 
+     observe(handState, nowMs = performance.now()) {
+@@ -504,7 +523,10 @@
+         record.thumbIndexSeal = metrics.thumbIndexSeal;
+         record.maxFingerTerminalToPalmRatio = metrics.maxFingerTerminalToPalmRatio;
+         record.thumbIndexSealRatio = metrics.thumbIndexSealRatio;
+-        this.updateAnatomicalContacts(handState, record, metrics.palmWidth, now);
++        if (XR_HAND_ANATOMICAL_CONTACT_EVALUATION_PHASES.has(record.phase))
++            this.updateAnatomicalContacts(handState, record, metrics.palmWidth, now);
++        else if (!this.contactsClear(record))
++            this.resetContactQualification(record, now);
+ 
+         switch (record.phase) {
+             case XR_HAND_SPRAWL_GESTURE_PHASE.NEUTRAL: {
+--- a/src/xr/hands/XRHandVoxelCertificationPresenter.js
++++ b/src/xr/hands/XRHandVoxelCertificationPresenter.js
+@@ -504,7 +504,6 @@
+                         : 0;
+         }
+ 
+-        transitionActive && !certificationActive && (this.transitionFrameCount += 1);
+         this.setVoxelVisible(presentationVisible === true);
+         this.syncSourceOpacity(certificationActive);
+     }
+--- a/src/xr/hands/XRHolographicHandRenderer.js
++++ b/src/xr/hands/XRHolographicHandRenderer.js
+@@ -1,7 +1,7 @@
+ import * as THREE from "three";
+ import { createGLTFLoader } from "../../gltf/createGLTFLoader.js";
+ import { XR_HAND_JOINTS, XR_HAND_VISUAL_RIG_STATE } from "./XRHandJointSampler.js";
+-import { XR_HAND_PRESENTATION_POSE } from "./XRHandPresentationAuthority.js";
++import { XR_HAND_PRESENTATION_PHASE, XR_HAND_PRESENTATION_POSE } from "./XRHandPresentationAuthority.js";
+ import { createXRHolographicHandMaterial } from "./XRHolographicHandMaterial.js";
+ import { XRControllerHandGraspSolver } from "./XRControllerHandGraspSolver.js";
+ import {
+@@ -215,6 +215,7 @@
+             visualPoseEpoch: 0,
+             committedVisualRigSourceEpoch: -1,
+             committedVisualPoseEpoch: -1,
++            relationshipDt: 1 / 72,
+             visualAuthorization: {
+                 state: XR_HAND_VISUAL_RIG_STATE.UNRESOLVED,
+                 sourceEpoch: 0,
+@@ -285,6 +286,30 @@
+         return null;
+     }
+ 
++    findHandState(handStates, handedness) {
++        for (let i = 0; i < (handStates?.length ?? 0); i++) {
++            const hand = handStates[i];
++            if (hand?.handedness === handedness)
++                return hand;
++        }
++        return null;
++    }
++
++    observeControllerRelationships(handStates, controllerStates = [], nowMs = performance.now()) {
++        if (this.disposed || !this.started)
++            return;
++        for (const entry of this.entries.values()) {
++            const state = this.findHandState(handStates, entry.side);
++            const controller = this.findControllerState(controllerStates, entry.side);
++            this.controllerGrasp.observeControllerSourceIdentity?.(entry.side, controller, nowMs);
++            if (state?.sourcePresent !== true || Number(state?.validJoints ?? 0) <= 0)
++                continue;
++            const relationshipDt = this.controllerGrasp.observeTrackedRelationship?.(entry.side, state, controller, nowMs);
++            if (Number.isFinite(relationshipDt))
++                entry.relationshipDt = relationshipDt;
++        }
++    }
++
+     update(handStates, controllerStates = [], nowMs = performance.now()) {
+         if (this.disposed || !this.started)
+             return;
+@@ -309,11 +334,6 @@
+         const visualRigState = state?.visualRigState ?? XR_HAND_VISUAL_RIG_STATE.UNRESOLVED;
+         const visualRigDisposition = XR_HAND_VISUAL_RIG_DISPOSITION_BY_STATE[visualRigState]
+             ?? XR_HAND_VISUAL_RIG_DISPOSITION.WITHHOLD;
+-        const validJointCount = Math.max(0, Number(state?.validJoints ?? 0));
+-        const relationshipDt = validJointCount > 0
+-            ? this.controllerGrasp.observeTrackedRelationship?.(entry.side, state, controller, nowMs)
+-            : null;
+-
+         entry.visualRigState = visualRigState;
+         entry.visualRigSourceEpoch = Number(state?.visualRigSourceEpoch ?? 0);
+         entry.visualPoseEpoch = Number(state?.visualPoseEpoch ?? 0);
+@@ -321,12 +341,17 @@
+         entry.visualAuthorization.sourceEpoch = entry.visualRigSourceEpoch;
+         entry.visualAuthorization.poseEpoch = entry.visualPoseEpoch;
+ 
++        const visualPresentationDormant = sample.phase === XR_HAND_PRESENTATION_PHASE.DEMATERIALIZED
++            && sample.visibility === "hidden";
+         const updateMethod = XR_HAND_VISUAL_RIG_UPDATE_METHOD[visualRigState] ?? "withholdVisualRig";
+-        const poseSource = this[updateMethod](entry, state, controller, relationshipDt);
++        const poseSource = visualPresentationDormant
++            ? "visual-rig-dormant-dematerialized"
++            : this[updateMethod](entry, state, controller, entry.relationshipDt);
+         entry.lastPoseEpoch = Number(sample.poseEpoch ?? 0);
+         entry.lastPoseSource = poseSource;
+ 
+-        const committedCurrentVisualRig = visualRigDisposition === XR_HAND_VISUAL_RIG_DISPOSITION.PRESENT
++        const committedCurrentVisualRig = !visualPresentationDormant
++            && visualRigDisposition === XR_HAND_VISUAL_RIG_DISPOSITION.PRESENT
+             && entry.committedVisualRigSourceEpoch === entry.visualRigSourceEpoch
+             && entry.committedVisualPoseEpoch === entry.visualPoseEpoch
+             && entry.visualPoseEpoch > 0;
+--- a/src/xr/hands/XRImmersiveHandRuntimeAuthority.js
++++ b/src/xr/hands/XRImmersiveHandRuntimeAuthority.js
+@@ -41,6 +41,16 @@
+     XR_HAND_SPRAWL_GESTURE_PHASE.SPRAWL_ARMED,
+ ]);
+ 
++export const XR_HAND_MANUAL_PRESENTATION_COMMAND_LANE_PHASE = Object.freeze({
++    DORMANT: "dormant",
++    OWNED: "owned",
++});
++
++const XR_HAND_DEBUG_PRESENTATION_PHASE = Object.freeze({
++    DORMANT: "dormant",
++    ACTIVE: "active",
++});
++
+ export const XR_HAND_SESSION_PRESENTATION_PHASE = Object.freeze({
+     INACTIVE: "inactive",
+     ACTIVE: "active",
+@@ -344,6 +354,7 @@
+         handedness,
+         active: false,
+         interactionArmed: false,
++        manualPresentationCommandPhase: XR_HAND_MANUAL_PRESENTATION_COMMAND_LANE_PHASE.DORMANT,
+         sourceRef: null,
+         ownerEpoch: -1,
+         transitionCount: 0,
+@@ -372,6 +383,7 @@
+         });
+         this.handSprawlGesture = new XRHandSprawlGestureResolver();
+         this.manualSprawlContactDebug = this.createManualSprawlContactDebug(scene);
++        this.debugPresentationPhase = XR_HAND_DEBUG_PRESENTATION_PHASE.DORMANT;
+         this.holographicHands = new XRHolographicHandRenderer({
+             scene,
+             presentationAuthority: this.handPresentation,
+@@ -467,6 +479,7 @@
+         for (const lane of this.handLaneBySide.values()) {
+             lane.active = false;
+             lane.interactionArmed = false;
++            lane.manualPresentationCommandPhase = XR_HAND_MANUAL_PRESENTATION_COMMAND_LANE_PHASE.DORMANT;
+             lane.sourceRef = null;
+             lane.ownerEpoch = -1;
+             lane.transitionCount = 0;
+@@ -585,34 +598,42 @@
+             : false;
+     }
+ 
+-    reconcileGestureHandsAfterPhysicalState(hands, gestureHands, nowMs) {
+-        gestureHands.length = 0;
+-        for (let i = 0; i < hands.length; i++) {
+-            const hand = hands[i];
+-            const handedness = hand?.handedness;
+-            const interactionReady = this.reconcileHandLane(hand, nowMs);
+-            const sourceLane = this.input?.sourceRegistry?.getLane?.(handedness) ?? null;
+-            this.handPresentation.observeModality?.(hand, sourceLane, nowMs);
++    isManualPresentationGestureLaneOwned(handedness) {
++        return this.getHandLane(handedness)?.manualPresentationCommandPhase
++            === XR_HAND_MANUAL_PRESENTATION_COMMAND_LANE_PHASE.OWNED;
++    }
+ 
+-            // Manual visibility is presentation-only and its deliberate sealed-fist
+-            // grammar may legitimately make thumb/index closure look like a pinch.
+-            // Sample it from current hand-owned optical truth before the general
+-            // interaction-neutral gate; controller-owned sides remain ineligible.
+-            const manualSprawlEligible = this.handSessionPresentationPhase === XR_HAND_SESSION_PRESENTATION_PHASE.ACTIVE
+-                && sourceLane?.ownerKind === "hand"
+-                && hand?.sourcePresent === true;
+-            if (manualSprawlEligible) {
+-                this.handPresentation.consumeSprawlCommit?.(
+-                    this.handSprawlGesture.observe?.(hand, nowMs),
+-                    nowMs,
+-                );
+-            }
+-            this.updateManualSprawlContactDebugHand(handedness, manualSprawlEligible);
++    releaseCompetingHandInteractionsForManualPresentation(handedness, nowMs, reason) {
++        const sourceId = `hand:${handedness}`;
++        this.handRay.cancelHand?.(handedness, this.arbiter, this.events, nowMs, reason);
++        this.poke.cancelHand?.(handedness, this.events, nowMs, this.arbiter, reason);
++        this.handGrab.cancelHand?.(handedness, this.events, nowMs, reason);
++        this.immersiveCards.cancelHand?.(handedness, this.events, nowMs, reason);
++        this.arbiter?.releaseSource?.(sourceId, reason);
++        this.indexAim.suspend?.(handedness, nowMs);
++        this.structuralPointerFrame.suspend?.(handedness, nowMs);
++        this.pointerLifecycle.forcePolicyRetract?.(handedness, nowMs);
++    }
+ 
+-            if (!interactionReady || sourceLane?.ownerKind !== "hand")
+-                continue;
+-            gestureHands.push(hand);
+-        }
++    reconcileManualPresentationCommandLane(handedness, ownsLane, nowMs) {
++        const lane = this.getHandLane(handedness);
++        if (!lane)
++            return XR_HAND_MANUAL_PRESENTATION_COMMAND_LANE_PHASE.DORMANT;
++        const nextPhase = ownsLane === true
++            ? XR_HAND_MANUAL_PRESENTATION_COMMAND_LANE_PHASE.OWNED
++            : XR_HAND_MANUAL_PRESENTATION_COMMAND_LANE_PHASE.DORMANT;
++        if (lane.manualPresentationCommandPhase === nextPhase)
++            return nextPhase;
++        lane.manualPresentationCommandPhase = nextPhase;
++        lane.transitionCount += 1;
++        lane.lastTransitionAtMs = nowMs;
++        lane.lastReason = nextPhase === XR_HAND_MANUAL_PRESENTATION_COMMAND_LANE_PHASE.OWNED
++            ? "manual-presentation-command-acquired"
++            : "manual-presentation-command-released";
++        lane.interactionArmed = false;
++        if (nextPhase === XR_HAND_MANUAL_PRESENTATION_COMMAND_LANE_PHASE.OWNED)
++            this.releaseCompetingHandInteractionsForManualPresentation(handedness, nowMs, lane.lastReason);
++        return nextPhase;
+     }
+ 
+     createManualSprawlContactDebug(scene) {
+@@ -665,6 +686,8 @@
+         const side = this.manualSprawlContactDebug?.bySide?.get?.(handedness);
+         if (!side)
+             return;
++        if (this.debugPresentationPhase !== XR_HAND_DEBUG_PRESENTATION_PHASE.ACTIVE)
++            return;
+         const gesturePhase = this.handSprawlGesture?.getRecord?.(handedness)?.phase ?? XR_HAND_SPRAWL_GESTURE_PHASE.NEUTRAL;
+         const primed = MANUAL_SPRAWL_DEBUG_PRIMED_PHASES.has(gesturePhase);
+         for (const kind of [XR_HAND_MANUAL_SPRAWL_CONTACT.THENAR_PROMINENCE, XR_HAND_MANUAL_SPRAWL_CONTACT.INDEX_PROXIMAL_SIDE]) {
+@@ -726,6 +749,7 @@
+                 handedness: lane.handedness,
+                 active: lane.active,
+                 interactionArmed: lane.interactionArmed,
++                manualPresentationCommandPhase: lane.manualPresentationCommandPhase,
+                 ownerEpoch: lane.ownerEpoch,
+                 transitionCount: lane.transitionCount,
+                 lastTransitionAtMs: lane.lastTransitionAtMs,
+@@ -820,6 +844,7 @@
+ 
+         if (!active) {
+             lane.interactionArmed = false;
++            lane.manualPresentationCommandPhase = XR_HAND_MANUAL_PRESENTATION_COMMAND_LANE_PHASE.DORMANT;
+             return false;
+         }
+ 
+@@ -833,6 +858,10 @@
+             const presentationSourceCommand = physicalSourceChanged ? "sourceRebound" : "sourceReady";
+             this.handPresentation?.[presentationSourceCommand]?.(handedness, nowMs);
+         }
++        if (lane.manualPresentationCommandPhase === XR_HAND_MANUAL_PRESENTATION_COMMAND_LANE_PHASE.OWNED) {
++            lane.interactionArmed = false;
++            return false;
++        }
+         if (!lane.interactionArmed) {
+             const primaryNeutral = handState?.pinch !== true && handState?.runtimeSelect !== true;
+             if (!primaryNeutral)
+@@ -901,17 +930,18 @@
+         const sources = this.collectHandSources(this.session);
+         this.sampler.update(frame, referenceSpace, sources, dt, nowMs, this.session);
+         const hands = this.sampler.getStates();
+-        const gestureHands = this.gestureHandsScratch;
+-        gestureHands.length = 0;
++        const controllerStates = this.input?.getControllerStates?.() ?? [];
++
++        // PASS69.514 — resolve fresh controller/hand physical relationship before
++        // ownership. This observation does not mutate the holographic skeleton.
++        this.holographicHands.observeControllerRelationships?.(hands, controllerStates, nowMs);
++        this.reconcileControllerPhysicalPresentation(nowMs);
++
++        // Feed current optical activity into the registry before the single
++        // per-side ownership transaction for this XR sample.
+         for (let i = 0; i < hands.length; i++) {
+             const hand = hands[i];
+             const handedness = hand?.handedness;
+-            const controllerPhysicalState = this.getControllerPhysicalState(handedness);
+-            this.input?.observeControllerPhysicalState?.(
+-                handedness,
+-                controllerPhysicalState,
+-                nowMs,
+-            );
+             this.input?.sourceRegistry?.observeHandState?.(
+                 handedness,
+                 {
+@@ -922,7 +952,14 @@
+                 },
+                 nowMs,
+             );
++        }
++        this.input?.reconcilePerSideOwnership?.(nowMs);
+ 
++        const gestureHands = this.gestureHandsScratch;
++        gestureHands.length = 0;
++        for (let i = 0; i < hands.length; i++) {
++            const hand = hands[i];
++            const handedness = hand?.handedness;
+             const interactionReady = this.reconcileHandLane(hand, nowMs);
+             const sourceLane = this.input?.sourceRegistry?.getLane?.(handedness) ?? null;
+             this.handPresentation.observeModality?.(hand, sourceLane, nowMs);
+@@ -930,18 +967,32 @@
+             if (sourceLane?.ownerKind === "controller" && hand?.sourcePresent === true)
+                 this.pointerLifecycle.updateControllerBlocked?.(hand, nowMs);
+ 
+-            if (interactionReady)
+-                gestureHands.push(hand);
++            const manualSprawlEligible = this.handSessionPresentationPhase === XR_HAND_SESSION_PRESENTATION_PHASE.ACTIVE
++                && sourceLane?.ownerKind === "hand"
++                && hand?.sourcePresent === true;
++            if (manualSprawlEligible) {
++                this.handPresentation.consumeSprawlCommit?.(
++                    this.handSprawlGesture.observe?.(hand, nowMs),
++                    nowMs,
++                );
++            }
++            else {
++                this.handSprawlGesture.releaseSource?.(handedness);
++            }
++
++            const manualLaneOwned = manualSprawlEligible
++                && this.handSprawlGesture.ownsManualPresentationLane?.(handedness) === true;
++            this.reconcileManualPresentationCommandLane(handedness, manualLaneOwned, nowMs);
++            this.updateManualSprawlContactDebugHand(handedness, manualSprawlEligible);
++
++            if (!interactionReady || sourceLane?.ownerKind !== "hand" || manualLaneOwned)
++                continue;
++            gestureHands.push(hand);
+         }
+-        this.input?.reconcilePerSideOwnership?.(nowMs);
+-        const controllerStates = this.input?.getControllerStates?.() ?? [];
++
++        // Visual presentation is downstream of committed physical/ownership truth.
++        // PASS69.513 still owns atomic COMPLETE_CURRENT skeleton authorization.
+         this.holographicHands.update(hands, controllerStates, nowMs);
+-        // Fresh grasp truth is reconciled before gesture/direct-interaction
+-        // dispatch so same-side optical articulation cannot compete with a held
+-        // controller, while the opposite free hand remains fully independent.
+-        this.reconcileControllerPhysicalPresentation(nowMs);
+-        this.input?.reconcilePerSideOwnership?.(nowMs);
+-        this.reconcileGestureHandsAfterPhysicalState(hands, gestureHands, nowMs);
+         this.limbMotion.update?.(hands, controllerStates, this.input?.sourceRegistry, dt, nowMs, this.input?.getPoseFrameId?.() ?? -1);
+         this.gestures.reconcileAuthoritativeMode(gestureHands, nowMs);
+         this.currentFrameNowMs = nowMs;
+@@ -978,7 +1029,9 @@
+             const hand = hands[i];
+             const handedness = hand?.handedness;
+             const handLane = this.getHandLane(handedness);
+-            if (!handLane?.active || !handLane.interactionArmed)
++            if (!handLane?.active
++                || !handLane.interactionArmed
++                || handLane.manualPresentationCommandPhase === XR_HAND_MANUAL_PRESENTATION_COMMAND_LANE_PHASE.OWNED)
+                 continue;
+             const handDistancePointerEnabled = this.handDistancePointerPolicy?.enabled === true;
+             const rayCaptured = handDistancePointerEnabled && this.handRay.isCaptured?.(handedness) === true;
+@@ -1589,6 +1642,9 @@
+ 
+     setDebugVisible(visible) {
+         const nextVisible = visible === true;
++        this.debugPresentationPhase = nextVisible
++            ? XR_HAND_DEBUG_PRESENTATION_PHASE.ACTIVE
++            : XR_HAND_DEBUG_PRESENTATION_PHASE.DORMANT;
+         this.structuralPointerFrame.setDebugVisible?.(nextVisible);
+         this.handRay.setDebugVisible?.(nextVisible && this.handDistancePointerPolicy?.enabled === true);
+         this.gestures.setDebugVisible?.(nextVisible);
+@@ -1636,6 +1692,7 @@
+         for (const lane of this.handLaneBySide.values()) {
+             lane.active = false;
+             lane.interactionArmed = false;
++            lane.manualPresentationCommandPhase = XR_HAND_MANUAL_PRESENTATION_COMMAND_LANE_PHASE.DORMANT;
+             lane.sourceRef = null;
+         }
+         this.feedbackByRoot.clear();

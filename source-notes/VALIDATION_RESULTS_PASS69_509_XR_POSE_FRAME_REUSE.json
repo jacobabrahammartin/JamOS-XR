@@ -1,0 +1,146 @@
+{
+  "pass": true,
+  "workstream": "PASS69.509 Frame-Stamped XR Pose / Matrix Reuse",
+  "previous_509_deltas": [
+    "src/XRInputRaycaster.js",
+    "src/xr/controllers/XRControllerGrabDragSystem.js",
+    "src/xr/hands/XRImmersiveHandRuntimeAuthority.js",
+    "src/xr/hands/XRPerSideLimbMotionAuthority.js",
+    "src/xr/input/XRInputPoseFrame.js"
+  ],
+  "pass69_508_deltas": [
+    "src/XRInputRaycaster.js",
+    "src/main.js",
+    "src/xr/assets/JamOSXRAssetManifest.js",
+    "src/xr/assets/JamOSXRAssetRegistry.js",
+    "src/xr/assets/JamOSXRBakedUILuminanceAuthority.js",
+    "src/xr/contact/XRWebSnapshotDocumentSession.js",
+    "src/xr/contact/XRWebSnapshotSurface.js",
+    "src/xr/controllers/XRControllerGrabDragSystem.js",
+    "src/xr/hands/XRImmersiveHandRuntimeAuthority.js",
+    "src/xr/hands/XRPerSideLimbMotionAuthority.js",
+    "src/xr/input/XRInputPoseFrame.js",
+    "src/xr/input/XRInteractionTargetRegistry.js"
+  ],
+  "checks": [
+    {
+      "name": "node-check:src/XRInputRaycaster.js",
+      "pass": true
+    },
+    {
+      "name": "source-deploy-parity:src/XRInputRaycaster.js",
+      "pass": true
+    },
+    {
+      "name": "node-check:src/xr/controllers/XRControllerGrabDragSystem.js",
+      "pass": true
+    },
+    {
+      "name": "source-deploy-parity:src/xr/controllers/XRControllerGrabDragSystem.js",
+      "pass": true
+    },
+    {
+      "name": "node-check:src/xr/hands/XRImmersiveHandRuntimeAuthority.js",
+      "pass": true
+    },
+    {
+      "name": "source-deploy-parity:src/xr/hands/XRImmersiveHandRuntimeAuthority.js",
+      "pass": true
+    },
+    {
+      "name": "node-check:src/xr/hands/XRPerSideLimbMotionAuthority.js",
+      "pass": true
+    },
+    {
+      "name": "source-deploy-parity:src/xr/hands/XRPerSideLimbMotionAuthority.js",
+      "pass": true
+    },
+    {
+      "name": "node-check:src/xr/input/XRInputPoseFrame.js",
+      "pass": true
+    },
+    {
+      "name": "source-deploy-parity:src/xr/input/XRInputPoseFrame.js",
+      "pass": true
+    },
+    {
+      "name": "previous-509-production-delta-exact",
+      "pass": true,
+      "actual": [
+        "src/XRInputRaycaster.js",
+        "src/xr/controllers/XRControllerGrabDragSystem.js",
+        "src/xr/hands/XRImmersiveHandRuntimeAuthority.js",
+        "src/xr/hands/XRPerSideLimbMotionAuthority.js",
+        "src/xr/input/XRInputPoseFrame.js"
+      ]
+    },
+    {
+      "name": "pass69.508-production-delta-exact",
+      "pass": true,
+      "actual": [
+        "src/XRInputRaycaster.js",
+        "src/main.js",
+        "src/xr/assets/JamOSXRAssetManifest.js",
+        "src/xr/assets/JamOSXRAssetRegistry.js",
+        "src/xr/assets/JamOSXRBakedUILuminanceAuthority.js",
+        "src/xr/contact/XRWebSnapshotDocumentSession.js",
+        "src/xr/contact/XRWebSnapshotSurface.js",
+        "src/xr/controllers/XRControllerGrabDragSystem.js",
+        "src/xr/hands/XRImmersiveHandRuntimeAuthority.js",
+        "src/xr/hands/XRPerSideLimbMotionAuthority.js",
+        "src/xr/input/XRInputPoseFrame.js",
+        "src/xr/input/XRInteractionTargetRegistry.js"
+      ]
+    },
+    {
+      "name": "source-glb-byte-stability",
+      "pass": true,
+      "same": 31,
+      "count": 31
+    },
+    {
+      "name": "deploy-glb-byte-stability",
+      "pass": true,
+      "same": 425,
+      "count": 425
+    },
+    {
+      "name": "contact-snapshot-png-byte-stability",
+      "pass": true,
+      "same": 9,
+      "count": 9
+    },
+    {
+      "name": "pose-frame-id-incremented-by-controller-sampler",
+      "pass": true
+    },
+    {
+      "name": "grip-pose-frame-stamped-only-on-current-pose",
+      "pass": true
+    },
+    {
+      "name": "stale-frame-rejection",
+      "pass": true
+    },
+    {
+      "name": "one-shot-epoch-certification",
+      "pass": true
+    },
+    {
+      "name": "limb-reuse-plus-legacy-fallback",
+      "pass": true
+    },
+    {
+      "name": "hand-runtime-forwards-pose-frame-id",
+      "pass": true
+    },
+    {
+      "name": "grab-event-gates-pose-read",
+      "pass": true
+    },
+    {
+      "name": "grab-reuse-plus-legacy-fallback",
+      "pass": true
+    }
+  ]
+}

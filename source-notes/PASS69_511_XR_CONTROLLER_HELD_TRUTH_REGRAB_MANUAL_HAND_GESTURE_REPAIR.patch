@@ -1,0 +1,165 @@
+--- a/src/xr/hands/XRControllerHandGraspSolver.js
++++ b/src/xr/hands/XRControllerHandGraspSolver.js
+@@ -167,7 +167,7 @@
+ const LAB_TRACKING_LOSS_GRACE_SECONDS = 0.45;
+ const LAB_DISTANCE_NEAR_METERS = 0.070;
+ const LAB_DISTANCE_FAR_METERS = 0.190;
+-const PARTIAL_EVIDENCE_RELEASE_STATES = new Set(["held", "release-candidate", "unknown"]);
++const PARTIAL_EVIDENCE_RELEASE_STATES = new Set(["held", "release-candidate"]);
+ const LAB_FINGER_NEAR_METERS = 0.055;
+ const LAB_FINGER_FAR_METERS = 0.155;
+ 
+@@ -376,6 +376,7 @@
+             motionCorrelation: 0,
+             supportingInput: 0,
+             candidateSeconds: 0,
++            candidateOriginState: "unknown",
+             trackingLossSeconds: 0,
+             hasPrevious: false,
+             previousPalm: new THREE.Vector3(),
+@@ -1260,6 +1261,8 @@
+         if (physical.state !== nextState)
+             physical.candidateSeconds = 0;
+         physical.state = nextState;
++        if (nextState === "unknown" || nextState === "released" || nextState === "held")
++            physical.candidateOriginState = nextState;
+         state.heldPresentation.reason = reason;
+     }
+ 
+@@ -1276,6 +1279,7 @@
+                 motionCorrelation: 0,
+                 supportingInput: 0,
+                 candidateSeconds: 0,
++                candidateOriginState: "unknown",
+                 trackingLossSeconds: 0,
+                 hasPrevious: false,
+             });
+@@ -1364,8 +1368,9 @@
+                 return true;
+             }
+             if (currentState === "pickup-candidate") {
++                const fallbackState = physical.candidateOriginState === "released" ? "released" : "unknown";
+                 physical.candidateSeconds = 0;
+-                this.setPhysicalPresentationState(state, "released", "pickup-cancelled-incomplete-hand-evidence");
++                this.setPhysicalPresentationState(state, fallbackState, `pickup-cancelled-incomplete-hand-evidence-${fallbackState}`);
+                 return true;
+             }
+             if (currentState === "held" || currentState === "release-candidate") {
+@@ -1475,6 +1480,10 @@
+         }
+ 
+         if (score >= LAB_HELD_SCORE) {
++            if (current !== "pickup-candidate") {
++                physical.candidateSeconds = 0;
++                physical.candidateOriginState = current === "released" ? "released" : "unknown";
++            }
+             physical.candidateSeconds += deltaSeconds;
+             physical.state = "pickup-candidate";
+             held.reason = `lab-pickup-candidate-${physical.candidateSeconds.toFixed(2)}s`;
+@@ -1483,8 +1492,32 @@
+             return true;
+         }
+ 
++        if (current === "pickup-candidate") {
++            const fallbackState = physical.candidateOriginState === "released" ? "released" : "unknown";
++            physical.candidateSeconds = 0;
++            this.setPhysicalPresentationState(state, fallbackState, `lab-pickup-cancelled-${fallbackState}`);
++            return true;
++        }
++
++        if (current === "released") {
++            physical.candidateSeconds = 0;
++            this.setPhysicalPresentationState(state, "released", "lab-stable-released-relationship");
++            return true;
++        }
++
++        const initialReleaseQualified = current === "unknown"
++            && score <= LAB_RELEASED_SCORE
++            && palmDistance >= LAB_DISTANCE_FAR_METERS;
++        if (initialReleaseQualified) {
++            physical.candidateSeconds += deltaSeconds;
++            held.reason = `lab-initial-release-evidence-${physical.candidateSeconds.toFixed(2)}s`;
++            if (physical.candidateSeconds >= LAB_RELEASE_HOLD_SECONDS)
++                this.setPhysicalPresentationState(state, "released", "lab-initial-controller-release-proven");
++            return true;
++        }
++
+         physical.candidateSeconds = 0;
+-        this.setPhysicalPresentationState(state, "released", "lab-controller-not-enclosed-by-hand");
++        this.setPhysicalPresentationState(state, "unknown", "lab-controller-relationship-unresolved");
+         return true;
+     }
+ 
+@@ -2222,13 +2255,14 @@
+                 correctionMeters: Number(state?.correctionMeters ?? 0),
+                 heldPresentationActive: state?.heldPresentation?.active === true,
+                 heldRootedPresentationPhase: state?.heldPresentation?.rootedPhase ?? XR_CONTROLLER_ROOTED_PRESENTATION_PHASE.FREE,
+-                heldPhysicalState: state?.heldPresentation?.physical?.state ?? "released",
++                heldPhysicalState: state?.heldPresentation?.physical?.state ?? "unknown",
+                 heldPhysicalScore: Number(state?.heldPresentation?.physical?.score ?? 0),
+                 heldPhysicalPalmDistanceMeters: Number(state?.heldPresentation?.physical?.palmDistanceMeters ?? Number.POSITIVE_INFINITY),
+                 heldPhysicalFingerEnclosure: Number(state?.heldPresentation?.physical?.fingerEnclosure ?? 0),
+                 heldPhysicalMotionCorrelation: Number(state?.heldPresentation?.physical?.motionCorrelation ?? 0),
+                 heldPhysicalSupportingInput: Number(state?.heldPresentation?.physical?.supportingInput ?? 0),
+                 heldPhysicalCandidateSeconds: Number(state?.heldPresentation?.physical?.candidateSeconds ?? 0),
++                heldPhysicalCandidateOriginState: state?.heldPresentation?.physical?.candidateOriginState ?? "unknown",
+                 heldPhysicalTrackingLossSeconds: Number(state?.heldPresentation?.physical?.trackingLossSeconds ?? 0),
+                 heldPhysicalPickupHoldSeconds: LAB_PICKUP_HOLD_SECONDS,
+                 heldPhysicalReleaseHoldSeconds: LAB_RELEASE_HOLD_SECONDS,
+--- a/src/xr/controllers/XRControllerEntryPresentationAuthority.js
++++ b/src/xr/controllers/XRControllerEntryPresentationAuthority.js
+@@ -51,6 +51,14 @@
+     held: XR_CONTROLLER_ENTRY_PHYSICAL_DISPOSITION.HELD_OBSERVED,
+     released: XR_CONTROLLER_ENTRY_PHYSICAL_DISPOSITION.RELEASED_OBSERVED,
+ });
++
++const XR_CONTROLLER_LOCATOR_PICKUP_MATERIALIZE_FROM_PHASES = new Set([
++    'locatable',
++    'search-revealed',
++    'proximity-revealed',
++    'found',
++    'reacquiring',
++]);
+ 
+ const XR_CONTROLLER_ENTRY_HANDOFF_PHASE = Object.freeze({
+     AWAITING_PHYSICAL: 'entry-awaiting-physical-handoff',
+@@ -914,7 +922,7 @@
+         }
+ 
+         const pickupCommit = transitionEvent === 'held-observed'
+-            && (previousLocatorPhase === 'found' || previousLocatorPhase === 'reacquiring');
++            && XR_CONTROLLER_LOCATOR_PICKUP_MATERIALIZE_FROM_PHASES.has(previousLocatorPhase);
+         if (pickupCommit) {
+             this.startLocatorBodyMaterialization(nowMs);
+             return true;
+--- a/src/xr/hands/XRImmersiveHandRuntimeAuthority.js
++++ b/src/xr/hands/XRImmersiveHandRuntimeAuthority.js
+@@ -573,16 +573,21 @@
+             const interactionReady = this.reconcileHandLane(hand, nowMs);
+             const sourceLane = this.input?.sourceRegistry?.getLane?.(handedness) ?? null;
+             this.handPresentation.observeModality?.(hand, sourceLane, nowMs);
++
++            // Manual visibility is presentation-only and its deliberate sealed-fist
++            // grammar may legitimately make thumb/index closure look like a pinch.
++            // Sample it from current hand-owned optical truth before the general
++            // interaction-neutral gate; controller-owned sides remain ineligible.
++            if (sourceLane?.ownerKind === "hand" && hand?.sourcePresent === true) {
++                this.handPresentation.consumeSprawlCommit?.(
++                    this.handSprawlGesture.observe?.(hand, nowMs),
++                    nowMs,
++                );
++            }
++
+             if (!interactionReady || sourceLane?.ownerKind !== "hand")
+                 continue;
+             gestureHands.push(hand);
+-            // Manual visibility is evaluated only after fresh physical controller
+-            // reconciliation, so a newly held controller cannot accidentally arm
+-            // or commit the same-side sprawl gesture.
+-            this.handPresentation.consumeSprawlCommit?.(
+-                this.handSprawlGesture.observe?.(hand, nowMs),
+-                nowMs,
+-            );
+         }
+     }
+ 

@@ -1,0 +1,934 @@
+--- a/src/xr/hands/XRHandPresentationAuthority.js
++++ b/src/xr/hands/XRHandPresentationAuthority.js
+@@ -10,6 +10,15 @@
+     MANUAL: "manual",
+ });
+ 
++// PASS69.512 — visibility intent is explicit and per hand. Animation phase says
++// where the visual transaction currently is; visibilityPolicy says where that
++// hand is semantically going. The two domains must never be inferred from alpha.
++export const XR_HAND_VISIBILITY_POLICY = Object.freeze({
++    AUTOMATIC: "automatic",
++    MANUAL_MATERIALIZED: "manual-materialized",
++    MANUAL_DEMATERIALIZED: "manual-dematerialized",
++});
++
+ // PASS69.500: visibility/materialization and pose source remain independent.
+ // Controller ownership now requests a dynamic grasp relationship rather than a
+ // frozen controller-grip hand pose. CONTROLLER_GRIP is retained as a compatibility
+@@ -38,15 +47,28 @@
+     XR_HAND_PRESENTATION_PHASE.MATERIALIZED,
+     XR_HAND_PRESENTATION_PHASE.MATERIALIZING,
+ ]);
+-const OWNER_BY_CAUSE = new Map([
+-    ["automatic-session-entry", XR_HAND_PRESENTATION_OWNER.AUTOMATIC],
+-    ["automatic-visual-ready", XR_HAND_PRESENTATION_OWNER.AUTOMATIC],
+-    ["automatic-visual-retain", XR_HAND_PRESENTATION_OWNER.AUTOMATIC],
+-    ["automatic-controller-grasp", XR_HAND_PRESENTATION_OWNER.AUTOMATIC],
+-    ["automatic-controller-grip", XR_HAND_PRESENTATION_OWNER.AUTOMATIC],
+-    ["automatic-source-release", XR_HAND_PRESENTATION_OWNER.AUTOMATIC],
+-    ["manual-sprawl", XR_HAND_PRESENTATION_OWNER.MANUAL],
+-    ["manual-visibility", XR_HAND_PRESENTATION_OWNER.MANUAL],
++const MANUAL_COMMAND_CAUSES = new Set([
++    "manual-sprawl",
++    "manual-visibility",
++    "manual-policy-reconcile",
++]);
++const MANUAL_VISIBILITY_POLICIES = new Set([
++    XR_HAND_VISIBILITY_POLICY.MANUAL_MATERIALIZED,
++    XR_HAND_VISIBILITY_POLICY.MANUAL_DEMATERIALIZED,
++]);
++const MANUAL_TOGGLE_POLICY_BY_POLICY = new Map([
++    [XR_HAND_VISIBILITY_POLICY.MANUAL_MATERIALIZED, XR_HAND_VISIBILITY_POLICY.MANUAL_DEMATERIALIZED],
++    [XR_HAND_VISIBILITY_POLICY.MANUAL_DEMATERIALIZED, XR_HAND_VISIBILITY_POLICY.MANUAL_MATERIALIZED],
++]);
++const FIRST_MANUAL_TOGGLE_POLICY_BY_PHASE = new Map([
++    [XR_HAND_PRESENTATION_PHASE.DEMATERIALIZED, XR_HAND_VISIBILITY_POLICY.MANUAL_MATERIALIZED],
++    [XR_HAND_PRESENTATION_PHASE.DEMATERIALIZING, XR_HAND_VISIBILITY_POLICY.MANUAL_MATERIALIZED],
++    [XR_HAND_PRESENTATION_PHASE.MATERIALIZED, XR_HAND_VISIBILITY_POLICY.MANUAL_DEMATERIALIZED],
++    [XR_HAND_PRESENTATION_PHASE.MATERIALIZING, XR_HAND_VISIBILITY_POLICY.MANUAL_DEMATERIALIZED],
++]);
++const TARGET_PHASE_BY_VISIBILITY_POLICY = new Map([
++    [XR_HAND_VISIBILITY_POLICY.MANUAL_MATERIALIZED, XR_HAND_PRESENTATION_PHASE.MATERIALIZED],
++    [XR_HAND_VISIBILITY_POLICY.MANUAL_DEMATERIALIZED, XR_HAND_PRESENTATION_PHASE.DEMATERIALIZED],
+ ]);
+ 
+ function createRecord(handedness) {
+@@ -54,6 +76,7 @@
+         handedness,
+         phase: XR_HAND_PRESENTATION_PHASE.DEMATERIALIZED,
+         owner: XR_HAND_PRESENTATION_OWNER.AUTOMATIC,
++        visibilityPolicy: XR_HAND_VISIBILITY_POLICY.AUTOMATIC,
+         poseMode: XR_HAND_PRESENTATION_POSE.TRACKED_FREE,
+         automaticHistory: AUTOMATIC_HISTORY.COLD,
+         automaticObservation: "init",
+@@ -131,68 +154,100 @@
+ 
+     materializeHand(handedness, cause, nowMs) {
+         const record = this.settleRecord(this.getRecord(handedness), nowMs);
+-        const fromPhase = record?.phase;
++        if (!record)
++            return XR_HAND_PRESENTATION_PHASE.DEMATERIALIZED;
++        const manualCommand = MANUAL_COMMAND_CAUSES.has(cause);
++        if (!manualCommand && MANUAL_VISIBILITY_POLICIES.has(record.visibilityPolicy))
++            return record.phase;
++        const fromPhase = record.phase;
+         const accepted = MATERIALIZE_ACCEPTED_PHASES.has(fromPhase);
+         const current = this.sampleMaterialization(record, nowMs);
+         const duration = this.materializationEffect.getDurationMs();
+-        const owner = OWNER_BY_CAUSE.get(cause) ?? record?.owner ?? XR_HAND_PRESENTATION_OWNER.AUTOMATIC;
+         const transition = accepted ? {
+             phase: XR_HAND_PRESENTATION_PHASE.MATERIALIZING,
+-            owner,
++            owner: manualCommand ? XR_HAND_PRESENTATION_OWNER.MANUAL : XR_HAND_PRESENTATION_OWNER.AUTOMATIC,
+             transitionStartedAtMs: Number(nowMs) || 0,
+             transitionEndsAtMs: (Number(nowMs) || 0) + duration * (1 - current),
+             transitionFromMaterialization: current,
+-            commandCount: (record?.commandCount ?? 0) + 1,
++            commandCount: (record.commandCount ?? 0) + 1,
+             lastCause: cause,
+             lastCommandAtMs: Number(nowMs) || 0,
+         } : null;
+         transition && Object.assign(record, transition);
+-        return transition?.phase ?? record?.phase ?? XR_HAND_PRESENTATION_PHASE.DEMATERIALIZED;
++        return transition?.phase ?? record.phase;
+     }
+ 
+     dematerializeHand(handedness, cause, nowMs) {
+         const record = this.settleRecord(this.getRecord(handedness), nowMs);
+-        const fromPhase = record?.phase;
++        if (!record)
++            return XR_HAND_PRESENTATION_PHASE.DEMATERIALIZED;
++        const manualCommand = MANUAL_COMMAND_CAUSES.has(cause);
++        if (!manualCommand && MANUAL_VISIBILITY_POLICIES.has(record.visibilityPolicy))
++            return record.phase;
++        const fromPhase = record.phase;
+         const accepted = DEMATERIALIZE_ACCEPTED_PHASES.has(fromPhase);
+         const current = this.sampleMaterialization(record, nowMs);
+         const duration = this.dematerializationEffect.getDurationMs();
+-        const owner = OWNER_BY_CAUSE.get(cause) ?? record?.owner ?? XR_HAND_PRESENTATION_OWNER.AUTOMATIC;
+         const transition = accepted ? {
+             phase: XR_HAND_PRESENTATION_PHASE.DEMATERIALIZING,
+-            owner,
++            owner: manualCommand ? XR_HAND_PRESENTATION_OWNER.MANUAL : XR_HAND_PRESENTATION_OWNER.AUTOMATIC,
+             transitionStartedAtMs: Number(nowMs) || 0,
+             transitionEndsAtMs: (Number(nowMs) || 0) + duration * current,
+             transitionFromMaterialization: current,
+-            commandCount: (record?.commandCount ?? 0) + 1,
++            commandCount: (record.commandCount ?? 0) + 1,
+             lastCause: cause,
+             lastCommandAtMs: Number(nowMs) || 0,
+         } : null;
+         transition && Object.assign(record, transition);
+-        return transition?.phase ?? record?.phase ?? XR_HAND_PRESENTATION_PHASE.DEMATERIALIZED;
++        return transition?.phase ?? record.phase;
+     }
+ 
+-    setManualVisibility(handedness, visible, nowMs = performance.now()) {
++    setManualPolicy(handedness, visibilityPolicy, nowMs = performance.now(), cause = "manual-visibility") {
+         const record = this.settleRecord(this.getRecord(handedness), nowMs);
+-        if (!record)
++        if (!record || !MANUAL_VISIBILITY_POLICIES.has(visibilityPolicy))
+             return "none";
+-        // Manual visibility is a per-hand policy claim even when the requested
+-        // visual state already matches the current automatic state. This keeps
+-        // later controller/hand modality changes from overriding an explicit
+-        // user choice simply because no materialization transition was needed.
++        record.visibilityPolicy = visibilityPolicy;
+         record.owner = XR_HAND_PRESENTATION_OWNER.MANUAL;
+-        record.lastCause = "manual-visibility";
++        record.lastCause = cause;
+         record.lastCommandAtMs = Number(nowMs) || 0;
+-        if (visible)
+-            return this.materializeHand(handedness, "manual-visibility", nowMs);
+-        return this.dematerializeHand(handedness, "manual-visibility", nowMs);
++        return visibilityPolicy === XR_HAND_VISIBILITY_POLICY.MANUAL_MATERIALIZED
++            ? this.materializeHand(handedness, cause, nowMs)
++            : this.dematerializeHand(handedness, cause, nowMs);
+     }
+ 
+-    toggleManualVisibility(handedness, nowMs = performance.now()) {
++    setManualVisibility(handedness, visible, nowMs = performance.now()) {
++        const visibilityPolicy = visible === true
++            ? XR_HAND_VISIBILITY_POLICY.MANUAL_MATERIALIZED
++            : XR_HAND_VISIBILITY_POLICY.MANUAL_DEMATERIALIZED;
++        return this.setManualPolicy(handedness, visibilityPolicy, nowMs, "manual-visibility");
++    }
++
++    toggleManualVisibility(handedness, nowMs = performance.now(), cause = "manual-visibility") {
+         const record = this.settleRecord(this.getRecord(handedness), nowMs);
+         if (!record)
+             return "none";
+-        const visible = this.sampleMaterialization(record, nowMs) > 0.5;
+-        return this.setManualVisibility(handedness, !visible, nowMs);
++        const nextPolicy = MANUAL_TOGGLE_POLICY_BY_POLICY.get(record.visibilityPolicy)
++            ?? FIRST_MANUAL_TOGGLE_POLICY_BY_PHASE.get(record.phase)
++            ?? XR_HAND_VISIBILITY_POLICY.MANUAL_MATERIALIZED;
++        return this.setManualPolicy(handedness, nextPolicy, nowMs, cause);
++    }
++
++    reconcileVisibilityPolicy(handedness, nowMs = performance.now()) {
++        const record = this.settleRecord(this.getRecord(handedness), nowMs);
++        if (!record || record.visibilityPolicy === XR_HAND_VISIBILITY_POLICY.AUTOMATIC)
++            return record?.phase ?? XR_HAND_PRESENTATION_PHASE.DEMATERIALIZED;
++        return record.visibilityPolicy === XR_HAND_VISIBILITY_POLICY.MANUAL_MATERIALIZED
++            ? this.materializeHand(handedness, "manual-policy-reconcile", nowMs)
++            : this.dematerializeHand(handedness, "manual-policy-reconcile", nowMs);
++    }
++
++    isVisibilityPolicySettled(handedness, nowMs = performance.now()) {
++        const record = this.settleRecord(this.getRecord(handedness), nowMs);
++        if (!record)
++            return false;
++        if (record.visibilityPolicy === XR_HAND_VISIBILITY_POLICY.AUTOMATIC)
++            return true;
++        return record.phase === TARGET_PHASE_BY_VISIBILITY_POLICY.get(record.visibilityPolicy);
+     }
+ 
+     setBothManualVisibility(visible, nowMs = performance.now()) {
+@@ -205,7 +260,7 @@
+     consumeSprawlCommit(event, nowMs) {
+         if (event?.type !== "manual-sprawl-commit")
+             return "none";
+-        this.toggleManualVisibility(event?.handedness, nowMs);
++        this.toggleManualVisibility(event?.handedness, nowMs, "manual-sprawl");
+         return "toggle";
+     }
+ 
+@@ -222,7 +277,7 @@
+             : XR_HAND_PRESENTATION_POSE.TRACKED_FREE;
+         this.setPoseMode(handedness, nextPose, controllerOwned ? "controller-owner-dynamic-grasp" : "free-hand-owner-pose", nowMs);
+ 
+-        if (record.owner === XR_HAND_PRESENTATION_OWNER.MANUAL) {
++        if (MANUAL_VISIBILITY_POLICIES.has(record.visibilityPolicy)) {
+             record.automaticObservation = controllerOwned ? "manual-dynamic-grasp" : handOwned ? "manual-tracked-free" : "manual-no-source";
+             return record.automaticObservation;
+         }
+@@ -328,6 +383,7 @@
+         out.handedness = handedness;
+         out.phase = record?.phase ?? XR_HAND_PRESENTATION_PHASE.DEMATERIALIZED;
+         out.owner = record?.owner ?? XR_HAND_PRESENTATION_OWNER.AUTOMATIC;
++        out.visibilityPolicy = record?.visibilityPolicy ?? XR_HAND_VISIBILITY_POLICY.AUTOMATIC;
+         out.poseMode = record?.poseMode ?? XR_HAND_PRESENTATION_POSE.TRACKED_FREE;
+         out.poseEpoch = Number(record?.poseEpoch ?? 0);
+         out.materialization = materialization;
+@@ -342,6 +398,7 @@
+                 handedness,
+                 phase: record?.phase,
+                 owner: record?.owner,
++                visibilityPolicy: record?.visibilityPolicy,
+                 poseMode: record?.poseMode,
+                 poseEpoch: record?.poseEpoch ?? 0,
+                 automaticHistory: record?.automaticHistory,
+--- a/src/xr/hands/XRHandSprawlGestureResolver.js
++++ b/src/xr/hands/XRHandSprawlGestureResolver.js
+@@ -1,3 +1,5 @@
++import * as THREE from "three";
++
+ const FINGER_CHAINS = Object.freeze([
+     Object.freeze(["index-finger-metacarpal", "index-finger-phalanx-proximal", "index-finger-phalanx-intermediate", "index-finger-phalanx-distal", "index-finger-tip"]),
+     Object.freeze(["middle-finger-metacarpal", "middle-finger-phalanx-proximal", "middle-finger-phalanx-intermediate", "middle-finger-phalanx-distal", "middle-finger-tip"]),
+@@ -14,23 +16,51 @@
+ 
+ const THUMB_SEAL_TERMINALS = Object.freeze(["thumb-tip", "thumb-phalanx-distal"]);
+ const INDEX_SEAL_TERMINALS = Object.freeze(["index-finger-tip", "index-finger-phalanx-distal"]);
++const UNIT_Y = Object.freeze(new THREE.Vector3(0, 1, 0));
++
++export const XR_HAND_MANUAL_SPRAWL_CONTACT = Object.freeze({
++    THENAR_PROMINENCE: "thenar-prominence",
++    INDEX_PROXIMAL_SIDE: "index-proximal-side",
++});
++
++export const XR_HAND_MANUAL_SPRAWL_CONTACT_PHASE = Object.freeze({
++    CLEAR: "clear",
++    CONTACT: "contact",
++    HELD: "held",
++});
+ 
+ export const XR_HAND_SPRAWL_GESTURE_PHASE = Object.freeze({
+     NEUTRAL: "neutral",
+     FIST_SEAL_CANDIDATE: "fist-seal-candidate",
+     FIST_SEALED: "fist-sealed",
++    CONTACT_CHORD_CANDIDATE: "contact-chord-candidate",
++    SPRAWL_PRIMED: "sprawl-primed",
+     SPRAWL_ARMED: "sprawl-armed",
+     RELEASE_REQUIRED: "release-required",
+ });
+ 
+ const PROFILE = Object.freeze({
+-    // PASS69.507 — manual visibility keeps the deliberate sealed-fist grammar.
+-    // Each finger must provide palm-seal evidence, but an occluded fingertip may
+-    // fall back to its same-finger distal joint. Thumb/index seal remains mandatory.
++    // Existing strict sealed-fist grammar is retained. PASS69.512 adds two
++    // anatomically anchored helper contacts before the sprawl may arm.
+     minClosureScore: 0.70,
+     maxFingerTerminalToPalmRatio: 1.05,
++    // Retained as a diagnostic only. PASS69.512 replaces ambiguous thumb-tip
++    // to index-tip command authority with the explicit index-proximal-side contact.
+     maxThumbIndexSealRatio: 0.40,
+     sealedFistHoldMs: 45,
++
++    // Intra-hand contact uses the same contact/release-envelope principle as
++    // XRPhysicalPokeSystem, but it never enters the UI target registry.
++    contactEnterGapMeters: 0.0035,
++    contactReleaseGapMeters: 0.012,
++    contactHoldMs: 90,
++    chordHoldMs: 90,
++    thenarRadiusPalmRatio: 0.18,
++    thenarMinRadiusMeters: 0.010,
++    indexSideRadiusPalmRatio: 0.066,
++    indexSideMinRadiusMeters: 0.0055,
++    indexSideOffsetRadiusScale: 0.70,
++
+     minSprawlCommitMs: 32,
+     maxSprawlCommitMs: 220,
+     minOpenScoreForCommit: 0.72,
+@@ -90,11 +120,40 @@
+         : null;
+ }
+ 
++function createZone(kind) {
++    return {
++        kind,
++        valid: false,
++        start: new THREE.Vector3(),
++        end: new THREE.Vector3(),
++        center: new THREE.Vector3(),
++        axis: new THREE.Vector3(0, 1, 0),
++        quaternion: new THREE.Quaternion(),
++        scale: new THREE.Vector3(),
++        radiusMeters: 0,
++        lengthMeters: 0,
++    };
++}
++
++function createContact(kind) {
++    return {
++        kind,
++        phase: XR_HAND_MANUAL_SPRAWL_CONTACT_PHASE.CLEAR,
++        enteredAtMs: 0,
++        heldAtMs: 0,
++        lastTransitionAtMs: 0,
++        lastGapMeters: Number.POSITIVE_INFINITY,
++        zone: createZone(kind),
++    };
++}
++
+ function createRecord(handedness) {
+     return {
+         handedness,
+         phase: XR_HAND_SPRAWL_GESTURE_PHASE.NEUTRAL,
+         sealEnteredAtMs: 0,
++        chordEnteredAtMs: 0,
++        primedAtMs: 0,
+         armedAtMs: 0,
+         armedOpenScore: 0,
+         previousOpenScore: 0,
+@@ -107,6 +166,8 @@
+         thumbIndexSeal: false,
+         maxFingerTerminalToPalmRatio: Number.POSITIVE_INFINITY,
+         thumbIndexSealRatio: Number.POSITIVE_INFINITY,
++        thenarContact: createContact(XR_HAND_MANUAL_SPRAWL_CONTACT.THENAR_PROMINENCE),
++        indexSideContact: createContact(XR_HAND_MANUAL_SPRAWL_CONTACT.INDEX_PROXIMAL_SIDE),
+         commitCount: 0,
+         lastObservation: "init",
+         lastCommitAtMs: 0,
+@@ -119,12 +180,28 @@
+             ["left", createRecord("left")],
+             ["right", createRecord("right")],
+         ]);
++        this.segmentScratch = new THREE.Vector3();
++        this.pointScratch = new THREE.Vector3();
++        this.closestScratch = new THREE.Vector3();
++        this.sideScratch = new THREE.Vector3();
++        this.sideReferenceScratch = new THREE.Vector3();
+     }
+ 
+     getRecord(handedness) {
+         return this.records.get(handedness) ?? null;
+     }
+ 
++    getContactRecord(handedness, kind) {
++        const record = this.getRecord(handedness);
++        if (!record)
++            return null;
++        return kind === XR_HAND_MANUAL_SPRAWL_CONTACT.THENAR_PROMINENCE
++            ? record.thenarContact
++            : kind === XR_HAND_MANUAL_SPRAWL_CONTACT.INDEX_PROXIMAL_SIDE
++                ? record.indexSideContact
++                : null;
++    }
++
+     reset() {
+         for (const side of ["left", "right"])
+             this.records.set(side, createRecord(side));
+@@ -151,14 +228,14 @@
+             validFingerChains++;
+         }
+         if (validFingerChains < 4)
+-            return { valid: false, closureScore: 0, openScore: 0, fingerSeal: false, thumbIndexSeal: false };
++            return { valid: false, closureScore: 0, openScore: 0, fingerSeal: false, thumbIndexSeal: false, palmWidth: 0 };
+ 
+         const indexMeta = validJoint(state, "index-finger-metacarpal");
+         const middleMeta = validJoint(state, "middle-finger-metacarpal");
+         const ringMeta = validJoint(state, "ring-finger-metacarpal");
+         const pinkyMeta = validJoint(state, "pinky-finger-metacarpal");
+         if (!indexMeta || !middleMeta || !ringMeta || !pinkyMeta)
+-            return { valid: false, closureScore: 0, openScore: 0, fingerSeal: false, thumbIndexSeal: false };
++            return { valid: false, closureScore: 0, openScore: 0, fingerSeal: false, thumbIndexSeal: false, palmWidth: 0 };
+ 
+         const indexTerminalForSeal = firstValidJoint(state, FINGER_SEAL_TERMINALS[0]);
+         const middleTerminal = firstValidJoint(state, FINGER_SEAL_TERMINALS[1]);
+@@ -167,7 +244,7 @@
+         const thumbTerminal = firstValidJoint(state, THUMB_SEAL_TERMINALS);
+         const indexTerminal = firstValidJoint(state, INDEX_SEAL_TERMINALS);
+         if (!indexTerminalForSeal || !middleTerminal || !ringTerminal || !pinkyTerminal || !thumbTerminal || !indexTerminal)
+-            return { valid: false, closureScore: 0, openScore: 0, fingerSeal: false, thumbIndexSeal: false };
++            return { valid: false, closureScore: 0, openScore: 0, fingerSeal: false, thumbIndexSeal: false, palmWidth: 0 };
+ 
+         const meanExtension = sumExtension / validFingerChains;
+         const palmWidthRaw = distance(indexMeta, pinkyMeta);
+@@ -206,7 +283,7 @@
+         const gapOpen = clamp01((fingerGap - 0.16) / 0.28);
+         const thumbOpen = clamp01((thumbGap - 0.18) / 0.46);
+         const openScore = clamp01(extensionOpen * 0.52 + spanOpen * 0.22 + gapOpen * 0.18 + thumbOpen * 0.08);
+-        const sealedFist = closureScore >= PROFILE.minClosureScore && fingerSeal && thumbIndexSeal;
++        const sealedFist = closureScore >= PROFILE.minClosureScore && fingerSeal;
+         return {
+             valid: true,
+             closureScore,
+@@ -216,9 +293,182 @@
+             sealedFist,
+             maxFingerTerminalToPalmRatio,
+             thumbIndexSealRatio,
++            palmWidth,
+         };
+     }
+ 
++    pointSegmentDistance(point, start, end) {
++        this.segmentScratch.copy(end).sub(start);
++        const lengthSq = this.segmentScratch.lengthSq();
++        if (lengthSq <= 1e-10)
++            return point.distanceTo(start);
++        const t = THREE.MathUtils.clamp(
++            this.pointScratch.copy(point).sub(start).dot(this.segmentScratch) / lengthSq,
++            0,
++            1,
++        );
++        this.closestScratch.copy(this.segmentScratch).multiplyScalar(t).add(start);
++        return point.distanceTo(this.closestScratch);
++    }
++
++    writeZoneFrame(zone) {
++        zone.center.copy(zone.start).add(zone.end).multiplyScalar(0.5);
++        zone.axis.copy(zone.end).sub(zone.start);
++        zone.lengthMeters = zone.axis.length();
++        zone.valid = zone.lengthMeters > 0.004 && zone.radiusMeters > 0.001;
++        if (!zone.valid) {
++            zone.quaternion.identity();
++            zone.scale.setScalar(0);
++            return;
++        }
++        zone.axis.multiplyScalar(1 / zone.lengthMeters);
++        zone.quaternion.setFromUnitVectors(UNIT_Y, zone.axis);
++    }
++
++    resolveThenarContact(state, record, palmWidth) {
++        const contact = record.thenarContact;
++        const zone = contact.zone;
++        const wrist = validJoint(state, "wrist");
++        const thumbMeta = validJoint(state, "thumb-metacarpal");
++        if (!wrist || !thumbMeta) {
++            zone.valid = false;
++            return Number.POSITIVE_INFINITY;
++        }
++        zone.start.copy(wrist.position).lerp(thumbMeta.position, 0.18);
++        zone.end.copy(wrist.position).lerp(thumbMeta.position, 0.88);
++        zone.radiusMeters = Math.max(PROFILE.thenarMinRadiusMeters, palmWidth * PROFILE.thenarRadiusPalmRatio);
++        this.writeZoneFrame(zone);
++        zone.scale.set(zone.radiusMeters * 1.35, Math.max(zone.radiusMeters, zone.lengthMeters * 0.52), zone.radiusMeters * 0.78);
++
++        let bestGap = Number.POSITIVE_INFINITY;
++        for (let i = 0; i < FINGER_SEAL_TERMINALS.length; i++) {
++            const terminal = firstValidJoint(state, FINGER_SEAL_TERMINALS[i]);
++            if (!terminal)
++                continue;
++            const centerDistance = this.pointSegmentDistance(terminal.position, zone.start, zone.end);
++            const terminalRadius = Math.max(0.003, Number(terminal.radius) || 0.008);
++            bestGap = Math.min(bestGap, centerDistance - terminalRadius - zone.radiusMeters);
++        }
++        return bestGap;
++    }
++
++    resolveIndexSideContact(state, record, palmWidth) {
++        const contact = record.indexSideContact;
++        const zone = contact.zone;
++        const indexProximal = validJoint(state, "index-finger-phalanx-proximal");
++        const indexIntermediate = validJoint(state, "index-finger-phalanx-intermediate");
++        const thumbMeta = validJoint(state, "thumb-metacarpal");
++        const thumbTerminal = firstValidJoint(state, THUMB_SEAL_TERMINALS);
++        if (!indexProximal || !indexIntermediate || !thumbMeta || !thumbTerminal) {
++            zone.valid = false;
++            return Number.POSITIVE_INFINITY;
++        }
++
++        this.segmentScratch.copy(indexIntermediate.position).sub(indexProximal.position);
++        const fullLength = this.segmentScratch.length();
++        if (fullLength <= 0.004) {
++            zone.valid = false;
++            return Number.POSITIVE_INFINITY;
++        }
++        this.segmentScratch.multiplyScalar(1 / fullLength);
++        zone.radiusMeters = Math.max(
++            PROFILE.indexSideMinRadiusMeters,
++            palmWidth * PROFILE.indexSideRadiusPalmRatio,
++            (Number(indexProximal.radius) || 0.006) * 0.72,
++        );
++        const lowerLength = fullLength * 0.52;
++        zone.start.copy(indexProximal.position);
++        zone.end.copy(this.segmentScratch).multiplyScalar(lowerLength).add(indexProximal.position);
++
++        zone.center.copy(zone.start).add(zone.end).multiplyScalar(0.5);
++        this.sideReferenceScratch.copy(thumbMeta.position).sub(zone.center);
++        const axial = this.sideReferenceScratch.dot(this.segmentScratch);
++        this.sideScratch.copy(this.segmentScratch).multiplyScalar(axial);
++        this.sideReferenceScratch.sub(this.sideScratch);
++        const sideLength = this.sideReferenceScratch.length();
++        if (sideLength > 1e-5) {
++            this.sideReferenceScratch.multiplyScalar(1 / sideLength);
++            const offset = zone.radiusMeters * PROFILE.indexSideOffsetRadiusScale;
++            zone.start.addScaledVector(this.sideReferenceScratch, offset);
++            zone.end.addScaledVector(this.sideReferenceScratch, offset);
++        }
++        this.writeZoneFrame(zone);
++        zone.scale.set(zone.radiusMeters * 0.88, Math.max(zone.radiusMeters, zone.lengthMeters * 0.55), zone.radiusMeters * 0.66);
++
++        const centerDistance = this.pointSegmentDistance(thumbTerminal.position, zone.start, zone.end);
++        const thumbRadius = Math.max(0.003, Number(thumbTerminal.radius) || 0.008);
++        return centerDistance - thumbRadius - zone.radiusMeters;
++    }
++
++    advanceContact(contact, gapMeters, nowMs) {
++        contact.lastGapMeters = gapMeters;
++        const enter = Number.isFinite(gapMeters) && gapMeters <= PROFILE.contactEnterGapMeters;
++        const retained = Number.isFinite(gapMeters) && gapMeters <= PROFILE.contactReleaseGapMeters;
++        switch (contact.phase) {
++            case XR_HAND_MANUAL_SPRAWL_CONTACT_PHASE.CLEAR:
++                if (enter) {
++                    contact.phase = XR_HAND_MANUAL_SPRAWL_CONTACT_PHASE.CONTACT;
++                    contact.enteredAtMs = nowMs;
++                    contact.lastTransitionAtMs = nowMs;
++                }
++                break;
++            case XR_HAND_MANUAL_SPRAWL_CONTACT_PHASE.CONTACT:
++                if (!retained) {
++                    contact.phase = XR_HAND_MANUAL_SPRAWL_CONTACT_PHASE.CLEAR;
++                    contact.enteredAtMs = 0;
++                    contact.lastTransitionAtMs = nowMs;
++                }
++                else if (nowMs - contact.enteredAtMs >= PROFILE.contactHoldMs) {
++                    contact.phase = XR_HAND_MANUAL_SPRAWL_CONTACT_PHASE.HELD;
++                    contact.heldAtMs = nowMs;
++                    contact.lastTransitionAtMs = nowMs;
++                }
++                break;
++            case XR_HAND_MANUAL_SPRAWL_CONTACT_PHASE.HELD:
++                if (!retained) {
++                    contact.phase = XR_HAND_MANUAL_SPRAWL_CONTACT_PHASE.CLEAR;
++                    contact.enteredAtMs = 0;
++                    contact.heldAtMs = 0;
++                    contact.lastTransitionAtMs = nowMs;
++                }
++                break;
++            default:
++                contact.phase = XR_HAND_MANUAL_SPRAWL_CONTACT_PHASE.CLEAR;
++                contact.enteredAtMs = 0;
++                contact.heldAtMs = 0;
++                contact.lastTransitionAtMs = nowMs;
++                break;
++        }
++        return contact.phase;
++    }
++
++    resetContactQualification(record, nowMs = 0) {
++        for (const contact of [record.thenarContact, record.indexSideContact]) {
++            contact.phase = XR_HAND_MANUAL_SPRAWL_CONTACT_PHASE.CLEAR;
++            contact.enteredAtMs = 0;
++            contact.heldAtMs = 0;
++            contact.lastTransitionAtMs = Number(nowMs) || 0;
++        }
++        record.chordEnteredAtMs = 0;
++    }
++
++    updateAnatomicalContacts(state, record, palmWidth, nowMs) {
++        const thenarGap = this.resolveThenarContact(state, record, palmWidth);
++        const indexSideGap = this.resolveIndexSideContact(state, record, palmWidth);
++        this.advanceContact(record.thenarContact, thenarGap, nowMs);
++        this.advanceContact(record.indexSideContact, indexSideGap, nowMs);
++    }
++
++    contactsHeld(record) {
++        return record.thenarContact.phase === XR_HAND_MANUAL_SPRAWL_CONTACT_PHASE.HELD
++            && record.indexSideContact.phase === XR_HAND_MANUAL_SPRAWL_CONTACT_PHASE.HELD;
++    }
++
++    contactsClear(record) {
++        return record.thenarContact.phase === XR_HAND_MANUAL_SPRAWL_CONTACT_PHASE.CLEAR
++            && record.indexSideContact.phase === XR_HAND_MANUAL_SPRAWL_CONTACT_PHASE.CLEAR;
++    }
++
+     isActive(handedness) {
+         return this.getRecord(handedness)?.phase !== XR_HAND_SPRAWL_GESTURE_PHASE.NEUTRAL;
+     }
+@@ -226,6 +476,8 @@
+     ownsNavigationLane(handedness) {
+         const phase = this.getRecord(handedness)?.phase ?? XR_HAND_SPRAWL_GESTURE_PHASE.NEUTRAL;
+         return phase === XR_HAND_SPRAWL_GESTURE_PHASE.FIST_SEALED
++            || phase === XR_HAND_SPRAWL_GESTURE_PHASE.CONTACT_CHORD_CANDIDATE
++            || phase === XR_HAND_SPRAWL_GESTURE_PHASE.SPRAWL_PRIMED
+             || phase === XR_HAND_SPRAWL_GESTURE_PHASE.SPRAWL_ARMED;
+     }
+ 
+@@ -252,6 +504,7 @@
+         record.thumbIndexSeal = metrics.thumbIndexSeal;
+         record.maxFingerTerminalToPalmRatio = metrics.maxFingerTerminalToPalmRatio;
+         record.thumbIndexSealRatio = metrics.thumbIndexSealRatio;
++        this.updateAnatomicalContacts(handState, record, metrics.palmWidth, now);
+ 
+         switch (record.phase) {
+             case XR_HAND_SPRAWL_GESTURE_PHASE.NEUTRAL: {
+@@ -268,6 +521,7 @@
+             case XR_HAND_SPRAWL_GESTURE_PHASE.FIST_SEAL_CANDIDATE: {
+                 if (!metrics.sealedFist) {
+                     record.phase = XR_HAND_SPRAWL_GESTURE_PHASE.NEUTRAL;
++                    this.resetContactQualification(record, now);
+                     record.lastObservation = "fist-seal-broken-before-confirm";
+                     return null;
+                 }
+@@ -275,20 +529,60 @@
+                     record.phase = XR_HAND_SPRAWL_GESTURE_PHASE.FIST_SEALED;
+                     record.armedOpenScore = metrics.openScore;
+                     record.peakExpansionVelocity = 0;
+-                    record.lastObservation = "fist-seal-confirmed";
++                    record.lastObservation = "fist-seal-confirmed-awaiting-contact-chord";
+                 }
+                 return null;
+             }
+             case XR_HAND_SPRAWL_GESTURE_PHASE.FIST_SEALED: {
++                if (!metrics.sealedFist) {
++                    record.phase = XR_HAND_SPRAWL_GESTURE_PHASE.NEUTRAL;
++                    this.resetContactQualification(record, now);
++                    record.lastObservation = "unprimed-fist-open-cancel";
++                    return null;
++                }
++                record.armedOpenScore = Math.min(record.armedOpenScore, metrics.openScore);
++                if (this.contactsHeld(record)) {
++                    record.phase = XR_HAND_SPRAWL_GESTURE_PHASE.CONTACT_CHORD_CANDIDATE;
++                    record.chordEnteredAtMs = now;
++                    record.lastObservation = "contact-chord-candidate";
++                }
++                else {
++                    record.lastObservation = "fist-sealed-awaiting-contact-chord";
++                }
++                return null;
++            }
++            case XR_HAND_SPRAWL_GESTURE_PHASE.CONTACT_CHORD_CANDIDATE: {
++                if (!metrics.sealedFist) {
++                    record.phase = XR_HAND_SPRAWL_GESTURE_PHASE.NEUTRAL;
++                    this.resetContactQualification(record, now);
++                    record.lastObservation = "contact-chord-broken-by-open-before-prime";
++                    return null;
++                }
++                if (!this.contactsHeld(record)) {
++                    record.phase = XR_HAND_SPRAWL_GESTURE_PHASE.FIST_SEALED;
++                    record.chordEnteredAtMs = 0;
++                    record.lastObservation = "contact-chord-released-before-prime";
++                    return null;
++                }
++                if (now - record.chordEnteredAtMs >= PROFILE.chordHoldMs) {
++                    record.phase = XR_HAND_SPRAWL_GESTURE_PHASE.SPRAWL_PRIMED;
++                    record.primedAtMs = now;
++                    record.armedOpenScore = Math.min(record.armedOpenScore, metrics.openScore);
++                    record.peakExpansionVelocity = 0;
++                    record.lastObservation = "manual-sprawl-primed";
++                }
++                return null;
++            }
++            case XR_HAND_SPRAWL_GESTURE_PHASE.SPRAWL_PRIMED: {
+                 if (metrics.sealedFist) {
+                     record.armedOpenScore = Math.min(record.armedOpenScore, metrics.openScore);
+-                    record.lastObservation = "fist-sealed-hold";
++                    record.lastObservation = "manual-sprawl-primed-hold";
+                     return null;
+                 }
+                 record.phase = XR_HAND_SPRAWL_GESTURE_PHASE.SPRAWL_ARMED;
+                 record.armedAtMs = now;
+                 record.peakExpansionVelocity = Math.max(0, record.expansionVelocity);
+-                record.lastObservation = "sprawl-armed-from-sealed-fist";
++                record.lastObservation = "sprawl-armed-from-anatomical-contact-chord";
+                 return null;
+             }
+             case XR_HAND_SPRAWL_GESTURE_PHASE.SPRAWL_ARMED: {
+@@ -304,13 +598,14 @@
+                     record.phase = XR_HAND_SPRAWL_GESTURE_PHASE.RELEASE_REQUIRED;
+                     record.commitCount++;
+                     record.lastCommitAtMs = now;
+-                    record.lastObservation = "sealed-fist-fast-sprawl-commit";
++                    record.lastObservation = "contact-chord-fast-sprawl-commit";
+                     return Object.freeze({ type: "manual-sprawl-commit", handedness: record.handedness, atMs: now });
+                 }
+                 const openedTooSlowly = metrics.openScore >= PROFILE.releaseOpenScore
+                     && record.peakExpansionVelocity < PROFILE.minExpansionVelocityPerSecond;
+                 if (elapsed > PROFILE.maxSprawlCommitMs || openedTooSlowly) {
+                     record.phase = XR_HAND_SPRAWL_GESTURE_PHASE.NEUTRAL;
++                    this.resetContactQualification(record, now);
+                     record.lastObservation = "slow-or-expired-sprawl-cancel";
+                 }
+                 else {
+@@ -319,7 +614,7 @@
+                 return null;
+             }
+             case XR_HAND_SPRAWL_GESTURE_PHASE.RELEASE_REQUIRED: {
+-                if (metrics.openScore <= PROFILE.rearmOpenScoreMax) {
++                if (metrics.openScore <= PROFILE.rearmOpenScoreMax && this.contactsClear(record)) {
+                     record.phase = XR_HAND_SPRAWL_GESTURE_PHASE.NEUTRAL;
+                     record.lastObservation = "neutral-rearmed";
+                 }
+@@ -337,6 +632,8 @@
+     getDiagnostics() {
+         return ["left", "right"].map((handedness) => {
+             const record = this.getRecord(handedness);
++            const thenar = record?.thenarContact;
++            const indexSide = record?.indexSideContact;
+             return {
+                 handedness,
+                 phase: record?.phase,
+@@ -346,6 +643,12 @@
+                 thumbIndexSeal: record?.thumbIndexSeal === true,
+                 maxFingerTerminalToPalmRatio: record?.maxFingerTerminalToPalmRatio ?? Number.POSITIVE_INFINITY,
+                 thumbIndexSealRatio: record?.thumbIndexSealRatio ?? Number.POSITIVE_INFINITY,
++                thenarContactPhase: thenar?.phase ?? XR_HAND_MANUAL_SPRAWL_CONTACT_PHASE.CLEAR,
++                thenarContactGapMeters: thenar?.lastGapMeters ?? Number.POSITIVE_INFINITY,
++                indexSideContactPhase: indexSide?.phase ?? XR_HAND_MANUAL_SPRAWL_CONTACT_PHASE.CLEAR,
++                indexSideContactGapMeters: indexSide?.lastGapMeters ?? Number.POSITIVE_INFINITY,
++                chordEnteredAtMs: record?.chordEnteredAtMs ?? 0,
++                primedAtMs: record?.primedAtMs ?? 0,
+                 expansionVelocity: record?.expansionVelocity ?? 0,
+                 peakExpansionVelocity: record?.peakExpansionVelocity ?? 0,
+                 armedAtMs: record?.armedAtMs ?? 0,
+--- a/src/xr/hands/XRImmersiveHandRuntimeAuthority.js
++++ b/src/xr/hands/XRImmersiveHandRuntimeAuthority.js
+@@ -1,10 +1,11 @@
++import * as THREE from "three";
+ import { defaultXRInteractionTargetRegistry } from "../../XRInteractionTargets.js";
+ import { XRHandJointSampler } from "./XRHandJointSampler.js";
+ import { XRPhysicalPokeSystem } from "./XRPhysicalPokeSystem.js";
+ import { XRImmersiveCardRailHandInteraction } from "./XRImmersiveCardRailHandInteraction.js";
+ import { XRHolographicHandRenderer } from "./XRHolographicHandRenderer.js";
+-import { XRHandSprawlGestureResolver } from "./XRHandSprawlGestureResolver.js";
+-import { XRHandPresentationAuthority, XR_HAND_PRESENTATION_PHASE } from "./XRHandPresentationAuthority.js";
++import { XRHandSprawlGestureResolver, XR_HAND_MANUAL_SPRAWL_CONTACT, XR_HAND_MANUAL_SPRAWL_CONTACT_PHASE, XR_HAND_SPRAWL_GESTURE_PHASE } from "./XRHandSprawlGestureResolver.js";
++import { XRHandPresentationAuthority } from "./XRHandPresentationAuthority.js";
+ import { XRHandMaterializationEffect } from "./XRHandMaterializationEffect.js";
+ import { XRHandDematerializationEffect } from "./XRHandDematerializationEffect.js";
+ import { XRHandRayPointerSystem, XR_HAND_RAY_INTERACTION_TYPE, XR_HAND_RAIL_GESTURE_INTERACTION_TYPE, XR_HAND_ABOUT_ARC_GESTURE_INTERACTION_TYPE, XR_HAND_RAY_PARTICIPATION } from "./XRHandRayPointerSystem.js";
+@@ -26,6 +27,20 @@
+ const EMPTY_ROOTS = Object.freeze([]);
+ const RESTRICTED_GESTURE_AIM_POINTER_STATE = Object.freeze({ phase: "extended" });
+ 
++const MANUAL_SPRAWL_DEBUG_OPACITY_BY_CONTACT_PHASE = Object.freeze({
++    [XR_HAND_MANUAL_SPRAWL_CONTACT_PHASE.CLEAR]: 0.18,
++    [XR_HAND_MANUAL_SPRAWL_CONTACT_PHASE.CONTACT]: 0.46,
++    [XR_HAND_MANUAL_SPRAWL_CONTACT_PHASE.HELD]: 0.78,
++});
++const MANUAL_SPRAWL_DEBUG_BASE_COLOR = Object.freeze({
++    [XR_HAND_MANUAL_SPRAWL_CONTACT.THENAR_PROMINENCE]: 0x4fb6ff,
++    [XR_HAND_MANUAL_SPRAWL_CONTACT.INDEX_PROXIMAL_SIDE]: 0xff8a00,
++});
++const MANUAL_SPRAWL_DEBUG_PRIMED_PHASES = new Set([
++    XR_HAND_SPRAWL_GESTURE_PHASE.SPRAWL_PRIMED,
++    XR_HAND_SPRAWL_GESTURE_PHASE.SPRAWL_ARMED,
++]);
++
+ export const XR_HAND_SESSION_PRESENTATION_PHASE = Object.freeze({
+     INACTIVE: "inactive",
+     ACTIVE: "active",
+@@ -356,6 +371,7 @@
+             dematerializationEffect: this.handDematerializationEffect,
+         });
+         this.handSprawlGesture = new XRHandSprawlGestureResolver();
++        this.manualSprawlContactDebug = this.createManualSprawlContactDebug(scene);
+         this.holographicHands = new XRHolographicHandRenderer({
+             scene,
+             presentationAuthority: this.handPresentation,
+@@ -539,28 +555,32 @@
+     }
+ 
+     suspendHandPresentationForXRVisibility(nowMs) {
++        // PASS69.512 — XR visibility is session state, not hand visibility policy.
++        // Reset the manual gesture transaction, but never rewrite either hand's
++        // independent automatic/manual materialization target.
+         this.handSprawlGesture.reset?.();
+-        this.handPresentation?.dematerializeHand?.("left", "xr-session-visibility-suspended", nowMs);
+-        this.handPresentation?.dematerializeHand?.("right", "xr-session-visibility-suspended", nowMs);
++        this.hideManualSprawlContactDebugHands();
++        void nowMs;
+     }
+ 
+     resumeHandPresentationAfterXRVisibility(nowMs) {
+-        this.handPresentation?.materializeHand?.("left", "xr-session-visibility-restored", nowMs);
+-        this.handPresentation?.materializeHand?.("right", "xr-session-visibility-restored", nowMs);
++        // Reconcile only explicit manual targets. AUTOMATIC retains the presentation
++        // lifecycle it already owned before suspension. Absolute-time samplers settle
++        // any transition that completed while the session was not visible.
++        this.handPresentation?.reconcileVisibilityPolicy?.("left", nowMs);
++        this.handPresentation?.reconcileVisibilityPolicy?.("right", nowMs);
+     }
+ 
+     reconcileHandSessionPresentation(nowMs) {
+         if (this.handSessionPresentationPhase !== XR_HAND_SESSION_PRESENTATION_PHASE.RESUMING)
+             return false;
+-        const left = this.handPresentation?.settleRecord?.(this.handPresentation?.getRecord?.("left"), nowMs);
+-        const right = this.handPresentation?.settleRecord?.(this.handPresentation?.getRecord?.("right"), nowMs);
+-        const bothMaterialized = left?.phase === XR_HAND_PRESENTATION_PHASE.MATERIALIZED
+-            && right?.phase === XR_HAND_PRESENTATION_PHASE.MATERIALIZED;
+-        return bothMaterialized
++        const leftReconciled = this.handPresentation?.isVisibilityPolicySettled?.("left", nowMs) !== false;
++        const rightReconciled = this.handPresentation?.isVisibilityPolicySettled?.("right", nowMs) !== false;
++        return leftReconciled && rightReconciled
+             ? this.dispatchHandSessionPresentationEvent(
+                 XR_HAND_SESSION_PRESENTATION_EVENT.PRESENTATION_RESUMED,
+                 nowMs,
+-                "xr-session-hand-presentation-resumed",
++                "xr-session-hand-visibility-policies-reconciled",
+             )
+             : false;
+     }
+@@ -578,12 +598,16 @@
+             // grammar may legitimately make thumb/index closure look like a pinch.
+             // Sample it from current hand-owned optical truth before the general
+             // interaction-neutral gate; controller-owned sides remain ineligible.
+-            if (sourceLane?.ownerKind === "hand" && hand?.sourcePresent === true) {
++            const manualSprawlEligible = this.handSessionPresentationPhase === XR_HAND_SESSION_PRESENTATION_PHASE.ACTIVE
++                && sourceLane?.ownerKind === "hand"
++                && hand?.sourcePresent === true;
++            if (manualSprawlEligible) {
+                 this.handPresentation.consumeSprawlCommit?.(
+                     this.handSprawlGesture.observe?.(hand, nowMs),
+                     nowMs,
+                 );
+             }
++            this.updateManualSprawlContactDebugHand(handedness, manualSprawlEligible);
+ 
+             if (!interactionReady || sourceLane?.ownerKind !== "hand")
+                 continue;
+@@ -591,6 +615,92 @@
+         }
+     }
+ 
++    createManualSprawlContactDebug(scene) {
++        const root = new THREE.Group();
++        root.name = "JamOSXRManualSprawlContactDebug";
++        root.visible = false;
++        root.userData.jamosXRInputActive = false;
++        root.userData.ignoreXRRaycast = true;
++        const geometry = new THREE.SphereGeometry(1, 16, 10);
++        const bySide = new Map();
++        for (const handedness of ["left", "right"]) {
++            const sideRoot = new THREE.Group();
++            sideRoot.name = `JamOSXRManualSprawlContactDebug:${handedness}`;
++            sideRoot.userData.jamosXRInputActive = false;
++            sideRoot.userData.ignoreXRRaycast = true;
++            const contacts = new Map();
++            for (const kind of [XR_HAND_MANUAL_SPRAWL_CONTACT.THENAR_PROMINENCE, XR_HAND_MANUAL_SPRAWL_CONTACT.INDEX_PROXIMAL_SIDE]) {
++                const material = new THREE.MeshBasicMaterial({
++                    color: MANUAL_SPRAWL_DEBUG_BASE_COLOR[kind],
++                    transparent: true,
++                    opacity: MANUAL_SPRAWL_DEBUG_OPACITY_BY_CONTACT_PHASE[XR_HAND_MANUAL_SPRAWL_CONTACT_PHASE.CLEAR],
++                    depthWrite: false,
++                    depthTest: true,
++                    wireframe: false,
++                });
++                const mesh = new THREE.Mesh(geometry, material);
++                mesh.name = `JamOSXRManualSprawlContact:${handedness}:${kind}`;
++                mesh.visible = false;
++                mesh.renderOrder = 980;
++                mesh.userData.jamosXRInputActive = false;
++                mesh.userData.ignoreXRRaycast = true;
++                sideRoot.add(mesh);
++                contacts.set(kind, mesh);
++            }
++            root.add(sideRoot);
++            bySide.set(handedness, { root: sideRoot, contacts });
++        }
++        scene?.add?.(root);
++        return { root, geometry, bySide };
++    }
++
++    hideManualSprawlContactDebugHands() {
++        for (const side of this.manualSprawlContactDebug?.bySide?.values?.() ?? []) {
++            for (const mesh of side.contacts.values())
++                mesh.visible = false;
++        }
++    }
++
++    updateManualSprawlContactDebugHand(handedness, eligible) {
++        const side = this.manualSprawlContactDebug?.bySide?.get?.(handedness);
++        if (!side)
++            return;
++        const gesturePhase = this.handSprawlGesture?.getRecord?.(handedness)?.phase ?? XR_HAND_SPRAWL_GESTURE_PHASE.NEUTRAL;
++        const primed = MANUAL_SPRAWL_DEBUG_PRIMED_PHASES.has(gesturePhase);
++        for (const kind of [XR_HAND_MANUAL_SPRAWL_CONTACT.THENAR_PROMINENCE, XR_HAND_MANUAL_SPRAWL_CONTACT.INDEX_PROXIMAL_SIDE]) {
++            const mesh = side.contacts.get(kind);
++            const contact = this.handSprawlGesture?.getContactRecord?.(handedness, kind);
++            const zone = contact?.zone;
++            const visible = eligible === true && zone?.valid === true;
++            mesh.visible = visible;
++            if (!visible)
++                continue;
++            mesh.position.copy(zone.center);
++            mesh.quaternion.copy(zone.quaternion);
++            mesh.scale.copy(zone.scale);
++            mesh.material.color.setHex(primed ? 0xffffff : MANUAL_SPRAWL_DEBUG_BASE_COLOR[kind]);
++            mesh.material.opacity = primed
++                ? 0.92
++                : MANUAL_SPRAWL_DEBUG_OPACITY_BY_CONTACT_PHASE[contact.phase]
++                    ?? MANUAL_SPRAWL_DEBUG_OPACITY_BY_CONTACT_PHASE[XR_HAND_MANUAL_SPRAWL_CONTACT_PHASE.CLEAR];
++            mesh.updateMatrix?.();
++            mesh.updateMatrixWorld?.(true);
++        }
++    }
++
++    disposeManualSprawlContactDebug() {
++        const debug = this.manualSprawlContactDebug;
++        if (!debug)
++            return;
++        for (const side of debug.bySide.values()) {
++            for (const mesh of side.contacts.values())
++                mesh.material?.dispose?.();
++        }
++        debug.geometry?.dispose?.();
++        debug.root?.removeFromParent?.();
++        this.manualSprawlContactDebug = null;
++    }
++
+     getDiagnostics() {
+         return {
+             running: this.running,
+@@ -1482,6 +1592,8 @@
+         this.structuralPointerFrame.setDebugVisible?.(nextVisible);
+         this.handRay.setDebugVisible?.(nextVisible && this.handDistancePointerPolicy?.enabled === true);
+         this.gestures.setDebugVisible?.(nextVisible);
++        if (this.manualSprawlContactDebug?.root)
++            this.manualSprawlContactDebug.root.visible = nextVisible;
+     }
+ 
+     dispose(reason = "dispose") {
+@@ -1505,6 +1617,7 @@
+         }
+         this.confirmGesture.reset?.();
+         this.handSprawlGesture.reset?.();
++        this.disposeManualSprawlContactDebug();
+         this.dispatchHandSessionPresentationEvent(
+             XR_HAND_SESSION_PRESENTATION_EVENT.SESSION_STOPPED,
+             performance.now(),

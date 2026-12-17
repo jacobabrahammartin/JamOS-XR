@@ -1,0 +1,151 @@
+--- a/src/xr/hands/XRControllerHandGraspSolver.js
++++ b/src/xr/hands/XRControllerHandGraspSolver.js
+@@ -167,6 +167,7 @@
+ const LAB_TRACKING_LOSS_GRACE_SECONDS = 0.45;
+ const LAB_DISTANCE_NEAR_METERS = 0.070;
+ const LAB_DISTANCE_FAR_METERS = 0.190;
++const PARTIAL_EVIDENCE_RELEASE_STATES = new Set(["held", "release-candidate", "unknown"]);
+ const LAB_FINGER_NEAR_METERS = 0.055;
+ const LAB_FINGER_FAR_METERS = 0.155;
+ 
+@@ -1319,12 +1320,65 @@
+         // for proving controller hold; it does not decide whether the optical hand
+         // itself is spatially present or visible.
+         if (!this.hasLabRelationshipHandEvidence(handState)) {
+-            this.setPhysicalPresentationState(state, "unknown", "same-side-articulated-hand-evidence-unavailable");
+             physical.hasPrevious = false;
+-            state.wristAnchorDistance = Number.POSITIVE_INFINITY;
+             state.contactConfidence = 0;
+             state.orientationConfidence = 0;
+             state.graspConfidence = 0;
++
++            // Release must remain provable when Quest temporarily loses one of the
++            // strong fingertip/metacarpal samples during the act of putting a
++            // controller down. Full Lab evidence is still mandatory to acquire or
++            // confirm HELD. A current wrist that stays physically separated from
++            // the current controller grip is sufficient evidence that the controller
++            // is not held, and uses the same 0.35 s release hold.
++            const wrist = handState?.joints?.get?.("wrist");
++            const currentState = physical.state;
++            if (PARTIAL_EVIDENCE_RELEASE_STATES.has(currentState) && wrist?.valid === true) {
++                const wristDistance = wrist.position.distanceTo(this.gripWorldPosition);
++                physical.palmDistanceMeters = wristDistance;
++                state.wristAnchorDistance = wristDistance;
++                if (wristDistance >= LAB_DISTANCE_FAR_METERS) {
++                    physical.candidateSeconds += deltaSeconds;
++                    physical.state = "release-candidate";
++                    held.reason = `partial-evidence-release-candidate-${physical.candidateSeconds.toFixed(2)}s`;
++                    if (physical.candidateSeconds >= LAB_RELEASE_HOLD_SECONDS)
++                        this.setPhysicalPresentationState(state, "released", "partial-evidence-controller-released");
++                    return true;
++                }
++                physical.candidateSeconds = 0;
++                if (currentState === "held" || currentState === "release-candidate")
++                    this.setPhysicalPresentationState(state, "held", "partial-evidence-wrist-remains-near-controller");
++                else
++                    held.reason = "partial-evidence-wrist-near-awaiting-full-held-proof";
++                return true;
++            }
++
++            state.wristAnchorDistance = Number.POSITIVE_INFINITY;
++            physical.palmDistanceMeters = Number.POSITIVE_INFINITY;
++            // Incomplete evidence can never promote a released/acquiring controller
++            // into HELD. Preserve an established released state; otherwise remain
++            // unknown until full relationship evidence returns.
++            if (currentState === "released") {
++                physical.candidateSeconds = 0;
++                held.reason = "released-awaiting-full-relationship-evidence";
++                return true;
++            }
++            if (currentState === "pickup-candidate") {
++                physical.candidateSeconds = 0;
++                this.setPhysicalPresentationState(state, "released", "pickup-cancelled-incomplete-hand-evidence");
++                return true;
++            }
++            if (currentState === "held" || currentState === "release-candidate") {
++                // No current wrist means there is no free-hand pose to hand off to.
++                // Retain the established controller relationship without inventing
++                // release or pickup evidence; current spatial rendering is gated
++                // independently by XRHolographicHandRenderer.
++                physical.candidateSeconds = 0;
++                physical.state = "held";
++                held.reason = "held-awaiting-current-wrist-release-evidence";
++                return true;
++            }
++            this.setPhysicalPresentationState(state, "unknown", "same-side-articulated-hand-evidence-unavailable");
+             return false;
+         }
+ 
+--- a/src/xr/hands/XRHolographicHandRenderer.js
++++ b/src/xr/hands/XRHolographicHandRenderer.js
+@@ -18,6 +18,7 @@
+ const ONE = new THREE.Vector3(1, 1, 1);
+ const FAR_TIP = new THREE.Vector3(999, 999, 999);
+ const HAND_TRANSPARENT_RENDER_ORDER = 120;
++const MIN_CURRENT_JOINTS_FOR_SPATIAL_PRESENTATION = 20;
+ 
+ const XR_HAND_SPATIAL_PHASE = Object.freeze({
+     AWAITING_CURRENT_POSE: "awaiting-current-pose",
+@@ -53,11 +54,17 @@
+     }),
+ });
+ 
+-function resolveHandSpatialEvent(updatedJointCount) {
++function resolveHandSpatialEvent(handState, updatedJointCount) {
+     const count = Math.max(0, Number(updatedJointCount) || 0);
+     if (count >= XR_HAND_JOINTS.length)
+         return XR_HAND_SPATIAL_EVENT.CURRENT_FULL_POSE;
+-    if (count > 0)
++    // A handful of current joints is enough for interaction diagnostics but not
++    // enough to expose an entire skinned hand safely: untouched bind-pose bones
++    // can otherwise leave a gray/reference hand at local-floor origin. Keep the
++    // partial-pose path, but require a current wrist anchor plus broad joint
++    // coverage before the presentation root may become spatially visible.
++    if (handState?.capabilities?.palmValid === true
++        && count >= MIN_CURRENT_JOINTS_FOR_SPATIAL_PRESENTATION)
+         return XR_HAND_SPATIAL_EVENT.CURRENT_PARTIAL_POSE;
+     return XR_HAND_SPATIAL_EVENT.CURRENT_POSE_LOST;
+ }
+@@ -334,7 +341,7 @@
+             poseSource = "tracked-partial-free";
+         }
+ 
+-        const spatialEvent = resolveHandSpatialEvent(updatedJointCount);
++        const spatialEvent = resolveHandSpatialEvent(state, updatedJointCount);
+         entry.spatialPhase = resolveHandSpatialPhase(entry.spatialPhase, spatialEvent);
+ 
+         if (spatialEvent === XR_HAND_SPATIAL_EVENT.CURRENT_POSE_LOST)
+--- a/src/xr/hands/XRImmersiveLimbNavigationGestureResolver.js
++++ b/src/xr/hands/XRImmersiveLimbNavigationGestureResolver.js
+@@ -40,6 +40,7 @@
+ const PUSH_COMMIT_METERS = 0.038;
+ const PUSH_MIN_SPEED_MPS = 0.14;
+ const PUSH_MAX_LATERAL_METERS = 0.055;
++const PUSH_FORWARD_DOMINANCE = 1.55;
+ const PUSH_MIN_COMMIT_MS = 45;
+ const PUSH_MAX_COMMIT_MS = 420;
+ const PUSH_REARM_METERS = 0.018;
+@@ -552,10 +553,13 @@
+         const lateral = Math.sqrt(lateralSq);
+         const elapsed = nowMs - record.pushStartedAtMs;
+         const forwardSpeed = limbSample.velocity?.dot?.(this.cameraForward) ?? 0;
++        const forwardDominant = forward > 0
++            && forward >= lateral * PUSH_FORWARD_DOMINANCE;
+         const commit = elapsed >= PUSH_MIN_COMMIT_MS && elapsed <= PUSH_MAX_COMMIT_MS
+             && forward >= PUSH_COMMIT_METERS
+             && forwardSpeed >= PUSH_MIN_SPEED_MPS
+-            && lateral <= PUSH_MAX_LATERAL_METERS;
++            && lateral <= PUSH_MAX_LATERAL_METERS
++            && forwardDominant;
+         if (!commit) {
+             if (elapsed > PUSH_MAX_COMMIT_MS || forward < -0.012 || lateral > PUSH_MAX_LATERAL_METERS) {
+                 record.pushStartWorld.copy(limbSample.position);
+@@ -696,7 +700,7 @@
+                 railAxis: "x",
+                 gridAxis: "protected-dormant-in-pass69.508",
+                 bilateralBack: "mixed-modality-paired-left-start-no-single-stall",
+-                forwardPress: "open-hand-spotlight-only",
++                forwardPress: "open-palm-forward-dominant-press-only",
+             },
+         };
+     }

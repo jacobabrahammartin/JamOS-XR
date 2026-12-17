@@ -1,0 +1,111 @@
+PASS69.507 AUTOMATED VERIFICATION
+========================================================================
+Checks passed: 68/68
+Physical Quest acceptance: NOT claimed; headset test remains required.
+
+01. [PASS] production source diff is exactly five files
+    src/JamOSXRAdapter.js, src/xr/controllers/XRControllerLocatorAuthority.js, src/xr/hands/XRControllerHandGraspSolver.js, src/xr/hands/XRHandSprawlGestureResolver.js, src/xr/hands/XRImmersiveHandRuntimeAuthority.js
+02. [PASS] all runtime JS syntax checks pass
+    380 files; bad=[]
+03. [PASS] all relative imports resolve
+    614 imports; missing=[]
+04. [PASS] deploy src is byte-identical to source src
+    420 source files
+05. [PASS] protected byte identity: src/XRInputRaycaster.js
+    56f3ddbc25bbb9ef
+06. [PASS] protected byte identity: src/xr/input/XRInputSourceRegistry.js
+    e2cdafe11084fb81
+07. [PASS] protected byte identity: src/xr/hands/XRHandPresentationAuthority.js
+    fafb75659abbb006
+08. [PASS] protected byte identity: src/xr/hands/XRHolographicHandRenderer.js
+    928854feac5126d9
+09. [PASS] protected byte identity: src/xr/hands/XRHandJointSampler.js
+    59ab8a733acd386b
+10. [PASS] protected byte identity: src/xr/hands/XRHandRayPointerSystem.js
+    d1e5bd20817c3ce7
+11. [PASS] protected byte identity: src/xr/hands/XRImmersiveCardRailGestureSystem.js
+    455c63deb8de0c60
+12. [PASS] protected byte identity: src/xr/hands/XRImmersiveLimbNavigationGestureResolver.js
+    2684e00810004d29
+13. [PASS] protected byte identity: src/xr/controllers/XRControllerWireframeVFXAuthority.js
+    d6b2e2bdb65d5f10
+14. [PASS] protected byte identity: src/xr/reality-bend/XRRealityBendRippleEffect.js
+    f5bdd1ea29eebf10
+15. [PASS] protected byte identity: src/main.js
+    7ab9db5ddfb3e849
+16. [PASS] protected byte identity: src/input/XRBrowserWebRailNavigation.js
+    8090fdc73dee31e9
+17. [PASS] locator has REACQUIRING phase
+18. [PASS] legacy REACQUIRED phase removed
+19. [PASS] FOUND and REACQUIRING map to FOUND_GLOW
+20. [PASS] pickup-candidate maps to PICKUP_STARTED event
+21. [PASS] passive proximity uses swept viewer movement segment
+22. [PASS] locator creates no raycaster/scene traversal
+23. [PASS] proximity observation drives semantic events
+24. [PASS] vertical-palm SEARCH_GESTURE_PROFILE preserved
+25. [PASS] hand-search SEARCH_RIPPLE_PROFILE preserved
+26. [PASS] found ripple profile preserved
+27. [PASS] rooted presentation has typed REACQUIRING phase
+28. [PASS] accepted calibration preservation is explicit
+29. [PASS] pickup candidate can seed accepted calibration reacquisition
+30. [PASS] grasp constant preserved: LAB_HELD_SCORE
+    0.66
+31. [PASS] grasp constant preserved: LAB_RELEASED_SCORE
+    0.30
+32. [PASS] grasp constant preserved: LAB_PICKUP_HOLD_SECONDS
+    0.18
+33. [PASS] grasp constant preserved: LAB_RELEASE_HOLD_SECONDS
+    0.35
+34. [PASS] grasp constant preserved: LAB_TRACKING_LOSS_GRACE_SECONDS
+    0.45
+35. [PASS] grasp constant preserved: HELD_CALIBRATION_TARGET_SAMPLES
+    20
+36. [PASS] manual sprawl has same-finger distal fallback
+37. [PASS] thumb/index seal remains mandatory
+38. [PASS] fast-sprawl contract preserved: sealedFistHoldMs
+    45
+39. [PASS] fast-sprawl contract preserved: minSprawlCommitMs
+    32
+40. [PASS] fast-sprawl contract preserved: maxSprawlCommitMs
+    220
+41. [PASS] fast-sprawl contract preserved: minOpenScoreForCommit
+    0.72
+42. [PASS] fast-sprawl contract preserved: minOpennessDelta
+    0.34
+43. [PASS] fast-sprawl contract preserved: minExpansionVelocityPerSecond
+    1.35
+44. [PASS] hand session has ACTIVE/SUSPENDED/RESUMING state lifecycle
+45. [PASS] visible-blurred and hidden map to semantic suspension
+46. [PASS] visible maps to semantic restore
+47. [PASS] hand runtime installs no visibilitychange listener
+48. [PASS] adapter forwards existing visibility boundary to hand runtime
+49. [PASS] suspension uses existing dematerialization lifecycle
+50. [PASS] resume ensures both hands materialize
+51. [PASS] no new setTimeout/setInterval in changed production files
+52. [PASS] all deploy GLBs are byte-identical to PASS69.506
+    425 GLBs
+53. [PASS] deploy contains 425 GLBs
+    425
+54. [PASS] hand asset present and exact size: assets/xr/hands/holographic/left.glb
+    94572
+55. [PASS] hand asset present and exact size: assets/xr/hands/holographic/right.glb
+    94004
+56. [PASS] deploy shell present: index.html
+57. [PASS] deploy shell present: _headers
+58. [PASS] deploy shell present: _redirects
+59. [PASS] deploy shell present: assets/index.css
+60. [PASS] deploy shell present: assets/web/search-card-rail.css
+61. [PASS] PASS69.504 index shell remains byte-identical
+    ba7261b760c55a49
+62. [PASS] search-card-rail CSS remains byte-identical
+    90f98d771b12eaad
+63. [PASS] no node_modules in source
+64. [PASS] no node_modules in deploy
+65. [PASS] locator state/proximity probe
+    PASS locator FOUND->REACQUIRING->HELD and swept proximity
+66. [PASS] manual sprawl occlusion/fast probe
+    closed metrics { |   valid: true, |   closureScore: 1, |   openScore: 0.14527472527472526, |   fingerSeal: true, |   thumbIndexSeal: true, |   sealedFist: true, |   maxFingerTerminalToPalmRatio: 0.5270462766947299, |   thumbIndexSealRatio: 0.11180339887498947 | } | open metrics { |   valid: true, |   closureScore: 0, |   openScore: 0.9999999999999999, |   fingerSeal: false, |   thumbIndexSeal: false, |   sealedFist: false, |   maxFingerTerminalToPalmRatio: 2.214221709264404, |   thumbIndexSealRatio: 1.502313031443329 | } | closed observe 0 fist-seal-candidate null | closed observe 50 fist-sealed null | closed observe 70 fist-sealed null | open observe 1090 sprawl-armed null | open observe 1130 release-required { type: 'manual-sprawl-commit', handedness: 'left', atMs: 1130 } | PASS sprawl occlusion fallback + fast commit
+67. [PASS] manual sprawl slow-cancel probe
+    PASS slow sprawl cancels
+68. [PASS] grasp calibration/reacquire probe
+    PASS grasp accepted calibration survives release and seeds reacquiring

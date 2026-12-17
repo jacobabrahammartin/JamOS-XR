@@ -1,0 +1,261 @@
+{
+  "pass": "69.483",
+  "passed": 48,
+  "total": 48,
+  "allPassed": true,
+  "runtimeJsFiles": 359,
+  "relativeImports": 578,
+  "newRuntimeFiles": [
+    "xr/hands/XRHandConfirmGestureResolver.js",
+    "xr/hands/XRHandPointerLifecycleAuthority.js"
+  ],
+  "modifiedRuntimeFiles": [
+    "xr/hands/XRHandRayPointerSystem.js",
+    "xr/hands/XRImmersiveHandRuntimeAuthority.js",
+    "xr/hands/XRIndexAimResolver.js",
+    "xr/keyboard/XRTextInputKeyboard.js"
+  ],
+  "removedRuntimeFiles": [],
+  "results": [
+    {
+      "name": "all runtime ESM JS syntax parses",
+      "passed": true,
+      "detail": "359 files; errors=0"
+    },
+    {
+      "name": "all relative ESM imports resolve",
+      "passed": true,
+      "detail": "578 imports; missing=0"
+    },
+    {
+      "name": "runtime change fence exact",
+      "passed": true,
+      "detail": "new=['xr/hands/XRHandConfirmGestureResolver.js', 'xr/hands/XRHandPointerLifecycleAuthority.js']; modified=['xr/hands/XRHandRayPointerSystem.js', 'xr/hands/XRImmersiveHandRuntimeAuthority.js', 'xr/hands/XRIndexAimResolver.js', 'xr/keyboard/XRTextInputKeyboard.js']; removed=[]"
+    },
+    {
+      "name": "protected unchanged: xr/hands/XRHandJointSampler.js",
+      "passed": true,
+      "detail": "59ab8a733acd386b6906d18fb657c8fb8067a08f7c56a2303e9320192fcb675c"
+    },
+    {
+      "name": "protected unchanged: xr/hands/XRPhysicalPokeSystem.js",
+      "passed": true,
+      "detail": "f6ee6d63b55ba5da738ee859d10895bc6abb6c633083526f636a6f68795d9119"
+    },
+    {
+      "name": "protected unchanged: xr/hands/XRImmersiveCardRailGestureSystem.js",
+      "passed": true,
+      "detail": "90df00dc1ea428c1967ca98f16d17989807d5186b5906d6534865acc7979a924"
+    },
+    {
+      "name": "protected unchanged: xr/hands/XRImmersiveCardRailHandInteraction.js",
+      "passed": true,
+      "detail": "0b75505a7379f85ef462ba5cd0ee5b81a93f8cdf40cf5e955770abd154d4e357"
+    },
+    {
+      "name": "protected unchanged: xr/spatial-keyboard/SpatialCardRailKeyboardXR.js",
+      "passed": true,
+      "detail": "c1f41dc5989a6aec131006b60622c365c651d774198b496547716e8c2f29528b"
+    },
+    {
+      "name": "protected unchanged: xr/spatial-keyboard/SpatialCardRailKeyboardTheme.js",
+      "passed": true,
+      "detail": "6fdeabbeb4a9f12fef10a0a4a6a7aeaa304eb37de72505fdbbd40fd5daaece12"
+    },
+    {
+      "name": "protected unchanged: xr/spatial-keyboard/SpatialCardRailKeyboardThemeAuthoredGLB.js",
+      "passed": true,
+      "detail": "2ac27c023c6960a47b31cb57e9ac19de230a02bfe4eca6f369677b57be87d199"
+    },
+    {
+      "name": "protected unchanged: main.js",
+      "passed": true,
+      "detail": "f76850053eb384e85a2461febdc48500ab03b518d1b50e6aed8a12d0d69055e3"
+    },
+    {
+      "name": "protected unchanged: JamOSXRAdapter.js",
+      "passed": true,
+      "detail": "04c97dc433b5b306a1d6d7bd3ec6fa6f4e0ee3a6a50a15c8021081b47e4d449f"
+    },
+    {
+      "name": "aim resolver: no XRFrame joint sampling",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "aim resolver: no scene traversal/raycast",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "pointer lifecycle: no XRFrame joint sampling",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "pointer lifecycle: no scene traversal/raycast",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "confirm resolver: no XRFrame joint sampling",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "confirm resolver: no scene traversal/raycast",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "aim resolver preserves 482 weighted estimator",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "aim backbone excludes fingertip from PCA covariance",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "aim uses bounded centerline refinement",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "stable origin advances on centerline",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "joint rotations do not drive aim",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "pointer explicit four-phase state machine",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "pointer lifecycle is per hand",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "pointer toggle uses analytic thumb/ring geometry",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "pointer toggle protects active capture and primary pinch",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "retracted ray exits before target query",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "one existing visible RingGeometry remains pointer presentation",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "hover retention bounded and nonmagnetic",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "primary pinch can bind established hover before reacquisition",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "thumb-middle confirm is one-shot and index-pinch protected",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "runtime resolves lifecycle before distance aim",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "runtime suspends aim while pointer retracted",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "aim resolve hot path has no new THREE allocations",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "pointer lifecycle update hot path has no new THREE allocations",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "confirm update hot path has no new allocations",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "shared authored sun/moon GLB exists",
+      "passed": true,
+      "detail": "3e58f95efb6eedd4ef3400ddcbdfed150d70e62e00d356c1093e240ff4c41bba"
+    },
+    {
+      "name": "email keyboard imports exact Spatial authored theme loader",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "email keyboard has independent light/dark theme API",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "email keyboard uses proven glyph halo shader",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "email keyboard direct theme controls registered",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "hand runtime augments reusable theme controls for direct poke",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "email keyboard uses spatial theme palette contrast",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "email delivery protected unchanged: netlify/functions/contact-email.js",
+      "passed": true,
+      "detail": "ee7a3793df9915364a87c8622f524eace81157fb85929d651fb2a408daafc620"
+    },
+    {
+      "name": "email delivery protected unchanged: netlify.toml",
+      "passed": true,
+      "detail": "294be49910c5201ceb9294cbb47bc98b3e3a02bc3f037160d7006fe38d915146"
+    },
+    {
+      "name": "synthetic isolated-tip 4mm raw angular swing reduced vs 482",
+      "passed": true,
+      "detail": "482=4.248deg 483=2.250deg reduction=47.0%"
+    },
+    {
+      "name": "synthetic isolated-tip origin lateral hop suppressed",
+      "passed": true,
+      "detail": "lateralY=0.0000mm idealized"
+    }
+  ]
+}

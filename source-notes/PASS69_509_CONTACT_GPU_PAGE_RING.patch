@@ -1,0 +1,738 @@
+--- prior509/src/xr/contact/XRWebSnapshotDocumentSession.js
++++ current509/src/xr/contact/XRWebSnapshotDocumentSession.js
+@@ -1,4 +1,4 @@
+-const LOCAL_SNAPSHOT_RUNTIME_REVISION = 'PASS69.478-local-hires-direct-bitmap-1';
++const LOCAL_SNAPSHOT_RUNTIME_REVISION = 'PASS69.509-contact-gpu-page-ring-1';
+ const PAGE_LOAD_TIMEOUT_MS = 8000;
+ 
+ function withTimeout(promise, timeoutMs, message, onTimeout = null) {
+@@ -54,6 +54,7 @@
+         this.maxCachedPages = Math.max(1, Math.round(options.maxCachedPages ?? 2));
+         this.onProgress = options.onProgress ?? (() => {});
+         this.onPageRasterReady = options.onPageRasterReady ?? (() => {});
++        this.onPageRasterEvicted = options.onPageRasterEvicted ?? (() => {});
+         this.pageDescriptors = [];
+         this.sourceId = null;
+         this.generation = 0;
+@@ -157,8 +158,49 @@
+         return [...expanded].sort((a, b) => a - b);
+     }
+ 
++    getPageRingPageNumbers(scrollY, viewportHeight, maxPages = this.maxCachedPages, direction = 0) {
++        if (!this.pageLayouts.length)
++            return [];
++        const limit = Math.max(1, Math.min(this.maxCachedPages, Math.round(Number(maxPages) || this.maxCachedPages)));
++        const visible = this.getVisiblePageNumbers(scrollY, viewportHeight, 0);
++        if (!visible.length)
++            return [];
++        if (visible.length >= limit)
++            return visible.slice(0, limit);
++        const selected = new Set(visible);
++        let lower = Math.min(...visible) - 1;
++        let upper = Math.max(...visible) + 1;
++        const preferForward = Number(direction) > 0.0001;
++        const preferBackward = Number(direction) < -0.0001;
++        while (selected.size < limit && (lower >= 1 || upper <= this.numPages)) {
++            const order = preferForward
++                ? [upper, lower]
++                : preferBackward
++                    ? [lower, upper]
++                    : [lower, upper];
++            let admitted = false;
++            for (const candidate of order) {
++                if (candidate < 1 || candidate > this.numPages || selected.has(candidate))
++                    continue;
++                selected.add(candidate);
++                admitted = true;
++                if (selected.size >= limit)
++                    break;
++            }
++            lower -= 1;
++            upper += 1;
++            if (!admitted && lower < 1 && upper > this.numPages)
++                break;
++        }
++        return [...selected].sort((a, b) => a - b);
++    }
++
++    peekCachedPage(pageNumber) {
++        return this.cache.get(Number(pageNumber)) ?? null;
++    }
++
+     getCachedPage(pageNumber) {
+-        const record = this.cache.get(Number(pageNumber));
++        const record = this.peekCachedPage(pageNumber);
+         if (!record)
+             return null;
+         record.touched = ++this.touchCounter;
+@@ -201,7 +243,7 @@
+                 return null;
+             this.onProgress({ stage: 'decoding-page', loaded: this.cache.size, total: this.numPages, pageNumber: numeric });
+             const bitmap = await withTimeout(
+-                createImageBitmap(blob),
++                createImageBitmap(blob, { imageOrientation: 'flipY', premultiplyAlpha: 'none' }),
+                 PAGE_LOAD_TIMEOUT_MS,
+                 `Timed out decoding local Contact snapshot page ${numeric}.`,
+             );
+@@ -217,7 +259,6 @@
+                 touched: ++this.touchCounter,
+             };
+             this.cache.set(numeric, decoded);
+-            this.evictLRU(new Set([numeric]));
+             this.onProgress({ stage: 'page-ready', loaded: this.cache.size, total: this.numPages, pageNumber: numeric });
+             this.onPageRasterReady(decoded);
+             return decoded;
+@@ -242,27 +283,33 @@
+             return;
+         const pages = [...new Set((pageNumbers ?? [])
+             .map((value) => Math.round(Number(value) || 0))
+-            .filter((value) => value >= 1 && value <= this.numPages))];
++            .filter((value) => value >= 1 && value <= this.numPages))]
++            .slice(0, this.maxCachedPages);
++        const protectedPages = new Set(pages);
++        const incomingPages = pages.reduce((count, pageNumber) => count + (this.cache.has(pageNumber) ? 0 : 1), 0);
++        this.evictLRU(protectedPages, this.maxCachedPages - incomingPages);
+         const results = await Promise.allSettled(pages.map((pageNumber) => this.ensurePageRaster(pageNumber)));
+         const rejected = results.find((result) => result.status === 'rejected');
+         if (rejected)
+             throw rejected.reason;
+-        this.evictLRU(new Set(pages));
++        this.evictLRU(protectedPages);
+     }
+ 
+     async getPageAnnotations() {
+         return [];
+     }
+ 
+-    evictLRU(protectedPages = new Set()) {
+-        if (this.cache.size <= this.maxCachedPages)
++    evictLRU(protectedPages = new Set(), targetSize = this.maxCachedPages) {
++        const limit = Math.max(0, Math.min(this.maxCachedPages, Math.round(Number(targetSize) || 0)));
++        if (this.cache.size <= limit)
+             return;
+         const candidates = [...this.cache.values()]
+             .filter((entry) => !protectedPages.has(entry.pageNumber))
+             .sort((a, b) => a.touched - b.touched);
+-        while (this.cache.size > this.maxCachedPages && candidates.length) {
++        while (this.cache.size > limit && candidates.length) {
+             const victim = candidates.shift();
+             this.cache.delete(victim.pageNumber);
++            try { this.onPageRasterEvicted(victim, 'lru-evict'); } catch {}
+             closeDecodedPage(victim);
+         }
+     }
+@@ -302,8 +349,10 @@
+     async closeInternal(reason, clearSource) {
+         this.state = 'closing';
+         this.cancelActiveRenderTasks(`${reason}:close`);
+-        for (const decoded of this.cache.values())
++        for (const decoded of this.cache.values()) {
++            try { this.onPageRasterEvicted(decoded, `${reason}:close`); } catch {}
+             closeDecodedPage(decoded);
++        }
+         this.cache.clear();
+         this.annotationCache.clear();
+         this.pageLayouts = [];
+@@ -322,7 +371,7 @@
+         return {
+             owner: 'XRWebSnapshotDocumentSession',
+             runtimeRevision: LOCAL_SNAPSHOT_RUNTIME_REVISION,
+-            runtimeMode: 'packaged-lossless-pages-direct-imagebitmap',
++            runtimeMode: 'packaged-lossless-pages-direct-imagebitmap-gpu-ring',
+             state: this.state,
+             sourceId: this.sourceId,
+             numPages: this.numPages,
+--- prior509/src/xr/contact/XRWebSnapshotSurface.js
++++ current509/src/xr/contact/XRWebSnapshotSurface.js
+@@ -5,14 +5,13 @@
+ import { XRWebSnapshotDocumentSession } from './XRWebSnapshotDocumentSession.js';
+ 
+ const TARGET_ID = 'xr-contact-web-snapshot-viewport';
+-const PAGE_PREFETCH_RADIUS = 1;
++const PAGE_RING_SLOT_COUNT = 3;
+ const SCROLL_ENGAGE_THRESHOLD = 0.16;
+ const SCROLL_RELEASE_THRESHOLD = 0.08;
+ const SCROLL_MAX_VIEWPORTS_PER_SECOND = 1.58;
+ const SCROLL_RESPONSE_HZ = 12;
+ const SCROLL_RELEASE_DAMPING_HZ = 10;
+ const SCROLL_VELOCITY_EPSILON = 1.5;
+-const SCROLL_REDRAW_INTERVAL_MS = 1000 / 30;
+ const PAGE_PREFETCH_INTERVAL_MS = 86;
+ const AXIS_STALE_AFTER_MS = 180;
+ const DIRECT_HAND_SCROLL_COMMIT_METERS = 0.012;
+@@ -72,6 +71,138 @@
+     return 1 - Math.exp(-Math.max(0, hz) * Math.max(0, dtSeconds));
+ }
+ 
++const PAGE_RING_VERTEX_SHADER = /* glsl */ `
++    varying vec2 vUv;
++    void main() {
++        vUv = uv;
++        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
++    }
++`;
++
++const PAGE_RING_FRAGMENT_SHADER = /* glsl */ `
++    precision highp float;
++
++    varying vec2 vUv;
++
++    uniform sampler2D page0;
++    uniform sampler2D page1;
++    uniform sampler2D page2;
++    uniform vec4 rect0;
++    uniform vec4 rect1;
++    uniform vec4 rect2;
++    uniform vec3 enabledPages;
++    uniform vec2 viewportPx;
++    uniform float scrollY;
++    uniform float radius;
++    uniform float aspect;
++    uniform vec3 backgroundColor;
++    uniform float opacity;
++
++    float sdRoundedBox(vec2 p, vec2 b, float r) {
++        vec2 q = abs(p) - b + r;
++        return min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - r;
++    }
++
++    bool insideRect(vec4 rect, float docX, float docY) {
++        return docX >= rect.x
++            && docX < rect.x + rect.z
++            && docY >= rect.y
++            && docY < rect.y + rect.w;
++    }
++
++    void main() {
++        vec2 centeredUv = vUv - 0.5;
++        vec2 correctedUv = centeredUv;
++        correctedUv.x *= aspect;
++        vec2 boxSize = vec2(0.5 * aspect, 0.5);
++        float maxR = min(boxSize.x, boxSize.y);
++        float r = clamp(radius, 0.0, maxR);
++        float dist = sdRoundedBox(correctedUv, boxSize, r);
++        float maskAlpha = 1.0 - smoothstep(-fwidth(dist), 0.0, dist);
++
++        float docX = vUv.x * viewportPx.x;
++        float docY = scrollY + (1.0 - vUv.y) * viewportPx.y;
++        vec4 texColor = vec4(backgroundColor, 1.0);
++
++        if (enabledPages.x > 0.5 && insideRect(rect0, docX, docY)) {
++            float u = (docX - rect0.x) / max(rect0.z, 1.0);
++            float pageY = (docY - rect0.y) / max(rect0.w, 1.0);
++            texColor = texture2D(page0, vec2(u, 1.0 - pageY));
++        }
++        else if (enabledPages.y > 0.5 && insideRect(rect1, docX, docY)) {
++            float u = (docX - rect1.x) / max(rect1.z, 1.0);
++            float pageY = (docY - rect1.y) / max(rect1.w, 1.0);
++            texColor = texture2D(page1, vec2(u, 1.0 - pageY));
++        }
++        else if (enabledPages.z > 0.5 && insideRect(rect2, docX, docY)) {
++            float u = (docX - rect2.x) / max(rect2.z, 1.0);
++            float pageY = (docY - rect2.y) / max(rect2.w, 1.0);
++            texColor = texture2D(page2, vec2(u, 1.0 - pageY));
++        }
++
++        texColor.a *= maskAlpha * opacity;
++        if (texColor.a < 0.01)
++            discard;
++        gl_FragColor = texColor;
++    }
++`;
++
++class XRWebSnapshotPageRingMaterial extends THREE.ShaderMaterial {
++    constructor({ viewportWidthPx, viewportHeightPx, worldWidth, worldHeight, cornerRadiusWorld }) {
++        const normalizedRadius = worldHeight > 0
++            ? THREE.MathUtils.clamp(cornerRadiusWorld / Math.max(worldHeight, 0.0001), 0, 0.5)
++            : 0.04;
++        super({
++            uniforms: {
++                page0: { value: null },
++                page1: { value: null },
++                page2: { value: null },
++                rect0: { value: new THREE.Vector4() },
++                rect1: { value: new THREE.Vector4() },
++                rect2: { value: new THREE.Vector4() },
++                enabledPages: { value: new THREE.Vector3() },
++                viewportPx: { value: new THREE.Vector2(viewportWidthPx, viewportHeightPx) },
++                scrollY: { value: 0 },
++                radius: { value: normalizedRadius },
++                aspect: { value: worldWidth / Math.max(worldHeight, 0.0001) },
++                backgroundColor: { value: new THREE.Color('#07131b') },
++                opacity: { value: 1 },
++            },
++            vertexShader: PAGE_RING_VERTEX_SHADER,
++            fragmentShader: PAGE_RING_FRAGMENT_SHADER,
++            transparent: true,
++            side: THREE.DoubleSide,
++            depthWrite: false,
++            depthTest: true,
++            polygonOffset: true,
++            polygonOffsetFactor: -1,
++            polygonOffsetUnits: -1,
++            toneMapped: false,
++        });
++        this.userData.jamosXRMaterialAuthority = 'contact-gpu-page-ring';
++    }
++
++    setScrollY(value) {
++        this.uniforms.scrollY.value = Math.max(0, Number(value) || 0);
++    }
++
++    setSlot(index, texture, rect) {
++        const slot = THREE.MathUtils.clamp(Math.round(Number(index) || 0), 0, PAGE_RING_SLOT_COUNT - 1);
++        this.uniforms[`page${slot}`].value = texture ?? null;
++        const rectUniform = this.uniforms[`rect${slot}`].value;
++        if (rect)
++            rectUniform.set(rect.x, rect.y, rect.width, rect.height);
++        else
++            rectUniform.set(0, 0, 1, 1);
++        this.uniforms.enabledPages.value.setComponent(slot, texture && rect ? 1 : 0);
++    }
++
++    clearSlots() {
++        for (let index = 0; index < PAGE_RING_SLOT_COUNT; index += 1)
++            this.setSlot(index, null, null);
++    }
++}
++
+ /**
+  * Generated rounded visual + exact invisible interaction surface that clamps over
+  * the authored Contact GLB's information_panel. The mesh never moves while the
+@@ -115,11 +246,28 @@
+             renderOrder: 742,
+         });
+         this.material.setSpatialPanelSizing(this.width, this.height, this.cornerRadius);
++        this.pageRingMaterial = new XRWebSnapshotPageRingMaterial({
++            viewportWidthPx: this.canvas.width,
++            viewportHeightPx: this.canvas.height,
++            worldWidth: this.width,
++            worldHeight: this.height,
++            cornerRadiusWorld: this.cornerRadius,
++        });
++        this.pageTextures = new Map();
++        this.pageRingPages = [];
++        this.pageTextureUploadRequests = 0;
++        this.pageTextureUploadsCompleted = 0;
++        this.pageTextureDisposals = 0;
++        this.ringRotations = 0;
++        this.pageRingCommitCount = 0;
++        this.canvasFullUploadRequests = 0;
++        this.lastRingCommitCanvasUploadCount = null;
++        this.lastRingSignature = '';
+         this.root = new THREE.Group();
+         this.root.name = 'XRWebSnapshotSurfaceRoot';
+         this.root.userData.jamosXRVisualOwner = 'XRWebSnapshotSurface';
+         this.root.userData.jamosXRTransformAuthority = 'authored-information-panel-clamped-generated-surface';
+-        this.root.userData.jamosXRScrollAuthority = 'fixed-mesh-dynamic-canvas-viewport';
++        this.root.userData.jamosXRScrollAuthority = 'fixed-mesh-gpu-page-ring';
+         this.visualMesh = new THREE.Mesh(new THREE.PlaneGeometry(this.width, this.height), this.material);
+         this.visualMesh.name = 'XRWebSnapshotVisualSurface';
+         this.visualMesh.position.z = this.visualZ;
+@@ -142,16 +290,22 @@
+         this.session = new XRWebSnapshotDocumentSession({
+             pageRenderWidthPx: this.canvas.width,
+             pageGapPx: 0,
+-            maxCachedPages: 2,
++            maxCachedPages: PAGE_RING_SLOT_COUNT,
+             onProgress: (progress) => {
+                 this.loadProgress = progress;
+-                this.draw(true);
+-            },
+-            onPageRasterReady: () => {
+-                if (!this.suspended)
++                if (this.state !== 'ready' && this.visualMesh.material === this.material)
+                     this.draw(true);
++            },
++            onPageRasterReady: (record) => {
++                if (!this.suspended) {
++                    this.ensurePageTexture(record);
++                    this.syncPageRingPresentation('page-raster-ready');
++                }
+                 this.onFrameWorkRequest('web-snapshot-page-raster-ready');
+             },
++            onPageRasterEvicted: (record, reason) => {
++                this.disposePageTexture(record?.pageNumber, reason);
++            },
+         });
+         this.state = 'closed';
+         this.title = 'XR Web Snapshot';
+@@ -171,15 +325,129 @@
+         this.axisSourceId = null;
+         this.lastAxisAt = 0;
+         this.lastUpdateAt = 0;
+-        this.lastScrollDrawAt = 0;
+         this.lastPrefetchAt = 0;
+-        this.scrollDrawPending = false;
+         this.handScrollOwnerSourceId = null;
+         this.handScrollKind = null;
+         this.worldScaleScratch = new THREE.Vector3(1, 1, 1);
+         this.draw(true);
+     }
+ 
++    ensurePageTexture(record) {
++        const pageNumber = Math.max(1, Math.round(Number(record?.pageNumber) || 0));
++        if (!pageNumber || !record?.bitmap)
++            return null;
++        const existing = this.pageTextures.get(pageNumber);
++        if (existing)
++            return existing;
++        const texture = new THREE.Texture(record.bitmap);
++        texture.name = `XRWebSnapshotPageTexture-${pageNumber}`;
++        texture.colorSpace = THREE.SRGBColorSpace;
++        texture.flipY = false;
++        texture.generateMipmaps = false;
++        texture.minFilter = THREE.LinearFilter;
++        texture.magFilter = THREE.LinearFilter;
++        texture.anisotropy = 8;
++        texture.onUpdate = () => {
++            this.pageTextureUploadsCompleted += 1;
++            texture.onUpdate = null;
++        };
++        texture.needsUpdate = true;
++        this.pageTextures.set(pageNumber, texture);
++        this.pageTextureUploadRequests += 1;
++        return texture;
++    }
++
++    disposePageTexture(pageNumberInput, reason = 'page-texture-evict') {
++        const pageNumber = Math.round(Number(pageNumberInput) || 0);
++        const texture = this.pageTextures.get(pageNumber);
++        if (!texture)
++            return false;
++        this.pageTextures.delete(pageNumber);
++        try { texture.dispose(); } catch {}
++        this.pageTextureDisposals += 1;
++        this.root.userData.jamosXRContactLastPageTextureDisposal = `${pageNumber}:${reason}`;
++        return true;
++    }
++
++    useStatusPresentation(reason = 'status-presentation') {
++        const changed = this.visualMesh.material !== this.material;
++        if (changed)
++            this.visualMesh.material = this.material;
++        this.root.userData.jamosXRContactSnapshotPresentation = 'status-canvas';
++        this.root.userData.jamosXRContactSnapshotPresentationReason = reason;
++        return changed;
++    }
++
++    getRingDirection() {
++        if (Math.abs(this.scrollVelocity) > SCROLL_VELOCITY_EPSILON)
++            return Math.sign(this.scrollVelocity);
++        if (Math.abs(this.axisTarget) > 0.001)
++            return Math.sign(this.axisTarget);
++        return 0;
++    }
++
++    syncPageRingScroll() {
++        this.pageRingMaterial.setScrollY(this.scrollY);
++    }
++
++    syncPageRingPresentation(reason = 'sync-page-ring') {
++        if (this.state !== 'ready' || this.suspended)
++            return false;
++        const desiredPages = this.session.getPageRingPageNumbers(
++            this.scrollY,
++            this.canvas.height,
++            PAGE_RING_SLOT_COUNT,
++            this.getRingDirection(),
++        );
++        const visiblePages = this.session.getVisiblePageNumbers(this.scrollY, this.canvas.height, 0);
++        const signature = desiredPages.join(',');
++        if (signature === this.lastRingSignature
++            && this.visualMesh.material === this.pageRingMaterial
++            && desiredPages.every((pageNumber) => this.pageTextures.has(pageNumber))) {
++            this.syncPageRingScroll();
++            return true;
++        }
++        if (signature && signature !== this.lastRingSignature) {
++            if (this.lastRingSignature)
++                this.ringRotations += 1;
++            this.lastRingSignature = signature;
++        }
++        this.pageRingPages = desiredPages;
++        this.pageRingMaterial.clearSlots();
++        for (let index = 0; index < PAGE_RING_SLOT_COUNT; index += 1) {
++            const pageNumber = desiredPages[index];
++            if (!pageNumber)
++                continue;
++            const layout = this.session.getPageLayout(pageNumber);
++            const record = this.session.peekCachedPage(pageNumber);
++            const texture = record ? this.ensurePageTexture(record) : null;
++            if (!layout || !texture)
++                continue;
++            this.pageRingMaterial.setSlot(index, texture, {
++                x: Math.round((this.canvas.width - layout.width) * 0.5),
++                y: layout.y,
++                width: layout.width,
++                height: layout.height,
++            });
++        }
++        this.syncPageRingScroll();
++        const visibleReady = visiblePages.length > 0 && visiblePages.every((pageNumber) => this.pageTextures.has(pageNumber));
++        if (visibleReady) {
++            if (this.visualMesh.material !== this.pageRingMaterial) {
++                this.visualMesh.material = this.pageRingMaterial;
++                this.pageRingCommitCount += 1;
++                this.lastRingCommitCanvasUploadCount = this.canvasFullUploadRequests;
++            }
++            this.root.userData.jamosXRContactSnapshotPresentation = 'gpu-page-ring';
++            this.root.userData.jamosXRContactSnapshotPresentationReason = reason;
++            return true;
++        }
++        const statusChanged = this.useStatusPresentation(`${reason}:visible-pages-pending`);
++        if (statusChanged)
++            this.draw(true);
++        return false;
++    }
++
+     setLocalPosition(x, y, z = 0) {
+         this.root.position.set(Number(x) || 0, Number(y) || 0, Number(z) || 0);
+         this.root.updateMatrixWorld(true);
+@@ -198,6 +466,7 @@
+         this.loadProgress = null;
+         this.endHandScroll(null, 'prepare-loading:hand-scroll-reset');
+         this.root.visible = true;
++        this.useStatusPresentation('prepare-loading');
+         this.draw(true);
+     }
+ 
+@@ -216,6 +485,7 @@
+         this.endHandScroll(null, 'open-document:hand-scroll-reset');
+         this.suspended = false;
+         this.root.visible = true;
++        this.useStatusPresentation('open-document-loading');
+         this.draw(true);
+         try {
+             const accepted = await this.session.open({
+@@ -227,6 +497,7 @@
+                 return false;
+             this.state = 'ready';
+             this.clampScroll();
++            this.useStatusPresentation('document-layout-ready');
+             this.draw(true);
+             try {
+                 await this.ensureVisiblePages();
+@@ -236,12 +507,13 @@
+                     return false;
+                 this.state = 'failed';
+                 this.lastError = error;
++                this.useStatusPresentation('document-page-load-failed');
+                 this.draw(true);
+                 return false;
+             }
+             if (generation !== this.generation)
+                 return false;
+-            this.draw(true);
++            this.syncPageRingPresentation('document-open-ready');
+             return true;
+         }
+         catch (error) {
+@@ -249,6 +521,7 @@
+                 return false;
+             this.state = 'failed';
+             this.lastError = error;
++            this.useStatusPresentation('document-open-failed');
+             this.draw(true);
+             return false;
+         }
+@@ -263,7 +536,6 @@
+         this.axisEngaged = false;
+         this.axisSourceId = null;
+         this.lastAxisAt = 0;
+-        this.scrollDrawPending = false;
+         this.endHandScroll(null, `${reason}:hand-scroll-cancel`);
+         this.suspended = true;
+         this.state = 'closing';
+@@ -282,10 +554,13 @@
+         this.axisSourceId = null;
+         this.lastAxisAt = 0;
+         this.lastUpdateAt = 0;
+-        this.scrollDrawPending = false;
+         this.endHandScroll(null, `${reason}:hand-scroll-cancel`);
+         this.suspended = false;
+         await this.session.close(reason);
++        this.pageRingMaterial.clearSlots();
++        this.pageRingPages = [];
++        this.lastRingSignature = '';
++        this.useStatusPresentation(`${reason}:closed`);
+         this.draw(true);
+     }
+ 
+@@ -434,14 +709,8 @@
+         const changed = Math.abs(this.scrollY - previous) > 0.05;
+         const now = nowMs();
+         if (changed) {
+-            if (now - this.lastScrollDrawAt >= SCROLL_REDRAW_INTERVAL_MS) {
+-                this.draw(true);
+-                this.lastScrollDrawAt = now;
+-                this.scrollDrawPending = false;
+-            }
+-            else {
+-                this.scrollDrawPending = true;
+-            }
++            this.syncPageRingScroll();
++            this.syncPageRingPresentation(`hand-scroll:${kind}`);
+             if (now - this.lastPrefetchAt >= PAGE_PREFETCH_INTERVAL_MS) {
+                 this.lastPrefetchAt = now;
+                 void this.ensureVisiblePages();
+@@ -459,11 +728,8 @@
+         this.handScrollKind = null;
+         delete this.root.userData.jamosXRContactHandScrollOwner;
+         this.root.userData.jamosXRContactHandScrollEndReason = reason;
+-        if (this.scrollDrawPending) {
+-            this.draw(true);
+-            this.lastScrollDrawAt = nowMs();
+-            this.scrollDrawPending = false;
+-        }
++        if (this.state === 'ready')
++            this.syncPageRingPresentation(`${reason}:hand-scroll-end`);
+         return true;
+     }
+ 
+@@ -551,14 +817,8 @@
+             this.clampScroll();
+             if (Math.abs(this.scrollY - previous) > 0.05) {
+                 changed = true;
+-                if (now - this.lastScrollDrawAt >= SCROLL_REDRAW_INTERVAL_MS) {
+-                    this.draw(true);
+-                    this.lastScrollDrawAt = now;
+-                    this.scrollDrawPending = false;
+-                }
+-                else {
+-                    this.scrollDrawPending = true;
+-                }
++                this.syncPageRingScroll();
++                this.syncPageRingPresentation('controller-scroll');
+                 if (now - this.lastPrefetchAt >= PAGE_PREFETCH_INTERVAL_MS) {
+                     this.lastPrefetchAt = now;
+                     void this.ensureVisiblePages();
+@@ -569,12 +829,6 @@
+                 this.scrollVelocity = 0;
+             }
+         }
+-        if (this.scrollDrawPending && this.scrollVelocity === 0) {
+-            this.draw(true);
+-            this.lastScrollDrawAt = now;
+-            this.scrollDrawPending = false;
+-            changed = true;
+-        }
+         if (this.hasActiveFrameWork())
+             this.onFrameWorkRequest('web-snapshot-scroll-inertia');
+         return changed;
+@@ -591,8 +845,19 @@
+     async ensureVisiblePages() {
+         if (this.state !== 'ready' || this.suspended)
+             return;
+-        const pages = this.session.getVisiblePageNumbers(this.scrollY, this.canvas.height, PAGE_PREFETCH_RADIUS);
++        const pages = this.session.getPageRingPageNumbers(
++            this.scrollY,
++            this.canvas.height,
++            PAGE_RING_SLOT_COUNT,
++            this.getRingDirection(),
++        );
+         await this.session.ensurePages(pages);
++        for (const pageNumber of pages) {
++            const record = this.session.peekCachedPage(pageNumber);
++            if (record)
++                this.ensurePageTexture(record);
++        }
++        this.syncPageRingPresentation('ensure-page-ring');
+     }
+ 
+     suspend(reason = 'xr-visibility-suspended') {
+@@ -616,7 +881,7 @@
+         this.syncInteractionTarget(`${reason}:resume`);
+         if (this.state === 'ready') {
+             void this.ensureVisiblePages();
+-            this.draw(true);
++            this.syncPageRingPresentation(`${reason}:resume`);
+         }
+     }
+ 
+@@ -628,7 +893,7 @@
+         ctx.fillStyle = '#07131b';
+         ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+         if (this.state === 'ready')
+-            this.drawDocument(ctx);
++            this.drawStatus(ctx, `Loading ${this.title}…`, 'Preparing GPU-resident XR snapshot pages…');
+         else if (this.state === 'failed')
+             this.drawStatus(ctx, 'Snapshot unavailable', 'The live site remains available from the Contact card.');
+         else if (this.state === 'closed')
+@@ -636,30 +901,9 @@
+         else
+             this.drawLoading(ctx);
+         ctx.restore();
+-        if (forceTextureUpdate)
++        if (forceTextureUpdate) {
+             this.texture.needsUpdate = true;
+-    }
+-
+-    drawDocument(ctx) {
+-        const top = this.scrollY;
+-        const bottom = top + this.canvas.height;
+-        for (const layout of this.session.pageLayouts) {
+-            if (layout.y >= bottom || layout.y + layout.height <= top)
+-                continue;
+-            const x = Math.round((this.canvas.width - layout.width) * 0.5);
+-            const y = Math.round(layout.y - top);
+-            const raster = this.session.getCachedPage(layout.pageNumber);
+-            if (raster) {
+-                ctx.drawImage(raster.bitmap, x, y, layout.width, layout.height);
+-            }
+-            else {
+-                ctx.fillStyle = '#0b2230';
+-                ctx.fillRect(x, y, layout.width, layout.height);
+-                ctx.fillStyle = '#7edfff';
+-                ctx.font = `600 ${Math.max(24, Math.round(this.canvas.height * 0.032))}px system-ui, sans-serif`;
+-                ctx.textAlign = 'center';
+-                ctx.fillText(`Rendering ${this.title}…`, this.canvas.width * 0.5, y + Math.min(layout.height * 0.3, 180));
+-            }
++            this.canvasFullUploadRequests += 1;
+         }
+     }
+ 
+@@ -699,7 +943,7 @@
+     }
+ 
+     hasActiveFrameWork() {
+-        return !this.suspended && (Math.abs(this.scrollVelocity) > SCROLL_VELOCITY_EPSILON || this.scrollDrawPending);
++        return !this.suspended && Math.abs(this.scrollVelocity) > SCROLL_VELOCITY_EPSILON;
+     }
+ 
+     getInteractiveRoots() {
+@@ -730,6 +974,22 @@
+             hitZ: this.visualZ + this.hitZOffset,
+             pageSeamsPx: this.session.pageGapPx,
+             textureSampling: { minFilter: 'LinearFilter', magFilter: 'LinearFilter', anisotropy: this.texture.anisotropy, mipmaps: false },
++            pageRing: {
++                slotCount: PAGE_RING_SLOT_COUNT,
++                activePages: [...this.pageRingPages],
++                residentTexturePages: [...this.pageTextures.keys()].sort((a, b) => a - b),
++                residentTextureCount: this.pageTextures.size,
++                ringRotations: this.ringRotations,
++                ringCommits: this.pageRingCommitCount,
++                pageTextureUploadRequests: this.pageTextureUploadRequests,
++                pageTextureUploadsCompleted: this.pageTextureUploadsCompleted,
++                pageTextureDisposals: this.pageTextureDisposals,
++                canvasFullUploadRequests: this.canvasFullUploadRequests,
++                canvasFullUploadsSinceLastRingCommit: this.lastRingCommitCanvasUploadCount == null
++                    ? null
++                    : this.canvasFullUploadRequests - this.lastRingCommitCanvasUploadCount,
++                presentation: this.visualMesh.material === this.pageRingMaterial ? 'gpu-page-ring' : 'status-canvas',
++            },
+             joystickScroll: { engageThreshold: SCROLL_ENGAGE_THRESHOLD, releaseThreshold: SCROLL_RELEASE_THRESHOLD, axisConvention: 'positive-y-scrolls-down', staleSafetyMs: AXIS_STALE_AFTER_MS },
+             handScroll: { ownerSourceId: this.handScrollOwnerSourceId, kind: this.handScrollKind, directCommitMeters: DIRECT_HAND_SCROLL_COMMIT_METERS, distantCommitMeters: 0.030, contentGrabConvention: 'positive-local-y-increases-scrollY' },
+             pdf: this.session.getDiagnostics(),
+@@ -744,6 +1004,11 @@
+         this.visualMesh.geometry.dispose();
+         this.hitMesh.geometry.dispose();
+         this.material.dispose();
++        this.pageRingMaterial.dispose();
++        for (const texture of this.pageTextures.values()) {
++            try { texture.dispose(); } catch {}
++        }
++        this.pageTextures.clear();
+         this.texture.dispose();
+         this.canvas.width = 1;
+         this.canvas.height = 1;

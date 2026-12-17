@@ -1,0 +1,839 @@
+diff --git a/jamos_latest_eval/src/XRInputRaycaster.js b/jamos499_work/src/XRInputRaycaster.js
+index 86a9bd1..0d9a0bc 100644
+--- a/jamos_latest_eval/src/XRInputRaycaster.js
++++ b/jamos499_work/src/XRInputRaycaster.js
+@@ -8,6 +8,7 @@ import { XRControllerInputSystem } from "./xr/controllers/XRControllerInputSyste
+ import { XRControllerRaySystem } from "./xr/controllers/XRControllerRaySystem.js";
+ import { XRControllerGrabDragSystem } from "./xr/controllers/XRControllerGrabDragSystem.js";
+ import { XRControllerWireframeVFXAuthority } from "./xr/controllers/XRControllerWireframeVFXAuthority.js";
++import { XRControllerEntryPresentationAuthority } from "./xr/controllers/XRControllerEntryPresentationAuthority.js";
+ import { sharedXRSectionNavigationAuthority } from "./xr/navigation/XRSectionNavigationAuthority.js";
+ const RAY_COLOR_IDLE = new THREE.Color(0x00baff);
+ const RAY_COLOR_ACTIVE = new THREE.Color(0x7efcff);
+@@ -116,6 +117,7 @@ export class XRInputRaycaster {
+     controllerRaySystem = new XRControllerRaySystem();
+     controllerGrabDragSystem = new XRControllerGrabDragSystem();
+     controllerWireframeVFX = new XRControllerWireframeVFXAuthority();
++    controllerEntryPresentation = new XRControllerEntryPresentationAuthority(this.controllerWireframeVFX);
+     // PASS69.113: controller-only XR interaction. Hand ray, pinch, physical poke, and hand grab systems are intentionally not instantiated.
+     semanticEventQueue = [];
+     rayHitScratch = [];
+@@ -171,6 +173,9 @@ export class XRInputRaycaster {
+     getControllerWireframeDiagnostics() {
+         return this.controllerWireframeVFX.getDiagnostics();
+     }
++    getControllerEntryPresentationDiagnostics() {
++        return this.controllerEntryPresentation.getDiagnostics();
++    }
+     getInteractionRegistryRevision() {
+         return Number(defaultXRInteractionTargetRegistry.getRevision?.() ?? 0);
+     }
+@@ -1005,6 +1010,7 @@ export class XRInputRaycaster {
+             }
+             this.applyLineVisual(entry);
+         }
++        this.controllerEntryPresentation.update(nowMs);
+         this.controllerWireframeVFX.update(nowMs);
+         this.activityMonitor.decay(nowMs);
+         this.externalSemanticDistanceByPointerId.clear();
+@@ -1652,10 +1658,12 @@ export class XRInputRaycaster {
+         };
+         return materialCount;
+     }
+-    synchronizeControllerModelPresentation(controllerIndex, controllerModel, reason) {
++    synchronizeControllerModelPresentation(controllerIndex, controllerModel, reason, gripGroup = null) {
+         const materialCount = this.makeControllerModelExposureIndependent(controllerModel, reason);
+-        if (controllerModel)
++        if (controllerModel) {
+             this.controllerWireframeVFX.installModel(controllerIndex, controllerModel);
++            this.controllerEntryPresentation.installModel(controllerIndex, controllerModel, gripGroup);
++        }
+         return materialCount;
+     }
+     installControllers() {
+@@ -1699,10 +1707,14 @@ export class XRInputRaycaster {
+             pointer.graspFrame = graspFrame;
+             pointer.controllerModel = controllerModel;
+             pointer.controllerExposureAuditAt = 0;
+-            pointer.controllerExposureMaterialCount = this.synchronizeControllerModelPresentation(i, controllerModel, "controller-model-created");
++            pointer.controllerExposureMaterialCount = this.synchronizeControllerModelPresentation(i, controllerModel, "controller-model-created", gripGroup);
+             controllerModel.addEventListener?.("childadded", (() => {
++                // PASS69.499 — enroll the newly resolved profile subtree in the entry
++                // presenter immediately so a connected grip cannot flash the normal
++                // controller body for one frame before the holographic startup owns it.
++                this.controllerEntryPresentation.installModel(i, controllerModel, gripGroup, performance.now());
+                 requestAnimationFrame(() => {
+-                    pointer.controllerExposureMaterialCount = this.synchronizeControllerModelPresentation(i, controllerModel, "controller-model-child-added");
++                    pointer.controllerExposureMaterialCount = this.synchronizeControllerModelPresentation(i, controllerModel, "controller-model-child-added", gripGroup);
+                     pointer.controllerExposureAuditAt = performance.now();
+                 });
+             }));
+@@ -1712,13 +1724,15 @@ export class XRInputRaycaster {
+                 pointer.interactionArmed = false;
+                 pointer.lastSourceTransitionAtMs = performance.now();
+                 pointer.lastSourceTransitionReason = "controller-connected-await-neutral";
+-                pointer.controllerExposureMaterialCount = this.synchronizeControllerModelPresentation(i, controllerModel, "controller-connected");
+-                this.controllerWireframeVFX.controllerConnected(i, performance.now());
++                pointer.controllerExposureMaterialCount = this.synchronizeControllerModelPresentation(i, controllerModel, "controller-connected", gripGroup);
++                const controllerConnectedAtMs = performance.now();
++                this.controllerWireframeVFX.controllerConnected(i, controllerConnectedAtMs);
++                this.controllerEntryPresentation.controllerConnected(i, controllerConnectedAtMs);
+                 pointer.controllerExposureAuditAt = performance.now();
+                 // Controller profiles are loaded asynchronously by Three.js. Re-audit
+                 // after connection so late GLTF materials cannot retain tone mapping.
+                 window.setTimeout(() => {
+-                    pointer.controllerExposureMaterialCount = this.synchronizeControllerModelPresentation(i, controllerModel, "controller-profile-loaded");
++                    pointer.controllerExposureMaterialCount = this.synchronizeControllerModelPresentation(i, controllerModel, "controller-profile-loaded", gripGroup);
+                     pointer.controllerExposureAuditAt = performance.now();
+                 }, 500);
+                 if (pointer.gripGroup)
+@@ -1735,6 +1749,7 @@ export class XRInputRaycaster {
+                 this.nativeCursorSelectEndPending.delete(pointer.id);
+                 this.nativeCursorSqueezeStartPending.delete(pointer.id);
+                 this.nativeCursorSqueezeEndPending.delete(pointer.id);
++                this.controllerEntryPresentation.controllerDisconnected(i);
+                 this.controllerWireframeVFX.controllerDisconnected(i);
+                 if (pointer.gripGroup)
+                     pointer.gripGroup.visible = false;
+@@ -1874,6 +1889,7 @@ export class XRInputRaycaster {
+         this.activityMonitor.reset();
+         this.controllerInputSystem.reset();
+         this.controllerGrabDragSystem.cancelAll(this.semanticEventQueue);
++        this.controllerEntryPresentation.dispose();
+         this.controllerWireframeVFX.dispose();
+     }
+ }
+diff --git a/jamos_latest_eval/src/xr/controllers/XRControllerWireframeVFXAuthority.js b/jamos499_work/src/xr/controllers/XRControllerWireframeVFXAuthority.js
+index dab6eee..4cbef19 100644
+--- a/jamos_latest_eval/src/xr/controllers/XRControllerWireframeVFXAuthority.js
++++ b/jamos499_work/src/xr/controllers/XRControllerWireframeVFXAuthority.js
+@@ -29,6 +29,7 @@ const INPUT_PROFILE_BY_MASK = Object.freeze([
+ ]);
+ const CONTROLLER_WIRE_COLOR = 0x35eaff;
+ const CONTROLLER_WIRE_BOOT_DURATION_MS = 720;
++const CONTROLLER_WIRE_ENTRY_HANDOFF_DURATION_MS = 220;
+ const CONTROLLER_WIRE_SECTION_DURATION_MS = 340;
+ const CONTROLLER_WIRE_PRESS_DURATION_MS = 110;
+ const CONTROLLER_WIRE_RELEASE_DURATION_MS = 260;
+@@ -106,6 +107,8 @@ class ControllerWireChannel {
+                 return;
+             if (mesh.userData?.jamosXRControllerWireOverlay === true)
+                 return;
++            if (mesh.userData?.jamosXRControllerEntryOverlay === true)
++                return;
+             if (mesh.isInstancedMesh === true)
+                 return;
+             if (mesh.isSkinnedMesh === true)
+@@ -139,7 +142,11 @@ class ControllerWireChannel {
+             this.overlays.add(wireOverlay);
+             this.ownedGeometries.add(wireGeometry);
+         }
+-        if (meshes.length > 0 && this.phase === 'awaiting-model') {
++        if (meshes.length > 0 && this.phase === 'entry-awaiting-model') {
++            this.snapProfile('hidden');
++            this.phase = 'entry-prepared';
++        }
++        else if (meshes.length > 0 && this.phase === 'awaiting-model') {
+             this.startBoot(nowMs);
+         }
+         return meshes.length;
+@@ -147,7 +154,10 @@ class ControllerWireChannel {
+     connect(nowMs = currentTimeMs()) {
+         this.inputMask = 0;
+         this.snapProfile('hidden');
+-        this.phase = this.overlays.size > 0 ? 'booting' : 'awaiting-model';
++        const entryPrepared = this.phase === 'entry-awaiting-model' || this.phase === 'entry-prepared';
++        this.phase = this.overlays.size > 0
++            ? (entryPrepared ? 'entry-prepared' : 'booting')
++            : (entryPrepared ? 'entry-awaiting-model' : 'awaiting-model');
+         if (this.phase === 'booting')
+             this.startBoot(nowMs);
+     }
+@@ -156,6 +166,29 @@ class ControllerWireChannel {
+         this.phase = 'detached';
+         this.snapProfile('hidden');
+     }
++    prepareEntry(_nowMs = currentTimeMs()) {
++        this.snapProfile('hidden');
++        if (this.phase === 'disposed')
++            return;
++        this.phase = this.overlays.size > 0 ? 'entry-prepared' : 'entry-awaiting-model';
++    }
++    beginEntryHandoff(durationMs = CONTROLLER_WIRE_ENTRY_HANDOFF_DURATION_MS, nowMs = currentTimeMs()) {
++        if (this.phase === 'disposed' || this.phase === 'detached')
++            return false;
++        if (this.overlays.size <= 0) {
++            this.phase = 'awaiting-model';
++            return false;
++        }
++        this.phase = 'booting';
++        this.transitionTo(this.resolveEffectiveProfile(), durationMs, nowMs, 'ready');
++        return true;
++    }
++    cancelEntry() {
++        if (this.phase === 'disposed' || this.phase === 'detached')
++            return;
++        this.snapProfile('hidden');
++        this.phase = 'awaiting-model';
++    }
+     setAmbientProfile(profileName, durationMs = CONTROLLER_WIRE_SECTION_DURATION_MS, nowMs = currentTimeMs()) {
+         this.ambientProfile = profileName;
+         if (this.phase === 'ready' || this.phase === 'booting') {
+@@ -204,6 +237,7 @@ class ControllerWireChannel {
+             effectiveProfile: this.resolveEffectiveProfile(),
+             overlayCount: this.overlays.size,
+             activeTransition: this.transition !== null,
++            entryPrepared: this.phase === 'entry-prepared' || this.phase === 'entry-awaiting-model',
+             reveal: Number(this.material.uniforms.uReveal.value),
+             intensity: Number(this.material.uniforms.uIntensity.value),
+             opacity: Number(this.material.uniforms.uOpacity.value),
+@@ -292,6 +326,15 @@ export class XRControllerWireframeVFXAuthority {
+     controllerDisconnected(controllerIndex) {
+         this.channels[controllerIndex]?.disconnect();
+     }
++    prepareEntry(controllerIndex, nowMs = currentTimeMs()) {
++        this.channels[controllerIndex]?.prepareEntry(nowMs);
++    }
++    beginEntryHandoff(controllerIndex, durationMs = CONTROLLER_WIRE_ENTRY_HANDOFF_DURATION_MS, nowMs = currentTimeMs()) {
++        return this.channels[controllerIndex]?.beginEntryHandoff(durationMs, nowMs) ?? false;
++    }
++    cancelEntry(controllerIndex) {
++        this.channels[controllerIndex]?.cancelEntry();
++    }
+     selectStarted(controllerIndex, nowMs = currentTimeMs()) {
+         this.channels[controllerIndex]?.beginSelect(nowMs);
+     }
+diff --git a/jamos499_work/src/xr/controllers/XRControllerEntryPresentationAuthority.js b/jamos499_work/src/xr/controllers/XRControllerEntryPresentationAuthority.js
+new file mode 100644
+index 0000000..4360640
+--- /dev/null
++++ b/jamos499_work/src/xr/controllers/XRControllerEntryPresentationAuthority.js
+@@ -0,0 +1,628 @@
++import * as THREE from 'three';
++
++const ENTRY_DURATION_MS = 1080;
++const HOLOGRAM_RISE_END = 0.16;
++const WIREFRAME_HANDOFF_AT = 0.24;
++const BODY_RESTORE_AT = 0.60;
++const VOXEL_FORM_END = 0.46;
++const VOXEL_DISSOLVE_START = 0.50;
++const VOXEL_DISSOLVE_END = 0.86;
++const HOLOGRAM_FADE_START = 0.56;
++const HOLOGRAM_FADE_END = 0.98;
++const WIREFRAME_HANDOFF_DURATION_MS = 220;
++const VOXEL_SIZE_METERS = 0.006;
++const MAX_VOXELS_PER_CONTROLLER = 1400;
++const MAX_VOXELS_PER_SOURCE_MESH = 320;
++const CONTROLLER_ENTRY_COLOR = 0x52ecff;
++
++function currentTimeMs() {
++    try {
++        return performance.now();
++    }
++    catch {
++        return Date.now();
++    }
++}
++
++function clamp01(value) {
++    return THREE.MathUtils.clamp(Number(value) || 0, 0, 1);
++}
++
++function smoothstep01(value) {
++    const t = clamp01(value);
++    return t * t * (3 - 2 * t);
++}
++
++function range01(value, start, end) {
++    if (end <= start)
++        return value >= end ? 1 : 0;
++    return clamp01((value - start) / (end - start));
++}
++
++function createSuppressionMaterial(controllerIndex) {
++    const material = new THREE.MeshBasicMaterial({
++        name: `JamOSXRControllerEntryBodySuppression_${controllerIndex}`,
++        transparent: true,
++        opacity: 0,
++        depthTest: true,
++        depthWrite: false,
++        colorWrite: false,
++    });
++    material.toneMapped = false;
++    material.userData = {
++        ...(material.userData ?? {}),
++        jamosXRControllerEntrySuppressionMaterial: true,
++        jamosXRInputPresentation: true,
++        jamosXRSpatialAtmosphereExempt: true,
++    };
++    return material;
++}
++
++function createHolographicMaterial(controllerIndex) {
++    const material = new THREE.ShaderMaterial({
++        name: `JamOSXRControllerEntryHologram_${controllerIndex}`,
++        uniforms: {
++            uColor: { value: new THREE.Color(CONTROLLER_ENTRY_COLOR) },
++            uOpacity: { value: 0 },
++            uEnergy: { value: 0 },
++            uTimeSeconds: { value: 0 },
++        },
++        vertexShader: /* glsl */ `
++            varying vec3 vViewNormal;
++            varying vec3 vViewPosition;
++            varying vec3 vLocalPosition;
++
++            void main() {
++                vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
++                vViewPosition = mvPosition.xyz;
++                vViewNormal = normalize(normalMatrix * normal);
++                vLocalPosition = position;
++                gl_Position = projectionMatrix * mvPosition;
++            }
++        `,
++        fragmentShader: /* glsl */ `
++            uniform vec3 uColor;
++            uniform float uOpacity;
++            uniform float uEnergy;
++            uniform float uTimeSeconds;
++
++            varying vec3 vViewNormal;
++            varying vec3 vViewPosition;
++            varying vec3 vLocalPosition;
++
++            void main() {
++                vec3 viewDir = normalize(-vViewPosition);
++                float fresnel = pow(1.0 - abs(dot(normalize(vViewNormal), viewDir)), 1.65);
++                float scan = 0.5 + 0.5 * sin((vLocalPosition.y * 170.0) - (uTimeSeconds * 13.0));
++                float denseCore = 0.58 + (0.42 * fresnel);
++                float scanEnergy = mix(0.88, 1.16, scan);
++                float alpha = clamp(uOpacity * denseCore * scanEnergy, 0.0, 1.0);
++                vec3 emission = uColor * (1.15 + (uEnergy * 2.15) + (fresnel * 0.65));
++                gl_FragColor = vec4(emission, alpha);
++            }
++        `,
++        transparent: true,
++        depthTest: true,
++        depthWrite: false,
++        blending: THREE.AdditiveBlending,
++        side: THREE.DoubleSide,
++    });
++    material.toneMapped = false;
++    material.userData = {
++        ...(material.userData ?? {}),
++        jamosXRControllerEntryHologramMaterial: true,
++        jamosXRInputPresentation: true,
++        jamosXRSpatialAtmosphereExempt: true,
++    };
++    return material;
++}
++
++function createVoxelMaterial(controllerIndex) {
++    const material = new THREE.ShaderMaterial({
++        name: `JamOSXRControllerEntryVoxelMaterial_${controllerIndex}`,
++        uniforms: {
++            uColor: { value: new THREE.Color(CONTROLLER_ENTRY_COLOR) },
++            uOpacity: { value: 0 },
++            uMaterialize: { value: 0 },
++            uDissolve: { value: 0 },
++            uEnergy: { value: 0 },
++        },
++        vertexShader: /* glsl */ `
++            uniform float uMaterialize;
++            uniform float uDissolve;
++            uniform float uEnergy;
++            varying float vLife;
++            varying float vSeed;
++
++            float hash31(vec3 p) {
++                p = fract(p * 0.1031);
++                p += dot(p, p.yzx + 33.33);
++                return fract((p.x + p.y) * p.z);
++            }
++
++            void main() {
++                vec3 center = instanceMatrix[3].xyz;
++                float seed = hash31(center * 97.0 + vec3(0.13, 0.47, 0.79));
++                float appearStart = seed * 0.52;
++                float appear = smoothstep(appearStart, min(1.0, appearStart + 0.30), uMaterialize);
++                float dissolveStart = (1.0 - seed) * 0.48;
++                float dissolve = smoothstep(dissolveStart, min(1.0, dissolveStart + 0.34), uDissolve);
++                float life = clamp(appear * (1.0 - dissolve), 0.0, 1.0);
++
++                float cubeScale = mix(0.08, 1.0 + (uEnergy * 0.18), life);
++                vec4 instancePosition = instanceMatrix * vec4(position * cubeScale, 1.0);
++                vec3 outward = normalize(center + vec3(0.0001, 0.0002, 0.0003));
++                float scatter = ((1.0 - appear) * 0.012 + dissolve * 0.009) * (0.45 + seed * 0.75);
++                instancePosition.xyz += outward * scatter;
++
++                vLife = life;
++                vSeed = seed;
++                gl_Position = projectionMatrix * modelViewMatrix * instancePosition;
++            }
++        `,
++        fragmentShader: /* glsl */ `
++            uniform vec3 uColor;
++            uniform float uOpacity;
++            uniform float uEnergy;
++            varying float vLife;
++            varying float vSeed;
++
++            void main() {
++                float shimmer = 0.86 + (vSeed * 0.32);
++                float alpha = clamp(uOpacity * vLife * shimmer, 0.0, 1.0);
++                if (alpha <= 0.002)
++                    discard;
++                vec3 emission = uColor * (1.35 + (uEnergy * 2.4) + (vSeed * 0.4));
++                gl_FragColor = vec4(emission, alpha);
++            }
++        `,
++        transparent: true,
++        depthTest: true,
++        depthWrite: false,
++        blending: THREE.AdditiveBlending,
++    });
++    material.toneMapped = false;
++    material.userData = {
++        ...(material.userData ?? {}),
++        jamosXRControllerEntryVoxelMaterial: true,
++        jamosXRInputPresentation: true,
++        jamosXRSpatialAtmosphereExempt: true,
++    };
++    return material;
++}
++
++function isDescendantOf(object, root) {
++    let cursor = object;
++    while (cursor) {
++        if (cursor === root)
++            return true;
++        cursor = cursor.parent ?? null;
++    }
++    return false;
++}
++
++function isControllerSourceMesh(object) {
++    if (!object?.isMesh || !object.geometry?.getAttribute?.('position'))
++        return false;
++    if (object.isInstancedMesh === true || object.isSkinnedMesh === true)
++        return false;
++    if (object.userData?.jamosXRControllerWireOverlay === true)
++        return false;
++    if (object.userData?.jamosXRControllerEntryOverlay === true)
++        return false;
++    return true;
++}
++
++class ControllerEntryChannel {
++    controllerIndex;
++    wireframeAuthority;
++    phase = 'dormant';
++    entrySerial = 0;
++    sourceState = 'disconnected';
++    modelRoot = null;
++    gripGroup = null;
++    startedAtMs = 0;
++    sourceMeshes = new Set();
++    preparedMeshes = new WeakSet();
++    originalMaterials = new Map();
++    hologramOverlays = new Set();
++    voxelOverlays = new Set();
++    hologramMaterial = null;
++    voxelMaterial = null;
++    suppressionMaterial = null;
++    voxelGeometry = null;
++    voxelCount = 0;
++    objectScratch = new THREE.Object3D();
++
++    constructor(controllerIndex, wireframeAuthority) {
++        this.controllerIndex = controllerIndex;
++        this.wireframeAuthority = wireframeAuthority;
++    }
++
++    arm(entrySerial, nowMs = currentTimeMs()) {
++        this.cancelTransientPresentation('entry-rearm');
++        this.entrySerial = entrySerial;
++        this.phase = this.sourceState === 'connected' ? 'awaiting-model' : 'awaiting-controller';
++        this.wireframeAuthority?.prepareEntry?.(this.controllerIndex, nowMs);
++        this.tryStart(nowMs);
++    }
++
++    installModel(modelRoot, gripGroup, nowMs = currentTimeMs()) {
++        if (modelRoot)
++            this.modelRoot = modelRoot;
++        if (gripGroup)
++            this.gripGroup = gripGroup;
++        if (!this.modelRoot)
++            return 0;
++
++        const newlyObserved = this.observeModelMeshes();
++
++        if (this.isTransitionActive()) {
++            for (const mesh of newlyObserved)
++                this.prepareSourceMesh(mesh);
++        }
++        else if (this.phase === 'awaiting-model') {
++            this.tryStart(nowMs);
++        }
++        return newlyObserved.length;
++    }
++
++
++    observeModelMeshes() {
++        const newlyObserved = [];
++        if (!this.modelRoot)
++            return newlyObserved;
++        this.modelRoot.traverse((object) => {
++            if (!isControllerSourceMesh(object) || this.sourceMeshes.has(object))
++                return;
++            this.sourceMeshes.add(object);
++            newlyObserved.push(object);
++        });
++        return newlyObserved;
++    }
++
++    controllerConnected(nowMs = currentTimeMs()) {
++        this.sourceState = 'connected';
++        if (this.phase !== 'awaiting-controller' && this.phase !== 'awaiting-model')
++            return;
++        this.phase = 'awaiting-model';
++        this.wireframeAuthority?.prepareEntry?.(this.controllerIndex, nowMs);
++        this.tryStart(nowMs);
++    }
++
++    controllerDisconnected() {
++        this.sourceState = 'disconnected';
++        if (this.phase === 'awaiting-model' || this.isTransitionActive()) {
++            this.cancelTransientPresentation('controller-disconnected');
++            this.phase = 'awaiting-controller';
++            return;
++        }
++        this.cancelTransientPresentation('controller-disconnected');
++        this.phase = 'dormant';
++    }
++
++    cancelSession(reason = 'session-ended') {
++        this.sourceState = 'disconnected';
++        this.cancelTransientPresentation(reason);
++        this.phase = 'dormant';
++    }
++
++    tryStart(nowMs = currentTimeMs()) {
++        if (this.phase !== 'awaiting-model' || this.sourceState !== 'connected')
++            return false;
++        if (!this.modelRoot || !this.gripGroup)
++            return false;
++
++        this.observeModelMeshes();
++        for (const mesh of [...this.sourceMeshes]) {
++            if (!isDescendantOf(mesh, this.modelRoot))
++                this.sourceMeshes.delete(mesh);
++        }
++        if (this.sourceMeshes.size === 0)
++            return false;
++
++        this.ensureTransientResources();
++        for (const mesh of this.sourceMeshes)
++            this.prepareSourceMesh(mesh);
++        if (this.originalMaterials.size === 0)
++            return false;
++
++        this.startedAtMs = nowMs;
++        this.phase = 'entry-materializing';
++        return true;
++    }
++
++    ensureTransientResources() {
++        if (!this.suppressionMaterial)
++            this.suppressionMaterial = createSuppressionMaterial(this.controllerIndex);
++        if (!this.hologramMaterial)
++            this.hologramMaterial = createHolographicMaterial(this.controllerIndex);
++        if (!this.voxelMaterial)
++            this.voxelMaterial = createVoxelMaterial(this.controllerIndex);
++        if (!this.voxelGeometry)
++            this.voxelGeometry = new THREE.BoxGeometry(VOXEL_SIZE_METERS, VOXEL_SIZE_METERS, VOXEL_SIZE_METERS);
++    }
++
++    prepareSourceMesh(mesh) {
++        if (!mesh || this.preparedMeshes.has(mesh))
++            return false;
++        this.preparedMeshes.add(mesh);
++        this.ensureTransientResources();
++
++        this.originalMaterials.set(mesh, mesh.material);
++        mesh.material = this.suppressionMaterial;
++        mesh.userData = {
++            ...(mesh.userData ?? {}),
++            jamosXRControllerEntryBodySuppressed: true,
++        };
++
++        const hologram = new THREE.Mesh(mesh.geometry, this.hologramMaterial);
++        hologram.name = `${mesh.name || 'ControllerPart'}__JamOSEntryHologram`;
++        hologram.renderOrder = Math.min(120, Math.max(0, Number(mesh.renderOrder) || 0) + 2);
++        hologram.frustumCulled = mesh.frustumCulled;
++        hologram.userData = {
++            ...(hologram.userData ?? {}),
++            jamosXRControllerEntryOverlay: true,
++            jamosXRControllerEntryHologram: true,
++            jamosXRSpatialAtmosphereExempt: true,
++            jamosXRInputPresentation: true,
++            ignoreXRRaycast: true,
++        };
++        hologram.raycast = () => undefined;
++        mesh.add(hologram);
++        this.hologramOverlays.add(hologram);
++
++        const remaining = MAX_VOXELS_PER_CONTROLLER - this.voxelCount;
++        if (remaining > 0)
++            this.createVoxelOverlay(mesh, Math.min(remaining, MAX_VOXELS_PER_SOURCE_MESH));
++        return true;
++    }
++
++    createVoxelOverlay(mesh, budget) {
++        const positions = mesh.geometry?.getAttribute?.('position');
++        if (!positions || positions.count <= 0 || budget <= 0)
++            return 0;
++
++        const stride = Math.max(1, Math.ceil(positions.count / Math.max(1, budget * 2)));
++        const cells = new Map();
++        const halfCell = VOXEL_SIZE_METERS * 0.5;
++        for (let i = 0; i < positions.count && cells.size < budget; i += stride) {
++            const x = positions.getX(i);
++            const y = positions.getY(i);
++            const z = positions.getZ(i);
++            const qx = Math.round(x / VOXEL_SIZE_METERS) * VOXEL_SIZE_METERS;
++            const qy = Math.round(y / VOXEL_SIZE_METERS) * VOXEL_SIZE_METERS;
++            const qz = Math.round(z / VOXEL_SIZE_METERS) * VOXEL_SIZE_METERS;
++            const key = `${Math.round(qx / halfCell)}|${Math.round(qy / halfCell)}|${Math.round(qz / halfCell)}`;
++            if (!cells.has(key))
++                cells.set(key, [qx, qy, qz]);
++        }
++        if (cells.size === 0)
++            return 0;
++
++        const voxelMesh = new THREE.InstancedMesh(this.voxelGeometry, this.voxelMaterial, cells.size);
++        voxelMesh.name = `${mesh.name || 'ControllerPart'}__JamOSEntryMeshMap`;
++        voxelMesh.renderOrder = Math.min(124, Math.max(0, Number(mesh.renderOrder) || 0) + 3);
++        voxelMesh.frustumCulled = mesh.frustumCulled;
++        voxelMesh.userData = {
++            ...(voxelMesh.userData ?? {}),
++            jamosXRControllerEntryOverlay: true,
++            jamosXRControllerEntryMeshMap: true,
++            jamosXRSpatialAtmosphereExempt: true,
++            jamosXRInputPresentation: true,
++            ignoreXRRaycast: true,
++        };
++        voxelMesh.raycast = () => undefined;
++
++        let index = 0;
++        for (const [x, y, z] of cells.values()) {
++            this.objectScratch.position.set(x, y, z);
++            this.objectScratch.quaternion.identity();
++            this.objectScratch.scale.setScalar(1);
++            this.objectScratch.updateMatrix();
++            voxelMesh.setMatrixAt(index++, this.objectScratch.matrix);
++        }
++        voxelMesh.instanceMatrix.needsUpdate = true;
++        mesh.add(voxelMesh);
++        this.voxelOverlays.add(voxelMesh);
++        this.voxelCount += cells.size;
++        return cells.size;
++    }
++
++    update(nowMs = currentTimeMs()) {
++        if (!this.isTransitionActive())
++            return false;
++
++        const progress = clamp01((nowMs - this.startedAtMs) / ENTRY_DURATION_MS);
++        const hologramRise = smoothstep01(range01(progress, 0, HOLOGRAM_RISE_END));
++        const hologramFade = smoothstep01(range01(progress, HOLOGRAM_FADE_START, HOLOGRAM_FADE_END));
++        const hologramOpacity = hologramRise * (1 - hologramFade);
++        const materialize = smoothstep01(range01(progress, 0.02, VOXEL_FORM_END));
++        const dissolve = smoothstep01(range01(progress, VOXEL_DISSOLVE_START, VOXEL_DISSOLVE_END));
++        const voxelOpacity = clamp01(Math.min(materialize * 1.08, 1) * (1 - dissolve));
++        const energy = Math.sin(Math.PI * clamp01(progress)) * 0.92 + 0.08;
++
++        if (this.hologramMaterial) {
++            this.hologramMaterial.uniforms.uOpacity.value = hologramOpacity;
++            this.hologramMaterial.uniforms.uEnergy.value = energy;
++            this.hologramMaterial.uniforms.uTimeSeconds.value = nowMs * 0.001;
++        }
++        if (this.voxelMaterial) {
++            this.voxelMaterial.uniforms.uOpacity.value = voxelOpacity;
++            this.voxelMaterial.uniforms.uMaterialize.value = materialize;
++            this.voxelMaterial.uniforms.uDissolve.value = dissolve;
++            this.voxelMaterial.uniforms.uEnergy.value = energy;
++        }
++
++        if (this.phase === 'entry-materializing' && progress >= WIREFRAME_HANDOFF_AT) {
++            this.phase = 'entry-handoff';
++            this.wireframeAuthority?.beginEntryHandoff?.(
++                this.controllerIndex,
++                WIREFRAME_HANDOFF_DURATION_MS,
++                nowMs,
++            );
++        }
++
++        if (progress >= BODY_RESTORE_AT && this.originalMaterials.size > 0)
++            this.restoreControllerBodyMaterials();
++
++        if (progress >= 1) {
++            this.restoreControllerBodyMaterials();
++            this.disposeTransientResources();
++            this.phase = 'held';
++        }
++        return true;
++    }
++
++    restoreControllerBodyMaterials() {
++        for (const [mesh, material] of this.originalMaterials) {
++            if (!mesh)
++                continue;
++            mesh.material = material;
++            if (mesh.userData)
++                delete mesh.userData.jamosXRControllerEntryBodySuppressed;
++        }
++        this.originalMaterials.clear();
++    }
++
++    cancelTransientPresentation(_reason) {
++        this.restoreControllerBodyMaterials();
++        this.disposeTransientResources();
++        this.startedAtMs = 0;
++    }
++
++    disposeTransientResources() {
++        for (const overlay of this.hologramOverlays)
++            overlay.parent?.remove(overlay);
++        for (const overlay of this.voxelOverlays)
++            overlay.parent?.remove(overlay);
++        this.hologramOverlays.clear();
++        this.voxelOverlays.clear();
++        this.preparedMeshes = new WeakSet();
++        this.voxelCount = 0;
++
++        this.hologramMaterial?.dispose();
++        this.voxelMaterial?.dispose();
++        this.suppressionMaterial?.dispose();
++        this.voxelGeometry?.dispose();
++        this.hologramMaterial = null;
++        this.voxelMaterial = null;
++        this.suppressionMaterial = null;
++        this.voxelGeometry = null;
++    }
++
++    isTransitionActive() {
++        return this.phase === 'entry-materializing' || this.phase === 'entry-handoff';
++    }
++
++    hasActiveFrameWork() {
++        return this.isTransitionActive();
++    }
++
++    getDiagnostics() {
++        return Object.freeze({
++            controllerIndex: this.controllerIndex,
++            phase: this.phase,
++            entryArmed: this.phase === 'awaiting-controller' || this.phase === 'awaiting-model' || this.isTransitionActive(),
++            sourceState: this.sourceState,
++            entrySerial: this.entrySerial,
++            sourceMeshCount: this.sourceMeshes.size,
++            hologramOverlayCount: this.hologramOverlays.size,
++            voxelOverlayCount: this.voxelOverlays.size,
++            voxelCount: this.voxelCount,
++            wireframeHandoffCommitted: this.phase === 'entry-handoff' || this.phase === 'held',
++            bodyRestoreCommitted: this.originalMaterials.size === 0 && (this.phase === 'entry-handoff' || this.phase === 'held'),
++        });
++    }
++
++    dispose() {
++        this.sourceState = 'disconnected';
++        this.restoreControllerBodyMaterials();
++        this.disposeTransientResources();
++        this.sourceMeshes.clear();
++        this.modelRoot = null;
++        this.gripGroup = null;
++        this.phase = 'disposed';
++    }
++}
++
++export class XRControllerEntryPresentationAuthority {
++    wireframeAuthority;
++    eventTarget;
++    entrySerial = 0;
++    sessionPhase = 'unknown';
++    channels;
++
++    onSessionPhaseChange = (event) => {
++        const phase = String(event?.detail?.phase ?? 'unknown');
++        this.sessionPhase = phase;
++        if (phase === 'entry') {
++            this.armEntry('jamos:xr-session-phase-change:entry', currentTimeMs());
++            return;
++        }
++        if (phase === 'exit' || phase === 'unknown')
++            this.cancelEntry(`jamos:xr-session-phase-change:${phase}`);
++    };
++
++    constructor(wireframeAuthority, eventTarget = typeof window !== 'undefined' ? window : null) {
++        this.wireframeAuthority = wireframeAuthority;
++        this.eventTarget = eventTarget;
++        this.channels = [
++            new ControllerEntryChannel(0, wireframeAuthority),
++            new ControllerEntryChannel(1, wireframeAuthority),
++        ];
++        this.eventTarget?.addEventListener('jamos:xr-session-phase-change', this.onSessionPhaseChange);
++    }
++
++    armEntry(_reason = 'immersive-entry', nowMs = currentTimeMs()) {
++        this.entrySerial += 1;
++        for (const channel of this.channels)
++            channel.arm(this.entrySerial, nowMs);
++        return this.entrySerial;
++    }
++
++    installModel(controllerIndex, modelRoot, gripGroup, nowMs = currentTimeMs()) {
++        return this.channels[controllerIndex]?.installModel(modelRoot, gripGroup, nowMs) ?? 0;
++    }
++
++    controllerConnected(controllerIndex, nowMs = currentTimeMs()) {
++        this.channels[controllerIndex]?.controllerConnected(nowMs);
++    }
++
++    controllerDisconnected(controllerIndex) {
++        this.channels[controllerIndex]?.controllerDisconnected();
++    }
++
++    cancelEntry(reason = 'entry-cancelled') {
++        for (const channel of this.channels) {
++            channel.cancelSession(reason);
++            this.wireframeAuthority?.cancelEntry?.(channel.controllerIndex);
++        }
++    }
++
++    update(nowMs = currentTimeMs()) {
++        let changed = false;
++        for (const channel of this.channels)
++            changed = channel.update(nowMs) || changed;
++        return changed;
++    }
++
++    hasActiveFrameWork() {
++        return this.channels[0].hasActiveFrameWork() || this.channels[1].hasActiveFrameWork();
++    }
++
++    getDiagnostics() {
++        return Object.freeze({
++            authority: 'XRControllerEntryPresentationAuthority',
++            sessionPhase: this.sessionPhase,
++            entrySerial: this.entrySerial,
++            channels: Object.freeze(this.channels.map((channel) => channel.getDiagnostics())),
++        });
++    }
++
++    dispose() {
++        this.eventTarget?.removeEventListener('jamos:xr-session-phase-change', this.onSessionPhaseChange);
++        for (const channel of this.channels)
++            channel.dispose();
++    }
++}

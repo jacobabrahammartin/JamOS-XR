@@ -1,0 +1,45 @@
+PASS69.498E AUTOMATED VERIFICATION
+=================================
+checks_passed=39
+checks_total=39
+checks_failed=0
+
+PASS  exact_pickup_hysteresis_0_18s
+PASS  exact_release_hysteresis_0_35s
+PASS  frame_count_hysteresis_removed
+PASS  candidate_seconds_accumulates_dt
+PASS  held_release_disables_live_bridge
+PASS  controller_rooted_to_raw_does_not_wake_bridge
+PASS  renderer_no_synthetic_fallback_calls
+PASS  solver_no_synthetic_fallback_public_entrypoints
+PASS  20_sample_calibration_preserved
+PASS  contact_solver_preserved
+PASS  real_articulation_preserved
+PASS  only_two_runtime_files_changed_from_498d :: ['src/xr/hands/XRControllerHandGraspSolver.js', 'src/xr/hands/XRHolographicHandRenderer.js']
+PASS  source_dist_sync:src/xr/hands/XRControllerHandGraspSolver.js
+PASS  source_dist_sync:src/xr/hands/XRHolographicHandRenderer.js
+PASS  protected_matches_497b:src/main.js
+PASS  protected_matches_497b:src/JamOSXRAdapter.js
+PASS  protected_matches_497b:src/XRInputRaycaster.js
+PASS  protected_matches_497b:src/xr/input/XRInputSourceRegistry.js
+PASS  protected_matches_497b:src/xr/hands/XRImmersiveHandRuntimeAuthority.js
+PASS  protected_matches_497b:src/xr/hands/XRHandPresentationAuthority.js
+PASS  protected_matches_497b:src/xr/hands/XRHandJointSampler.js
+PASS  protected_matches_497b:src/xr/hands/XRHolographicHandMaterial.js
+PASS  protected_matches_497b:src/xr/hands/XRHandMaterializationEffect.js
+PASS  protected_matches_497b:src/xr/hands/XRHandDematerializationEffect.js
+PASS  protected_matches_497b:src/xr/hands/XRHandVoxelMaterial.js
+PASS  protected_matches_497b:src/xr/hands/XRHandVoxelCertificationPresenter.js
+PASS  protected_matches_497b:src/xr/controllers/XRControllerWireframeVFXAuthority.js
+PASS  protected_matches_497b:src/xr/hands/XRPhysicalPokeSystem.js
+PASS  protected_matches_497b:src/xr/hands/XRHandGrabDragSystem.js
+PASS  protected_matches_497b:src/xr/hands/XRImmersiveCardRailHandInteraction.js
+PASS  protected_matches_497b:src/xr/hands/XRImmersiveCardRailGestureSystem.js
+PASS  protected_matches_497b:src/xr/hands/XRImmersiveLimbNavigationGestureResolver.js
+PASS  protected_matches_497b:src/xr/hands/XRHandSprawlGestureResolver.js
+PASS  protected_matches_497b:src/xr/hands/XRAboutArcHandGestureResolver.js
+PASS  left_hand_glb_byte_identical_to_lab :: bc67783144944ea1cda54d9247885825ea5fb9d4651469fe7d00be517a5c2b87
+PASS  right_hand_glb_byte_identical_to_lab :: 291790c14f7f88a7f9bd35330c47392ed8e8d395ae6728f4bb7089f1bc1f2b96
+PASS  time_domain_reference_72hz :: pickupFrames=13, releaseFrames=26
+PASS  time_domain_reference_90hz :: pickupFrames=17, releaseFrames=32
+PASS  time_domain_reference_120hz :: pickupFrames=22, releaseFrames=42

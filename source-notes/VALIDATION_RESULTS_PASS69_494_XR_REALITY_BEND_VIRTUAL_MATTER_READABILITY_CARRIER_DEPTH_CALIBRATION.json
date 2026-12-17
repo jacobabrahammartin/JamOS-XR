@@ -1,0 +1,23 @@
+{
+  "pass": "69.494",
+  "title": "XR Reality Bend Virtual-Matter Readability + Carrier Depth Calibration",
+  "timestamp": "2026-08-22T05:15:00Z",
+  "syntaxChecks": [
+    "node --check src/main.js",
+    "node --check src/JamOSXRAdapter.js",
+    "node --check src/ArcSpineSpatial3D.js",
+    "node --check src/xr/about/XRRealityBendLocalField.js",
+    "node --check src/xr/about/XRAboutArcOrbRippleTransition.js",
+    "node --check src/xr/reality-bend/XRRealityBendRippleEffect.js",
+    "node --check src/xr/reality-bend/XRControllerRealityBendEmitter.js",
+    "node --check src/xr/reality-bend/XRRealityBendProtectionRegistry.js"
+  ],
+  "syntaxResult": "pass",
+  "zipIntegrity": "pass",
+  "npmBuild": "not-run-no-package-json-in-uploaded-runtime-snapshot",
+  "notes": [
+    "Runtime source and deploy bundle direct-module source paths were mirrored.",
+    "No hand, pinch, gaze/head, ambient, or full-scene postprocess emitter was added.",
+    "Visual carrier field now has preallocated dimple, crest, echo, and reseal layers."
+  ]
+}

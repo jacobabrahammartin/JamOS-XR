@@ -1,0 +1,39 @@
+{
+  "pass": "69.497",
+  "name": "PASS69.504 alternate reconciliation + surface/hand merge, XRWB preserved",
+  "base": "PASS69.496 XR_BROWSER_WEB_HOVER_RAYCAST_RECOVERY_COMMITTED_SLOT_PRESERVED",
+  "alternate": "JamOS_PASS69_504_XR_CONTROLLER_SURFACE_ANATOMICAL_FINGER_WRAP_PROJECT_BUNDLE.zip",
+  "preserved": [
+    "PASS69.496 XRWB main.js committed-slot hover/raycast behavior",
+    "PASS69.495 reality-bend responder registry",
+    "PASS69.492-495 controller/cursor-only reality-bend scope",
+    "PASS69.491 Arc reality-skip choreography"
+  ],
+  "imported_file_count": 23,
+  "rejected_alternate_files": [
+    "src/main.js",
+    "dist/src/main.js"
+  ],
+  "syntax_checks": "passed_all_source_and_deploy_dist_js",
+  "zip_checks": "passed_unzip_tq_source_and_netlify_bundle",
+  "npm_build": "not_available_in_snapshot",
+  "checked_scripts": [
+    "src/main.js",
+    "src/XRInputRaycaster.js",
+    "src/JamOSXRAdapter.js",
+    "src/ArcSpineSpatial3D.js",
+    "src/xr/reality-bend/*.js",
+    "src/xr/hands/*.js modified/new",
+    "src/xr/spatial-keyboard/*.js modified",
+    "src/xr/projects/XRProjectMediaSurfacePresenter.js",
+    "src/xr/input/XRInputSourceRegistry.js"
+  ],
+  "relative_esm_imports_checked": 612,
+  "relative_esm_imports_missing": 0,
+  "main_js_preserved_sha256": "7ab9db5ddfb3e849b560d497ce8d8b3973f4a110b2e3038ff8ad247a4c4f9644",
+  "alternate_main_js_rejected_sha256": "948b712af22fae2867573fa5b653e93a95c282c03cc60ef609582f2c83a65e6b",
+  "reality_bend_modules_byte_identical_to_pass69_496": true,
+  "arc_spine_module_byte_identical_to_pass69_496": true,
+  "all_source_js_node_check_count": 378,
+  "all_deploy_dist_js_node_check_count": 378
+}

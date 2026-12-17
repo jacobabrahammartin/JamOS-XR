@@ -1,0 +1,204 @@
+--- a/src/xr/effects/XRNativeWaterRippleField.js
++++ b/src/xr/effects/XRNativeWaterRippleField.js
+@@ -34,6 +34,7 @@
+     radiusScale;
+     emptySpaceBurstEcho;
+     worldSlots = [];
++    worldRippleGeometry = null;
+     registeredSurfaceMaterials = new Set();
+     lastWakeBySource = new Map();
+     nextWorldSlot = 0;
+@@ -91,9 +92,10 @@
+             return;
+         this.uninstall();
+         for (const slot of this.worldSlots) {
+-            slot.mesh.geometry.dispose();
+             slot.mesh.material.dispose();
+         }
++        this.worldRippleGeometry?.dispose();
++        this.worldRippleGeometry = null;
+         this.registeredSurfaceMaterials.clear();
+         this.lastWakeBySource.clear();
+         this.disposed = true;
+@@ -347,6 +349,12 @@
+             depthTest: this.worldSlots[0]?.mesh.material.depthTest ?? false,
+             depthWrite: this.worldSlots[0]?.mesh.material.depthWrite ?? false,
+             renderOrder: this.worldSlots[0]?.mesh.renderOrder ?? null,
++            immutablePoolGeometry: {
++                policy: 'PASS69.509-one-shared-plane-private-slot-materials',
++                shared: !!this.worldRippleGeometry,
++                slotCount: this.worldSlots.length,
++                geometryCount: this.worldRippleGeometry ? 1 : 0,
++            },
+             disposed: this.disposed,
+         };
+     }
+@@ -388,6 +396,12 @@
+     }
+     createWorldPool() {
+         const geometry = new THREE.PlaneGeometry(2, 2, 1, 1);
++        this.worldRippleGeometry = geometry;
++        geometry.userData = {
++            ...(geometry.userData ?? {}),
++            jamosXRImmutablePoolResource: true,
++            jamosXRImmutablePoolResourceAuthority: 'PASS69.509-native-ripple-shared-plane-geometry',
++        };
+         for (let i = 0; i < this.maxWorldRipples; i++) {
+             const material = createXRWorldRippleMaterial({
+                 opacity: this.opacity,
+@@ -398,7 +412,10 @@
+                 blending: THREE.AdditiveBlending,
+             });
+             material.toneMapped = false;
+-            const mesh = new THREE.Mesh(geometry.clone(), material);
++            // PASS69.509 immutable pool resource: every ripple slot uses the
++            // same undeformed plane geometry. Per-slot variation lives only in
++            // Object3D transforms and private shader uniforms/material state.
++            const mesh = new THREE.Mesh(geometry, material);
+             mesh.name = `XRUnifiedWorldRipple_${i}`;
+             mesh.visible = false;
+             mesh.frustumCulled = false;
+--- a/src/xr/input/XRNativeCursorSystem.js
++++ b/src/xr/input/XRNativeCursorSystem.js
+@@ -1027,10 +1027,17 @@
+         const arrowTexture = this.getTexture(this.skin.assets.arrow) ?? null;
+         const handTexture = this.getTexture(framePath) ?? null;
+         this.lastAppliedCursorSkinKey = (arrowTexture && handTexture) ? skinKey : null;
++        const arrowMapTopologyChanged = !!this.arrowMaterial.map !== !!arrowTexture;
++        const handMapTopologyChanged = !!this.handMaterial.map !== !!handTexture;
+         this.arrowMaterial.map = arrowTexture;
+-        this.arrowMaterial.needsUpdate = true;
+         this.handMaterial.map = handTexture;
+-        this.handMaterial.needsUpdate = true;
++        // PASS69.509 material invalidation firewall: swapping one non-null map
++        // for another updates the sampler uniform without changing USE_MAP.
++        // Recompile only for the null <-> texture topology transition.
++        if (arrowMapTopologyChanged)
++            this.arrowMaterial.needsUpdate = true;
++        if (handMapTopologyChanged)
++            this.handMaterial.needsUpdate = true;
+     }
+     commitCursorRootTransform() {
+         const point = this.getActivePoint();
+--- a/src/xr/input/XRRetroMouseAtlasFlipbookPlayer.js
++++ b/src/xr/input/XRRetroMouseAtlasFlipbookPlayer.js
+@@ -173,8 +173,10 @@
+             return;
+         this.texture = this.textureLoader.load(this.textureUrl);
+         this.configureTextureObject(this.texture, {});
++        const mapTopologyChanged = !!this.material.map !== !!this.texture;
+         this.material.map = this.texture;
+-        this.material.needsUpdate = true;
++        if (mapTopologyChanged)
++            this.material.needsUpdate = true;
+         this.resolveTextureDimensions();
+         this.uvAttributeNeedsUpdate = true;
+     }
+@@ -258,8 +260,12 @@
+         this.texture = texture;
+         if (this.texture)
+             this.configureTextureObject(this.texture, {});
++        const mapTopologyChanged = !!this.material.map !== !!this.texture;
+         this.material.map = this.texture;
+-        this.material.needsUpdate = true;
++        // Texture identity is a uniform/resource binding change. Only the
++        // null <-> texture transition changes MeshBasicMaterial USE_MAP.
++        if (mapTopologyChanged)
++            this.material.needsUpdate = true;
+         this.resolveTextureDimensions();
+         this.uvAttributeNeedsUpdate = true;
+         void ownsTexture;
+--- a/src/xr/interaction/XRProceduralGlowExtension.js
++++ b/src/xr/interaction/XRProceduralGlowExtension.js
+@@ -120,8 +120,10 @@
+                 channel.material.opacity = THREE.MathUtils.clamp(channel.baseOpacity + channel.opacityBoost * weight, channel.minOpacity, channel.maxOpacity);
+                 const shouldBeTransparent = channel.material.opacity < 1;
+                 if (channel.material.transparent !== shouldBeTransparent) {
++                    // PASS69.509: transparent is render-list/blending state, not
++                    // shader topology. Avoid incrementing material.version while
++                    // the finite hover glow crosses opacity 1.
+                     channel.material.transparent = shouldBeTransparent;
+-                    channel.material.needsUpdate = true;
+                 }
+             }
+         }
+--- a/src/xr/text/XRImmersiveCardRailTextOcclusionAuthority.js
++++ b/src/xr/text/XRImmersiveCardRailTextOcclusionAuthority.js
+@@ -67,7 +67,9 @@
+             jamosXRImmersiveCardRailTextDepthTestEnabled: true,
+         };
+         if (changed) {
+-            material.needsUpdate = true;
++            // depthTest/depthWrite/depthFunc are renderer state. They do not
++            // alter the material shader program and therefore do not require
++            // material.needsUpdate.
+             this.normalizedMaterials += 1;
+         }
+         return changed;
+--- a/src/xr/projects/XRProjectMediaSurfacePresenter.js
++++ b/src/xr/projects/XRProjectMediaSurfacePresenter.js
+@@ -487,7 +487,6 @@
+         for (const entry of materials) {
+             entry.visible = false;
+             entry.depthWrite = false;
+-            entry.needsUpdate = true;
+         }
+         mesh.userData.jamosXRProjectsMediaPrimitiveProxyOnly = true;
+     });
+@@ -540,7 +539,8 @@
+         entry.depthFunc = THREE.LessEqualDepth;
+         entry.userData.jamosXRProjectsVideoDepthOcclusionAuthority =
+             'PASS69.326-rounded-visible-pixels-depth-read-write';
+-        entry.needsUpdate = true;
++        // depthTest/depthWrite/depthFunc are render state only; no program
++        // invalidation is required for this occlusion normalization.
+     }
+     mediaSurface.userData.jamosXRProjectsVideoDepthOcclusionAuthority =
+         'PASS69.326-rounded-visible-pixels-depth-read-write';
+--- a/src/xr/ImmersiveCardRailXR.js
++++ b/src/xr/ImmersiveCardRailXR.js
+@@ -4846,8 +4846,9 @@
+         const mat = card.media.material;
+         if (!mat?.uniforms?.map)
+             return;
++        // ShaderMaterial already has a persistent map uniform; changing the
++        // texture value is a uniform/resource binding update, not a program change.
+         mat.uniforms.map.value = texture;
+-        mat.needsUpdate = true;
+         card.media.userData.jamosXRHomeProjectsPreviewTextureState = texture === this.homeProjectsPreviewTexture ? 'live-video' : 'poster';
+         card.media.userData.jamosXRHomeProjectsPreviewReason = reason;
+     }
+@@ -5207,7 +5208,6 @@
+         payload.posterTextureOwned = false;
+         payload.posterState = 'not-requested';
+         payload.media.material.uniforms.map.value = null;
+-        payload.media.material.needsUpdate = true;
+         payload.media.visible = false;
+         payload.root.userData.jamosXRProjectsSpotlightPosterReleaseReason = reason;
+     }
+@@ -5234,7 +5234,6 @@
+             payload.posterTextureOwned = false;
+             payload.posterState = 'decoded';
+             payload.media.material.uniforms.map.value = texture;
+-            payload.media.material.needsUpdate = true;
+             payload.media.visible = true;
+             return payload.posterState;
+         }
+@@ -5260,7 +5259,6 @@
+                 payload.posterTextureOwned = true;
+                 payload.posterState = 'decoded';
+                 payload.media.material.uniforms.map.value = texture;
+-                payload.media.material.needsUpdate = true;
+                 payload.media.visible = true;
+                 this.runtimeTextures.add(texture);
+                 payload.root.userData.jamosXRProjectsSpotlightVisual = { index, posterState: payload.posterState, url, reason };
+@@ -6326,8 +6324,8 @@
+         const material = card.media.material;
+         if (!material?.uniforms?.map)
+             return false;
++        // Persistent map uniform: no material.needsUpdate/program invalidation.
+         material.uniforms.map.value = texture;
+-        material.needsUpdate = true;
+         card.media.userData.jamosXRProjectsMediaTextureState = state;
+         card.media.userData.jamosXRProjectsMediaTextureReason = reason;
+         card.media.userData.jamosXRProjectsMediaTextureUpdatedAt = (() => { try {

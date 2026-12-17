@@ -1,0 +1,39 @@
+{
+  "pass": "PASS69.511",
+  "title": "XR Controller Held Truth / Re-grab / Manual Hand Gesture Repair",
+  "baseline": "PASS69.510_XR_ENTRY_PHYSICAL_TRUTH_HANDOFF",
+  "physical_quest_testing_performed": false,
+  "production_files_changed": [
+    "src/xr/controllers/XRControllerEntryPresentationAuthority.js",
+    "src/xr/hands/XRControllerHandGraspSolver.js",
+    "src/xr/hands/XRImmersiveHandRuntimeAuthority.js"
+  ],
+  "production_file_change_count": 3,
+  "source_js_parse": {
+    "count": 386,
+    "ok": true
+  },
+  "deploy_js_parse": {
+    "count": 388,
+    "ok": true
+  },
+  "source_deploy_changed_file_parity": true,
+  "source_glb_count": 31,
+  "deploy_glb_count": 425,
+  "source_node_modules_present": false,
+  "deploy_node_modules_present": false,
+  "exact_delta_from_69_510": {
+    "changed_existing_files": [
+      "src/xr/controllers/XRControllerEntryPresentationAuthority.js",
+      "src/xr/hands/XRControllerHandGraspSolver.js",
+      "src/xr/hands/XRImmersiveHandRuntimeAuthority.js"
+    ],
+    "removed_existing_files": []
+  },
+  "manual_sprawl_profile_changed": false,
+  "manual_sprawl_route_repaired_before_general_pinch_neutral_gate": true,
+  "unknown_controller_relationship_no_longer_immediately_promotes_to_released": true,
+  "cold_release_requires_existing_0_35s_hysteresis": true,
+  "locator_owned_direct_regrab_uses_existing_solid_body_materialization": true,
+  "found_remains_not_pickup": true
+}

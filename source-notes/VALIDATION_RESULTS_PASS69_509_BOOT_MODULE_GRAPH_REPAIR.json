@@ -1,0 +1,135 @@
+{
+  "checkpoint": "PASS69.509 BOOT MODULE GRAPH REPAIR",
+  "productionRepairFiles": [
+    "src/xr/assets/JamOSXRAssetBoundsAtlas.js"
+  ],
+  "exactRepair": "added missing final closing brace to getJamOSXRBuildTimeBoundsAtlasEntry()",
+  "brokenSha256": "0df25883cf8748cf355a453e9e7efc4d988aa60aa6722f0283d411510a5603af",
+  "fixedSha256": "fdaa8c95289eaba45e3fa8a48e06bdb148bc991407fbb26e8b17476087280836",
+  "moduleModeParsing": [
+    {
+      "side": "source",
+      "count": 385,
+      "failures": []
+    },
+    {
+      "side": "deploy",
+      "count": 385,
+      "failures": []
+    }
+  ],
+  "allSourceDeployJsParity": {
+    "count": 385,
+    "mismatches": []
+  },
+  "sourceGLBIntegrityVsPASS69508": {
+    "baselineCount": 31,
+    "currentCount": 31,
+    "common": 31,
+    "changed": [],
+    "missing": [],
+    "added": []
+  },
+  "deployGLBIntegrityVsPASS69508": {
+    "baselineCount": 425,
+    "currentCount": 425,
+    "common": 425,
+    "changed": [],
+    "missing": [],
+    "added": []
+  },
+  "contactSnapshotIntegrityVsPASS69508": {
+    "count": 9,
+    "allHashMatch": true,
+    "allDimensions3360x2000": true,
+    "files": [
+      {
+        "name": "github-page-1.png",
+        "hashMatch": true,
+        "dimensions": [
+          3360,
+          2000
+        ]
+      },
+      {
+        "name": "github-page-2.png",
+        "hashMatch": true,
+        "dimensions": [
+          3360,
+          2000
+        ]
+      },
+      {
+        "name": "github-page-3.png",
+        "hashMatch": true,
+        "dimensions": [
+          3360,
+          2000
+        ]
+      },
+      {
+        "name": "linkedin-page-1.png",
+        "hashMatch": true,
+        "dimensions": [
+          3360,
+          2000
+        ]
+      },
+      {
+        "name": "linkedin-page-2.png",
+        "hashMatch": true,
+        "dimensions": [
+          3360,
+          2000
+        ]
+      },
+      {
+        "name": "linkedin-page-3.png",
+        "hashMatch": true,
+        "dimensions": [
+          3360,
+          2000
+        ]
+      },
+      {
+        "name": "portfolio-v15-page-1.png",
+        "hashMatch": true,
+        "dimensions": [
+          3360,
+          2000
+        ]
+      },
+      {
+        "name": "portfolio-v15-page-2.png",
+        "hashMatch": true,
+        "dimensions": [
+          3360,
+          2000
+        ]
+      },
+      {
+        "name": "portfolio-v15-page-3.png",
+        "hashMatch": true,
+        "dimensions": [
+          3360,
+          2000
+        ]
+      }
+    ]
+  },
+  "welcomeCriticalAssetAudit": {
+    "pass69508": {
+      "textures/hello_and_welcome_to_border_stroke_matched.png": false,
+      "textures/hello_and_welcome_to_inner_fill_matched.png": false,
+      "textures/jamos_border_rgba.png": false,
+      "textures/jamos_fill_rgba.png": false
+    },
+    "pass69509_repaired": {
+      "textures/hello_and_welcome_to_border_stroke_matched.png": false,
+      "textures/hello_and_welcome_to_inner_fill_matched.png": false,
+      "textures/jamos_border_rgba.png": false,
+      "textures/jamos_fill_rgba.png": false
+    }
+  },
+  "physicalQuestTestRun": false
+}

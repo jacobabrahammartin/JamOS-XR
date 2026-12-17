@@ -1,0 +1,760 @@
+diff -ruN pass485_work/src/XRInputArbiter.js pass486_work/src/XRInputArbiter.js
+--- pass485_work/src/XRInputArbiter.js	2026-08-18 19:06:58.000000000 +0000
++++ pass486_work/src/XRInputArbiter.js	2026-08-21 12:05:00.132847532 +0000
+@@ -114,6 +114,32 @@
+             timestamp: performance.now(),
+         });
+     }
++    releaseSource(sourceId, reason = "source-release") {
++        if (!sourceId)
++            return false;
++        let released = false;
++        const targetId = this.sourceLocks.get(sourceId);
++        if (targetId) {
++            const lock = this.locks.get(targetId);
++            if (!lock || lock.owner?.sourceId === sourceId) {
++                this.locks.delete(targetId);
++                released = true;
++            }
++            this.sourceLocks.delete(sourceId);
++        }
++        // A source can own at most one capture through sourceLocks, but scrub any
++        // stale lock left by an older transaction before this API existed.
++        for (const [id, lock] of this.locks) {
++            if (lock?.owner?.sourceId !== sourceId)
++                continue;
++            this.locks.delete(id);
++            released = true;
++        }
++        this.diagnostics.lastDecision = `release-source:${sourceId}:${reason}`;
++        this.diagnostics.lastDeniedReason = "";
++        return released;
++    }
++
+     cancelLocksForTargetPrefix(prefix) {
+         for (const targetId of Array.from(this.locks.keys())) {
+             if (targetId.startsWith(prefix))
+diff -ruN pass485_work/src/XRInputRaycaster.js pass486_work/src/XRInputRaycaster.js
+--- pass485_work/src/XRInputRaycaster.js	2026-08-20 01:48:12.000000000 +0000
++++ pass486_work/src/XRInputRaycaster.js	2026-08-21 12:10:31.700882057 +0000
+@@ -466,6 +466,7 @@
+     getInputArbiterDiagnostics(arbiter) {
+         return {
+             sources: this.sourceRegistry.getDiagnostics(),
++            sourceLanes: this.sourceRegistry.getLaneDiagnostics?.() ?? null,
+             activity: this.activityMonitor.getDiagnostics(),
+             targets: defaultXRInteractionTargetRegistry.getDiagnostics(),
+             poke: { enabled: false, disabledReason: "pass69.113-controller-only" },
+@@ -572,6 +573,7 @@
+         snapshot.hoveredTargetId = this.lastHoveredTargetId;
+         snapshot.activeSemanticTargetId = this.activeSemanticTargetId;
+         snapshot.inputSources = this.sourceRegistry.getDiagnostics();
++        snapshot.inputSourceLanes = this.sourceRegistry.getLaneDiagnostics?.() ?? null;
+         snapshot.activityLevels = this.activityMonitor.getDiagnostics();
+         snapshot.physicalPokeEnabled = false;
+         snapshot.handPhysicsRigEnabled = false;
+@@ -682,6 +684,43 @@
+         }
+         return null;
+     }
++    releaseControllerSource(entry, previousSource, reason = "controller-source-lost", nowMs = performance.now()) {
++        if (!entry)
++            return;
++        const sourceId = entry.id;
++        const handedness = entry.handedness === "left" || entry.handedness === "right" ? entry.handedness : "none";
++        this.controllerGrabDragSystem.cancelSource?.(sourceId, this.semanticEventQueue, handedness, reason);
++        this.__jamosInputArbiter?.releaseSource?.(sourceId, reason);
++        this.lastSemanticHitByPointerId.delete(sourceId);
++        this.nativeCursorSelectStartPending.delete(sourceId);
++        this.nativeCursorSelectEndPending.delete(sourceId);
++        this.nativeCursorSqueezeStartPending.delete(sourceId);
++        this.nativeCursorSqueezeEndPending.delete(sourceId);
++        entry.lastTargetId = null;
++        entry.lastTargetDistance = Number.POSITIVE_INFINITY;
++        entry.hovered = false;
++        entry.selectPressed = false;
++        entry.selectJustPressed = false;
++        entry.squeezePressed = false;
++        entry.squeezeJustPressed = false;
++        entry.isPressed = false;
++        entry.justPressed = false;
++        entry.transientSelectPressed = false;
++        entry.transientSqueezePressed = false;
++        entry.interactionArmed = false;
++        entry.__jamosInteractionPhase = "detached";
++        entry.__jamosInteractionPhaseCause = reason;
++        entry.__jamosRaycastInitialized = false;
++        // Preserve one detached settle sample so XRSemanticBridge emits the
++        // source-local hover/press end instead of leaving stale visual ownership.
++        entry.__jamosRaycastLastConnected = true;
++        entry.__jamosBoundSourceRef = null;
++        const actuator = previousSource?.gamepad?.hapticActuators?.[0];
++        try { actuator?.reset?.(); } catch { }
++        entry.lastSourceTransitionAtMs = nowMs;
++        entry.lastSourceTransitionReason = reason;
++    }
++
+     updateControllers(frame, camera, dt = 1 / 72) {
+         this.frameDt = Math.max(1 / 240, Math.min(0.1, dt));
+         if (this.nativeCursorSystem && camera) {
+@@ -702,8 +741,23 @@
+         usedSources.clear();
+         let hasController = false;
+         for (const entry of this.controllers) {
+-            const source = this.resolveControllerSource(inputSources, entry, usedSources);
+-            const isControllerSource = !!source && !source.hand;
++            let source = this.resolveControllerSource(inputSources, entry, usedSources);
++            let isControllerSource = !!source && !source.hand;
++            if (isControllerSource && (source.handedness === "left" || source.handedness === "right")
++                && this.sourceRegistry.isControllerActive(source.handedness) === false) {
++                source = null;
++                isControllerSource = false;
++            }
++            const previousSource = entry.__jamosBoundSourceRef ?? null;
++            const sourceChanged = isControllerSource && previousSource !== source;
++            if (previousSource && (!isControllerSource || sourceChanged))
++                this.releaseControllerSource(entry, previousSource, sourceChanged ? "controller-source-object-rebind" : "controller-source-lost", nowMs);
++            if (sourceChanged) {
++                entry.__jamosBoundSourceRef = source;
++                entry.interactionArmed = false;
++                entry.lastSourceTransitionAtMs = nowMs;
++                entry.lastSourceTransitionReason = "controller-source-available-await-neutral";
++            }
+             if (isControllerSource)
+                 hasController = true;
+             entry.group.updateMatrixWorld(true);
+@@ -724,7 +778,34 @@
+             const rawSelectPressed = isControllerSource && this.readButtonPressedAt(buttons, 0);
+             const rawSqueezePressed = isControllerSource && (this.readButtonPressedAt(buttons, 1)
+                 || (thumbButtonIndex !== 2 && this.readButtonPressedAt(buttons, 2)));
++            const rawAuxPrimaryPressed = isControllerSource && this.readButtonPressedAt(buttons, 4);
++            const rawAuxSecondaryPressed = isControllerSource && this.readButtonPressedAt(buttons, 5);
++            const rawThumbPress = isControllerSource && this.readButtonPressedAt(buttons, thumbButtonIndex);
+             const hasSelectButtonData = isControllerSource && (buttons?.length ?? 0) > 0;
++            const controllerNeutral = isControllerSource
++                && !rawSelectPressed
++                && !rawSqueezePressed
++                && !entry.transientSelectPressed
++                && !entry.transientSqueezePressed
++                && !rawAuxPrimaryPressed
++                && !rawAuxSecondaryPressed
++                && !rawThumbPress
++                && Math.max(Math.abs(nextThumbX), Math.abs(nextThumbY)) <= AXIS_INPUT_DEADZONE;
++            if (isControllerSource && !entry.interactionArmed) {
++                // Drop WebXR actuator edges observed before the replacement source
++                // has reached neutral. They belong to the physical handoff, not to
++                // a new semantic interaction.
++                this.nativeCursorSelectStartPending.delete(entry.id);
++                this.nativeCursorSelectEndPending.delete(entry.id);
++                this.nativeCursorSqueezeStartPending.delete(entry.id);
++                this.nativeCursorSqueezeEndPending.delete(entry.id);
++                if (controllerNeutral) {
++                    entry.interactionArmed = true;
++                    entry.lastSourceTransitionAtMs = nowMs;
++                    entry.lastSourceTransitionReason = "controller-neutral-armed";
++                }
++            }
++            const controllerCanInteract = isControllerSource && entry.interactionArmed;
+             // WebXR select/squeeze events are authoritative fallbacks on Quest-class
+             // runtimes. Some browser/gamepad model combinations expose a grip button
+             // object but keep its pressed/value false while the WebXR squeezestart event
+@@ -734,12 +815,12 @@
+             // anchored developer panels actually detach on grip.
+             if (hasSelectButtonData && !rawSelectPressed && entry.transientSelectPressed)
+                 entry.transientSelectPressed = false;
+-            const nextSelect = isControllerSource && (rawSelectPressed || (!hasSelectButtonData && entry.transientSelectPressed));
+-            const nextSqueeze = isControllerSource && (rawSqueezePressed || entry.transientSqueezePressed);
+-            const nextAuxPrimary = isControllerSource && this.readButtonPressedAt(buttons, 4);
+-            const nextAuxSecondary = isControllerSource && this.readButtonPressedAt(buttons, 5);
+-            const nextAux = isControllerSource && !!(nextAuxPrimary || nextAuxSecondary);
+-            const nextThumbPress = isControllerSource && this.readButtonPressedAt(buttons, thumbButtonIndex);
++            const nextSelect = controllerCanInteract && (rawSelectPressed || (!hasSelectButtonData && entry.transientSelectPressed));
++            const nextSqueeze = controllerCanInteract && (rawSqueezePressed || entry.transientSqueezePressed);
++            const nextAuxPrimary = controllerCanInteract && rawAuxPrimaryPressed;
++            const nextAuxSecondary = controllerCanInteract && rawAuxSecondaryPressed;
++            const nextAux = controllerCanInteract && !!(nextAuxPrimary || nextAuxSecondary);
++            const nextThumbPress = controllerCanInteract && rawThumbPress;
+             entry.selectJustPressed = nextSelect && !entry.selectPressed;
+             entry.squeezeJustPressed = nextSqueeze && !entry.squeezePressed;
+             entry.auxPrimaryJustPressed = nextAuxPrimary && !entry.auxPrimaryPressed;
+@@ -756,10 +837,10 @@
+             entry.isPressed = entry.selectPressed;
+             entry.handedness = isControllerSource ? (source?.handedness ?? entry.handedness) : "none";
+             entry.connected = isControllerSource;
+-            entry.thumbstickX = entry.connected ? nextThumbX : 0;
+-            entry.thumbstickY = entry.connected ? nextThumbY : 0;
+-            entry.rawThumbstickX = entry.connected ? rawThumbX : 0;
+-            entry.rawThumbstickY = entry.connected ? rawThumbY : 0;
++            entry.thumbstickX = entry.connected && entry.interactionArmed ? nextThumbX : 0;
++            entry.thumbstickY = entry.connected && entry.interactionArmed ? nextThumbY : 0;
++            entry.rawThumbstickX = entry.connected && entry.interactionArmed ? rawThumbX : 0;
++            entry.rawThumbstickY = entry.connected && entry.interactionArmed ? rawThumbY : 0;
+             entry.confidence = entry.connected ? 1 : 0;
+             if (entry.connected
+                 && entry.controllerModel
+@@ -803,6 +884,8 @@
+                 entry.thumbstickJustPressed = false;
+                 entry.transientSelectPressed = false;
+                 entry.transientSqueezePressed = false;
++                entry.interactionArmed = false;
++                entry.__jamosBoundSourceRef = null;
+             }
+             this.applyLineVisual(entry);
+         }
+@@ -1366,6 +1449,10 @@
+             line,
+             raycaster,
+             connected: false,
++            interactionArmed: false,
++            __jamosBoundSourceRef: null,
++            lastSourceTransitionAtMs: 0,
++            lastSourceTransitionReason: "created",
+             isPressed: false,
+             justPressed: false,
+             squeezePressed: false,
+@@ -1484,6 +1571,9 @@
+             controllerGroup.addEventListener?.("connected", ((event) => {
+                 (pointer.group.userData ??= {}).__jamosInputSourceRef = event?.data ?? null;
+                 pointer.handedness = event?.data?.handedness ?? pointer.handedness;
++                pointer.interactionArmed = false;
++                pointer.lastSourceTransitionAtMs = performance.now();
++                pointer.lastSourceTransitionReason = "controller-connected-await-neutral";
+                 pointer.controllerExposureMaterialCount = this.synchronizeControllerModelPresentation(i, controllerModel, "controller-connected");
+                 this.controllerWireframeVFX.controllerConnected(i, performance.now());
+                 pointer.controllerExposureAuditAt = performance.now();
+@@ -1497,6 +1587,8 @@
+                     pointer.gripGroup.visible = true;
+             }));
+             controllerGroup.addEventListener?.("disconnected", (() => {
++                const previousSource = pointer.__jamosBoundSourceRef ?? pointer.group.userData?.__jamosInputSourceRef ?? null;
++                this.releaseControllerSource(pointer, previousSource, "controller-disconnected-event", performance.now());
+                 if (pointer.group.userData)
+                     delete pointer.group.userData.__jamosInputSourceRef;
+                 pointer.transientSelectPressed = false;
+diff -ruN pass485_work/src/xr/controllers/XRControllerGrabDragSystem.js pass486_work/src/xr/controllers/XRControllerGrabDragSystem.js
+--- pass485_work/src/xr/controllers/XRControllerGrabDragSystem.js	2026-08-19 03:40:24.000000000 +0000
++++ pass486_work/src/xr/controllers/XRControllerGrabDragSystem.js	2026-08-21 12:05:07.570978460 +0000
+@@ -84,6 +84,26 @@
+         }
+     }
+ 
++    cancelSource(sourceId, queue, handedness = "none", reason = "source-lost") {
++        const record = this.active.get(sourceId);
++        if (!record)
++            return false;
++        this.active.delete(sourceId);
++        queue?.push?.({
++            action: "cancel",
++            sourceKind: "controller",
++            handedness,
++            interactionType: "grab",
++            targetId: record.id,
++            target: record.target,
++            targetObject: record.target?.object ?? null,
++            sourceId,
++            timestamp: performance.now(),
++            reason,
++        });
++        return true;
++    }
++
+     getActiveTargetIds() {
+         return Array.from(this.active.values()).map((entry) => entry.id);
+     }
+diff -ruN pass485_work/src/xr/hands/XRHolographicHandRenderer.js pass486_work/src/xr/hands/XRHolographicHandRenderer.js
+--- pass485_work/src/xr/hands/XRHolographicHandRenderer.js	2026-08-20 04:34:28.000000000 +0000
++++ pass486_work/src/xr/hands/XRHolographicHandRenderer.js	2026-08-21 12:05:30.619625669 +0000
+@@ -29,6 +29,7 @@
+ }
+ 
+ export class XRHolographicHandRenderer {
++    suppressedHandedness = new Set();
+     constructor({ scene }) {
+         this.scene = scene;
+         this.entries = new Map();
+@@ -127,6 +128,15 @@
+         };
+     }
+ 
++    setSourceSuppressed(handedness, suppressed) {
++        if (handedness !== "left" && handedness !== "right")
++            return;
++        if (suppressed)
++            this.suppressedHandedness.add(handedness);
++        else
++            this.suppressedHandedness.delete(handedness);
++    }
++
+     update(handStates, dt = 1 / 72, nowMs = performance.now()) {
+         if (this.disposed || !this.started)
+             return;
+@@ -143,10 +153,11 @@
+ 
+     updateEntry(entry, state, dt, timeSeconds) {
+         const fullRig = state?.capabilities?.fullVisualRigValid === true;
+-        const lifecycleLive = state?.phase === "acquiring" || state?.phase === "tracked" || state?.phase === "degraded";
++        const sourceSuppressed = this.suppressedHandedness.has(state?.handedness);
++        const lifecycleLive = !sourceSuppressed && (state?.phase === "acquiring" || state?.phase === "tracked" || state?.phase === "degraded");
+         if (fullRig)
+             entry.everPresented = true;
+-        entry.targetMaterialization = (fullRig || (entry.everPresented && lifecycleLive)) ? 1 : 0;
++        entry.targetMaterialization = !sourceSuppressed && (fullRig || (entry.everPresented && lifecycleLive)) ? 1 : 0;
+ 
+         if (state?.validJoints > 0)
+             this.applyJointPose(entry, state);
+diff -ruN pass485_work/src/xr/hands/XRImmersiveHandRuntimeAuthority.js pass486_work/src/xr/hands/XRImmersiveHandRuntimeAuthority.js
+--- pass485_work/src/xr/hands/XRImmersiveHandRuntimeAuthority.js	2026-08-21 11:19:03.548589952 +0000
++++ pass486_work/src/xr/hands/XRImmersiveHandRuntimeAuthority.js	2026-08-21 12:06:02.227603028 +0000
+@@ -190,6 +190,18 @@
+     return `${context.sourceKind ?? "unknown"}:${context.sourceId ?? context.handedness ?? "none"}`;
+ }
+ 
++function createHandLaneRecord(handedness) {
++    return {
++        handedness,
++        active: false,
++        interactionArmed: false,
++        sourceRef: null,
++        transitionCount: 0,
++        lastTransitionAtMs: 0,
++        lastReason: "init",
++    };
++}
++
+ export class XRImmersiveHandRuntimeAuthority {
+     constructor({ renderer, scene, input, arbiter, gestureContext = {} }) {
+         this.renderer = renderer;
+@@ -222,6 +234,11 @@
+         this.augmentedTargets = new WeakSet();
+         this.lastRegistryRevision = -1;
+         this.feedbackByRoot = new Map();
++        this.handLaneBySide = new Map([
++            ["left", createHandLaneRecord("left")],
++            ["right", createHandLaneRecord("right")],
++        ]);
++        this.gestureHandsScratch = [];
+         this.running = false;
+     }
+ 
+@@ -234,6 +251,15 @@
+         this.confirmGesture.reset?.();
+         this.sampler.attachSession?.(session ?? null);
+         this.holographicHands.start();
++        for (const lane of this.handLaneBySide.values()) {
++            lane.active = false;
++            lane.interactionArmed = false;
++            lane.sourceRef = null;
++            lane.transitionCount = 0;
++            lane.lastTransitionAtMs = 0;
++            lane.lastReason = "session-start";
++            this.holographicHands.setSourceSuppressed?.(lane.handedness, false);
++        }
+         this.lastRegistryRevision = -1;
+         this.augmentTargetsIfNeeded(true);
+     }
+@@ -259,6 +285,14 @@
+             precisionConfirm: this.confirmGesture.getDiagnostics?.() ?? [],
+             handRay: this.handRay.getDiagnostics?.() ?? [],
+             immersiveRailGestures: this.gestures.getDiagnostics?.() ?? null,
++            sourceLanes: Array.from(this.handLaneBySide.values()).map((lane) => ({
++                handedness: lane.handedness,
++                active: lane.active,
++                interactionArmed: lane.interactionArmed,
++                transitionCount: lane.transitionCount,
++                lastTransitionAtMs: lane.lastTransitionAtMs,
++                lastReason: lane.lastReason,
++            })),
+             augmentedRevision: this.lastRegistryRevision,
+         };
+     }
+@@ -270,6 +304,10 @@
+         const add = (source) => {
+             if (!source?.hand || this.sourceSeen.has(source))
+                 return;
++            const handedness = source?.handedness;
++            if ((handedness === "left" || handedness === "right")
++                && this.input?.sourceRegistry?.isHandActive?.(handedness) === false)
++                return;
+             this.sourceSeen.add(source);
+             out.push(source);
+         };
+@@ -293,6 +331,70 @@
+         return out;
+     }
+ 
++    getHandLane(handedness) {
++        return this.handLaneBySide.get(handedness) ?? null;
++    }
++
++    reconcileHandLane(handState, nowMs) {
++        const handedness = handState?.handedness;
++        const lane = this.getHandLane(handedness);
++        if (!lane)
++            return false;
++        const registryAllows = this.input?.sourceRegistry?.isHandActive?.(handedness) !== false;
++        const active = registryAllows && handState?.sourcePresent === true;
++        const sourceChanged = active && lane.sourceRef !== handState?.sourceRef;
++        const becameInactive = lane.active && !active;
++        const becameActive = !lane.active && active;
++
++        if (becameInactive)
++            this.releaseHandSource(handedness, nowMs, "same-side-source-yield");
++
++        if (becameInactive || becameActive || sourceChanged) {
++            lane.transitionCount += 1;
++            lane.lastTransitionAtMs = nowMs;
++            lane.lastReason = becameInactive
++                ? "yielded-to-controller-or-source-lost"
++                : sourceChanged
++                    ? "hand-source-object-rebind"
++                    : "hand-source-available";
++        }
++
++        lane.active = active;
++        lane.sourceRef = active ? handState?.sourceRef ?? null : null;
++        this.holographicHands.setSourceSuppressed?.(handedness, !active && this.input?.sourceRegistry?.isControllerActive?.(handedness) === true);
++
++        if (!active) {
++            lane.interactionArmed = false;
++            return false;
++        }
++
++        // A returning/rebound hand begins neutral. A pinch already held when Quest
++        // exposes the source cannot become a synthetic press inherited from the
++        // controller lane. One observed neutral sample arms all hand interactions.
++        if (becameActive || sourceChanged)
++            lane.interactionArmed = false;
++        if (!lane.interactionArmed) {
++            const primaryNeutral = handState?.pinch !== true && handState?.runtimeSelect !== true;
++            if (!primaryNeutral)
++                return false;
++            lane.interactionArmed = true;
++            lane.lastReason = "hand-neutral-armed";
++        }
++        return true;
++    }
++
++    releaseHandSource(handedness, nowMs, reason) {
++        const sourceId = `hand:${handedness}`;
++        this.handRay.cancelHand?.(handedness, this.arbiter, this.events, nowMs, reason);
++        this.poke.cancelHand?.(handedness, this.events, nowMs, this.arbiter, reason);
++        this.immersiveCards.cancelHand?.(handedness, this.events, nowMs, reason);
++        this.arbiter?.releaseSource?.(sourceId, reason);
++        this.indexAim.suspend?.(handedness, nowMs);
++        this.structuralPointerFrame.suspend?.(handedness, nowMs);
++        // Pointer lifecycle preference is intentionally preserved across temporary
++        // same-side controller ownership; no pointerLifecycle.reset() occurs here.
++    }
++
+     update(frame, dt = 1 / 72, nowMs = performance.now()) {
+         this.removeAppliedFeedback();
+         if (!this.running || !this.session || !frame)
+@@ -304,8 +406,15 @@
+         const sources = this.collectHandSources(this.session);
+         this.sampler.update(frame, referenceSpace, sources, dt, nowMs, this.session);
+         const hands = this.sampler.getStates();
++        const gestureHands = this.gestureHandsScratch;
++        gestureHands.length = 0;
++        for (let i = 0; i < hands.length; i++) {
++            const hand = hands[i];
++            if (this.reconcileHandLane(hand, nowMs))
++                gestureHands.push(hand);
++        }
+         this.holographicHands.update(hands, dt, nowMs);
+-        this.gestures.reconcileAuthoritativeMode(hands, nowMs);
++        this.gestures.reconcileAuthoritativeMode(gestureHands, nowMs);
+         if (this.gestures.consumeModeDeactivated()) {
+             this.handRay.cancelTelekinesisCaptures?.(
+                 this.arbiter,
+@@ -318,7 +427,11 @@
+         for (let i = 0; i < hands.length; i++) {
+             const hand = hands[i];
+             const handedness = hand?.handedness;
++            const handLane = this.getHandLane(handedness);
++            if (!handLane?.active || !handLane.interactionArmed)
++                continue;
+             const rayCaptured = this.handRay.isCaptured?.(handedness) === true;
++            this.input?.sourceRegistry?.noteActivity?.(handedness, "hand", nowMs);
+ 
+             // PASS69.483: lifecycle is resolved first. A retracted pointer keeps
+             // hand/direct/gesture sampling alive while the expensive distance aim
+@@ -364,7 +477,7 @@
+             this.handRay.update(hand, indexAim, pointerState, confirmState, roots, this.registry, this.arbiter, this.events, dt, nowMs, cardOwns || bilateralSuppressesRay);
+         }
+         this.gestures.updateBilateralBack(
+-            hands,
++            gestureHands,
+             (handedness) => this.isHandBusyForBilateralBack(handedness),
+             (handedness, reason) => this.handRay.cancelHand?.(handedness, this.arbiter, this.events, nowMs, reason),
+             dt,
+@@ -700,6 +813,12 @@
+         this.running = false;
+         this.sourceScratch.length = 0;
+         this.sourceSeen.clear();
++        this.gestureHandsScratch.length = 0;
++        for (const lane of this.handLaneBySide.values()) {
++            lane.active = false;
++            lane.interactionArmed = false;
++            lane.sourceRef = null;
++        }
+         this.feedbackByRoot.clear();
+     }
+ }
+diff -ruN pass485_work/src/xr/hands/XRPhysicalPokeSystem.js pass486_work/src/xr/hands/XRPhysicalPokeSystem.js
+--- pass485_work/src/xr/hands/XRPhysicalPokeSystem.js	2026-08-20 16:34:42.000000000 +0000
++++ pass486_work/src/xr/hands/XRPhysicalPokeSystem.js	2026-08-21 12:05:18.653181915 +0000
+@@ -728,6 +728,15 @@
+         });
+     }
+ 
++    cancelHand(handedness, queue, now = performance.now(), arbiter = null, reason = "physical-poke-source-lost") {
++        const record = this.getRecord?.(handedness);
++        if (!record)
++            return false;
++        const hadOwnership = record.phase !== "idle" || !!record.target || record.semanticHoverActive === true;
++        this.cancelRecord(record, queue, now, reason, arbiter);
++        return hadOwnership;
++    }
++
+     cancelAll(queue, now = performance.now(), arbiter = null) {
+         for (const record of this.records)
+             this.cancelRecord(record, queue, now, "physical-poke-cancel-all", arbiter);
+diff -ruN pass485_work/src/xr/input/XRInputSourceRegistry.js pass486_work/src/xr/input/XRInputSourceRegistry.js
+--- pass485_work/src/xr/input/XRInputSourceRegistry.js	2026-08-20 01:48:12.000000000 +0000
++++ pass486_work/src/xr/input/XRInputSourceRegistry.js	2026-08-21 12:10:24.568724725 +0000
+@@ -1,57 +1,204 @@
+ // @ts-nocheck
+-const CONTROLLER_ACTIVITY_KEY_LEFT = "controller:left";
+-const CONTROLLER_ACTIVITY_KEY_RIGHT = "controller:right";
+-const CONTROLLER_ACTIVITY_KEY_NONE = "controller:none";
+-function controllerActivityKey(handedness) {
+-    if (handedness === "left")
+-        return CONTROLLER_ACTIVITY_KEY_LEFT;
+-    if (handedness === "right")
+-        return CONTROLLER_ACTIVITY_KEY_RIGHT;
+-    return CONTROLLER_ACTIVITY_KEY_NONE;
++
++const SIDE_LEFT = "left";
++const SIDE_RIGHT = "right";
++const KIND_HAND = "hand";
++const KIND_CONTROLLER = "controller";
++const PHASE_EMPTY = "empty";
++const PHASE_HAND = "hand-active";
++const PHASE_CONTROLLER = "controller-active";
++
++function normalizedSide(value) {
++    return value === SIDE_LEFT || value === SIDE_RIGHT ? value : null;
+ }
++
++function sourceKey(kind, handedness) {
++    return `${kind}:${handedness}`;
++}
++
++function createLane(handedness) {
++    return {
++        handedness,
++        phase: PHASE_EMPTY,
++        ownerKind: null,
++        handSource: null,
++        controllerSource: null,
++        handPresent: false,
++        controllerPresent: false,
++        transitionCount: 0,
++        transitionAtMs: 0,
++        lastReason: "init",
++    };
++}
++
++/**
++ * PASS69.486 — one canonical per-side XR input-source registry.
++ *
++ * The registry records physical source presence and resolves only same-side
++ * participation. Opposite sides never compete here. If Quest briefly exposes a
++ * hand and controller on the same side, the controller owns that side until it
++ * disappears; its actuator still has to pass the controller-neutral re-entry
++ * gate before it can submit interactions.
++ *
++ * This class owns source truth only. It does not raycast, sample hand joints,
++ * own captures, or translate controller state into hand state.
++ */
+ export class XRInputSourceRegistry {
+-    activity = new Map();
+-    knownControllerSources = new WeakSet();
++    constructor() {
++        this.left = createLane(SIDE_LEFT);
++        this.right = createLane(SIDE_RIGHT);
++        this.activity = new Map();
++        this.revision = 0;
++        this.lastUpdatedAtMs = 0;
++    }
++
++    getLane(handedness) {
++        return handedness === SIDE_LEFT ? this.left : handedness === SIDE_RIGHT ? this.right : null;
++    }
++
++    getRevision() {
++        return this.revision;
++    }
++
+     updateFromSession(session, nowMs = performance.now()) {
+         this.updateFromSources(session?.inputSources ?? [], nowMs);
+     }
+-    // PASS69.217 — the raycaster already materializes the current source list in
+-    // a persistent scratch array. Accepting any iterable here removes the former
+-    // Array.from allocation and lets that same source snapshot serve both systems.
++
+     updateFromSources(sources, nowMs = performance.now()) {
+-        for (const source of sources) {
+-            // PASS69.113: controller-only XR interaction. Ignore WebXR hand sources here
+-            // so diagnostics and activity state cannot wake hand interaction paths.
+-            if (source?.hand)
++        let leftHand = null;
++        let rightHand = null;
++        let leftController = null;
++        let rightController = null;
++
++        for (const source of sources ?? []) {
++            const side = normalizedSide(source?.handedness);
++            if (!side)
+                 continue;
+-            if (source && (typeof source === "object" || typeof source === "function")) {
+-                if (this.knownControllerSources.has(source))
+-                    continue;
+-                this.knownControllerSources.add(source);
++            if (source?.hand) {
++                if (side === SIDE_LEFT)
++                    leftHand ??= source;
++                else
++                    rightHand ??= source;
++            }
++            else {
++                if (side === SIDE_LEFT)
++                    leftController ??= source;
++                else
++                    rightController ??= source;
+             }
+-            const handedness = String(source?.handedness ?? "none");
+-            const key = controllerActivityKey(handedness);
+-            if (!this.activity.has(key))
+-                this.activity.set(key, { kind: "controller", handedness, lastActiveAt: nowMs });
+         }
++
++        this.commitLane(this.left, leftHand, leftController, nowMs);
++        this.commitLane(this.right, rightHand, rightController, nowMs);
++        this.lastUpdatedAtMs = nowMs;
++    }
++
++    commitLane(lane, handSource, controllerSource, nowMs) {
++        const previousPhase = lane.phase;
++        const previousOwnerKind = lane.ownerKind;
++        const previousHandSource = lane.handSource;
++        const previousControllerSource = lane.controllerSource;
++
++        lane.handSource = handSource ?? null;
++        lane.controllerSource = controllerSource ?? null;
++        lane.handPresent = !!handSource;
++        lane.controllerPresent = !!controllerSource;
++
++        // Same-side hand/controller overlap is deterministic: physically picking
++        // up the controller takes that side. The opposite lane is unaffected.
++        if (lane.controllerPresent) {
++            lane.phase = PHASE_CONTROLLER;
++            lane.ownerKind = KIND_CONTROLLER;
++        }
++        else if (lane.handPresent) {
++            lane.phase = PHASE_HAND;
++            lane.ownerKind = KIND_HAND;
++        }
++        else {
++            lane.phase = PHASE_EMPTY;
++            lane.ownerKind = null;
++        }
++
++        const changed = previousPhase !== lane.phase
++            || previousOwnerKind !== lane.ownerKind
++            || previousHandSource !== lane.handSource
++            || previousControllerSource !== lane.controllerSource;
++        if (!changed)
++            return;
++
++        lane.transitionCount += 1;
++        lane.transitionAtMs = nowMs;
++        lane.lastReason = previousPhase === lane.phase
++            ? "source-object-rebind"
++            : `${previousPhase}->${lane.phase}`;
++        this.revision += 1;
++    }
++
++    isHandActive(handedness) {
++        return this.getLane(handedness)?.ownerKind === KIND_HAND;
+     }
++
++    isControllerActive(handedness) {
++        return this.getLane(handedness)?.ownerKind === KIND_CONTROLLER;
++    }
++
++    getActiveSource(handedness) {
++        const lane = this.getLane(handedness);
++        if (!lane)
++            return null;
++        return lane.ownerKind === KIND_CONTROLLER
++            ? lane.controllerSource
++            : lane.ownerKind === KIND_HAND
++                ? lane.handSource
++                : null;
++    }
++
++    getActiveSourceId(handedness) {
++        const lane = this.getLane(handedness);
++        return lane?.ownerKind ? sourceKey(lane.ownerKind, lane.handedness) : null;
++    }
++
+     noteActivity(handedness, kind, nowMs = performance.now()) {
+-        if (kind !== "controller")
++        const side = normalizedSide(handedness);
++        if (!side || (kind !== KIND_CONTROLLER && kind !== KIND_HAND))
+             return;
+-        const normalizedHandedness = handedness === "left" || handedness === "right" ? handedness : "none";
+-        const key = controllerActivityKey(normalizedHandedness);
++        const key = sourceKey(kind, side);
+         const existing = this.activity.get(key);
+         if (existing) {
+             existing.lastActiveAt = nowMs;
+             return;
+         }
+-        this.activity.set(key, { kind: "controller", handedness: normalizedHandedness, lastActiveAt: nowMs });
++        this.activity.set(key, { kind, handedness: side, lastActiveAt: nowMs });
+     }
++
+     getDiagnostics() {
++        // Preserve the existing diagnostics API shape for downstream developer UI.
+         return Array.from(this.activity.values());
+     }
++
++    getLaneDiagnostics() {
++        const summarize = (lane) => ({
++            handedness: lane.handedness,
++            phase: lane.phase,
++            ownerKind: lane.ownerKind,
++            handPresent: lane.handPresent,
++            controllerPresent: lane.controllerPresent,
++            transitionCount: lane.transitionCount,
++            transitionAtMs: lane.transitionAtMs,
++            lastReason: lane.lastReason,
++        });
++        return {
++            revision: this.revision,
++            lastUpdatedAtMs: this.lastUpdatedAtMs,
++            lanes: [summarize(this.left), summarize(this.right)],
++        };
++    }
++
+     reset() {
++        this.left = createLane(SIDE_LEFT);
++        this.right = createLane(SIDE_RIGHT);
+         this.activity.clear();
+-        this.knownControllerSources = new WeakSet();
++        this.revision += 1;
++        this.lastUpdatedAtMs = 0;
+     }
+ }

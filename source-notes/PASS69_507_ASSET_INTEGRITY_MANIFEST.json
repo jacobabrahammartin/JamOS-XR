@@ -1,0 +1,26 @@
+{
+  "pass": "PASS69.507",
+  "glb_count": 425,
+  "hand_assets": {
+    "assets/xr/hands/holographic/left.glb": {
+      "size": 94572,
+      "sha256": "bc67783144944ea1cda54d9247885825ea5fb9d4651469fe7d00be517a5c2b87"
+    },
+    "assets/xr/hands/holographic/right.glb": {
+      "size": 94004,
+      "sha256": "291790c14f7f88a7f9bd35330c47392ed8e8d395ae6728f4bb7089f1bc1f2b96"
+    }
+  },
+  "changed_runtime_files": {
+    "src/JamOSXRAdapter.js": "b44107d7bfe13d08a540dc1d829cf2be0f0a4353b58595fba2479285e7c7b301",
+    "src/xr/controllers/XRControllerLocatorAuthority.js": "69c33125a0f0ea8f88b39cc73580e468cae0fdacafe738eb001594ef202a16b7",
+    "src/xr/hands/XRControllerHandGraspSolver.js": "a3c46d348f6693df18fc3084b25c33dd8c651b4d8edb1587c9ca32abf7c32cbf",
+    "src/xr/hands/XRHandSprawlGestureResolver.js": "49adc80afa8b9426285eabbb6ebd79396e7c9aaf742896b9f2df5ee8c21d09dc",
+    "src/xr/hands/XRImmersiveHandRuntimeAuthority.js": "15f3c6426f099f7d8aa1e6b57286ef00e5d07a7c299f25ecb0bcdabcb704852b"
+  },
+  "protected_shell": {
+    "index.html": "ba7261b760c55a49a4d44d0a3605740bd38bc10f1394828fd08b1ee3c233d97b",
+    "assets/index.css": "43a32850de5d05d0a9aeee29ce9db4296f9c3035adbaec5307b7307dba19b8a6",
+    "assets/web/search-card-rail.css": "90f98d771b12eaad25600cba745eb3fb414babe80618f38898862283fff016d0"
+  }
+}

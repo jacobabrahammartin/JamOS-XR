@@ -1,0 +1,136 @@
+PASS69.500 AUTOMATED VERIFICATION: 135/135 passed
+PASS exactly seven intended production source files changed
+PASS node syntax: src/XRInputRaycaster.js
+PASS node syntax: src/xr/controllers/XRControllerEntryPresentationAuthority.js
+PASS node syntax: src/xr/hands/XRControllerHandGraspSolver.js
+PASS node syntax: src/xr/hands/XRHandPresentationAuthority.js
+PASS node syntax: src/xr/hands/XRHolographicHandRenderer.js
+PASS node syntax: src/xr/hands/XRImmersiveHandRuntimeAuthority.js
+PASS node syntax: src/xr/input/XRInputSourceRegistry.js
+PASS protected byte-identical: src/main.js
+PASS protected byte-identical: src/JamOSXRAdapter.js
+PASS protected byte-identical: src/xr/hands/XRHandJointSampler.js
+PASS protected byte-identical: src/xr/hands/XRHandConfirmGestureResolver.js
+PASS protected byte-identical: src/xr/hands/XRHandSprawlGestureResolver.js
+PASS protected byte-identical: src/xr/hands/XRImmersiveCardRailGestureSystem.js
+PASS protected byte-identical: src/xr/hands/XRImmersiveCardRailHandInteraction.js
+PASS protected byte-identical: src/xr/hands/XRImmersiveLimbNavigationGestureResolver.js
+PASS protected byte-identical: src/xr/hands/XRIndexAimResolver.js
+PASS protected byte-identical: src/xr/hands/XRHandGrabDragSystem.js
+PASS protected byte-identical: src/xr/hands/XRPhysicalPokeSystem.js
+PASS protected byte-identical: src/xr/hands/XRHandRayPointerSystem.js
+PASS protected byte-identical: src/xr/hands/XRHandPointerLifecycleAuthority.js
+PASS protected byte-identical: src/xr/hands/XRHandMaterializationEffect.js
+PASS protected byte-identical: src/xr/hands/XRHandDematerializationEffect.js
+PASS protected byte-identical: src/xr/hands/XRHolographicHandMaterial.js
+PASS protected byte-identical: src/xr/hands/XRHandVoxelCertificationPresenter.js
+PASS protected byte-identical: src/xr/controllers/XRControllerWireframeVFXAuthority.js
+PASS protected byte-identical: src/xr/controllers/XRControllerInputSystem.js
+PASS protected byte-identical: src/xr/controllers/XRControllerRaySystem.js
+PASS protected byte-identical: src/xr/controllers/XRControllerGrabDragSystem.js
+PASS protected byte-identical: src/xr/input/XRActivityMonitor.js
+PASS protected byte-identical: src/CardRail.js
+PASS protected byte-identical: src/BrowserAnimationOwnershipGate.js
+PASS protected byte-identical: src/DOMPresenterEventGuard.js
+PASS protected byte-identical: src/input/XRBrowserWebRailNavigation.js
+PASS protected byte-identical: src/input/JamOSInputOwnershipDirector.js
+PASS XRWB authority hash: src/main.js
+PASS XRWB authority hash: src/input/XRBrowserWebRailNavigation.js
+PASS XRWB authority hash: src/input/JamOSInputOwnershipDirector.js
+PASS XRWB authority hash: src/CardRail.js
+PASS XRWB authority hash: src/CardRailFocusOverlay.js
+PASS XRWB authority hash: src/CardRailGlassWrapper.js
+PASS XRWB authority hash: src/BrowserAnimationOwnershipGate.js
+PASS XRWB authority hash: src/DOMPresenterEventGuard.js
+PASS XRWB authority hash: src/JamOSBrowserSurfaceAuthority.js
+PASS XRWB authority hash: src/JamOSWebAdapter.js
+PASS XRWB authority hash: src/CursorSystem.js
+PASS XRWB authority hash: src/ModeGate.js
+PASS XRWB authority hash: src/ExperienceModeEvents.js
+PASS XRWB authority hash: src/WebEnvironmentalModePanel.js
+PASS XRWB authority hash: src/JamOSExperienceChooserGate.js
+PASS XRWB authority hash: src/JamOSPresenterOwnershipRegistry.js
+PASS XRWB authority hash: src/JamOSRuntimeDormancyAuthority.js
+PASS XRWB authority hash: src/JamOSDomOwnershipReclaimer.js
+PASS XRWB authority hash: src/sections.js
+PASS XRWB authority hash: src/router.js
+PASS registry has reusable session source scratch
+PASS registry observes trackedSources
+PASS registry trackedSources restricted to hands
+PASS registry does not allocate addTrackedHand closure per frame
+PASS raycaster uses updateFromSession
+PASS controller pose phase exists: unavailable
+PASS controller pose phase exists: awaiting-current-pose
+PASS controller pose phase exists: tracked
+PASS controller pose phase exists: pose-lost
+PASS direct gripSpace frame.getPose sampling
+PASS direct targetRaySpace frame.getPose sampling
+PASS grip visual gated by tracked grip pose
+PASS old source-exists grip visibility removed
+PASS connected event no longer forces grip visible
+PASS interaction requires spatial target-ray tracking
+PASS ray group visibility requires spatial tracking
+PASS ray line visibility requires spatial tracking
+PASS controller motion sample resets across pose loss
+PASS controller pose invalidated on XRSession object change
+PASS controller session pose field exists
+PASS Three controller world-matrix maintenance preserved
+PASS entry presenter has poseState
+PASS entry presenter has awaiting-pose phase
+PASS entry tryStart requires tracked pose
+PASS entry presenter exposes controllerPoseTracked
+PASS entry presenter exposes controllerPoseLost
+PASS entry pose loss disposes transient presentation
+PASS completed held entry not replayed on pose loss comment/logic
+PASS hand retained bootstrap removed
+PASS hand starts withheld without current pose
+PASS hand raw partial pose returns updated joint count
+PASS fresh hand requires full current rig before establishment
+PASS hand root visibility requires spatialPoseCurrent
+PASS hand has awaiting-current-pose spatial phase
+PASS hand has degraded spatial phase
+PASS hand has pose-lost spatial phase
+PASS holographic renderer beginSession resets grasp
+PASS holographic beginSession hides existing roots
+PASS runtime resets sampler at session start
+PASS runtime begins holographic current session
+PASS controller-owned zero-joint hand withheld
+PASS warm controller hand can remain pose-withheld
+PASS controller-grasp materialization requires current hand pose
+PASS grasp invariant preserved: LAB_HELD_SCORE=0.66
+PASS grasp invariant preserved: LAB_RELEASED_SCORE=0.30
+PASS grasp invariant preserved: LAB_PICKUP_HOLD_SECONDS=0.18
+PASS grasp invariant preserved: LAB_RELEASE_HOLD_SECONDS=0.35
+PASS grasp invariant preserved: HELD_CALIBRATION_TARGET_SAMPLES=20
+PASS Lab tracking loss grace 0.45 seconds
+PASS grasp requires tracked current grip pose
+PASS calibration consumes current grip snapshot
+PASS physical relationship consumes current grip snapshot
+PASS controller-rooted pose consumes current grip snapshot
+PASS stale Three grip getWorldPosition removed from grasp solver
+PASS stale Three grip getWorldQuaternion removed from grasp solver
+PASS held semantic grace does not keep spatial root
+PASS accepted calibration can reacquire after pose return
+PASS tracking-loss diagnostic exposed
+PASS tracking-loss grace diagnostic exposed
+PASS no new setTimeout in src/xr/hands/XRHolographicHandRenderer.js
+PASS no new setInterval in src/xr/hands/XRHolographicHandRenderer.js
+PASS no new setTimeout in src/xr/input/XRInputSourceRegistry.js
+PASS no new setInterval in src/xr/input/XRInputSourceRegistry.js
+PASS no new setTimeout in src/xr/controllers/XRControllerEntryPresentationAuthority.js
+PASS no new setInterval in src/xr/controllers/XRControllerEntryPresentationAuthority.js
+PASS no new setTimeout in src/xr/hands/XRImmersiveHandRuntimeAuthority.js
+PASS no new setInterval in src/xr/hands/XRImmersiveHandRuntimeAuthority.js
+PASS no new setTimeout in src/XRInputRaycaster.js
+PASS no new setInterval in src/XRInputRaycaster.js
+PASS no new setTimeout in src/xr/hands/XRHandPresentationAuthority.js
+PASS no new setInterval in src/xr/hands/XRHandPresentationAuthority.js
+PASS no new setTimeout in src/xr/hands/XRControllerHandGraspSolver.js
+PASS no new setInterval in src/xr/hands/XRControllerHandGraspSolver.js
+PASS baseline constant unchanged: LAB_HELD_SCORE
+PASS baseline constant unchanged: LAB_RELEASED_SCORE
+PASS baseline constant unchanged: LAB_PICKUP_HOLD_SECONDS
+PASS baseline constant unchanged: LAB_RELEASE_HOLD_SECONDS
+PASS baseline constant unchanged: HELD_CALIBRATION_TARGET_SAMPLES
+PASS baseline constant unchanged: HELD_CALIBRATION_MIN_QUALITY
+PASS executable registry + hand-presentation behavior probe

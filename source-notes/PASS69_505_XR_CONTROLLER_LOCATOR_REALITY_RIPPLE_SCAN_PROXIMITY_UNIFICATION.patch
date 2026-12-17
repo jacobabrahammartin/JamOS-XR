@@ -1,0 +1,1402 @@
+diff --git a/pass504_src/src/JamOSXRAdapter.js b/pass505_src/src/JamOSXRAdapter.js
+index 4cb0230..dd35101 100644
+--- a/pass504_src/src/JamOSXRAdapter.js
++++ b/pass505_src/src/JamOSXRAdapter.js
+@@ -19,6 +19,7 @@ import { XRInteractionTrailMesh } from "./xr/effects/XRInteractionTrailMesh.js";
+ import { XRNativeCursorSystem } from "./xr/input/XRNativeCursorSystem.js";
+ import { XRRealityBendRippleEffect } from "./xr/reality-bend/XRRealityBendRippleEffect.js";
+ import { XRControllerRealityBendEmitter } from "./xr/reality-bend/XRControllerRealityBendEmitter.js";
++import { XRControllerLocatorAuthority } from "./xr/controllers/XRControllerLocatorAuthority.js";
+ import { XRRealityBendProtectionRegistry } from "./xr/reality-bend/XRRealityBendProtectionRegistry.js";
+ import { XRRealityBendResponderRegistry } from "./xr/reality-bend/XRRealityBendResponderRegistry.js";
+ import { XRBrowserCursorSystem } from "./xr/input/XRBrowserCursorSystem.js";
+@@ -71,6 +72,7 @@ export class JamOSXRAdapter {
+     xrBrowserCursor;
+     realityBendRippleEffect;
+     controllerRealityBendEmitter;
++    controllerLocator;
+     realityBendProtectionRegistry;
+     realityBendResponderRegistry;
+     realityBendEnvironmentResponderRoot = new THREE.Group();
+@@ -456,6 +458,13 @@ export class JamOSXRAdapter {
+         });
+         this.realityBendRippleEffect.attach(opts.scene);
+         this.realityBendProtectionRegistry.protect(this.realityBendRippleEffect.group, 'reality-bend-self-protection');
++        this.controllerLocator = new XRControllerLocatorAuthority({
++            input: this.input,
++            rippleEffect: this.realityBendRippleEffect,
++            camera: opts.camera,
++            getHandStates: () => this.immersiveHandRuntime?.getHandStates?.() ?? [],
++            getControllerPhysicalState: (handedness) => this.immersiveHandRuntime?.getControllerPhysicalState?.(handedness) ?? 'unknown',
++        });
+         this.realityBendResponderRegistry = new XRRealityBendResponderRegistry({
+             effect: this.realityBendRippleEffect,
+             protectionRegistry: this.realityBendProtectionRegistry,
+@@ -1229,11 +1238,13 @@ export class JamOSXRAdapter {
+             pass: 'PASS69.495-opt-in-responder-registry-environment-surface-reaction',
+             effect: this.realityBendRippleEffect?.getDiagnostics?.() ?? null,
+             emitter: this.controllerRealityBendEmitter?.getDiagnostics?.() ?? null,
++            controllerLocator: this.controllerLocator?.getDiagnostics?.() ?? null,
+             protection: this.realityBendProtectionRegistry?.getDiagnostics?.() ?? null,
+             responder: this.realityBendResponderRegistry?.getDiagnostics?.() ?? null,
+             nativeCursorState: this.getRealityBendNativeCursorState(),
+             inputScope: 'controllers-and-xr-native-cursor-only',
+             handsEnabledForRealityBend: false,
++            controllerLocatorHandRippleEnabled: true,
+             gazeEnabledForRealityBend: false,
+             visualCalibrationPass: 'PASS69.494',
+             responderPass: 'PASS69.495',
+@@ -1461,6 +1472,7 @@ export class JamOSXRAdapter {
+         this.opts.gateRegistry.disableAllForXR("JamOSXRAdapter.enter");
+         this.syncXRNativeCursorOwnershipState("immersive-enter");
+         this.realityBendRippleEffect?.setXRSessionActive?.(true, 'immersive-enter');
++        this.controllerLocator?.start?.(performance.now());
+         this.controllerRealityBendEmitter?.setRuntimeEnabled?.(true, 'immersive-enter');
+         this.realityBendResponderRegistry?.setRuntimeEnabled?.(true, 'immersive-enter');
+         if (this.realityBendEnvironmentResponderRoot)
+@@ -1579,6 +1591,7 @@ export class JamOSXRAdapter {
+         this.billboard.plane.visible = false;
+         this.billboardLayer.root.visible = false;
+         this.controllerRealityBendEmitter?.setRuntimeEnabled?.(false, 'immersive-exit');
++        this.controllerLocator?.stop?.(performance.now(), 'immersive-exit');
+         this.realityBendResponderRegistry?.setRuntimeEnabled?.(false, 'immersive-exit');
+         if (this.realityBendEnvironmentResponderRoot)
+             this.realityBendEnvironmentResponderRoot.visible = false;
+@@ -1635,6 +1648,7 @@ export class JamOSXRAdapter {
+         try {
+             this.input.updateControllers(_frame, this.opts.camera, dt);
+             this.immersiveHandRuntime?.update?.(_frame, dt, now);
++            this.controllerLocator?.update?.(now);
+             try {
+                 const perf = globalThis.__JAMOS_XR_PERFORMANCE_MONITOR__;
+                 if (perf?.isEnabled?.())
+@@ -4463,6 +4477,7 @@ export class JamOSXRAdapter {
+         this.billboard.dispose();
+         this.billboardLayer.dispose?.();
+         this.bridge.dispose?.();
++        this.controllerLocator?.dispose?.();
+         this.input.dispose?.();
+         this.realityBendResponderRegistry?.dispose?.();
+         this.controllerRealityBendEmitter?.dispose?.();
+diff --git a/pass504_src/src/XRInputRaycaster.js b/pass505_src/src/XRInputRaycaster.js
+index eda3114..b265636 100644
+--- a/pass504_src/src/XRInputRaycaster.js
++++ b/pass505_src/src/XRInputRaycaster.js
+@@ -63,6 +63,10 @@ const XR_CONTROLLER_POSE_PHASE = Object.freeze({
+     TRACKED: "tracked",
+     POSE_LOST: "pose-lost",
+ });
++const XR_CONTROLLER_GRIP_MEMORY_PHASE = Object.freeze({
++    EMPTY: "empty",
++    PROVEN: "proven",
++});
+ 
+ function resolveControllerPosePhase(previousPhase, sourcePresent, pose) {
+     if (!sourcePresent)
+@@ -209,6 +213,12 @@ export class XRInputRaycaster {
+     getControllerEntryPresentationDiagnostics() {
+         return this.controllerEntryPresentation.getDiagnostics();
+     }
++    setControllerLocatorVisualState(controllerIndex, state, nowMs = performance.now()) {
++        return this.controllerWireframeVFX.setLocatorState?.(controllerIndex, state, nowMs) ?? false;
++    }
++    isControllerLocatorVisible(controllerIndex) {
++        return this.controllerWireframeVFX.isLocatorVisible?.(controllerIndex) === true;
++    }
+     getInteractionRegistryRevision() {
+         return Number(defaultXRInteractionTargetRegistry.getRevision?.() ?? 0);
+     }
+@@ -812,7 +822,8 @@ export class XRInputRaycaster {
+         entry.gripPosePhase = XR_CONTROLLER_POSE_PHASE.UNAVAILABLE;
+         entry.targetRayPosePhase = XR_CONTROLLER_POSE_PHASE.UNAVAILABLE;
+         if (entry.gripGroup)
+-            entry.gripGroup.visible = false;
++            entry.gripGroup.visible = this.controllerWireframeVFX.isLocatorVisible?.(entry.index) === true
++                && entry.gripPoseMemoryPhase === XR_CONTROLLER_GRIP_MEMORY_PHASE.PROVEN;
+         this.controllerEntryPresentation.controllerPoseLost(entry.index, nowMs);
+         const actuator = previousSource?.gamepad?.hapticActuators?.[0];
+         try { actuator?.reset?.(); } catch { }
+@@ -831,6 +842,7 @@ export class XRInputRaycaster {
+             for (const entry of this.controllers) {
+                 entry.gripPosePhase = XR_CONTROLLER_POSE_PHASE.UNAVAILABLE;
+                 entry.targetRayPosePhase = XR_CONTROLLER_POSE_PHASE.UNAVAILABLE;
++                entry.gripPoseMemoryPhase = XR_CONTROLLER_GRIP_MEMORY_PHASE.EMPTY;
+                 entry.poseSampleInitialized = false;
+                 entry.spatialPoseEpoch += 1;
+                 if (entry.gripGroup)
+@@ -926,6 +938,7 @@ export class XRInputRaycaster {
+                     orientation.z,
+                     orientation.w,
+                 ).normalize();
++                entry.gripPoseMemoryPhase = XR_CONTROLLER_GRIP_MEMORY_PHASE.PROVEN;
+             }
+ 
+             const targetRayTracked = entry.targetRayPosePhase === XR_CONTROLLER_POSE_PHASE.TRACKED;
+@@ -949,9 +962,23 @@ export class XRInputRaycaster {
+                 entry.currentPoseQuaternion.copy(entry.targetRayPoseQuaternion);
+             }
+ 
+-            if (entry.gripGroup)
++            if (entry.gripGroup) {
++                const locatorVisible = this.controllerWireframeVFX.isLocatorVisible?.(entry.index) === true;
++                const retainedLocatorPose = locatorVisible
++                    && entry.gripPoseMemoryPhase === XR_CONTROLLER_GRIP_MEMORY_PHASE.PROVEN
++                    && entry.gripPosePhase !== XR_CONTROLLER_POSE_PHASE.TRACKED;
++                if (retainedLocatorPose) {
++                    // The stored WebXR grip pose is reference-space/world-local truth.
++                    // Reapply it only while the locator owns visual retention; no ray
++                    // or interaction lane consumes this retained transform.
++                    entry.gripGroup.position.copy(entry.gripPosePosition);
++                    entry.gripGroup.quaternion.copy(entry.gripPoseQuaternion);
++                    entry.gripGroup.updateMatrixWorld(true);
++                }
+                 entry.gripGroup.visible = entry.gripPosePhase === XR_CONTROLLER_POSE_PHASE.TRACKED
+-                    || entry.gripPosePhase === XR_CONTROLLER_POSE_PHASE.POSE_LOST;
++                    || entry.gripPosePhase === XR_CONTROLLER_POSE_PHASE.POSE_LOST
++                    || retainedLocatorPose;
++            }
+ 
+             const buttons = source?.gamepad?.buttons ?? EMPTY_GAMEPAD_BUTTONS;
+             const axes = source?.gamepad?.axes ?? EMPTY_GAMEPAD_AXES;
+@@ -1713,6 +1740,7 @@ export class XRInputRaycaster {
+             poseSampleInitialized: false,
+             gripPosePhase: XR_CONTROLLER_POSE_PHASE.UNAVAILABLE,
+             targetRayPosePhase: XR_CONTROLLER_POSE_PHASE.UNAVAILABLE,
++            gripPoseMemoryPhase: XR_CONTROLLER_GRIP_MEMORY_PHASE.EMPTY,
+             gripPosePosition: new THREE.Vector3(),
+             gripPoseQuaternion: new THREE.Quaternion(),
+             targetRayPosePosition: new THREE.Vector3(),
+@@ -1899,7 +1927,8 @@ export class XRInputRaycaster {
+                 pointer.targetRayPosePhase = XR_CONTROLLER_POSE_PHASE.UNAVAILABLE;
+                 pointer.poseSampleInitialized = false;
+                 if (pointer.gripGroup)
+-                    pointer.gripGroup.visible = false;
++                    pointer.gripGroup.visible = this.controllerWireframeVFX.isLocatorVisible?.(i) === true
++                        && pointer.gripPoseMemoryPhase === XR_CONTROLLER_GRIP_MEMORY_PHASE.PROVEN;
+             }));
+             controllerGroup.addEventListener?.("selectstart", (() => {
+                 pointer.transientSelectPressed = true;
+diff --git a/pass504_src/src/xr/controllers/XRControllerEntryPresentationAuthority.js b/pass505_src/src/xr/controllers/XRControllerEntryPresentationAuthority.js
+index 494902d..d0f368d 100644
+--- a/pass504_src/src/xr/controllers/XRControllerEntryPresentationAuthority.js
++++ b/pass505_src/src/xr/controllers/XRControllerEntryPresentationAuthority.js
+@@ -336,11 +336,12 @@ class ControllerEntryChannel {
+             this.phase = this.sourceState === 'connected' ? 'awaiting-pose' : 'awaiting-controller';
+         }
+         else if (this.phase === 'held' && this.sourceState === 'connected') {
+-            // PASS69.503 — a controller that has already established a real pose
+-            // remains locatable when Quest temporarily stops supplying grip pose.
+-            // Suppress the solid body but keep the existing wireframe child alive
+-            // at the last proven transform. Interaction remains pose-gated.
+-            this.suppressControllerBodyForLocator();
++            // PASS69.505 — pose loss and locator semantics remain separate. The
++            // entry presenter only suppresses the authored solid body after current
++            // grip truth is lost. XRControllerLocatorAuthority independently decides
++            // whether the existing wireframe should be retained/revealed. Interaction
++            // remains gated by current target-ray pose in XRInputRaycaster.
++            this.suppressControllerBodyForPoseLoss();
+         }
+         return previousPoseState !== this.poseState;
+     }
+@@ -538,7 +539,7 @@ class ControllerEntryChannel {
+         return true;
+     }
+ 
+-    suppressControllerBodyForLocator() {
++    suppressControllerBodyForPoseLoss() {
+         if (!this.suppressionMaterial)
+             this.suppressionMaterial = createSuppressionMaterial(this.controllerIndex);
+         for (const mesh of this.sourceMeshes) {
+diff --git a/pass505_src/src/xr/controllers/XRControllerLocatorAuthority.js b/pass505_src/src/xr/controllers/XRControllerLocatorAuthority.js
+new file mode 100644
+index 0000000..4cac6a0
+--- /dev/null
++++ b/pass505_src/src/xr/controllers/XRControllerLocatorAuthority.js
+@@ -0,0 +1,805 @@
++import * as THREE from 'three';
++import { XR_CONTROLLER_LOCATOR_VISUAL_STATE } from './XRControllerWireframeVFXAuthority.js';
++
++export const XR_CONTROLLER_SEARCH_PHASE = Object.freeze({
++    IDLE: 'idle',
++    OPEN_HAND_READY: 'open-hand-ready',
++    PALM_VERTICAL_ARMED: 'palm-vertical-armed',
++    SEARCHING: 'searching',
++});
++
++export const XR_CONTROLLER_LOCATOR_PHASE = Object.freeze({
++    UNAVAILABLE: 'unavailable',
++    HELD: 'held',
++    LOCATABLE: 'locatable',
++    SEARCH_REVEALED: 'search-revealed',
++    PROXIMITY_REVEALED: 'proximity-revealed',
++    FOUND: 'found',
++    REACQUIRED: 'reacquired',
++});
++
++const XR_CONTROLLER_LOCATOR_POINT_PHASE = Object.freeze({
++    UNAVAILABLE: 'unavailable',
++    CURRENT: 'current',
++    RETAINED: 'retained',
++});
++
++const XR_CONTROLLER_RELATIONSHIP_HISTORY = Object.freeze({
++    UNPROVEN: 'unproven',
++    HELD_ESTABLISHED: 'held-established',
++});
++
++const XR_CONTROLLER_PROXIMITY_BAND = Object.freeze({
++    OUTSIDE: 'outside',
++    REVEAL: 'reveal',
++    FOUND: 'found',
++});
++
++const SEARCH_GESTURE_PROFILE = Object.freeze({
++    minValidFingerChains: 3,
++    minMeanExtensionRatio: 0.78,
++    minTipSpanPalmWidths: 0.94,
++    minThumbGapPalmWidths: 0.20,
++    minFingerUpDot: 0.60,
++    maxPalmNormalUpAbsDot: 0.38,
++    verticalHoldMs: 220,
++    releaseGraceMs: 150,
++});
++
++const SEARCH_RIPPLE_PROFILE = Object.freeze({
++    durationSeconds: 1.35,
++    maxRadiusMeters: 2.60,
++    softnessMeters: 0.13,
++    strength: 0.86,
++    anisotropy: 0.24,
++    hitCrestThreshold: 0.10,
++    priority: 3,
++});
++
++const FOUND_RIPPLE_PROFILE = Object.freeze({
++    durationSeconds: 0.90,
++    maxRadiusMeters: 0.52,
++    softnessMeters: 0.075,
++    strength: 0.80,
++    anisotropy: 0.08,
++    verticalOffsetMeters: 0.075,
++    priority: 2,
++});
++
++const PROXIMITY_PROFILE = Object.freeze({
++    movementProbeMeters: 0.12,
++    revealMeters: 0.90,
++    foundMeters: 0.48,
++    exitMeters: 1.08,
++});
++
++const FINGER_CHAINS = Object.freeze([
++    Object.freeze(['index-finger-metacarpal', 'index-finger-phalanx-proximal', 'index-finger-phalanx-intermediate', 'index-finger-phalanx-distal', 'index-finger-tip']),
++    Object.freeze(['middle-finger-metacarpal', 'middle-finger-phalanx-proximal', 'middle-finger-phalanx-intermediate', 'middle-finger-phalanx-distal', 'middle-finger-tip']),
++    Object.freeze(['ring-finger-metacarpal', 'ring-finger-phalanx-proximal', 'ring-finger-phalanx-intermediate', 'ring-finger-phalanx-distal', 'ring-finger-tip']),
++    Object.freeze(['pinky-finger-metacarpal', 'pinky-finger-phalanx-proximal', 'pinky-finger-phalanx-intermediate', 'pinky-finger-phalanx-distal', 'pinky-finger-tip']),
++]);
++
++const WORLD_UP = new THREE.Vector3(0, 1, 0);
++const EPSILON_SQ = 1e-8;
++
++function clamp01(value) {
++    return THREE.MathUtils.clamp(Number(value) || 0, 0, 1);
++}
++
++function validJoint(state, name) {
++    const joint = state?.joints?.get?.(name);
++    return joint?.valid === true ? joint : null;
++}
++
++function distance(a, b) {
++    return a?.position?.distanceTo?.(b.position) ?? Number.POSITIVE_INFINITY;
++}
++
++function chainExtensionRatio(state, chain) {
++    const j0 = validJoint(state, chain[0]);
++    const j1 = validJoint(state, chain[1]);
++    const j2 = validJoint(state, chain[2]);
++    const j3 = validJoint(state, chain[3]);
++    const j4 = validJoint(state, chain[4]);
++    if (!j0 || !j1 || !j2 || !j3 || !j4)
++        return null;
++    const pathLength = distance(j0, j1)
++        + distance(j1, j2)
++        + distance(j2, j3)
++        + distance(j3, j4);
++    const chord = distance(j0, j4);
++    return Number.isFinite(chord) && pathLength > 0.001
++        ? clamp01(chord / pathLength)
++        : null;
++}
++
++function createControllerRecord(controllerIndex, handedness) {
++    return {
++        controllerIndex,
++        handedness,
++        phase: XR_CONTROLLER_LOCATOR_PHASE.UNAVAILABLE,
++        pointPhase: XR_CONTROLLER_LOCATOR_POINT_PHASE.UNAVAILABLE,
++        locatorPoint: new THREE.Vector3(),
++        relationshipHistory: XR_CONTROLLER_RELATIONSHIP_HISTORY.UNPROVEN,
++        lastPhysicalState: 'unknown',
++        proximityBand: XR_CONTROLLER_PROXIMITY_BAND.OUTSIDE,
++        phaseEnteredAtMs: 0,
++        foundEpoch: 0,
++        lastReason: 'created',
++    };
++}
++
++function createHandObservation(handedness) {
++    return {
++        handedness,
++        openQualified: false,
++        verticalQualified: false,
++        palmCenter: new THREE.Vector3(),
++        fingerAxis: new THREE.Vector3(0, 1, 0),
++        palmNormal: new THREE.Vector3(0, 0, -1),
++        validFingerChains: 0,
++        meanExtensionRatio: 0,
++    };
++}
++
++/**
++ * PASS69.505 — semantic controller locator coordinator.
++ *
++ * This authority creates no meshes, performs no scene traversal, raycasts no
++ * targets, and never owns a hand/controller interaction lane. It observes the
++ * canonical hand/controller snapshots, drives the existing wireframe/ripple
++ * presenters, and treats the already-retained controller pose as an invisible
++ * mathematical locator point.
++ */
++export class XRControllerLocatorAuthority {
++    constructor({
++        input,
++        rippleEffect,
++        camera,
++        getHandStates = () => [],
++        getControllerPhysicalState = () => 'unknown',
++    }) {
++        this.input = input;
++        this.rippleEffect = rippleEffect;
++        this.camera = camera;
++        this.getHandStates = getHandStates;
++        this.getControllerPhysicalState = getControllerPhysicalState;
++
++        this.controllers = [
++            createControllerRecord(0, 'left'),
++            createControllerRecord(1, 'right'),
++        ];
++        this.handObservations = new Map([
++            ['left', createHandObservation('left')],
++            ['right', createHandObservation('right')],
++        ]);
++        this.search = {
++            phase: XR_CONTROLLER_SEARCH_PHASE.IDLE,
++            handedness: 'none',
++            phaseEnteredAtMs: 0,
++            lastVerticalQualifiedAtMs: Number.NEGATIVE_INFINITY,
++            sourceId: '',
++            lastReason: 'created',
++        };
++        this.sessionPhase = 'inactive';
++        this.lastViewerProbePosition = new THREE.Vector3();
++        this.viewerPosition = new THREE.Vector3();
++        this.viewerProbePhase = 'uninitialized';
++        this.searchFieldSample = {
++            displacement: new THREE.Vector3(),
++            energy: 0,
++            pressure: 0,
++            slope: 0,
++            dimple: 0,
++            crest: 0,
++            echo: 0,
++            pre: 0,
++            boundary: 0,
++            directional: 0,
++            radial: 0,
++            reseal: 0,
++        };
++        this.foundRippleOrigin = new THREE.Vector3();
++        this.tmpPalmAcross = new THREE.Vector3();
++        this.tmpFingerAxis = new THREE.Vector3();
++        this.tmpPalmNormal = new THREE.Vector3();
++        this.diagnostics = {
++            pass: 'PASS69.505-controller-locator-completion',
++            lastReason: 'created',
++            searchHits: 0,
++            proximityHits: 0,
++        };
++    }
++
++    start(nowMs = performance.now()) {
++        this.sessionPhase = 'active';
++        this.reset(nowMs, 'session-start');
++    }
++
++    stop(nowMs = performance.now(), reason = 'session-stop') {
++        this.cancelSearchRipple();
++        for (const record of this.controllers) {
++            this.input?.setControllerLocatorVisualState?.(
++                record.controllerIndex,
++                XR_CONTROLLER_LOCATOR_VISUAL_STATE.OFF,
++                nowMs,
++            );
++        }
++        this.sessionPhase = 'inactive';
++        this.reset(nowMs, reason);
++    }
++
++    reset(nowMs = performance.now(), reason = 'reset') {
++        this.cancelSearchRipple();
++        this.search.phase = XR_CONTROLLER_SEARCH_PHASE.IDLE;
++        this.search.handedness = 'none';
++        this.search.phaseEnteredAtMs = Number(nowMs) || 0;
++        this.search.lastVerticalQualifiedAtMs = Number.NEGATIVE_INFINITY;
++        this.search.sourceId = '';
++        this.search.lastReason = reason;
++        this.viewerProbePhase = 'uninitialized';
++        for (const record of this.controllers) {
++            record.phase = XR_CONTROLLER_LOCATOR_PHASE.UNAVAILABLE;
++            record.pointPhase = XR_CONTROLLER_LOCATOR_POINT_PHASE.UNAVAILABLE;
++            record.locatorPoint.set(0, 0, 0);
++            record.relationshipHistory = XR_CONTROLLER_RELATIONSHIP_HISTORY.UNPROVEN;
++            record.lastPhysicalState = 'unknown';
++            record.proximityBand = XR_CONTROLLER_PROXIMITY_BAND.OUTSIDE;
++            record.phaseEnteredAtMs = Number(nowMs) || 0;
++            record.foundEpoch = 0;
++            record.lastReason = reason;
++        }
++        this.diagnostics.lastReason = reason;
++    }
++
++    setControllerPhase(record, nextPhase, reason, nowMs) {
++        if (!record || record.phase === nextPhase)
++            return false;
++        record.phase = nextPhase;
++        record.phaseEnteredAtMs = Number(nowMs) || 0;
++        record.lastReason = reason;
++        return true;
++    }
++
++    setSearchPhase(nextPhase, handedness, reason, nowMs) {
++        if (this.search.phase === nextPhase && this.search.handedness === handedness)
++            return false;
++        const previousPhase = this.search.phase;
++        const previousSourceId = this.search.sourceId;
++        this.search.phase = nextPhase;
++        this.search.handedness = handedness;
++        this.search.phaseEnteredAtMs = Number(nowMs) || 0;
++        this.search.lastReason = reason;
++        this.search.sourceId = nextPhase === XR_CONTROLLER_SEARCH_PHASE.SEARCHING
++            ? `controller-locator-search:${handedness}`
++            : '';
++
++        if (previousPhase === XR_CONTROLLER_SEARCH_PHASE.SEARCHING
++            && nextPhase !== XR_CONTROLLER_SEARCH_PHASE.SEARCHING) {
++            if (previousSourceId)
++                this.rippleEffect?.cancelSource?.(previousSourceId, 'controller-locator-search-ended');
++            this.reconcileSearchRevealAfterExit(nowMs);
++        }
++
++        if (nextPhase === XR_CONTROLLER_SEARCH_PHASE.SEARCHING) {
++            this.search.lastVerticalQualifiedAtMs = Number(nowMs) || 0;
++            this.revealSearchCandidates(nowMs);
++            this.ensureSearchRipple(nowMs * 0.001);
++        }
++        return true;
++    }
++
++    getControllerRecord(controllerIndex) {
++        return this.controllers[controllerIndex] ?? null;
++    }
++
++    getHandObservation(handedness) {
++        return this.handObservations.get(handedness) ?? null;
++    }
++
++    hasLocatableControllers() {
++        for (const record of this.controllers) {
++            if (record.pointPhase === XR_CONTROLLER_LOCATOR_POINT_PHASE.UNAVAILABLE)
++                continue;
++            if (record.phase === XR_CONTROLLER_LOCATOR_PHASE.LOCATABLE
++                || record.phase === XR_CONTROLLER_LOCATOR_PHASE.PROXIMITY_REVEALED
++                || record.phase === XR_CONTROLLER_LOCATOR_PHASE.SEARCH_REVEALED)
++                return true;
++        }
++        return false;
++    }
++
++    observeControllerRecords(nowMs) {
++        const states = this.input?.getControllerStates?.() ?? [];
++        for (let i = 0; i < this.controllers.length; i++) {
++            const record = this.controllers[i];
++            const controller = states[i] ?? null;
++            if (controller?.handedness === 'left' || controller?.handedness === 'right')
++                record.handedness = controller.handedness;
++
++            if (controller?.gripPosePhase === 'tracked'
++                && controller?.gripPosePosition?.isVector3 === true) {
++                record.locatorPoint.copy(controller.gripPosePosition);
++                record.pointPhase = XR_CONTROLLER_LOCATOR_POINT_PHASE.CURRENT;
++            }
++            else if (record.pointPhase === XR_CONTROLLER_LOCATOR_POINT_PHASE.CURRENT) {
++                record.pointPhase = XR_CONTROLLER_LOCATOR_POINT_PHASE.RETAINED;
++            }
++
++            const physicalState = String(this.getControllerPhysicalState(record.handedness) ?? 'unknown');
++            const previousPhysicalState = record.lastPhysicalState;
++            record.lastPhysicalState = physicalState;
++
++            if (physicalState === 'held') {
++                record.relationshipHistory = XR_CONTROLLER_RELATIONSHIP_HISTORY.HELD_ESTABLISHED;
++                record.proximityBand = XR_CONTROLLER_PROXIMITY_BAND.OUTSIDE;
++                this.setControllerPhase(record, XR_CONTROLLER_LOCATOR_PHASE.HELD, 'physical-held', nowMs);
++                this.input?.setControllerLocatorVisualState?.(
++                    record.controllerIndex,
++                    XR_CONTROLLER_LOCATOR_VISUAL_STATE.OFF,
++                    nowMs,
++                );
++                continue;
++            }
++
++            if (record.relationshipHistory === XR_CONTROLLER_RELATIONSHIP_HISTORY.HELD_ESTABLISHED
++                && physicalState === 'released'
++                && (previousPhysicalState === 'held'
++                    || previousPhysicalState === 'release-candidate'
++                    || record.phase === XR_CONTROLLER_LOCATOR_PHASE.REACQUIRED
++                    || record.phase === XR_CONTROLLER_LOCATOR_PHASE.HELD)) {
++                this.setControllerPhase(record, XR_CONTROLLER_LOCATOR_PHASE.LOCATABLE, 'physical-release-committed', nowMs);
++                continue;
++            }
++
++            if (record.relationshipHistory === XR_CONTROLLER_RELATIONSHIP_HISTORY.HELD_ESTABLISHED
++                && physicalState === 'unknown'
++                && record.phase === XR_CONTROLLER_LOCATOR_PHASE.HELD
++                && record.pointPhase !== XR_CONTROLLER_LOCATOR_POINT_PHASE.UNAVAILABLE
++                && (controller?.gripPosePhase === 'pose-lost' || controller?.gripPosePhase === 'unavailable')) {
++                // The grasp solver reaches `unknown` only after its existing tracking-loss
++                // grace. At that point a controller with a proven retained pose becomes a
++                // safe locator candidate without manufacturing a new spatial coordinate.
++                this.setControllerPhase(record, XR_CONTROLLER_LOCATOR_PHASE.LOCATABLE, 'held-controller-pose-loss-grace-expired', nowMs);
++                continue;
++            }
++
++            if (record.phase === XR_CONTROLLER_LOCATOR_PHASE.LOCATABLE
++                || record.phase === XR_CONTROLLER_LOCATOR_PHASE.SEARCH_REVEALED
++                || record.phase === XR_CONTROLLER_LOCATOR_PHASE.PROXIMITY_REVEALED
++                || record.phase === XR_CONTROLLER_LOCATOR_PHASE.FOUND) {
++                if (physicalState === 'pickup-candidate') {
++                    this.setControllerPhase(record, XR_CONTROLLER_LOCATOR_PHASE.REACQUIRED, 'physical-pickup-candidate', nowMs);
++                    this.input?.setControllerLocatorVisualState?.(
++                        record.controllerIndex,
++                        XR_CONTROLLER_LOCATOR_VISUAL_STATE.OFF,
++                        nowMs,
++                    );
++                    continue;
++                }
++                // Unknown transport/pose evidence does not erase a retained, previously
++                // proven release location. The next held edge remains authoritative.
++                if (record.pointPhase === XR_CONTROLLER_LOCATOR_POINT_PHASE.UNAVAILABLE) {
++                    this.setControllerPhase(record, XR_CONTROLLER_LOCATOR_PHASE.UNAVAILABLE, 'locator-point-unavailable', nowMs);
++                    this.input?.setControllerLocatorVisualState?.(
++                        record.controllerIndex,
++                        XR_CONTROLLER_LOCATOR_VISUAL_STATE.OFF,
++                        nowMs,
++                    );
++                }
++            }
++        }
++    }
++
++    resolveOpenHand(handState, observation) {
++        observation.openQualified = false;
++        observation.verticalQualified = false;
++        observation.validFingerChains = 0;
++        observation.meanExtensionRatio = 0;
++        if (handState?.sourcePresent !== true
++            || Number(handState?.validJoints ?? 0) <= 0
++            || handState?.capabilities?.palmValid !== true
++            || handState?.pinch === true)
++            return observation;
++
++        let extensionSum = 0;
++        let validChains = 0;
++        for (const chain of FINGER_CHAINS) {
++            const ratio = chainExtensionRatio(handState, chain);
++            if (ratio === null)
++                continue;
++            extensionSum += ratio;
++            validChains += 1;
++        }
++        observation.validFingerChains = validChains;
++        observation.meanExtensionRatio = validChains > 0 ? extensionSum / validChains : 0;
++
++        const wrist = validJoint(handState, 'wrist');
++        const indexMeta = validJoint(handState, 'index-finger-metacarpal');
++        const middleMeta = validJoint(handState, 'middle-finger-metacarpal');
++        const pinkyMeta = validJoint(handState, 'pinky-finger-metacarpal');
++        const indexTip = validJoint(handState, 'index-finger-tip');
++        const pinkyTip = validJoint(handState, 'pinky-finger-tip');
++        const thumbTip = validJoint(handState, 'thumb-tip');
++        if (!wrist || !indexMeta || !middleMeta || !pinkyMeta || !indexTip || !pinkyTip || !thumbTip)
++            return observation;
++
++        const palmWidth = Math.max(0.035, distance(indexMeta, pinkyMeta));
++        const tipSpan = distance(indexTip, pinkyTip) / palmWidth;
++        const thumbGap = distance(thumbTip, indexTip) / palmWidth;
++        observation.openQualified = validChains >= SEARCH_GESTURE_PROFILE.minValidFingerChains
++            && observation.meanExtensionRatio >= SEARCH_GESTURE_PROFILE.minMeanExtensionRatio
++            && tipSpan >= SEARCH_GESTURE_PROFILE.minTipSpanPalmWidths
++            && thumbGap >= SEARCH_GESTURE_PROFILE.minThumbGapPalmWidths;
++        if (!observation.openQualified)
++            return observation;
++
++        observation.palmCenter.copy(wrist.position)
++            .add(indexMeta.position)
++            .add(middleMeta.position)
++            .add(pinkyMeta.position)
++            .multiplyScalar(0.25);
++        observation.fingerAxis.copy(middleMeta.position).sub(wrist.position);
++        observation.palmNormal.copy(indexMeta.position).sub(pinkyMeta.position);
++        if (observation.fingerAxis.lengthSq() <= EPSILON_SQ || observation.palmNormal.lengthSq() <= EPSILON_SQ)
++            return observation;
++        observation.fingerAxis.normalize();
++        observation.palmNormal.normalize();
++        if (handState?.handedness === 'left')
++            observation.palmNormal.multiplyScalar(-1);
++        this.tmpPalmNormal.crossVectors(observation.palmNormal, observation.fingerAxis);
++        if (this.tmpPalmNormal.lengthSq() <= EPSILON_SQ)
++            return observation;
++        observation.palmNormal.copy(this.tmpPalmNormal).normalize();
++
++        const fingersUp = observation.fingerAxis.dot(WORLD_UP) >= SEARCH_GESTURE_PROFILE.minFingerUpDot;
++        const palmPlaneVertical = Math.abs(observation.palmNormal.dot(WORLD_UP))
++            <= SEARCH_GESTURE_PROFILE.maxPalmNormalUpAbsDot;
++        observation.verticalQualified = fingersUp && palmPlaneVertical;
++        return observation;
++    }
++
++    observeHands() {
++        const hands = this.getHandStates?.() ?? [];
++        for (const observation of this.handObservations.values()) {
++            observation.openQualified = false;
++            observation.verticalQualified = false;
++        }
++        for (let i = 0; i < hands.length; i++) {
++            const hand = hands[i];
++            const handedness = hand?.handedness;
++            const observation = this.getHandObservation(handedness);
++            if (observation)
++                this.resolveOpenHand(hand, observation);
++        }
++    }
++
++    findOpenHandCandidate() {
++        const left = this.getHandObservation('left');
++        if (left?.openQualified === true)
++            return left;
++        const right = this.getHandObservation('right');
++        return right?.openQualified === true ? right : null;
++    }
++
++    updateSearchGesture(nowMs) {
++        if (!this.hasLocatableControllers()) {
++            if (this.search.phase !== XR_CONTROLLER_SEARCH_PHASE.IDLE)
++                this.setSearchPhase(XR_CONTROLLER_SEARCH_PHASE.IDLE, 'none', 'no-locatable-controllers', nowMs);
++            return;
++        }
++
++        switch (this.search.phase) {
++            case XR_CONTROLLER_SEARCH_PHASE.IDLE: {
++                const candidate = this.findOpenHandCandidate();
++                if (candidate)
++                    this.setSearchPhase(XR_CONTROLLER_SEARCH_PHASE.OPEN_HAND_READY, candidate.handedness, 'open-hand-observed', nowMs);
++                return;
++            }
++            case XR_CONTROLLER_SEARCH_PHASE.OPEN_HAND_READY: {
++                const hand = this.getHandObservation(this.search.handedness);
++                if (!hand?.openQualified) {
++                    this.setSearchPhase(XR_CONTROLLER_SEARCH_PHASE.IDLE, 'none', 'open-hand-cancelled', nowMs);
++                    return;
++                }
++                if (hand.verticalQualified)
++                    this.setSearchPhase(XR_CONTROLLER_SEARCH_PHASE.PALM_VERTICAL_ARMED, hand.handedness, 'vertical-palm-observed', nowMs);
++                return;
++            }
++            case XR_CONTROLLER_SEARCH_PHASE.PALM_VERTICAL_ARMED: {
++                const hand = this.getHandObservation(this.search.handedness);
++                if (!hand?.openQualified) {
++                    this.setSearchPhase(XR_CONTROLLER_SEARCH_PHASE.IDLE, 'none', 'armed-hand-lost', nowMs);
++                    return;
++                }
++                if (!hand.verticalQualified) {
++                    this.setSearchPhase(XR_CONTROLLER_SEARCH_PHASE.OPEN_HAND_READY, hand.handedness, 'vertical-palm-cancelled', nowMs);
++                    return;
++                }
++                if ((nowMs - this.search.phaseEnteredAtMs) >= SEARCH_GESTURE_PROFILE.verticalHoldMs)
++                    this.setSearchPhase(XR_CONTROLLER_SEARCH_PHASE.SEARCHING, hand.handedness, 'vertical-palm-search-committed', nowMs);
++                return;
++            }
++            case XR_CONTROLLER_SEARCH_PHASE.SEARCHING: {
++                const hand = this.getHandObservation(this.search.handedness);
++                if (hand?.verticalQualified === true) {
++                    this.search.lastVerticalQualifiedAtMs = nowMs;
++                    this.retargetSearchRipple(hand);
++                    this.ensureSearchRipple(nowMs * 0.001);
++                    return;
++                }
++                if ((nowMs - this.search.lastVerticalQualifiedAtMs) > SEARCH_GESTURE_PROFILE.releaseGraceMs) {
++                    const next = hand?.openQualified === true
++                        ? XR_CONTROLLER_SEARCH_PHASE.OPEN_HAND_READY
++                        : XR_CONTROLLER_SEARCH_PHASE.IDLE;
++                    this.setSearchPhase(next, hand?.openQualified === true ? hand.handedness : 'none', 'search-gesture-released', nowMs);
++                }
++                return;
++            }
++        }
++    }
++
++    revealSearchCandidates(nowMs) {
++        for (const record of this.controllers) {
++            if (record.pointPhase === XR_CONTROLLER_LOCATOR_POINT_PHASE.UNAVAILABLE)
++                continue;
++            if (record.phase === XR_CONTROLLER_LOCATOR_PHASE.LOCATABLE
++                || record.phase === XR_CONTROLLER_LOCATOR_PHASE.PROXIMITY_REVEALED) {
++                this.setControllerPhase(record, XR_CONTROLLER_LOCATOR_PHASE.SEARCH_REVEALED, 'search-started', nowMs);
++                this.input?.setControllerLocatorVisualState?.(
++                    record.controllerIndex,
++                    XR_CONTROLLER_LOCATOR_VISUAL_STATE.SEARCH_PULSE,
++                    nowMs,
++                );
++            }
++        }
++    }
++
++    reconcileSearchRevealAfterExit(nowMs) {
++        for (const record of this.controllers) {
++            if (record.phase !== XR_CONTROLLER_LOCATOR_PHASE.SEARCH_REVEALED)
++                continue;
++            if (record.proximityBand === XR_CONTROLLER_PROXIMITY_BAND.REVEAL) {
++                this.setControllerPhase(record, XR_CONTROLLER_LOCATOR_PHASE.PROXIMITY_REVEALED, 'search-ended-proximity-still-active', nowMs);
++                this.input?.setControllerLocatorVisualState?.(
++                    record.controllerIndex,
++                    XR_CONTROLLER_LOCATOR_VISUAL_STATE.PROXIMITY_PULSE,
++                    nowMs,
++                );
++            }
++            else {
++                this.setControllerPhase(record, XR_CONTROLLER_LOCATOR_PHASE.LOCATABLE, 'search-ended', nowMs);
++                this.input?.setControllerLocatorVisualState?.(
++                    record.controllerIndex,
++                    XR_CONTROLLER_LOCATOR_VISUAL_STATE.OFF,
++                    nowMs,
++                );
++            }
++        }
++    }
++
++    ensureSearchRipple(nowSeconds) {
++        if (this.search.phase !== XR_CONTROLLER_SEARCH_PHASE.SEARCHING || !this.search.sourceId)
++            return false;
++        const hand = this.getHandObservation(this.search.handedness);
++        if (!hand?.verticalQualified)
++            return false;
++        if (this.rippleEffect?.hasActiveSource?.(this.search.sourceId, nowSeconds) === true)
++            return true;
++        return this.rippleEffect?.emit?.({
++            origin: hand.palmCenter,
++            direction: hand.fingerAxis,
++            sourceKind: 'controller-locator-search',
++            sourceId: this.search.sourceId,
++            duration: SEARCH_RIPPLE_PROFILE.durationSeconds,
++            maxRadius: SEARCH_RIPPLE_PROFILE.maxRadiusMeters,
++            softness: SEARCH_RIPPLE_PROFILE.softnessMeters,
++            strength: SEARCH_RIPPLE_PROFILE.strength,
++            anisotropy: SEARCH_RIPPLE_PROFILE.anisotropy,
++            priority: SEARCH_RIPPLE_PROFILE.priority,
++            bypassInterval: true,
++            reason: 'vertical-palm-controller-search',
++            phase: 'controller-locator:search-wave',
++            startedAt: nowSeconds,
++        }) === true;
++    }
++
++    retargetSearchRipple(hand) {
++        if (!this.search.sourceId)
++            return false;
++        return this.rippleEffect?.retargetSource?.(
++            this.search.sourceId,
++            hand.palmCenter,
++            hand.fingerAxis,
++        ) === true;
++    }
++
++    cancelSearchRipple() {
++        if (!this.search.sourceId)
++            return false;
++        return this.rippleEffect?.cancelSource?.(this.search.sourceId, 'controller-locator-reset') === true;
++    }
++
++    updateSearchHits(nowMs) {
++        if (this.search.phase !== XR_CONTROLLER_SEARCH_PHASE.SEARCHING || !this.search.sourceId)
++            return;
++        const nowSeconds = nowMs * 0.001;
++        for (const record of this.controllers) {
++            if (record.phase !== XR_CONTROLLER_LOCATOR_PHASE.SEARCH_REVEALED
++                || record.pointPhase === XR_CONTROLLER_LOCATOR_POINT_PHASE.UNAVAILABLE)
++                continue;
++            const sample = this.rippleEffect?.sampleSourceFieldAt?.(
++                this.search.sourceId,
++                record.locatorPoint,
++                this.searchFieldSample,
++                nowSeconds,
++            );
++            if (Number(sample?.crest ?? 0) >= SEARCH_RIPPLE_PROFILE.hitCrestThreshold)
++                this.markFound(record, 'search-wave-intersection', nowMs, 'search');
++        }
++    }
++
++    updateProximity(nowMs) {
++        let hasCandidate = false;
++        for (const record of this.controllers) {
++            if (record.pointPhase !== XR_CONTROLLER_LOCATOR_POINT_PHASE.UNAVAILABLE
++                && (record.phase === XR_CONTROLLER_LOCATOR_PHASE.LOCATABLE
++                    || record.phase === XR_CONTROLLER_LOCATOR_PHASE.PROXIMITY_REVEALED
++                    || record.phase === XR_CONTROLLER_LOCATOR_PHASE.SEARCH_REVEALED)) {
++                hasCandidate = true;
++                break;
++            }
++        }
++        if (!hasCandidate) {
++            this.viewerProbePhase = 'uninitialized';
++            return;
++        }
++        if (!this.camera?.getWorldPosition)
++            return;
++        this.camera.getWorldPosition(this.viewerPosition);
++        if (this.viewerProbePhase === 'uninitialized') {
++            this.lastViewerProbePosition.copy(this.viewerPosition);
++            this.viewerProbePhase = 'armed';
++            return;
++        }
++        const movementThresholdSq = PROXIMITY_PROFILE.movementProbeMeters * PROXIMITY_PROFILE.movementProbeMeters;
++        if (this.viewerPosition.distanceToSquared(this.lastViewerProbePosition) < movementThresholdSq)
++            return;
++        this.lastViewerProbePosition.copy(this.viewerPosition);
++
++        const revealSq = PROXIMITY_PROFILE.revealMeters * PROXIMITY_PROFILE.revealMeters;
++        const foundSq = PROXIMITY_PROFILE.foundMeters * PROXIMITY_PROFILE.foundMeters;
++        const exitSq = PROXIMITY_PROFILE.exitMeters * PROXIMITY_PROFILE.exitMeters;
++
++        for (const record of this.controllers) {
++            if (record.pointPhase === XR_CONTROLLER_LOCATOR_POINT_PHASE.UNAVAILABLE
++                || record.phase === XR_CONTROLLER_LOCATOR_PHASE.HELD
++                || record.phase === XR_CONTROLLER_LOCATOR_PHASE.REACQUIRED
++                || record.phase === XR_CONTROLLER_LOCATOR_PHASE.UNAVAILABLE
++                || record.phase === XR_CONTROLLER_LOCATOR_PHASE.FOUND)
++                continue;
++            const distanceSq = this.viewerPosition.distanceToSquared(record.locatorPoint);
++            if (distanceSq <= foundSq) {
++                record.proximityBand = XR_CONTROLLER_PROXIMITY_BAND.FOUND;
++                this.markFound(record, 'passive-proximity-found', nowMs, 'proximity');
++                continue;
++            }
++            if (distanceSq <= revealSq) {
++                record.proximityBand = XR_CONTROLLER_PROXIMITY_BAND.REVEAL;
++                if (record.phase === XR_CONTROLLER_LOCATOR_PHASE.LOCATABLE) {
++                    this.setControllerPhase(record, XR_CONTROLLER_LOCATOR_PHASE.PROXIMITY_REVEALED, 'passive-proximity-reveal', nowMs);
++                    this.input?.setControllerLocatorVisualState?.(
++                        record.controllerIndex,
++                        XR_CONTROLLER_LOCATOR_VISUAL_STATE.PROXIMITY_PULSE,
++                        nowMs,
++                    );
++                }
++                continue;
++            }
++            if (distanceSq >= exitSq) {
++                record.proximityBand = XR_CONTROLLER_PROXIMITY_BAND.OUTSIDE;
++                if (record.phase === XR_CONTROLLER_LOCATOR_PHASE.PROXIMITY_REVEALED) {
++                    this.setControllerPhase(record, XR_CONTROLLER_LOCATOR_PHASE.LOCATABLE, 'passive-proximity-exit', nowMs);
++                    this.input?.setControllerLocatorVisualState?.(
++                        record.controllerIndex,
++                        XR_CONTROLLER_LOCATOR_VISUAL_STATE.OFF,
++                        nowMs,
++                    );
++                }
++            }
++        }
++    }
++
++    markFound(record, reason, nowMs, sourceKind) {
++        if (!record || record.phase === XR_CONTROLLER_LOCATOR_PHASE.FOUND)
++            return false;
++        this.setControllerPhase(record, XR_CONTROLLER_LOCATOR_PHASE.FOUND, reason, nowMs);
++        record.foundEpoch += 1;
++        this.input?.setControllerLocatorVisualState?.(
++            record.controllerIndex,
++            XR_CONTROLLER_LOCATOR_VISUAL_STATE.FOUND_GLOW,
++            nowMs,
++        );
++        this.emitFoundRipple(record, nowMs * 0.001, sourceKind);
++        if (sourceKind === 'search')
++            this.diagnostics.searchHits += 1;
++        else
++            this.diagnostics.proximityHits += 1;
++        return true;
++    }
++
++    emitFoundRipple(record, nowSeconds, sourceKind) {
++        if (record.pointPhase === XR_CONTROLLER_LOCATOR_POINT_PHASE.UNAVAILABLE)
++            return false;
++        this.foundRippleOrigin.copy(record.locatorPoint);
++        this.foundRippleOrigin.y -= FOUND_RIPPLE_PROFILE.verticalOffsetMeters;
++        return this.rippleEffect?.emit?.({
++            origin: this.foundRippleOrigin,
++            direction: WORLD_UP,
++            sourceKind: 'controller-locator-found',
++            sourceId: `controller-locator-found:${record.controllerIndex}`,
++            duration: FOUND_RIPPLE_PROFILE.durationSeconds,
++            maxRadius: FOUND_RIPPLE_PROFILE.maxRadiusMeters,
++            softness: FOUND_RIPPLE_PROFILE.softnessMeters,
++            strength: FOUND_RIPPLE_PROFILE.strength,
++            anisotropy: FOUND_RIPPLE_PROFILE.anisotropy,
++            priority: FOUND_RIPPLE_PROFILE.priority,
++            bypassInterval: true,
++            reason: `controller-location-found:${sourceKind}`,
++            phase: 'controller-locator:found-location-ripple',
++            startedAt: nowSeconds,
++        }) === true;
++    }
++
++    update(nowMs = performance.now()) {
++        if (this.sessionPhase !== 'active')
++            return false;
++        this.observeControllerRecords(nowMs);
++        this.observeHands();
++        this.updateSearchGesture(nowMs);
++        this.updateProximity(nowMs);
++        this.updateSearchHits(nowMs);
++        return this.hasActiveWork();
++    }
++
++    hasActiveWork() {
++        if (this.search.phase !== XR_CONTROLLER_SEARCH_PHASE.IDLE)
++            return true;
++        for (const record of this.controllers) {
++            if (record.phase === XR_CONTROLLER_LOCATOR_PHASE.PROXIMITY_REVEALED
++                || record.phase === XR_CONTROLLER_LOCATOR_PHASE.SEARCH_REVEALED
++                || record.phase === XR_CONTROLLER_LOCATOR_PHASE.FOUND)
++                return true;
++        }
++        return false;
++    }
++
++    getDiagnostics() {
++        return Object.freeze({
++            pass: this.diagnostics.pass,
++            sessionPhase: this.sessionPhase,
++            search: Object.freeze({ ...this.search }),
++            controllers: Object.freeze(this.controllers.map((record) => Object.freeze({
++                controllerIndex: record.controllerIndex,
++                handedness: record.handedness,
++                phase: record.phase,
++                pointPhase: record.pointPhase,
++                relationshipHistory: record.relationshipHistory,
++                lastPhysicalState: record.lastPhysicalState,
++                proximityBand: record.proximityBand,
++                foundEpoch: record.foundEpoch,
++                lastReason: record.lastReason,
++                locatorPoint: Object.freeze(record.locatorPoint.toArray()),
++            }))),
++            searchHits: this.diagnostics.searchHits,
++            proximityHits: this.diagnostics.proximityHits,
++            lastReason: this.diagnostics.lastReason,
++        });
++    }
++
++    dispose() {
++        this.stop(performance.now(), 'dispose');
++        this.sessionPhase = 'disposed';
++    }
++}
+diff --git a/pass504_src/src/xr/controllers/XRControllerWireframeVFXAuthority.js b/pass505_src/src/xr/controllers/XRControllerWireframeVFXAuthority.js
+index 4cbef19..1a736b0 100644
+--- a/pass504_src/src/xr/controllers/XRControllerWireframeVFXAuthority.js
++++ b/pass505_src/src/xr/controllers/XRControllerWireframeVFXAuthority.js
+@@ -7,6 +7,31 @@ export const XR_CONTROLLER_WIRE_PROFILES = Object.freeze({
+     active: Object.freeze({ reveal: 1, intensity: 2.65, opacity: 1 }),
+     charged: Object.freeze({ reveal: 1, intensity: 3.65, opacity: 1 }),
+ });
++
++export const XR_CONTROLLER_LOCATOR_VISUAL_STATE = Object.freeze({
++    OFF: 'off',
++    SEARCH_PULSE: 'search-pulse',
++    PROXIMITY_PULSE: 'proximity-pulse',
++    FOUND_GLOW: 'found-glow',
++});
++
++const LOCATOR_PULSE_PROFILE = Object.freeze({
++    [XR_CONTROLLER_LOCATOR_VISUAL_STATE.SEARCH_PULSE]: Object.freeze({
++        periodMs: 1450,
++        minIntensity: 0.62,
++        maxIntensity: 1.72,
++        minOpacity: 0.46,
++        maxOpacity: 0.90,
++    }),
++    [XR_CONTROLLER_LOCATOR_VISUAL_STATE.PROXIMITY_PULSE]: Object.freeze({
++        periodMs: 1750,
++        minIntensity: 0.48,
++        maxIntensity: 1.10,
++        minOpacity: 0.34,
++        maxOpacity: 0.66,
++    }),
++});
++
+ const SECTION_PROFILE = Object.freeze({
+     home: 'idle',
+     about: 'idle',
+@@ -96,6 +121,8 @@ class ControllerWireChannel {
+     ambientProfile = 'idle';
+     inputMask = 0;
+     transition = null;
++    locatorState = XR_CONTROLLER_LOCATOR_VISUAL_STATE.OFF;
++    locatorStateEnteredAtMs = 0;
+     constructor(controllerIndex) {
+         this.controllerIndex = controllerIndex;
+     }
+@@ -153,18 +180,25 @@ class ControllerWireChannel {
+     }
+     connect(nowMs = currentTimeMs()) {
+         this.inputMask = 0;
+-        this.snapProfile('hidden');
++        const locatorActive = this.locatorState !== XR_CONTROLLER_LOCATOR_VISUAL_STATE.OFF;
++        if (!locatorActive)
++            this.snapProfile('hidden');
+         const entryPrepared = this.phase === 'entry-awaiting-model' || this.phase === 'entry-prepared';
+-        this.phase = this.overlays.size > 0
+-            ? (entryPrepared ? 'entry-prepared' : 'booting')
+-            : (entryPrepared ? 'entry-awaiting-model' : 'awaiting-model');
++        this.phase = locatorActive
++            ? 'locator-active'
++            : this.overlays.size > 0
++                ? (entryPrepared ? 'entry-prepared' : 'booting')
++                : (entryPrepared ? 'entry-awaiting-model' : 'awaiting-model');
+         if (this.phase === 'booting')
+             this.startBoot(nowMs);
+     }
+     disconnect() {
+         this.inputMask = 0;
+-        this.phase = 'detached';
+-        this.snapProfile('hidden');
++        this.phase = this.locatorState === XR_CONTROLLER_LOCATOR_VISUAL_STATE.OFF
++            ? 'detached'
++            : 'locator-detached';
++        if (this.locatorState === XR_CONTROLLER_LOCATOR_VISUAL_STATE.OFF)
++            this.snapProfile('hidden');
+     }
+     prepareEntry(_nowMs = currentTimeMs()) {
+         this.snapProfile('hidden');
+@@ -207,24 +241,75 @@ class ControllerWireChannel {
+     endSqueeze(nowMs = currentTimeMs()) {
+         this.endInput(INPUT_SQUEEZE_BIT, nowMs);
+     }
+-    update(nowMs) {
+-        const transition = this.transition;
+-        if (transition === null || this.phase === 'disposed')
++    setLocatorState(nextState, nowMs = currentTimeMs()) {
++        const normalized = Object.values(XR_CONTROLLER_LOCATOR_VISUAL_STATE).includes(nextState)
++            ? nextState
++            : XR_CONTROLLER_LOCATOR_VISUAL_STATE.OFF;
++        if (this.locatorState === normalized)
+             return false;
+-        const progress = THREE.MathUtils.clamp((nowMs - transition.startedAtMs) / transition.durationMs, 0, 1);
+-        const eased = smoothstep01(progress);
+-        const uniforms = this.material.uniforms;
+-        uniforms.uReveal.value = THREE.MathUtils.lerp(transition.fromReveal, transition.toReveal, eased);
+-        uniforms.uIntensity.value = THREE.MathUtils.lerp(transition.fromIntensity, transition.toIntensity, eased);
+-        uniforms.uOpacity.value = THREE.MathUtils.lerp(transition.fromOpacity, transition.toOpacity, eased);
+-        if (progress >= 1) {
+-            this.transition = null;
+-            this.phase = transition.completionPhase ?? this.phase;
++        this.locatorState = normalized;
++        this.locatorStateEnteredAtMs = Number(nowMs) || 0;
++
++        if (normalized === XR_CONTROLLER_LOCATOR_VISUAL_STATE.OFF) {
++            if (this.phase === 'detached' || this.phase === 'locator-detached') {
++                this.phase = 'detached';
++                this.snapProfile('hidden');
++            }
++            else {
++                this.phase = 'ready';
++                this.transitionTo(this.resolveEffectiveProfile(), CONTROLLER_WIRE_RELEASE_DURATION_MS, nowMs, 'ready');
++            }
++            return true;
+         }
++
++        this.transition = null;
++        this.phase = this.phase === 'detached' || this.phase === 'locator-detached'
++            ? 'locator-detached'
++            : 'locator-active';
++        if (normalized === XR_CONTROLLER_LOCATOR_VISUAL_STATE.FOUND_GLOW)
++            this.transitionTo('charged', 180, nowMs, this.phase);
++        else
++            this.applyLocatorPulse(nowMs);
+         return true;
+     }
++    isLocatorVisible() {
++        return this.locatorState !== XR_CONTROLLER_LOCATOR_VISUAL_STATE.OFF;
++    }
++    applyLocatorPulse(nowMs) {
++        const profile = LOCATOR_PULSE_PROFILE[this.locatorState];
++        if (!profile)
++            return false;
++        const elapsed = Math.max(0, Number(nowMs) - this.locatorStateEnteredAtMs);
++        const wave = 0.5 - 0.5 * Math.cos((elapsed / profile.periodMs) * Math.PI * 2);
++        const uniforms = this.material.uniforms;
++        uniforms.uReveal.value = 1;
++        uniforms.uIntensity.value = THREE.MathUtils.lerp(profile.minIntensity, profile.maxIntensity, wave);
++        uniforms.uOpacity.value = THREE.MathUtils.lerp(profile.minOpacity, profile.maxOpacity, wave);
++        return true;
++    }
++    update(nowMs) {
++        if (this.phase === 'disposed')
++            return false;
++        const transition = this.transition;
++        if (transition !== null) {
++            const progress = THREE.MathUtils.clamp((nowMs - transition.startedAtMs) / transition.durationMs, 0, 1);
++            const eased = smoothstep01(progress);
++            const uniforms = this.material.uniforms;
++            uniforms.uReveal.value = THREE.MathUtils.lerp(transition.fromReveal, transition.toReveal, eased);
++            uniforms.uIntensity.value = THREE.MathUtils.lerp(transition.fromIntensity, transition.toIntensity, eased);
++            uniforms.uOpacity.value = THREE.MathUtils.lerp(transition.fromOpacity, transition.toOpacity, eased);
++            if (progress >= 1) {
++                this.transition = null;
++                this.phase = transition.completionPhase ?? this.phase;
++            }
++            return true;
++        }
++        return this.applyLocatorPulse(nowMs);
++    }
+     hasActiveFrameWork() {
+-        return this.transition !== null;
++        return this.transition !== null
++            || this.locatorState === XR_CONTROLLER_LOCATOR_VISUAL_STATE.SEARCH_PULSE
++            || this.locatorState === XR_CONTROLLER_LOCATOR_VISUAL_STATE.PROXIMITY_PULSE;
+     }
+     setColor(color) {
+         this.material.uniforms.uWireColor.value.set(color);
+@@ -235,6 +320,7 @@ class ControllerWireChannel {
+             phase: this.phase,
+             ambientProfile: this.ambientProfile,
+             effectiveProfile: this.resolveEffectiveProfile(),
++            locatorState: this.locatorState,
+             overlayCount: this.overlays.size,
+             activeTransition: this.transition !== null,
+             entryPrepared: this.phase === 'entry-prepared' || this.phase === 'entry-awaiting-model',
+@@ -245,6 +331,7 @@ class ControllerWireChannel {
+     }
+     dispose() {
+         this.transition = null;
++        this.locatorState = XR_CONTROLLER_LOCATOR_VISUAL_STATE.OFF;
+         this.phase = 'disposed';
+         for (const overlay of this.overlays)
+             overlay.parent?.remove(overlay);
+@@ -347,6 +434,12 @@ export class XRControllerWireframeVFXAuthority {
+     squeezeEnded(controllerIndex, nowMs = currentTimeMs()) {
+         this.channels[controllerIndex]?.endSqueeze(nowMs);
+     }
++    setLocatorState(controllerIndex, state, nowMs = currentTimeMs()) {
++        return this.channels[controllerIndex]?.setLocatorState(state, nowMs) ?? false;
++    }
++    isLocatorVisible(controllerIndex) {
++        return this.channels[controllerIndex]?.isLocatorVisible() === true;
++    }
+     setAmbientProfile(profileName, durationMs = CONTROLLER_WIRE_SECTION_DURATION_MS, nowMs = currentTimeMs()) {
+         this.ambientProfile = profileName;
+         for (const channel of this.channels)
+diff --git a/pass504_src/src/xr/hands/XRImmersiveHandRuntimeAuthority.js b/pass505_src/src/xr/hands/XRImmersiveHandRuntimeAuthority.js
+index d4e8d3c..c0380d9 100644
+--- a/pass504_src/src/xr/hands/XRImmersiveHandRuntimeAuthority.js
++++ b/pass505_src/src/xr/hands/XRImmersiveHandRuntimeAuthority.js
+@@ -404,6 +404,15 @@ export class XRImmersiveHandRuntimeAuthority {
+         return this.indexAim.getState?.(handedness) ?? null;
+     }
+ 
++    getControllerPhysicalState(handedness) {
++        return this.holographicHands
++            ?.controllerGrasp
++            ?.getState?.(handedness)
++            ?.heldPresentation
++            ?.physical
++            ?.state ?? "unknown";
++    }
++
+     getDiagnostics() {
+         return {
+             running: this.running,
+diff --git a/pass504_src/src/xr/reality-bend/XRRealityBendRippleEffect.js b/pass505_src/src/xr/reality-bend/XRRealityBendRippleEffect.js
+index c2ac19b..50b34db 100644
+--- a/pass504_src/src/xr/reality-bend/XRRealityBendRippleEffect.js
++++ b/pass505_src/src/xr/reality-bend/XRRealityBendRippleEffect.js
+@@ -188,7 +188,6 @@ export class XRRealityBendRippleEffect {
+     runtimeEnabled = true;
+     visible = true;
+     xrSessionActive = false;
+-    writeIndex = 0;
+     activeCount = 0;
+     currentTime = 0;
+     lastEmitAt = -Infinity;
+@@ -281,6 +280,7 @@ export class XRRealityBendRippleEffect {
+             anisotropy: this.config.anisotropy,
+             sourceKind: 'unknown',
+             sourceId: '',
++            priority: 0,
+             phase: 'idle',
+         };
+     }
+@@ -400,6 +400,24 @@ export class XRRealityBendRippleEffect {
+         return this.canEmit() && this.visible;
+     }
+ 
++    findSourceSlot(sourceId, priority) {
++        let inactive = null;
++        let lowest = null;
++        for (const source of this.sources) {
++            if (source.sourceId === sourceId)
++                return source;
++            if (!source.active && inactive === null)
++                inactive = source;
++            if (source.active && (lowest === null || source.priority < lowest.priority))
++                lowest = source;
++        }
++        if (inactive)
++            return inactive;
++        if (lowest && lowest.priority <= priority)
++            return lowest;
++        return null;
++    }
++
+     emit(event = {}) {
+         if (!this.canEmit()) {
+             this.diagnostics.lastRejectedReason = 'effect-disabled';
+@@ -415,9 +433,14 @@ export class XRRealityBendRippleEffect {
+             this.diagnostics.lastRejectedReason = 'effect-min-source-interval';
+             return false;
+         }
++        const sourceId = String(event.sourceId || 'controller');
++        const priority = Math.max(0, Number(event.priority) || 1);
++        const slot = this.findSourceSlot(sourceId, priority);
++        if (!slot) {
++            this.diagnostics.lastRejectedReason = 'effect-no-source-slot';
++            return false;
++        }
+         this.lastEmitAt = startedAt;
+-        const slot = this.sources[this.writeIndex % this.sources.length];
+-        this.writeIndex = (this.writeIndex + 1) % this.sources.length;
+         slot.origin.copy(origin);
+         const direction = event.direction;
+         if (direction && Number.isFinite(direction.x) && Number.isFinite(direction.y) && Number.isFinite(direction.z) && direction.lengthSq() > 0.000001)
+@@ -431,7 +454,8 @@ export class XRRealityBendRippleEffect {
+         slot.strength = Math.max(0, Number(event.strength) || this.config.strength);
+         slot.anisotropy = THREE.MathUtils.clamp(Number(event.anisotropy) || this.config.anisotropy, 0, 1.25);
+         slot.sourceKind = String(event.sourceKind || 'controller-cursor');
+-        slot.sourceId = String(event.sourceId || 'controller');
++        slot.sourceId = sourceId;
++        slot.priority = priority;
+         slot.phase = String(event.phase || 'controller_cursor:pre_pull-dimple-flight_crest-echo-reseal');
+         slot.active = true;
+         slot.root.visible = true;
+@@ -449,11 +473,94 @@ export class XRRealityBendRippleEffect {
+         return true;
+     }
+ 
++    hasActiveSource(sourceId, absoluteTime = nowSeconds()) {
++        const time = Number.isFinite(absoluteTime) ? absoluteTime : nowSeconds();
++        for (const source of this.sources) {
++            if (!source.active || source.sourceId !== sourceId)
++                continue;
++            const age = time - source.startedAt;
++            return Number.isFinite(age) && age >= 0 && age < source.duration;
++        }
++        return false;
++    }
++
++    cancelSource(sourceId, reason = 'cancel-source') {
++        let changed = false;
++        for (const source of this.sources) {
++            if (!source.active || source.sourceId !== sourceId)
++                continue;
++            source.active = false;
++            source.root.visible = false;
++            source.strength = 0;
++            source.priority = 0;
++            for (const mesh of [source.dimple, source.crest, source.echo, source.reseal]) {
++                mesh.visible = false;
++                const uniforms = mesh.material?.uniforms;
++                if (uniforms) {
++                    uniforms.uStrength.value = 0;
++                    uniforms.uShellPulse.value = 0;
++                }
++            }
++            changed = true;
++        }
++        if (!changed)
++            return false;
++        this.activeCount = this.sources.reduce((count, source) => count + Number(source.active), 0);
++        this.diagnostics.lastReason = reason;
++        this.reconcileVisibility(reason);
++        return true;
++    }
++
++    retargetSource(sourceId, origin, direction) {
++        if (!origin || !Number.isFinite(origin.x) || !Number.isFinite(origin.y) || !Number.isFinite(origin.z))
++            return false;
++        for (const source of this.sources) {
++            if (!source.active || source.sourceId !== sourceId)
++                continue;
++            source.origin.copy(origin);
++            if (direction && Number.isFinite(direction.x) && Number.isFinite(direction.y) && Number.isFinite(direction.z) && direction.lengthSq() > 0.000001)
++                source.direction.copy(direction).normalize();
++            source.root.position.copy(source.origin);
++            source.root.quaternion.setFromUnitVectors(UP, source.direction);
++            return true;
++        }
++        return false;
++    }
++
++    sampleSourceFieldAt(sourceId, worldPoint, out = this.tmpFieldSample, absoluteTime = nowSeconds()) {
++        const sample = this.resetFieldSample(out);
++        if (!worldPoint)
++            return sample;
++        const time = Number.isFinite(absoluteTime) ? absoluteTime : nowSeconds();
++        for (const source of this.sources) {
++            if (!source.active || source.sourceId !== sourceId)
++                continue;
++            const age = time - source.startedAt;
++            if (!Number.isFinite(age) || age < 0 || age >= source.duration)
++                return sample;
++            const pressure = this.evaluateSourcePressure(source, worldPoint, age, this.tmpDir, this.tmpRadial, this.tmpPressure);
++            sample.energy = pressure.energy;
++            sample.pressure = pressure.directional;
++            sample.slope = pressure.radial;
++            sample.dimple = pressure.dimple;
++            sample.crest = pressure.crest;
++            sample.echo = pressure.echo;
++            sample.pre = pressure.pre;
++            sample.boundary = pressure.boundary;
++            sample.reseal = pressure.reseal;
++            sample.directional = pressure.directional;
++            sample.radial = pressure.radial;
++            return sample;
++        }
++        return sample;
++    }
++
+     clear(reason = 'clear') {
+         for (const source of this.sources) {
+             source.active = false;
+             source.root.visible = false;
+             source.strength = 0;
++            source.priority = 0;
+             for (const mesh of [source.dimple, source.crest, source.echo, source.reseal]) {
+                 mesh.visible = false;
+                 const uniforms = mesh.material?.uniforms;

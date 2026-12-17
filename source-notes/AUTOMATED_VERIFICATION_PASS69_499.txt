@@ -1,0 +1,83 @@
+PASS69.499 AUTOMATED VERIFICATION
+===================================
+checks_passed=77
+checks_total=77
+checks_failed=0
+
+PASS  syntax:src/xr/controllers/XRControllerEntryPresentationAuthority.js
+PASS  syntax:src/XRInputRaycaster.js
+PASS  syntax:src/xr/controllers/XRControllerWireframeVFXAuthority.js
+PASS  only_three_runtime_files_changed_from_498e :: ['src/XRInputRaycaster.js', 'src/xr/controllers/XRControllerEntryPresentationAuthority.js', 'src/xr/controllers/XRControllerWireframeVFXAuthority.js']
+PASS  protected_matches_498e:src/main.js
+PASS  protected_matches_498e:src/JamOSXRAdapter.js
+PASS  protected_matches_498e:src/XRSessionManager.js
+PASS  protected_matches_498e:src/xr/controllers/XRControllerInputSystem.js
+PASS  protected_matches_498e:src/xr/controllers/XRControllerRaySystem.js
+PASS  protected_matches_498e:src/xr/controllers/XRControllerGrabDragSystem.js
+PASS  protected_matches_498e:src/xr/input/XRInputSourceRegistry.js
+PASS  protected_matches_498e:src/xr/hands/XRControllerHandGraspSolver.js
+PASS  protected_matches_498e:src/xr/hands/XRHolographicHandRenderer.js
+PASS  protected_matches_498e:src/xr/hands/XRImmersiveHandRuntimeAuthority.js
+PASS  protected_matches_498e:src/xr/hands/XRHandPresentationAuthority.js
+PASS  protected_matches_498e:src/xr/hands/XRHandJointSampler.js
+PASS  protected_matches_498e:src/xr/hands/XRHolographicHandMaterial.js
+PASS  protected_matches_498e:src/xr/hands/XRHandMaterializationEffect.js
+PASS  protected_matches_498e:src/xr/hands/XRHandDematerializationEffect.js
+PASS  protected_matches_498e:src/xr/hands/XRHandVoxelMaterial.js
+PASS  protected_matches_498e:src/xr/hands/XRHandVoxelCertificationPresenter.js
+PASS  protected_matches_498e:src/xr/hands/XRImmersiveCardRailGestureSystem.js
+PASS  protected_matches_498e:src/xr/hands/XRAboutArcHandGestureResolver.js
+PASS  xrwb_authority_preserved:src/main.js
+PASS  xrwb_authority_preserved:src/input/XRBrowserWebRailNavigation.js
+PASS  xrwb_authority_preserved:src/input/JamOSInputOwnershipDirector.js
+PASS  xrwb_authority_preserved:src/CardRail.js
+PASS  xrwb_authority_preserved:src/CardRailFocusOverlay.js
+PASS  xrwb_authority_preserved:src/CardRailGlassWrapper.js
+PASS  xrwb_authority_preserved:src/BrowserAnimationOwnershipGate.js
+PASS  xrwb_authority_preserved:src/DOMPresenterEventGuard.js
+PASS  xrwb_authority_preserved:src/JamOSBrowserSurfaceAuthority.js
+PASS  xrwb_authority_preserved:src/JamOSWebAdapter.js
+PASS  xrwb_authority_preserved:src/CursorSystem.js
+PASS  xrwb_authority_preserved:src/ModeGate.js
+PASS  xrwb_authority_preserved:src/ExperienceModeEvents.js
+PASS  xrwb_authority_preserved:src/WebEnvironmentalModePanel.js
+PASS  xrwb_authority_preserved:src/JamOSExperienceChooserGate.js
+PASS  xrwb_authority_preserved:src/JamOSPresenterOwnershipRegistry.js
+PASS  xrwb_authority_preserved:src/JamOSRuntimeDormancyAuthority.js
+PASS  xrwb_authority_preserved:src/JamOSDomOwnershipReclaimer.js
+PASS  xrwb_authority_preserved:src/sections.js
+PASS  xrwb_authority_preserved:src/router.js
+PASS  uses_existing_session_phase_entry_event
+PASS  no_session_request_or_setsession_in_entry_authority
+PASS  per_controller_two_independent_channels
+PASS  no_pair_coordinator
+PASS  no_new_timeout
+PASS  no_new_request_animation_frame
+PASS  absolute_time_transition
+PASS  entry_duration_1080ms
+PASS  wireframe_handoff_at_24_percent
+PASS  wireframe_handoff_220ms
+PASS  body_restore_at_60_percent
+PASS  temporary_meshmap_instanced
+PASS  meshmap_voxel_cap
+PASS  meshmap_uses_existing_geometry
+PASS  no_second_controller_model_load
+PASS  body_starts_color_suppressed_not_object_hidden
+PASS  original_material_reference_saved
+PASS  original_material_reference_restored
+PASS  temporary_resources_disposed
+PASS  temporary_overlays_removed
+PASS  holographic_overlay_additive
+PASS  wireframe_entry_prepared_state
+PASS  wireframe_skips_entry_overlay
+PASS  wireframe_existing_boot_duration_retained
+PASS  entry_api_diagnostics_exposed
+PASS  entry_authority_integrated_with_existing_update_loop
+PASS  entry_authority_disposed_with_input_runtime
+PASS  controller_connected_is_presentation_hook_only
+PASS  controller_disconnected_cleans_entry
+PASS  wireframe_select_squeeze_paths_preserved
+PASS  entry_channel_uses_string_source_state
+PASS  entry_channel_has_no_armed_boolean_field
+PASS  wireframe_has_no_entry_hold_boolean
+PASS  handoff_commit_derived_from_phase

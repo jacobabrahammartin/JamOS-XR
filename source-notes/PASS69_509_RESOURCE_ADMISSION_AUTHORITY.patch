@@ -1,0 +1,887 @@
+--- a/src/ImmersiveCardRailXR.js
++++ b/src/ImmersiveCardRailXR.js
+@@ -491,6 +491,12 @@
+         }
+         catch { }
+     }
++    setResourceAdmissionAuthority(authority) {
++        try {
++            this.rewrite.setResourceAdmissionAuthority?.(authority);
++        }
++        catch { }
++    }
+     setRouteTransitionAnimationMode(mode, reason = 'wrapper-route-transition-mode') {
+         try {
+             return !!this.rewrite.setRouteTransitionAnimationMode?.(mode, reason);
+--- a/src/main.js
++++ b/src/main.js
+@@ -109,6 +109,7 @@
+ import { sharedXRSectionSpotlightStateAuthority } from "./xr/XRSectionSpotlightStateAuthority.js";
+ import { resolveEffectiveXRGridPresenterOwner, XR_GRID_PRESENTATION_ROUTING_POLICY } from "./xr/XRGridPresentationRouter.js";
+ import { sharedXRPresenterWakeRegistry, } from "./xr/XRPresenterWakeRegistry.js";
++import { XRResourceAdmissionAuthority, XR_RESOURCE_ADMISSION_LANE } from "./xr/resources/XRResourceAdmissionAuthority.js";
+ import { describeXRSectionRoute, sharedXRSectionNavigationAuthority, } from "./xr/navigation/XRSectionNavigationAuthority.js";
+ import { sharedXRAccessibilitySessionAuthority } from "./xr/XRAccessibilitySessionAuthority.js";
+ import { sharedXRExperienceModeSessionAuthority } from "./xr/XRExperienceModeSessionAuthority.js";
+@@ -156,6 +157,24 @@
+ import { JAMOS_EXPERIENCE_EVENT_AUTONOMOUS_SELECTED, JAMOS_EXPERIENCE_EVENT_OFF_SELECTED, JAMOS_EXPERIENCE_EVENT_TUTORIAL_SELECTED, dispatchJamOSExplicitExperienceMode, getJamOSExplicitExperienceEventReport, } from "./ExperienceModeEvents.js";
+ import { WebEnvironmentalModePanel } from "./WebEnvironmentalModePanel.js";
+ import { installJamOSProductionMediaResolverDiagnostics, resolveJamOSMediaUrlAsync, resolveJamOSMediaUrlSync, warmJamOSProductionMedia, } from "./JamOSProductionMediaResolver.js";
++const xrResourceAdmissionAuthority = new XRResourceAdmissionAuthority({
++    onRunnableWork: (reason) => {
++        sharedXRPresenterWakeRegistry.wakeFrameWork(
++            'asset-warmup-runtime',
++            'pass69.509-resource-admission',
++            'resource-admission',
++            reason,
++        );
++    },
++    onNoRunnableWork: (reason) => {
++        sharedXRPresenterWakeRegistry.sleep(
++            'asset-warmup-runtime',
++            'resource-admission',
++            reason,
++        );
++    },
++});
++
+ // ─────────────────────────────────────────────────────────────────────────────
+ // Public URL helpers
+ // ─────────────────────────────────────────────────────────────────────────────
+@@ -6187,8 +6206,9 @@
+ const PASS69_90_MEDIA_PLAYING_MS = 125;
+ try {
+     window.__JAMOS_XR_PASS69_90_ZENITH_HOTPATH_REPORT__ = () => ({
+-        policy: 'Superseded by PASS69.123 event-sourced presenter wake registry.',
++        policy: 'PASS69.509 event-sourced presenter wake registry plus typed resource admission authority.',
+         wakeRegistry: sharedXRPresenterWakeRegistry.getDiagnostics(),
++        resourceAdmission: xrResourceAdmissionAuthority.getDiagnostics(),
+     });
+ }
+ catch { }
+@@ -6538,12 +6558,12 @@
+         : arcSpine3D;
+ }
+ 
+-// PASS69.122/PASS69.179 historical hidden-construction + bounded GPU texture
+-// prewarm. It uses the same singleton Arc instance; it is not a second spawner.
+-const ARC_SPINE_GPU_WARMUP_TEXTURES_PER_FRAME = 2;
+-const arcSpineGPUWarmupQueue = [];
++// PASS69.509 — ArcSpine hidden texture prewarm now uses the shared typed
++// resource-admission authority. Arc lifecycle/visibility remains owned by the
++// historical PASS69.179 singleton path; admission only meters GPU work.
+ let arcSpineGPUWarmupSpine = null;
+-const ARC_SPINE_GPU_WARMUP_IDLE = Object.freeze({ kind: 'idle' });
++let arcSpineGPUWarmupRevision = 0;
++let arcSpineGPUWarmupBatchId = null;
+ function queueArcSpineGPUTextureWarmup(spine, reason) {
+     if (!spine || arcSpineGPUWarmupSpine === spine)
+         return;
+@@ -6552,33 +6572,42 @@
+         if (!textures.length)
+             return;
+         arcSpineGPUWarmupSpine = spine;
+-        arcSpineGPUWarmupQueue.length = 0;
+-        arcSpineGPUWarmupQueue.push(...textures);
+-        sharedXRPresenterWakeRegistry.wakeFrameWork('asset-warmup-runtime', 'arcspine-gpu-texture-warmup', 'asset-warmup', `arcspine-textures-queued:${reason}`);
+-        try {
+-            spine.group.userData.jamosXRPass69122ArcSpineGPUWarmup = { queued: textures.length, reason };
+-        }
+-        catch { }
+-    }
+-    catch { }
+-}
+-function pumpArcSpineGPUTextureWarmup() {
+-    if (!arcSpineGPUWarmupQueue.length)
+-        return ARC_SPINE_GPU_WARMUP_IDLE;
+-    let uploaded = 0;
+-    while (arcSpineGPUWarmupQueue.length && uploaded < ARC_SPINE_GPU_WARMUP_TEXTURES_PER_FRAME) {
+-        const tex = arcSpineGPUWarmupQueue.shift();
+-        if (!tex)
+-            break;
+-        try {
+-            renderer.initTexture(tex);
+-        }
+-        catch { }
+-        uploaded++;
+-    }
+-    if (arcSpineGPUWarmupQueue.length)
+-        return Object.freeze({ kind: 'active', uploaded, remaining: arcSpineGPUWarmupQueue.length });
+-    return Object.freeze({ kind: 'completed', uploaded });
++        const batchId = `arcspine-gpu-warmup:${++arcSpineGPUWarmupRevision}`;
++        arcSpineGPUWarmupBatchId = batchId;
++        xrResourceAdmissionAuthority.submitGPUWarmup({
++            batchId,
++            lane: XR_RESOURCE_ADMISSION_LANE.DORMANT_PREWARM,
++            textures,
++            compileTargets: [],
++            reason: `arcspine-hidden-texture-prewarm:${reason}`,
++            metadata: { owner: 'ArcSpineSpatial3D', reason },
++            onSettled: (status) => {
++                try {
++                    spine.group.userData.jamosXRPass69509ArcSpineResourceAdmission = {
++                        batchId,
++                        state: status?.state ?? 'settled',
++                        textures: status?.stages?.['texture-upload']?.total ?? textures.length,
++                        reason,
++                    };
++                }
++                catch { }
++            },
++        });
++        try {
++            spine.group.userData.jamosXRPass69122ArcSpineGPUWarmup = {
++                queued: textures.length,
++                reason,
++                batchId,
++                lane: XR_RESOURCE_ADMISSION_LANE.DORMANT_PREWARM,
++                policy: 'pass69.509-shared-resource-admission',
++            };
++        }
++        catch { }
++    }
++    catch { }
++}
++function pumpXRResourceAdmissionAuthority() {
++    return xrResourceAdmissionAuthority.pump({ renderer, camera: xrReferenceCamera, scene: xrScene });
+ }
+ function prewarmArcSpineForXRAboutFromHomeFocus(reason) {
+     try {
+@@ -25673,6 +25702,7 @@
+         immersiveCardRailXR.userData.jamosXRRailSpacingAuthority = 'XRLayoutRuntime.immersiveXR -> ImmersiveCardRailXR';
+         try {
+             immersiveCardRailXR.setGPUWarmupProvider?.(() => ({ renderer, camera: xrReferenceCamera, scene: xrScene }));
++            immersiveCardRailXR.setResourceAdmissionAuthority?.(xrResourceAdmissionAuthority);
+         }
+         catch { }
+         const railAnchor = getXRFrontStageAnchor('ImmersiveCardRailAnchor');
+@@ -47321,7 +47351,7 @@
+             source,
+             reason,
+         );
+-    const assetWarmupActive = immersive && arcSpineGPUWarmupQueue.length > 0;
++    const assetWarmupActive = immersive && xrResourceAdmissionAuthority.hasRunnableWork();
+     const gridSpotlightActive = pass69389SafeBoolean(
+         'resolve-grid-spotlight-work',
+         () => pass69123HasImmersiveCardRailGridSpotlightWork(),
+@@ -47412,7 +47442,7 @@
+         {
+             presenter: 'asset-warmup-runtime',
+             activity: assetWarmupActive
+-                ? { kind: 'frame-work', owner: 'arcspine-gpu-texture-warmup' }
++                ? { kind: 'frame-work', owner: 'pass69.509-resource-admission' }
+                 : { kind: 'dormant' },
+             source,
+             reason: `${reason}:asset-warmup`,
+@@ -47484,7 +47514,7 @@
+             catch {
+                 return false;
+             } })(),
+-            assetWarmupQueueDepth: arcSpineGPUWarmupQueue.length,
++            resourceAdmission: xrResourceAdmissionAuthority.getDiagnostics(),
+             environmentMode: {
+                 desired: desiredExperienceMode,
+                 tutorialActive: (() => { try {
+@@ -47835,26 +47865,16 @@
+         xrSafe(() => spatialCardRailKeyboardXR?.update?.(dt), undefined, 'spatial-card-rail-keyboard-update');
+         pass69420ReconcileSpatialKeyboardWork('post-spatial-keyboard-presenter-run');
+     }
+-    // PASS69.123 — ArcSpine GPU prewarm is an explicitly owned frame-work
+-    // transaction. Queue creation wakes this lane; completion returns it to
+-    // dormant. The XR tick no longer discovers warmup work by inspecting queue
+-    // length every frame.
++    // PASS69.509 — the shared resource-admission authority owns only bounded
++    // expensive-work admission. It has no private RAF/update loop: queued work
++    // wakes this presenter lane, a pump consumes the lane budget, and the lane
++    // sleeps automatically whenever there is no runnable work (including while
++    // an async shader/network task is merely waiting for completion).
+     const assetWarmupRun = pass69123TakeXRPresenterRun('asset-warmup-runtime', now);
+     if (assetWarmupRun)
+         xrSafe(() => {
+-            const result = pumpArcSpineGPUTextureWarmup();
+-            if (result.kind === 'active') {
+-                sharedXRPresenterWakeRegistry.setActivity({
+-                    presenter: 'asset-warmup-runtime',
+-                    activity: { kind: 'frame-work', owner: 'arcspine-gpu-texture-warmup' },
+-                    source: 'asset-warmup',
+-                    reason: `arcspine-gpu-warmup:remaining-${result.remaining}`,
+-                });
+-            }
+-            else {
+-                sharedXRPresenterWakeRegistry.sleep('asset-warmup-runtime', 'asset-warmup', `arcspine-gpu-warmup:${result.kind}`);
+-            }
+-        }, undefined, 'pass69123-arcspine-gpu-warmup');
++            pumpXRResourceAdmissionAuthority();
++        }, undefined, 'pass69509-resource-admission-pump');
+     const aboutArcRun = pass69123TakeXRPresenterRun('about-arc-presenter', now);
+     if (aboutArcRun)
+         xrSafe(() => {
+--- a/src/xr/ImmersiveCardRailXR.js
++++ b/src/xr/ImmersiveCardRailXR.js
+@@ -27,6 +27,7 @@
+ import { XR_SECTION_TEXT_GLASS_SURFACE_EPSILON_Z, XR_SECTION_TEXT_GLASS_SURFACE_NAME, isXRSectionTextGlassSurface, resolveXRSectionTextGlassSurfaceAnchor, } from './layout/XRSectionTextGlassSurfaceAnchor.js';
+ import { XRImmersiveCardRailAquaGlassAuthority } from './XRImmersiveCardRailAquaGlassAuthority.js';
+ import { XRCardRailAccessibilityAccentAuthority } from './XRCardRailAccessibilityAccentAuthority.js';
++import { XR_RESOURCE_ADMISSION_LANE, XR_RESOURCE_ADMISSION_STAGE } from './resources/XRResourceAdmissionAuthority.js';
+ // PASS69.148 — Zenith Spotlight Index Authority.
+ // The immutable atlas is authored once at module initialization. Navigation
+ // never rebuilds section arrays, reconstructs names, traverses the scene, or
+@@ -2150,6 +2151,9 @@
+     // PASS69.122 — GPU warmup provider (renderer/camera/scene) supplied by the
+     // integration layer. Optional by design: absent provider == PASS69.121 path.
+     gpuWarmupProvider = null;
++    // PASS69.509 — typed resource admission is a scheduling authority only.
++    // Route semantics remain owned by the existing route transition state.
++    resourceAdmissionAuthority = null;
+     lastShellSettledMode = null;
+     tmpPose = { x: 0, y: 0, z: 0, ry: 0, scale: 1, opacity: 1 };
+     tmpRoutePose = { x: 0, y: 0, z: 0, ry: 0, scale: 1, opacity: 1 };
+@@ -3048,6 +3052,10 @@
+         this.gpuWarmupProvider = provider ?? null;
+         this.object3d.userData.jamosXRPass69122GPUWarmupProviderWired = !!provider;
+     }
++    setResourceAdmissionAuthority(authority) {
++        this.resourceAdmissionAuthority = authority ?? null;
++        this.object3d.userData.jamosXRPass69509ResourceAdmissionAuthorityWired = !!authority;
++    }
+     resolveGPUWarmupContext() {
+         if (!this.gpuWarmupProvider)
+             return null;
+@@ -3127,6 +3135,76 @@
+             return true;
+         }
+         pending.warmupFrames++;
++        const admission = this.resourceAdmissionAuthority;
++        if (admission) {
++            if (!pending.warmupAdmissionBatchId) {
++                const textures = this.collectRouteWarmupTextures(pending, record);
++                const spotlitRoot = isActiveProjectsRouteKey(pending.routeKey)
++                    ? (this.projectsSpotlightPayload?.root ?? null)
++                    : (record.componentsByIndex.get(pending.restoredIndex)?.root
++                        ?? record.componentsByIndex.values().next().value?.root
++                        ?? null);
++                const authoredScene = this.sectionRailLiveHierarchyCache.peekLoadedScene(pending.authoredKey);
++                const compileTargets = [];
++                if (authoredScene)
++                    compileTargets.push(authoredScene);
++                if (spotlitRoot)
++                    compileTargets.push(spotlitRoot);
++                const batchId = `route-warmup:${pending.token}:${pending.sectionId}:${pending.authoredKey ?? 'generated'}`;
++                pending.warmupAdmissionBatchId = batchId;
++                pending.warmupQueue = textures;
++                pending.warmupCursor = 0;
++                const token = pending.token;
++                admission.submitGPUWarmup({
++                    batchId,
++                    lane: XR_RESOURCE_ADMISSION_LANE.NEXT_PRESENTATION,
++                    textures,
++                    compileTargets,
++                    reason: `${pending.reason}:route-exclusive-destination-gpu-warmup`,
++                    metadata: { sectionId: pending.sectionId, authoredKey: pending.authoredKey, token },
++                    onSettled: () => {
++                        const active = this.pendingRouteExclusiveTransition;
++                        if (!active || active.token !== token)
++                            return;
++                        active.warmupCompileSettled = true;
++                        try {
++                            this.opts.requestFiniteFrameWork(`${pending.reason}:route-resource-admission-settled`);
++                        }
++                        catch { }
++                    },
++                });
++            }
++            const status = admission.getBatchStatus(pending.warmupAdmissionBatchId);
++            const textureStage = status?.stages?.[XR_RESOURCE_ADMISSION_STAGE.TEXTURE_UPLOAD] ?? null;
++            const compileStage = status?.stages?.[XR_RESOURCE_ADMISSION_STAGE.SHADER_COMPILE] ?? null;
++            pending.warmupCursor = textureStage ? (textureStage.settled + textureStage.failed + textureStage.cancelled) : 0;
++            const texturesDone = !textureStage || pending.warmupCursor >= textureStage.total;
++            if (texturesDone && isActiveProjectsRouteKey(pending.routeKey) && this.projectsSpotlightPayload?.posterState === 'decoded')
++                this.projectsSpotlightPayload.posterState = 'gpu-warmed';
++            pending.warmupCompileStarted = !compileStage || compileStage.total === 0
++                || (compileStage.running + compileStage.settled + compileStage.failed + compileStage.cancelled) > 0;
++            pending.warmupCompileSettled = !compileStage || compileStage.total === 0
++                || (compileStage.settled + compileStage.failed + compileStage.cancelled) >= compileStage.total;
++            const frameCapReached = pending.warmupFrames >= ROUTE_WARMUP_MAX_FRAMES;
++            pending.warmupSettled = status?.state === 'settled' || frameCapReached;
++            if (frameCapReached && status && status.state !== 'settled')
++                admission.cancelBatch(pending.warmupAdmissionBatchId, 'route-warmup-frame-cap-reached');
++            this.object3d.userData.jamosXRPass69122RouteGPUWarmup = {
++                sectionId: pending.sectionId,
++                authoredKey: pending.authoredKey,
++                textures: textureStage?.total ?? 0,
++                texturesUploaded: pending.warmupCursor,
++                compileStarted: pending.warmupCompileStarted,
++                compileSettled: pending.warmupCompileSettled,
++                warmupFrames: pending.warmupFrames,
++                frameCapReached,
++                settled: pending.warmupSettled,
++                admissionLane: status?.lane ?? XR_RESOURCE_ADMISSION_LANE.NEXT_PRESENTATION,
++                admissionState: status?.state ?? 'missing',
++                policy: 'pass69.509-central-resource-admission-next-presentation-texture-then-shader-no-semantic-authority',
++            };
++            return pending.warmupSettled;
++        }
+         if (pending.warmupQueue == null) {
+             pending.warmupQueue = this.collectRouteWarmupTextures(pending, record);
+             pending.warmupCursor = 0;
+@@ -3144,12 +3222,6 @@
+         if (texturesDone && isActiveProjectsRouteKey(pending.routeKey) && this.projectsSpotlightPayload?.posterState === 'decoded') {
+             this.projectsSpotlightPayload.posterState = 'gpu-warmed';
+         }
+-        // Shader-program warmup: one pass over the authored hierarchy plus the
+-        // spotlit generated card root. Generated card materials share programs
+-        // (MeshBasicMaterial variants), so a single representative root warms the
+-        // whole set through the renderer program cache. compileAsync (parallel
+-        // shader compile) is preferred; the sync fallback runs once during a
+-        // preparation frame — still strictly better than compiling at commit.
+         if (texturesDone && !pending.warmupCompileStarted) {
+             pending.warmupCompileStarted = true;
+             const spotlitRoot = isActiveProjectsRouteKey(pending.routeKey)
+@@ -3207,7 +3279,7 @@
+             warmupFrames: pending.warmupFrames,
+             frameCapReached,
+             settled: pending.warmupSettled,
+-            policy: 'budgeted-texture-upload-and-parallel-shader-compile-before-atomic-commit',
++            policy: 'legacy-budgeted-texture-upload-and-parallel-shader-compile-fallback',
+         };
+         return pending.warmupSettled;
+     }
+@@ -3288,6 +3360,9 @@
+             && !!generatedRecord?.manufactured
+             && generatedRecord.componentsByIndex.size >= nextItems.length
+             && projectsCriticalVisualReady;
++        const supersededWarmupBatchId = this.pendingRouteExclusiveTransition?.warmupAdmissionBatchId ?? null;
++        if (supersededWarmupBatchId)
++            this.resourceAdmissionAuthority?.cancelBatch?.(supersededWarmupBatchId, `${reason}:route-transition-superseded`);
+         this.resetHomeProjectsPreview(`${reason}:route-exclusive-section-change`);
+         this.routeExclusiveTransitionToken++;
+         // Initial construction has no stable previous frame to preserve. Basic mode
+@@ -3327,6 +3402,7 @@
+             warmupCompileStarted: false,
+             warmupCompileSettled: false,
+             warmupSettled: false,
++            warmupAdmissionBatchId: null,
+             projectsVisualPreparationStarted: false,
+         };
+         this.pendingRouteExclusiveTransition = pending;
+@@ -6298,6 +6374,9 @@
+      * the generated description-opacity response for the active card.
+      */
+     dispose() {
++        const activeWarmupBatchId = this.pendingRouteExclusiveTransition?.warmupAdmissionBatchId ?? null;
++        if (activeWarmupBatchId)
++            this.resourceAdmissionAuthority?.cancelBatch?.(activeWarmupBatchId, 'immersive-card-rail-dispose');
+         try { this.aquaGlassAuthority?.dispose?.(); } catch { }
+         this.aquaGlassAuthority = null;
+         try { this.accessibilityAccentAuthority?.dispose?.(); } catch { }
+--- a/src/xr/resources/XRResourceAdmissionAuthority.js
++++ b/src/xr/resources/XRResourceAdmissionAuthority.js
+@@ -0,0 +1,508 @@
++export const XR_RESOURCE_ADMISSION_LANE = Object.freeze({
++    SESSION_CRITICAL: 'session-critical',
++    NEXT_PRESENTATION: 'next-presentation',
++    DORMANT_PREWARM: 'dormant-prewarm',
++    SUSPENDED: 'suspended',
++});
++
++export const XR_RESOURCE_ADMISSION_STAGE = Object.freeze({
++    NETWORK_FETCH: 'network-fetch',
++    DECODE_PARSE: 'decode-parse',
++    SCENE_BUILD: 'scene-build',
++    TEXTURE_UPLOAD: 'texture-upload',
++    SHADER_COMPILE: 'shader-compile',
++});
++
++const LANE_PRIORITY = Object.freeze([
++    XR_RESOURCE_ADMISSION_LANE.SESSION_CRITICAL,
++    XR_RESOURCE_ADMISSION_LANE.NEXT_PRESENTATION,
++    XR_RESOURCE_ADMISSION_LANE.DORMANT_PREWARM,
++    XR_RESOURCE_ADMISSION_LANE.SUSPENDED,
++]);
++
++const STAGE_ORDER = Object.freeze([
++    XR_RESOURCE_ADMISSION_STAGE.NETWORK_FETCH,
++    XR_RESOURCE_ADMISSION_STAGE.DECODE_PARSE,
++    XR_RESOURCE_ADMISSION_STAGE.SCENE_BUILD,
++    XR_RESOURCE_ADMISSION_STAGE.TEXTURE_UPLOAD,
++    XR_RESOURCE_ADMISSION_STAGE.SHADER_COMPILE,
++]);
++
++const DEFAULT_START_BUDGETS = Object.freeze({
++    [XR_RESOURCE_ADMISSION_LANE.SESSION_CRITICAL]: Object.freeze({
++        [XR_RESOURCE_ADMISSION_STAGE.NETWORK_FETCH]: 4,
++        [XR_RESOURCE_ADMISSION_STAGE.DECODE_PARSE]: 2,
++        [XR_RESOURCE_ADMISSION_STAGE.SCENE_BUILD]: 1,
++        [XR_RESOURCE_ADMISSION_STAGE.TEXTURE_UPLOAD]: 4,
++        [XR_RESOURCE_ADMISSION_STAGE.SHADER_COMPILE]: 1,
++    }),
++    [XR_RESOURCE_ADMISSION_LANE.NEXT_PRESENTATION]: Object.freeze({
++        [XR_RESOURCE_ADMISSION_STAGE.NETWORK_FETCH]: 4,
++        [XR_RESOURCE_ADMISSION_STAGE.DECODE_PARSE]: 1,
++        [XR_RESOURCE_ADMISSION_STAGE.SCENE_BUILD]: 1,
++        [XR_RESOURCE_ADMISSION_STAGE.TEXTURE_UPLOAD]: 3,
++        [XR_RESOURCE_ADMISSION_STAGE.SHADER_COMPILE]: 1,
++    }),
++    [XR_RESOURCE_ADMISSION_LANE.DORMANT_PREWARM]: Object.freeze({
++        [XR_RESOURCE_ADMISSION_STAGE.NETWORK_FETCH]: 2,
++        [XR_RESOURCE_ADMISSION_STAGE.DECODE_PARSE]: 1,
++        [XR_RESOURCE_ADMISSION_STAGE.SCENE_BUILD]: 1,
++        [XR_RESOURCE_ADMISSION_STAGE.TEXTURE_UPLOAD]: 2,
++        [XR_RESOURCE_ADMISSION_STAGE.SHADER_COMPILE]: 1,
++    }),
++    [XR_RESOURCE_ADMISSION_LANE.SUSPENDED]: Object.freeze({
++        [XR_RESOURCE_ADMISSION_STAGE.NETWORK_FETCH]: 0,
++        [XR_RESOURCE_ADMISSION_STAGE.DECODE_PARSE]: 0,
++        [XR_RESOURCE_ADMISSION_STAGE.SCENE_BUILD]: 0,
++        [XR_RESOURCE_ADMISSION_STAGE.TEXTURE_UPLOAD]: 0,
++        [XR_RESOURCE_ADMISSION_STAGE.SHADER_COMPILE]: 0,
++    }),
++});
++
++const DEFAULT_MAX_IN_FLIGHT = Object.freeze({
++    [XR_RESOURCE_ADMISSION_STAGE.NETWORK_FETCH]: 4,
++    [XR_RESOURCE_ADMISSION_STAGE.DECODE_PARSE]: 1,
++    [XR_RESOURCE_ADMISSION_STAGE.SCENE_BUILD]: 1,
++    [XR_RESOURCE_ADMISSION_STAGE.TEXTURE_UPLOAD]: 0,
++    [XR_RESOURCE_ADMISSION_STAGE.SHADER_COMPILE]: 1,
++});
++
++const TERMINAL_TASK_STATES = new Set(['settled', 'failed', 'cancelled']);
++const MAX_HISTORY = 96;
++const MAX_RETAINED_BATCHES = 64;
++
++function isKnownLane(value) {
++    return LANE_PRIORITY.includes(value);
++}
++
++function isKnownStage(value) {
++    return STAGE_ORDER.includes(value);
++}
++
++function nowMs() {
++    try {
++        return performance.now();
++    }
++    catch {
++        return Date.now();
++    }
++}
++
++function safeCall(callback, ...args) {
++    try {
++        return callback?.(...args);
++    }
++    catch {
++        return undefined;
++    }
++}
++
++function terminal(state) {
++    return TERMINAL_TASK_STATES.has(state);
++}
++
++function cloneStageCounters() {
++    const counters = {};
++    for (const stage of STAGE_ORDER) {
++        counters[stage] = { total: 0, queued: 0, running: 0, settled: 0, failed: 0, cancelled: 0 };
++    }
++    return counters;
++}
++
++export class XRResourceAdmissionAuthority {
++    batches = new Map();
++    tasks = [];
++    sequence = 0;
++    revision = 0;
++    history = [];
++    inFlightByStage = new Map();
++    wakeState = false;
++    constructor(options = {}) {
++        this.onRunnableWork = typeof options.onRunnableWork === 'function' ? options.onRunnableWork : () => {};
++        this.onNoRunnableWork = typeof options.onNoRunnableWork === 'function' ? options.onNoRunnableWork : () => {};
++        this.startBudgets = options.startBudgets ?? DEFAULT_START_BUDGETS;
++        this.maxInFlight = options.maxInFlight ?? DEFAULT_MAX_IN_FLIGHT;
++        for (const stage of STAGE_ORDER)
++            this.inFlightByStage.set(stage, 0);
++    }
++    submitGPUWarmup(spec) {
++        const textures = Array.from(new Set((spec.textures ?? []).filter(Boolean)));
++        const compileTargets = Array.from(new Set((spec.compileTargets ?? []).filter(Boolean)));
++        const tasks = [];
++        let ordinal = 0;
++        for (const texture of textures) {
++            tasks.push({
++                id: `${spec.batchId}:texture:${ordinal++}`,
++                stage: XR_RESOURCE_ADMISSION_STAGE.TEXTURE_UPLOAD,
++                kind: 'texture-upload',
++                resource: texture,
++            });
++        }
++        ordinal = 0;
++        for (const target of compileTargets) {
++            tasks.push({
++                id: `${spec.batchId}:compile:${ordinal++}`,
++                stage: XR_RESOURCE_ADMISSION_STAGE.SHADER_COMPILE,
++                kind: 'shader-compile',
++                target,
++            });
++        }
++        return this.submitBatch({ ...spec, tasks, strictStageOrder: true });
++    }
++    submitBatch(spec) {
++        const batchId = String(spec.batchId || '').trim();
++        if (!batchId)
++            throw new Error('[PASS69.509][XRResourceAdmissionAuthority] batchId is required.');
++        const existing = this.batches.get(batchId);
++        if (existing)
++            return this.getBatchStatus(batchId);
++        const lane = isKnownLane(spec.lane) ? spec.lane : XR_RESOURCE_ADMISSION_LANE.DORMANT_PREWARM;
++        const batch = {
++            id: batchId,
++            lane,
++            reason: String(spec.reason ?? 'unspecified'),
++            strictStageOrder: spec.strictStageOrder !== false,
++            state: 'queued',
++            submittedAt: nowMs(),
++            settledAt: null,
++            cancelledAt: null,
++            onSettled: typeof spec.onSettled === 'function' ? spec.onSettled : null,
++            metadata: spec.metadata ?? null,
++            taskIds: [],
++        };
++        this.batches.set(batchId, batch);
++        for (const descriptor of spec.tasks ?? []) {
++            const stage = descriptor?.stage;
++            if (!isKnownStage(stage))
++                throw new Error(`[PASS69.509][XRResourceAdmissionAuthority] Unknown stage: ${String(stage)}`);
++            const task = {
++                id: String(descriptor.id || `${batchId}:task:${batch.taskIds.length}`),
++                batchId,
++                lane,
++                stage,
++                kind: String(descriptor.kind ?? 'generic'),
++                resource: descriptor.resource ?? null,
++                target: descriptor.target ?? null,
++                run: typeof descriptor.run === 'function' ? descriptor.run : null,
++                state: 'queued',
++                sequence: ++this.sequence,
++                startedAt: null,
++                settledAt: null,
++                error: null,
++            };
++            batch.taskIds.push(task.id);
++            this.tasks.push(task);
++        }
++        this.revision += 1;
++        this.recordHistory('batch-submitted', batchId, `${lane}:${batch.reason}`);
++        this.pruneTerminalBatches();
++        if (batch.taskIds.length === 0)
++            this.settleBatch(batch, 'empty-batch');
++        this.reconcileWakeState(`submit:${batchId}`);
++        return this.getBatchStatus(batchId);
++    }
++    setBatchLane(batchId, lane, reason = 'lane-change') {
++        if (!isKnownLane(lane))
++            throw new Error(`[PASS69.509][XRResourceAdmissionAuthority] Unknown lane: ${String(lane)}`);
++        const batch = this.batches.get(batchId);
++        if (!batch || batch.state === 'settled' || batch.state === 'cancelled')
++            return false;
++        if (batch.lane === lane)
++            return false;
++        batch.lane = lane;
++        for (const task of this.tasks) {
++            if (task.batchId === batchId && !terminal(task.state))
++                task.lane = lane;
++        }
++        this.revision += 1;
++        this.recordHistory('batch-lane-changed', batchId, `${lane}:${reason}`);
++        this.reconcileWakeState(`lane:${batchId}:${lane}`);
++        return true;
++    }
++    cancelBatch(batchId, reason = 'cancelled') {
++        const batch = this.batches.get(batchId);
++        if (!batch || batch.state === 'settled' || batch.state === 'cancelled')
++            return false;
++        batch.state = 'cancelled';
++        batch.cancelledAt = nowMs();
++        for (const task of this.tasks) {
++            if (task.batchId !== batchId || terminal(task.state) || task.state === 'running')
++                continue;
++            task.state = 'cancelled';
++            task.settledAt = batch.cancelledAt;
++        }
++        this.revision += 1;
++        this.recordHistory('batch-cancelled', batchId, reason);
++        this.pruneTerminalBatches();
++        this.reconcileWakeState(`cancel:${batchId}`);
++        return true;
++    }
++    getBatchStatus(batchId) {
++        const batch = this.batches.get(batchId);
++        if (!batch)
++            return null;
++        const stages = cloneStageCounters();
++        let total = 0;
++        let terminalCount = 0;
++        for (const task of this.tasks) {
++            if (task.batchId !== batchId)
++                continue;
++            total += 1;
++            stages[task.stage].total += 1;
++            stages[task.stage][task.state] += 1;
++            if (terminal(task.state))
++                terminalCount += 1;
++        }
++        return Object.freeze({
++            id: batch.id,
++            lane: batch.lane,
++            reason: batch.reason,
++            state: batch.state,
++            total,
++            terminal: terminalCount,
++            pending: Math.max(0, total - terminalCount),
++            submittedAt: batch.submittedAt,
++            settledAt: batch.settledAt,
++            cancelledAt: batch.cancelledAt,
++            stages,
++            metadata: batch.metadata,
++        });
++    }
++    hasPendingWork() {
++        return this.tasks.some((task) => !terminal(task.state));
++    }
++    hasRunnableWork() {
++        return this.findHighestRunnableLane() != null;
++    }
++    pump(context = {}) {
++        const lane = this.findHighestRunnableLane();
++        if (!lane) {
++            this.reconcileWakeState('pump:no-runnable-work');
++            return Object.freeze({ kind: this.hasPendingWork() ? 'waiting-async' : 'idle', lane: null, started: 0 });
++        }
++        let started = 0;
++        const byStage = {};
++        for (const stage of STAGE_ORDER) {
++            const budget = Math.max(0, Number(this.startBudgets?.[lane]?.[stage] ?? 0));
++            if (budget <= 0)
++                continue;
++            let stageStarted = 0;
++            while (stageStarted < budget) {
++                const task = this.findRunnableTask(lane, stage);
++                if (!task)
++                    break;
++                if (!this.canStartStage(stage))
++                    break;
++                this.startTask(task, context);
++                stageStarted += 1;
++                started += 1;
++            }
++            if (stageStarted > 0)
++                byStage[stage] = stageStarted;
++        }
++        this.reconcileWakeState(`pump:${lane}:started-${started}`);
++        return Object.freeze({
++            kind: started > 0 ? 'active' : (this.hasPendingWork() ? 'waiting-async' : 'idle'),
++            lane,
++            started,
++            byStage: Object.freeze({ ...byStage }),
++            runnableAfterPump: this.hasRunnableWork(),
++        });
++    }
++    getDiagnostics() {
++        const laneCounts = {};
++        for (const lane of LANE_PRIORITY) {
++            laneCounts[lane] = { queued: 0, running: 0, terminal: 0 };
++        }
++        for (const task of this.tasks) {
++            const bucket = laneCounts[task.lane];
++            if (!bucket)
++                continue;
++            if (task.state === 'queued')
++                bucket.queued += 1;
++            else if (task.state === 'running')
++                bucket.running += 1;
++            else
++                bucket.terminal += 1;
++        }
++        return {
++            pass: '69.509',
++            architecture: 'typed-resource-admission-authority-event-woken-no-private-frame-loop',
++            revision: this.revision,
++            wakeState: this.wakeState,
++            pendingWork: this.hasPendingWork(),
++            runnableWork: this.hasRunnableWork(),
++            lanes: laneCounts,
++            inFlightByStage: Object.fromEntries(this.inFlightByStage.entries()),
++            batches: Array.from(this.batches.keys()).slice(-32).map((id) => this.getBatchStatus(id)),
++            recentEvents: this.history.slice(),
++            policy: {
++                lanePriority: LANE_PRIORITY.slice(),
++                stageOrder: STAGE_ORDER.slice(),
++                startBudgets: this.startBudgets,
++                maxInFlight: this.maxInFlight,
++                semanticAuthority: false,
++            },
++        };
++    }
++    findHighestRunnableLane() {
++        for (const lane of LANE_PRIORITY) {
++            if (lane === XR_RESOURCE_ADMISSION_LANE.SUSPENDED)
++                continue;
++            const lanePending = this.tasks.some((task) => task.lane === lane && !terminal(task.state));
++            if (!lanePending)
++                continue;
++            for (const stage of STAGE_ORDER) {
++                if (this.canStartStage(stage) && this.findRunnableTask(lane, stage))
++                    return lane;
++            }
++            // A higher-priority lane with async/in-flight work blocks lower lanes.
++            // This prevents dormant prewarm from competing with a destination that
++            // is already admitted and waiting on shader/decode completion.
++            return null;
++        }
++        return null;
++    }
++    findRunnableTask(lane, stage) {
++        let winner = null;
++        for (const task of this.tasks) {
++            if (task.state !== 'queued' || task.lane !== lane || task.stage !== stage)
++                continue;
++            const batch = this.batches.get(task.batchId);
++            if (!batch || batch.state === 'cancelled' || batch.state === 'settled')
++                continue;
++            if (batch.strictStageOrder && !this.areEarlierStagesTerminal(batch.id, stage))
++                continue;
++            if (!winner || task.sequence < winner.sequence)
++                winner = task;
++        }
++        return winner;
++    }
++    areEarlierStagesTerminal(batchId, stage) {
++        const stageIndex = STAGE_ORDER.indexOf(stage);
++        if (stageIndex <= 0)
++            return true;
++        const earlier = new Set(STAGE_ORDER.slice(0, stageIndex));
++        for (const task of this.tasks) {
++            if (task.batchId === batchId && earlier.has(task.stage) && !terminal(task.state))
++                return false;
++        }
++        return true;
++    }
++    canStartStage(stage) {
++        const limit = Number(this.maxInFlight?.[stage] ?? 0);
++        if (limit <= 0)
++            return true;
++        return Number(this.inFlightByStage.get(stage) ?? 0) < limit;
++    }
++    startTask(task, context) {
++        task.state = 'running';
++        task.startedAt = nowMs();
++        const stageLimit = Number(this.maxInFlight?.[task.stage] ?? 0);
++        if (stageLimit > 0)
++            this.inFlightByStage.set(task.stage, Number(this.inFlightByStage.get(task.stage) ?? 0) + 1);
++        let result;
++        try {
++            result = this.executeTask(task, context);
++        }
++        catch (error) {
++            this.completeTask(task, 'failed', error);
++            return;
++        }
++        if (result && typeof result.then === 'function') {
++            result.then(
++                () => this.completeTask(task, 'settled', null),
++                (error) => this.completeTask(task, 'failed', error),
++            );
++            return;
++        }
++        this.completeTask(task, 'settled', null);
++    }
++    executeTask(task, context) {
++        if (task.kind === 'texture-upload') {
++            const renderer = context.renderer;
++            if (!renderer || typeof renderer.initTexture !== 'function')
++                throw new Error('renderer.initTexture unavailable for texture admission task');
++            return renderer.initTexture(task.resource);
++        }
++        if (task.kind === 'shader-compile') {
++            const renderer = context.renderer;
++            const camera = context.camera;
++            if (!renderer || !camera)
++                throw new Error('renderer/camera unavailable for shader admission task');
++            if (typeof renderer.compileAsync === 'function')
++                return renderer.compileAsync(task.target, camera, context.scene ?? null);
++            if (typeof renderer.compile === 'function')
++                return renderer.compile(task.target, camera, context.scene ?? null);
++            return undefined;
++        }
++        if (!task.run)
++            return undefined;
++        return task.run(context);
++    }
++    completeTask(task, state, error) {
++        if (task.state !== 'running')
++            return;
++        const stageLimit = Number(this.maxInFlight?.[task.stage] ?? 0);
++        if (stageLimit > 0) {
++            this.inFlightByStage.set(task.stage, Math.max(0, Number(this.inFlightByStage.get(task.stage) ?? 0) - 1));
++        }
++        task.state = state;
++        task.settledAt = nowMs();
++        task.error = error ? String(error?.message ?? error) : null;
++        const batch = this.batches.get(task.batchId);
++        if (batch && batch.state !== 'cancelled' && this.isBatchTerminal(batch.id))
++            this.settleBatch(batch, state === 'failed' ? 'completed-with-task-error' : 'completed');
++        this.revision += 1;
++        this.reconcileWakeState(`task:${task.id}:${state}`);
++    }
++    isBatchTerminal(batchId) {
++        for (const task of this.tasks) {
++            if (task.batchId === batchId && !terminal(task.state))
++                return false;
++        }
++        return true;
++    }
++    settleBatch(batch, reason) {
++        if (batch.state === 'settled' || batch.state === 'cancelled')
++            return;
++        batch.state = 'settled';
++        batch.settledAt = nowMs();
++        this.recordHistory('batch-settled', batch.id, reason);
++        const snapshot = this.getBatchStatus(batch.id);
++        safeCall(batch.onSettled, snapshot, reason);
++        this.pruneTerminalBatches();
++    }
++    pruneTerminalBatches() {
++        if (this.batches.size <= MAX_RETAINED_BATCHES)
++            return;
++        const removable = [];
++        for (const [id, batch] of this.batches) {
++            if (batch.state === 'settled' || batch.state === 'cancelled')
++                removable.push(id);
++            if (this.batches.size - removable.length <= MAX_RETAINED_BATCHES)
++                break;
++        }
++        if (removable.length === 0)
++            return;
++        const removed = new Set(removable);
++        for (const id of removable)
++            this.batches.delete(id);
++        this.tasks = this.tasks.filter((task) => !removed.has(task.batchId));
++    }
++    reconcileWakeState(reason) {
++        const runnable = this.hasRunnableWork();
++        if (runnable === this.wakeState)
++            return;
++        this.wakeState = runnable;
++        if (runnable)
++            safeCall(this.onRunnableWork, reason);
++        else
++            safeCall(this.onNoRunnableWork, reason);
++    }
++    recordHistory(type, batchId, reason) {
++        this.history.push({ type, batchId, reason, at: nowMs() });
++        if (this.history.length > MAX_HISTORY)
++            this.history.splice(0, this.history.length - MAX_HISTORY);
++    }
++}

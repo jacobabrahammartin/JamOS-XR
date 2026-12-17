@@ -1,0 +1,110 @@
+diff -ruN /mnt/data/recheck4861/src/xr/hands/XRHandConfirmGestureResolver.js /mnt/data/pass4862_source/src/xr/hands/XRHandConfirmGestureResolver.js
+--- /mnt/data/recheck4861/src/xr/hands/XRHandConfirmGestureResolver.js	2026-08-20 22:46:22.000000000 +0000
++++ /mnt/data/pass4862_source/src/xr/hands/XRHandConfirmGestureResolver.js	2026-08-21 12:54:28.698122188 +0000
+@@ -44,6 +44,19 @@
+         }));
+     }
+ 
++    prepareSourceReentry(handedness) {
++        const record = this.getState(handedness);
++        if (!record)
++            return false;
++        // Treat a thumb-middle contact already present when the hand source returns
++        // as held, not as a new confirmation. Separation rearms the existing
++        // READY -> CONTACT one-shot grammar on a later sample.
++        record.phase = XR_HAND_CONFIRM_PHASE.LATCHED;
++        record.surfaceGapMeters = 0;
++        record.justConfirmed = false;
++        return true;
++    }
++
+     update(handState, pointerState, aimState, nowMs = performance.now()) {
+         const record = this.getState(handState?.handedness);
+         if (!record)
+diff -ruN /mnt/data/recheck4861/src/xr/hands/XRHandPointerLifecycleAuthority.js /mnt/data/pass4862_source/src/xr/hands/XRHandPointerLifecycleAuthority.js
+--- /mnt/data/recheck4861/src/xr/hands/XRHandPointerLifecycleAuthority.js	2026-08-21 00:23:02.000000000 +0000
++++ /mnt/data/pass4862_source/src/xr/hands/XRHandPointerLifecycleAuthority.js	2026-08-21 12:54:28.697922402 +0000
+@@ -113,6 +113,21 @@
+         return record?.phase === XR_HAND_POINTER_PHASE.EXTENDING || record?.phase === XR_HAND_POINTER_PHASE.RETRACTING;
+     }
+ 
++    prepareSourceReentry(handedness) {
++        const record = this.getState(handedness);
++        if (!record)
++            return false;
++        // Preserve the user's retracted/extended preference, but require a fresh
++        // thumb separation after WebXR source handoff before the proximal ring can
++        // toggle again. This mirrors the original startup safety per hand.
++        record.toggleContact = false;
++        record.toggleLatched = false;
++        record.toggleArmed = false;
++        record.lastToggleAccepted = false;
++        record.lastToggleReason = "source-reentry-await-separation";
++        return true;
++    }
++
+     update(handState, captureActive = false, nowMs = performance.now()) {
+         const record = this.getState(handState?.handedness);
+         if (!record)
+diff -ruN /mnt/data/recheck4861/src/xr/hands/XRImmersiveCardRailGestureSystem.js /mnt/data/pass4862_source/src/xr/hands/XRImmersiveCardRailGestureSystem.js
+--- /mnt/data/recheck4861/src/xr/hands/XRImmersiveCardRailGestureSystem.js	2026-08-20 13:54:08.000000000 +0000
++++ /mnt/data/pass4862_source/src/xr/hands/XRImmersiveCardRailGestureSystem.js	2026-08-21 12:51:20.458480420 +0000
+@@ -264,7 +264,7 @@
+         return this.modeActive === true;
+     }
+ 
+-    isTelekinesisEligible(handState, rail = this.getRailObject(), cardIndex = -1) {
++    canRequestTelekinesisAim(handState, rail = this.getRailObject()) {
+         const side = handState?.handedness;
+         if (!this.modeActive || (side !== "left" && side !== "right") || !this.pinchReady[side])
+             return false;
+@@ -274,6 +274,12 @@
+             return false;
+         if (!this.viewerInFrontStage() || !this.handInFrontStage(handState))
+             return false;
++        return true;
++    }
++
++    isTelekinesisEligible(handState, rail = this.getRailObject(), cardIndex = -1) {
++        if (!this.canRequestTelekinesisAim(handState, rail))
++            return false;
+         if (Number.isInteger(cardIndex)) {
+             const focused = Number(rail?.getFocusedIndex?.());
+             if (!Number.isInteger(focused) || focused !== cardIndex)
+diff -ruN /mnt/data/recheck4861/src/xr/hands/XRImmersiveHandRuntimeAuthority.js /mnt/data/pass4862_source/src/xr/hands/XRImmersiveHandRuntimeAuthority.js
+--- /mnt/data/recheck4861/src/xr/hands/XRImmersiveHandRuntimeAuthority.js	2026-08-21 12:40:13.000000000 +0000
++++ /mnt/data/pass4862_source/src/xr/hands/XRImmersiveHandRuntimeAuthority.js	2026-08-21 12:54:28.698273582 +0000
+@@ -349,6 +349,8 @@
+ 
+         if (becameInactive)
+             this.releaseHandSource(handedness, nowMs, "same-side-source-yield");
++        else if (sourceChanged)
++            this.releaseHandSource(handedness, nowMs, "hand-source-object-rebind");
+ 
+         if (becameInactive || becameActive || sourceChanged) {
+             lane.transitionCount += 1;
+@@ -372,8 +374,11 @@
+         // A returning/rebound hand begins neutral. A pinch already held when Quest
+         // exposes the source cannot become a synthetic press inherited from the
+         // controller lane. One observed neutral sample arms all hand interactions.
+-        if (becameActive || sourceChanged)
++        if (becameActive || sourceChanged) {
+             lane.interactionArmed = false;
++            this.pointerLifecycle.prepareSourceReentry?.(handedness);
++            this.confirmGesture.prepareSourceReentry?.(handedness);
++        }
+         if (!lane.interactionArmed) {
+             const primaryNeutral = handState?.pinch !== true && handState?.runtimeSelect !== true;
+             if (!primaryNeutral)
+@@ -442,9 +447,9 @@
+             const rail = this.gestures.getRailObject?.() ?? null;
+             const railGestureAimRequested = !generalDistanceAimAwake && (
+                 rayCaptured
+-                    ? this.gestures.isTelekinesisCaptureValid(hand, rail, -1)
++                    ? true
+                     : (hand?.pinch === true || hand?.pinchJustStarted === true)
+-                        && this.gestures.isTelekinesisEligible(hand, rail, -1)
++                        && this.gestures.canRequestTelekinesisAim?.(hand, rail) === true
+             );
+             const rayParticipation = generalDistanceAimAwake
+                 ? XR_HAND_RAY_PARTICIPATION.GENERAL

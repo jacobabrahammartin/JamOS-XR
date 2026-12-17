@@ -1,0 +1,52 @@
+{
+  "checkpoint": "PASS69.509 XR INPUT RELATIONSHIP RELEASE / GESTURE DISAMBIGUATION / SPATIAL POSE GUARD",
+  "principle": "repair existing authorities only; no new input or semantic subsystem",
+  "controllerRelease": {
+    "heldAcquireStillRequiresFullLabRelationshipEvidence": true,
+    "heldScore": 0.66,
+    "releasedScore": 0.3,
+    "pickupHoldSeconds": 0.18,
+    "releaseHoldSeconds": 0.35,
+    "distanceFarMeters": 0.19,
+    "partialEvidenceReleaseProof": "current wrist >= 0.190m from current controller grip for existing 0.35s release hold",
+    "eligiblePriorPhysicalStates": [
+      "held",
+      "release-candidate",
+      "unknown"
+    ],
+    "noCurrentWristWhileHeld": "retain established held relationship; do not invent release",
+    "releasedWithIncompleteEvidence": "remain released",
+    "pickupCandidateWithIncompleteEvidence": "cancel to released",
+    "sourceRegistryContract": "unchanged; existing released=>hand ownership transition remains authority"
+  },
+  "manualVisibility": {
+    "XRHandSprawlGestureResolverChanged": false,
+    "XRHandPresentationAuthorityChanged": false,
+    "gestureGrammar": "existing sealed-fist -> fast sprawl -> release-required remains unchanged",
+    "repairMechanism": "controller physical release can now yield the existing same-side hand interaction lane when strong fingertip/metacarpal evidence is temporarily incomplete"
+  },
+  "bilateralBack": {
+    "singleAndBilateralThresholdConstantsChanged": false,
+    "existingSlapSwishGrammarPreserved": true,
+    "repairMechanism": "both actual free hands can become authoritative limbs after controller release instead of a stale controller-owned side blocking the pair"
+  },
+  "selectionPress": {
+    "openPalmQualificationPreserved": true,
+    "existingForwardCommitMeters": 0.038,
+    "existingMinSpeedMetersPerSecond": 0.14,
+    "existingMaxLateralMeters": 0.055,
+    "existingCommitWindowMs": [
+      45,
+      420
+    ],
+    "newForwardDominanceRatio": 1.55,
+    "definition": "open palm + forward-dominant press; lateral slap/wave is not select"
+  },
+  "spatialPoseGuard": {
+    "fullPoseJointCount": 25,
+    "partialPoseMinimumCurrentJoints": 20,
+    "partialPoseRequiresCurrentWristPalmAnchor": true,
+    "belowThreshold": "presentation root spatially withheld; no bind-pose/origin hand exposure",
+    "interactionSamplerFidelityChanged": false
+  }
+}

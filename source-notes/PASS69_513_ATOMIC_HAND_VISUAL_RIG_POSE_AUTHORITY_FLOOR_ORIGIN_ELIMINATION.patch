@@ -1,0 +1,639 @@
+--- a/src/xr/hands/XRHandJointSampler.js
++++ b/src/xr/hands/XRHandJointSampler.js
+@@ -61,6 +61,59 @@
+     ["ring-finger-metacarpal", "pinky-finger-metacarpal"],
+ ]);
+ 
++export const XR_HAND_VISUAL_RIG_STATE = Object.freeze({
++    UNRESOLVED: "unresolved",
++    COMPLETE_CURRENT: "complete-current",
++    INCOMPLETE_CURRENT: "incomplete-current",
++    LOST: "lost",
++});
++
++const XR_HAND_VISUAL_RIG_EVENT = Object.freeze({
++    COMPLETE_SAMPLE: "complete-sample",
++    INCOMPLETE_SAMPLE: "incomplete-sample",
++    EMPTY_SAMPLE: "empty-sample",
++    SOURCE_ATTACHED: "source-attached",
++    SOURCE_DETACHED: "source-detached",
++});
++
++const XR_HAND_VISUAL_RIG_TRANSITIONS = Object.freeze({
++    [XR_HAND_VISUAL_RIG_STATE.UNRESOLVED]: Object.freeze({
++        [XR_HAND_VISUAL_RIG_EVENT.COMPLETE_SAMPLE]: XR_HAND_VISUAL_RIG_STATE.COMPLETE_CURRENT,
++        [XR_HAND_VISUAL_RIG_EVENT.INCOMPLETE_SAMPLE]: XR_HAND_VISUAL_RIG_STATE.INCOMPLETE_CURRENT,
++        [XR_HAND_VISUAL_RIG_EVENT.EMPTY_SAMPLE]: XR_HAND_VISUAL_RIG_STATE.UNRESOLVED,
++        [XR_HAND_VISUAL_RIG_EVENT.SOURCE_ATTACHED]: XR_HAND_VISUAL_RIG_STATE.UNRESOLVED,
++        [XR_HAND_VISUAL_RIG_EVENT.SOURCE_DETACHED]: XR_HAND_VISUAL_RIG_STATE.UNRESOLVED,
++    }),
++    [XR_HAND_VISUAL_RIG_STATE.COMPLETE_CURRENT]: Object.freeze({
++        [XR_HAND_VISUAL_RIG_EVENT.COMPLETE_SAMPLE]: XR_HAND_VISUAL_RIG_STATE.COMPLETE_CURRENT,
++        [XR_HAND_VISUAL_RIG_EVENT.INCOMPLETE_SAMPLE]: XR_HAND_VISUAL_RIG_STATE.INCOMPLETE_CURRENT,
++        [XR_HAND_VISUAL_RIG_EVENT.EMPTY_SAMPLE]: XR_HAND_VISUAL_RIG_STATE.LOST,
++        [XR_HAND_VISUAL_RIG_EVENT.SOURCE_ATTACHED]: XR_HAND_VISUAL_RIG_STATE.UNRESOLVED,
++        [XR_HAND_VISUAL_RIG_EVENT.SOURCE_DETACHED]: XR_HAND_VISUAL_RIG_STATE.LOST,
++    }),
++    [XR_HAND_VISUAL_RIG_STATE.INCOMPLETE_CURRENT]: Object.freeze({
++        [XR_HAND_VISUAL_RIG_EVENT.COMPLETE_SAMPLE]: XR_HAND_VISUAL_RIG_STATE.COMPLETE_CURRENT,
++        [XR_HAND_VISUAL_RIG_EVENT.INCOMPLETE_SAMPLE]: XR_HAND_VISUAL_RIG_STATE.INCOMPLETE_CURRENT,
++        [XR_HAND_VISUAL_RIG_EVENT.EMPTY_SAMPLE]: XR_HAND_VISUAL_RIG_STATE.LOST,
++        [XR_HAND_VISUAL_RIG_EVENT.SOURCE_ATTACHED]: XR_HAND_VISUAL_RIG_STATE.UNRESOLVED,
++        [XR_HAND_VISUAL_RIG_EVENT.SOURCE_DETACHED]: XR_HAND_VISUAL_RIG_STATE.LOST,
++    }),
++    [XR_HAND_VISUAL_RIG_STATE.LOST]: Object.freeze({
++        [XR_HAND_VISUAL_RIG_EVENT.COMPLETE_SAMPLE]: XR_HAND_VISUAL_RIG_STATE.COMPLETE_CURRENT,
++        [XR_HAND_VISUAL_RIG_EVENT.INCOMPLETE_SAMPLE]: XR_HAND_VISUAL_RIG_STATE.INCOMPLETE_CURRENT,
++        [XR_HAND_VISUAL_RIG_EVENT.EMPTY_SAMPLE]: XR_HAND_VISUAL_RIG_STATE.LOST,
++        [XR_HAND_VISUAL_RIG_EVENT.SOURCE_ATTACHED]: XR_HAND_VISUAL_RIG_STATE.UNRESOLVED,
++        [XR_HAND_VISUAL_RIG_EVENT.SOURCE_DETACHED]: XR_HAND_VISUAL_RIG_STATE.LOST,
++    }),
++});
++
++const XR_HAND_VISUAL_POSE_EPOCH_DELTA = Object.freeze({
++    [XR_HAND_VISUAL_RIG_EVENT.COMPLETE_SAMPLE]: 1,
++    [XR_HAND_VISUAL_RIG_EVENT.INCOMPLETE_SAMPLE]: 0,
++    [XR_HAND_VISUAL_RIG_EVENT.EMPTY_SAMPLE]: 0,
++});
++
++
+ const DEFAULT_JOINT_RADIUS_METERS = 0.008;
+ const PINCH_START_METERS = 0.025;
+ const PINCH_RELEASE_METERS = 0.040;
+@@ -89,7 +142,6 @@
+         pinchValid: false,
+         palmValid: false,
+         directionValid: false,
+-        fullVisualRigValid: false,
+     };
+ }
+ 
+@@ -100,6 +152,10 @@
+     return {
+         handedness,
+         sourceRef: null,
++        visualRigSourceRef: null,
++        visualRigState: XR_HAND_VISUAL_RIG_STATE.UNRESOLVED,
++        visualRigSourceEpoch: 0,
++        visualPoseEpoch: 0,
+         sourcePresent: false,
+         phase: "unavailable",
+         tracked: false,
+@@ -180,6 +236,9 @@
+             tracked: state.tracked,
+             hasPriority: state.hasPriority,
+             validJoints: state.validJoints,
++            visualRigState: state.visualRigState,
++            visualRigSourceEpoch: state.visualRigSourceEpoch,
++            visualPoseEpoch: state.visualPoseEpoch,
+             samplingMode: state.samplingMode,
+             capabilities: { ...state.capabilities },
+             indexTipRadius: state.indexTipRadius,
+@@ -267,6 +326,7 @@
+ 
+     updateHand(state, source, frame, referenceSpace, dt, nowMs) {
+         this.beginFrame(state);
++        this.updateVisualRigSourceIdentity(state, source);
+         if (source && source !== state.sourceRef) {
+             this.resetTransientForSourceChange(state, source, nowMs);
+             state.sourceRef = source;
+@@ -287,6 +347,7 @@
+             this.sampleHandJoints(state, source.hand, frame, referenceSpace, nowMs);
+ 
+         this.updateCapabilities(state);
++        this.updateVisualRigState(state);
+         const trackingSignalValid = state.capabilities.directTouchValid || state.capabilities.palmValid;
+         this.updateTrackingLifecycle(state, state.sourcePresent, trackingSignalValid, nowMs);
+         this.computeInteractionState(state, dt, nowMs);
+@@ -310,7 +371,6 @@
+         capabilities.pinchValid = false;
+         capabilities.palmValid = false;
+         capabilities.directionValid = false;
+-        capabilities.fullVisualRigValid = false;
+     }
+ 
+     resetTransientForSourceChange(state, source, nowMs) {
+@@ -422,7 +482,32 @@
+         capabilities.pinchValid = !!index?.valid && !!thumb?.valid;
+         capabilities.palmValid = !!wrist?.valid;
+         capabilities.directionValid = !!index?.valid && !!indexProximal?.valid;
+-        capabilities.fullVisualRigValid = state.validJoints === XR_HAND_JOINTS.length;
++    }
++
++    updateVisualRigSourceIdentity(state, source) {
++        const nextSource = source ?? null;
++        if (nextSource === state.visualRigSourceRef)
++            return;
++        const event = nextSource
++            ? XR_HAND_VISUAL_RIG_EVENT.SOURCE_ATTACHED
++            : XR_HAND_VISUAL_RIG_EVENT.SOURCE_DETACHED;
++        state.visualRigState = XR_HAND_VISUAL_RIG_TRANSITIONS[state.visualRigState]?.[event]
++            ?? XR_HAND_VISUAL_RIG_STATE.UNRESOLVED;
++        state.visualRigSourceRef = nextSource;
++        state.visualRigSourceEpoch += 1;
++        state.visualPoseEpoch = 0;
++    }
++
++    updateVisualRigState(state) {
++        const count = Math.max(0, Number(state.validJoints) || 0);
++        const event = count === XR_HAND_JOINTS.length
++            ? XR_HAND_VISUAL_RIG_EVENT.COMPLETE_SAMPLE
++            : count > 0
++                ? XR_HAND_VISUAL_RIG_EVENT.INCOMPLETE_SAMPLE
++                : XR_HAND_VISUAL_RIG_EVENT.EMPTY_SAMPLE;
++        state.visualRigState = XR_HAND_VISUAL_RIG_TRANSITIONS[state.visualRigState]?.[event]
++            ?? XR_HAND_VISUAL_RIG_STATE.UNRESOLVED;
++        state.visualPoseEpoch += XR_HAND_VISUAL_POSE_EPOCH_DELTA[event] ?? 0;
+     }
+ 
+     updateTrackingLifecycle(state, sourcePresent, trackingSignalValid, nowMs) {
+@@ -563,6 +648,10 @@
+ 
+     resetState(state) {
+         state.sourceRef = null;
++        state.visualRigSourceRef = null;
++        state.visualRigState = XR_HAND_VISUAL_RIG_STATE.UNRESOLVED;
++        state.visualRigSourceEpoch += 1;
++        state.visualPoseEpoch = 0;
+         state.sourcePresent = false;
+         state.phase = "unavailable";
+         state.tracked = false;
+--- a/src/xr/hands/XRHolographicHandRenderer.js
++++ b/src/xr/hands/XRHolographicHandRenderer.js
+@@ -1,6 +1,6 @@
+ import * as THREE from "three";
+ import { createGLTFLoader } from "../../gltf/createGLTFLoader.js";
+-import { XR_HAND_JOINTS } from "./XRHandJointSampler.js";
++import { XR_HAND_JOINTS, XR_HAND_VISUAL_RIG_STATE } from "./XRHandJointSampler.js";
+ import { XR_HAND_PRESENTATION_POSE } from "./XRHandPresentationAuthority.js";
+ import { createXRHolographicHandMaterial } from "./XRHolographicHandMaterial.js";
+ import { XRControllerHandGraspSolver } from "./XRControllerHandGraspSolver.js";
+@@ -18,61 +18,33 @@
+ const ONE = new THREE.Vector3(1, 1, 1);
+ const FAR_TIP = new THREE.Vector3(999, 999, 999);
+ const HAND_TRANSPARENT_RENDER_ORDER = 120;
+-const MIN_CURRENT_JOINTS_FOR_SPATIAL_PRESENTATION = 20;
+-
+-const XR_HAND_SPATIAL_PHASE = Object.freeze({
+-    AWAITING_CURRENT_POSE: "awaiting-current-pose",
+-    TRACKED: "tracked",
+-    DEGRADED: "degraded",
+-    POSE_LOST: "pose-lost",
++const XR_HAND_VISUAL_RIG_DISPOSITION = Object.freeze({
++    PRESENT: "present",
++    WITHHOLD: "withhold",
+ });
+-const XR_HAND_SPATIAL_EVENT = Object.freeze({
+-    CURRENT_FULL_POSE: "current-full-pose",
+-    CURRENT_PARTIAL_POSE: "current-partial-pose",
+-    CURRENT_POSE_LOST: "current-pose-lost",
++const XR_HAND_VISUAL_RIG_DISPOSITION_BY_STATE = Object.freeze({
++    [XR_HAND_VISUAL_RIG_STATE.UNRESOLVED]: XR_HAND_VISUAL_RIG_DISPOSITION.WITHHOLD,
++    [XR_HAND_VISUAL_RIG_STATE.COMPLETE_CURRENT]: XR_HAND_VISUAL_RIG_DISPOSITION.PRESENT,
++    [XR_HAND_VISUAL_RIG_STATE.INCOMPLETE_CURRENT]: XR_HAND_VISUAL_RIG_DISPOSITION.WITHHOLD,
++    [XR_HAND_VISUAL_RIG_STATE.LOST]: XR_HAND_VISUAL_RIG_DISPOSITION.WITHHOLD,
+ });
+-const XR_HAND_SPATIAL_TRANSITIONS = Object.freeze({
+-    [XR_HAND_SPATIAL_PHASE.AWAITING_CURRENT_POSE]: Object.freeze({
+-        [XR_HAND_SPATIAL_EVENT.CURRENT_FULL_POSE]: XR_HAND_SPATIAL_PHASE.TRACKED,
+-        [XR_HAND_SPATIAL_EVENT.CURRENT_PARTIAL_POSE]: XR_HAND_SPATIAL_PHASE.DEGRADED,
+-        [XR_HAND_SPATIAL_EVENT.CURRENT_POSE_LOST]: XR_HAND_SPATIAL_PHASE.AWAITING_CURRENT_POSE,
+-    }),
+-    [XR_HAND_SPATIAL_PHASE.TRACKED]: Object.freeze({
+-        [XR_HAND_SPATIAL_EVENT.CURRENT_FULL_POSE]: XR_HAND_SPATIAL_PHASE.TRACKED,
+-        [XR_HAND_SPATIAL_EVENT.CURRENT_PARTIAL_POSE]: XR_HAND_SPATIAL_PHASE.DEGRADED,
+-        [XR_HAND_SPATIAL_EVENT.CURRENT_POSE_LOST]: XR_HAND_SPATIAL_PHASE.POSE_LOST,
+-    }),
+-    [XR_HAND_SPATIAL_PHASE.DEGRADED]: Object.freeze({
+-        [XR_HAND_SPATIAL_EVENT.CURRENT_FULL_POSE]: XR_HAND_SPATIAL_PHASE.TRACKED,
+-        [XR_HAND_SPATIAL_EVENT.CURRENT_PARTIAL_POSE]: XR_HAND_SPATIAL_PHASE.DEGRADED,
+-        [XR_HAND_SPATIAL_EVENT.CURRENT_POSE_LOST]: XR_HAND_SPATIAL_PHASE.POSE_LOST,
+-    }),
+-    [XR_HAND_SPATIAL_PHASE.POSE_LOST]: Object.freeze({
+-        [XR_HAND_SPATIAL_EVENT.CURRENT_FULL_POSE]: XR_HAND_SPATIAL_PHASE.TRACKED,
+-        [XR_HAND_SPATIAL_EVENT.CURRENT_PARTIAL_POSE]: XR_HAND_SPATIAL_PHASE.DEGRADED,
+-        [XR_HAND_SPATIAL_EVENT.CURRENT_POSE_LOST]: XR_HAND_SPATIAL_PHASE.POSE_LOST,
+-    }),
++const XR_HAND_VISUAL_RIG_UPDATE_METHOD = Object.freeze({
++    [XR_HAND_VISUAL_RIG_STATE.UNRESOLVED]: "withholdVisualRig",
++    [XR_HAND_VISUAL_RIG_STATE.COMPLETE_CURRENT]: "commitCompleteVisualRig",
++    [XR_HAND_VISUAL_RIG_STATE.INCOMPLETE_CURRENT]: "withholdVisualRig",
++    [XR_HAND_VISUAL_RIG_STATE.LOST]: "withholdVisualRig",
++});
++const XR_HAND_VISUAL_RIG_POSE_SOURCE = Object.freeze({
++    [XR_HAND_VISUAL_RIG_STATE.UNRESOLVED]: "withheld-visual-rig-unresolved",
++    [XR_HAND_VISUAL_RIG_STATE.INCOMPLETE_CURRENT]: "withheld-visual-rig-incomplete-current",
++    [XR_HAND_VISUAL_RIG_STATE.LOST]: "withheld-visual-rig-lost",
++});
++const XR_HAND_LEGACY_SPATIAL_PHASE_BY_VISUAL_RIG_STATE = Object.freeze({
++    [XR_HAND_VISUAL_RIG_STATE.UNRESOLVED]: "awaiting-current-pose",
++    [XR_HAND_VISUAL_RIG_STATE.COMPLETE_CURRENT]: "tracked",
++    [XR_HAND_VISUAL_RIG_STATE.INCOMPLETE_CURRENT]: "degraded",
++    [XR_HAND_VISUAL_RIG_STATE.LOST]: "pose-lost",
+ });
+-
+-function resolveHandSpatialEvent(handState, updatedJointCount) {
+-    const count = Math.max(0, Number(updatedJointCount) || 0);
+-    if (count >= XR_HAND_JOINTS.length)
+-        return XR_HAND_SPATIAL_EVENT.CURRENT_FULL_POSE;
+-    // A handful of current joints is enough for interaction diagnostics but not
+-    // enough to expose an entire skinned hand safely: untouched bind-pose bones
+-    // can otherwise leave a gray/reference hand at local-floor origin. Keep the
+-    // partial-pose path, but require a current wrist anchor plus broad joint
+-    // coverage before the presentation root may become spatially visible.
+-    if (handState?.capabilities?.palmValid === true
+-        && count >= MIN_CURRENT_JOINTS_FOR_SPATIAL_PRESENTATION)
+-        return XR_HAND_SPATIAL_EVENT.CURRENT_PARTIAL_POSE;
+-    return XR_HAND_SPATIAL_EVENT.CURRENT_POSE_LOST;
+-}
+-
+-function resolveHandSpatialPhase(previousPhase, spatialEvent) {
+-    return XR_HAND_SPATIAL_TRANSITIONS[previousPhase]?.[spatialEvent]
+-        ?? XR_HAND_SPATIAL_PHASE.AWAITING_CURRENT_POSE;
+-}
+ 
+ function disposeMaterial(material) {
+     if (Array.isArray(material)) {
+@@ -132,7 +104,15 @@
+             entry.root.visible = false;
+             entry.lastPoseEpoch = -1;
+             entry.lastPoseSource = "none";
+-            entry.spatialPhase = XR_HAND_SPATIAL_PHASE.AWAITING_CURRENT_POSE;
++            entry.visualRigState = XR_HAND_VISUAL_RIG_STATE.UNRESOLVED;
++            entry.visualRigSourceEpoch = 0;
++            entry.visualPoseEpoch = 0;
++            entry.committedVisualRigSourceEpoch = -1;
++            entry.committedVisualPoseEpoch = -1;
++            entry.visualAuthorization.state = XR_HAND_VISUAL_RIG_STATE.UNRESOLVED;
++            entry.visualAuthorization.sourceEpoch = 0;
++            entry.visualAuthorization.poseEpoch = 0;
++            entry.visualAuthorization.disposition = XR_HAND_VISUAL_RIG_DISPOSITION.WITHHOLD;
+         }
+     }
+ 
+@@ -230,7 +210,17 @@
+             voxelPresenter,
+             lastPoseEpoch: -1,
+             lastPoseSource: "none",
+-            spatialPhase: XR_HAND_SPATIAL_PHASE.AWAITING_CURRENT_POSE,
++            visualRigState: XR_HAND_VISUAL_RIG_STATE.UNRESOLVED,
++            visualRigSourceEpoch: 0,
++            visualPoseEpoch: 0,
++            committedVisualRigSourceEpoch: -1,
++            committedVisualPoseEpoch: -1,
++            visualAuthorization: {
++                state: XR_HAND_VISUAL_RIG_STATE.UNRESOLVED,
++                sourceEpoch: 0,
++                poseEpoch: 0,
++                disposition: XR_HAND_VISUAL_RIG_DISPOSITION.WITHHOLD,
++            },
+             presentationSample: {
+                 handedness: side,
+                 phase: "dematerialized",
+@@ -316,44 +306,38 @@
+             entry.presentationSample,
+         ) ?? entry.presentationSample;
+ 
+-        let poseSource = "withheld-no-current-pose";
+-        let updatedJointCount = 0;
+-
+-        // PASS69.501 — controller-held relationship evidence and hand spatial
+-        // presentation eligibility are deliberately separate truths. Any current
+-        // optical joint evidence may drive the hand visual; the grasp solver itself
+-        // owns the stronger Lab snapshot required before controller-rooted palm
+-        // authority can engage.
+-        if (Number(state?.validJoints ?? 0) > 0
+-            && this.controllerGrasp.applyTracked?.(entry, state, controller, nowMs)) {
+-            const graspPhase = this.controllerGrasp.getState?.(entry.side)?.phase ?? "free";
+-            poseSource = graspPhase === "free"
+-                ? "tracked-live-free"
+-                : `tracked-live-${graspPhase}`;
+-            updatedJointCount = Number(state?.validJoints ?? 0);
+-        }
+-        // PASS69.498E — no synthetic controller-driven hand presentation. When a
+-        // real articulated hand is absent, JAM does not invent one from controller
+-        // buttons. Partial current optical tracking falls back directly to raw joint
+-        // presentation and never becomes controller-generated anatomy.
+-        else if (Number(state?.validJoints ?? 0) > 0) {
+-            updatedJointCount = this.applyJointPose(entry, state);
+-            poseSource = "tracked-partial-free";
+-        }
+-
+-        const spatialEvent = resolveHandSpatialEvent(state, updatedJointCount);
+-        entry.spatialPhase = resolveHandSpatialPhase(entry.spatialPhase, spatialEvent);
+-
+-        if (spatialEvent === XR_HAND_SPATIAL_EVENT.CURRENT_POSE_LOST)
+-            poseSource = "withheld-no-current-pose";
++        const visualRigState = state?.visualRigState ?? XR_HAND_VISUAL_RIG_STATE.UNRESOLVED;
++        const visualRigDisposition = XR_HAND_VISUAL_RIG_DISPOSITION_BY_STATE[visualRigState]
++            ?? XR_HAND_VISUAL_RIG_DISPOSITION.WITHHOLD;
++        const validJointCount = Math.max(0, Number(state?.validJoints ?? 0));
++        const relationshipDt = validJointCount > 0
++            ? this.controllerGrasp.observeTrackedRelationship?.(entry.side, state, controller, nowMs)
++            : null;
++
++        entry.visualRigState = visualRigState;
++        entry.visualRigSourceEpoch = Number(state?.visualRigSourceEpoch ?? 0);
++        entry.visualPoseEpoch = Number(state?.visualPoseEpoch ?? 0);
++        entry.visualAuthorization.state = visualRigState;
++        entry.visualAuthorization.sourceEpoch = entry.visualRigSourceEpoch;
++        entry.visualAuthorization.poseEpoch = entry.visualPoseEpoch;
+ 
++        const updateMethod = XR_HAND_VISUAL_RIG_UPDATE_METHOD[visualRigState] ?? "withholdVisualRig";
++        const poseSource = this[updateMethod](entry, state, controller, relationshipDt);
+         entry.lastPoseEpoch = Number(sample.poseEpoch ?? 0);
+         entry.lastPoseSource = poseSource;
+ 
++        const committedCurrentVisualRig = visualRigDisposition === XR_HAND_VISUAL_RIG_DISPOSITION.PRESENT
++            && entry.committedVisualRigSourceEpoch === entry.visualRigSourceEpoch
++            && entry.committedVisualPoseEpoch === entry.visualPoseEpoch
++            && entry.visualPoseEpoch > 0;
++        entry.visualAuthorization.disposition = committedCurrentVisualRig
++            ? XR_HAND_VISUAL_RIG_DISPOSITION.PRESENT
++            : XR_HAND_VISUAL_RIG_DISPOSITION.WITHHOLD;
++
+         const sourceSuppressed = this.suppressedHandedness.has(state?.handedness);
+         entry.root.visible = !sourceSuppressed
+             && sample.visibility === "visible"
+-            && spatialEvent !== XR_HAND_SPATIAL_EVENT.CURRENT_POSE_LOST;
++            && entry.visualAuthorization.disposition === XR_HAND_VISUAL_RIG_DISPOSITION.PRESENT;
+ 
+         const uniforms = entry.material.uniforms;
+         uniforms.uMaterialization.value = sample.materialization;
+@@ -366,44 +350,80 @@
+         const heldPresentationActive = graspState?.heldPresentation?.active === true;
+         const renderedIndexTip = entry.boneByJointName.get("index-finger-tip");
+         const renderedThumbTip = entry.boneByJointName.get("thumb-tip");
+-        if (heldPresentationActive && renderedIndexTip?.isBone)
++        if (entry.root.visible && heldPresentationActive && renderedIndexTip?.isBone)
+             renderedIndexTip.getWorldPosition(uniforms.uIndexTipWorld.value);
+         else
+             uniforms.uIndexTipWorld.value.copy(index?.valid ? index.position : FAR_TIP);
+-        if (heldPresentationActive && renderedThumbTip?.isBone)
++        if (entry.root.visible && heldPresentationActive && renderedThumbTip?.isBone)
+             renderedThumbTip.getWorldPosition(uniforms.uThumbTipWorld.value);
+         else
+             uniforms.uThumbTipWorld.value.copy(thumb?.valid ? thumb.position : FAR_TIP);
+ 
+-        // PASS69.501: the same prebuilt voxel presenter serves production
+-        // transitions and optional static certification. Stable phases sleep.
+-        entry.voxelPresenter?.update?.(sample, entry.root.visible);
++        // PASS69.513 — base hand and voxel transition consume the exact same
++        // visual-rig authorization record. Incomplete/current-joint interaction
++        // evidence never grants a whole-hand skeleton or voxel bone-texture sync.
++        entry.voxelPresenter?.update?.(sample, entry.root.visible, entry.visualAuthorization);
++    }
++
++    commitCompleteVisualRig(entry, state, controller, relationshipDt) {
++        const committed = this.controllerGrasp.commitTrackedVisualPose?.(
++            entry,
++            state,
++            controller,
++            relationshipDt,
++        ) === true;
++        if (committed) {
++            entry.committedVisualRigSourceEpoch = Number(state?.visualRigSourceEpoch ?? -1);
++            entry.committedVisualPoseEpoch = Number(state?.visualPoseEpoch ?? -1);
++            const graspPhase = this.controllerGrasp.getState?.(entry.side)?.phase ?? "free";
++            return graspPhase === "free"
++                ? "tracked-complete-live-free"
++                : `tracked-complete-live-${graspPhase}`;
++        }
++        const rawCommitCount = this.applyCompleteJointPose(entry, state);
++        if (rawCommitCount === XR_HAND_JOINTS.length) {
++            entry.committedVisualRigSourceEpoch = Number(state?.visualRigSourceEpoch ?? -1);
++            entry.committedVisualPoseEpoch = Number(state?.visualPoseEpoch ?? -1);
++            return "tracked-complete-raw-fallback";
++        }
++        return "withheld-complete-commit-rejected";
++    }
++
++    withholdVisualRig(entry, state) {
++        void entry;
++        return XR_HAND_VISUAL_RIG_POSE_SOURCE[state?.visualRigState]
++            ?? "withheld-visual-rig-unresolved";
+     }
+ 
+-    applyJointPose(entry, state) {
++    applyCompleteJointPose(entry, state) {
+         const parent = entry.jointParent;
+-        if (!parent?.isObject3D)
++        if (!parent?.isObject3D
++            || state?.visualRigState !== XR_HAND_VISUAL_RIG_STATE.COMPLETE_CURRENT
++            || Number(state?.validJoints ?? 0) !== XR_HAND_JOINTS.length)
+             return 0;
++
++        // Validate the entire visual cohort before the first bone write. This is
++        // the atomicity boundary that prevents current XR transforms from being
++        // mixed with bind/stale transforms in one rendered SkinnedMesh.
++        for (const name of XR_HAND_JOINTS) {
++            if (!state.joints.get(name)?.valid || !entry.boneByJointName.get(name))
++                return 0;
++        }
++
+         parent.updateWorldMatrix(true, false);
+         this.parentInverse.copy(parent.matrixWorld).invert();
+-        let updated = 0;
+         for (let i = 0; i < XR_HAND_JOINTS.length; i++) {
+             const name = XR_HAND_JOINTS[i];
+             const joint = state.joints.get(name);
+-            if (!joint?.valid)
+-                continue;
+             const bone = entry.boneByJointName.get(name);
+-            if (!bone)
+-                continue;
+             this.poseMatrix.compose(joint.position, joint.quaternion, ONE);
+             this.poseMatrix.premultiply(this.parentInverse);
+             this.poseMatrix.decompose(bone.position, bone.quaternion, this.poseScale);
+             bone.scale.set(1, 1, 1);
+             bone.updateMatrix();
+-            updated += 1;
+         }
+         entry.root.updateMatrixWorld(true);
+-        return updated;
++        return XR_HAND_JOINTS.length;
+     }
+ 
+     getDiagnostics(nowMs = performance.now()) {
+@@ -427,7 +447,13 @@
+                 poseMode: state?.poseMode ?? XR_HAND_PRESENTATION_POSE.TRACKED_FREE,
+                 poseEpoch: Number(state?.poseEpoch ?? 0),
+                 poseSource: entry?.lastPoseSource ?? "unavailable",
+-                spatialPhase: entry?.spatialPhase ?? XR_HAND_SPATIAL_PHASE.AWAITING_CURRENT_POSE,
++                visualRigState: entry?.visualRigState ?? XR_HAND_VISUAL_RIG_STATE.UNRESOLVED,
++                visualRigSourceEpoch: Number(entry?.visualRigSourceEpoch ?? 0),
++                visualPoseEpoch: Number(entry?.visualPoseEpoch ?? 0),
++                committedVisualRigSourceEpoch: Number(entry?.committedVisualRigSourceEpoch ?? -1),
++                committedVisualPoseEpoch: Number(entry?.committedVisualPoseEpoch ?? -1),
++                spatialPhase: XR_HAND_LEGACY_SPATIAL_PHASE_BY_VISUAL_RIG_STATE[entry?.visualRigState]
++                    ?? "awaiting-current-pose",
+                 dynamicGrasp: graspDiagnostics.get(side) ?? null,
+                 voxelMaterializationEnabled: this.voxelMaterializationEnabled,
+                 voxelMaterialization: entry?.voxelPresenter?.getDiagnostics?.() ?? null,
+--- a/src/xr/hands/XRControllerHandGraspSolver.js
++++ b/src/xr/hands/XRControllerHandGraspSolver.js
+@@ -1,5 +1,5 @@
+ import * as THREE from "three";
+-import { XR_HAND_JOINTS } from "./XRHandJointSampler.js";
++import { XR_HAND_JOINTS, XR_HAND_VISUAL_RIG_STATE } from "./XRHandJointSampler.js";
+ 
+ const ONE = new THREE.Vector3(1, 1, 1);
+ const EPSILON = 1e-7;
+@@ -1623,25 +1623,49 @@
+         return distance <= LIVE_JOINT_SETTLE_POSITION_METERS && angle <= LIVE_JOINT_SETTLE_ROTATION_RADIANS;
+     }
+ 
+-    applyTracked(entry, handState, controller, nowMs = performance.now()) {
+-        const state = this.getState(entry?.side);
+-        const parent = entry?.jointParent;
+-        // PASS69.501 — any current optical joint evidence may drive the visible
+-        // hand. The stronger Lab relationship snapshot is evaluated independently
+-        // inside computeLabPhysicalRelationship before controller-rooted authority
+-        // can engage.
++    observeTrackedRelationship(side, handState, controller, nowMs = performance.now()) {
++        const state = this.getState(side);
++        // PASS69.513 — physical relationship truth may continue to consume any
++        // legitimate current optical evidence. It no longer owns visual skeleton
++        // mutation; complete-rig presentation is committed separately below.
+         if (!state
+-            || !parent?.isObject3D
+             || handState?.sourcePresent !== true
+             || Number(handState?.validJoints ?? 0) <= 0)
+-            return false;
++            return null;
+ 
+         const dt = this.computeDt(state, nowMs);
+         const hasController = this.computeLiveRelationship(state, handState, controller, dt);
+         this.updateLivePhase(state, hasController, nowMs);
+-        const heldPresentationActive = this.updateHeldPresentationAuthority(state, handState, controller);
++        this.updateHeldPresentationAuthority(state, handState, controller);
++        return dt;
++    }
+ 
+-        if (heldPresentationActive) {
++    hasCompleteVisualRig(entry, handState) {
++        if (handState?.visualRigState !== XR_HAND_VISUAL_RIG_STATE.COMPLETE_CURRENT)
++            return false;
++        if (Number(handState?.validJoints ?? 0) !== XR_HAND_JOINTS.length)
++            return false;
++        for (const name of XR_HAND_JOINTS) {
++            if (!handState.joints.get(name)?.valid || !entry?.boneByJointName?.get?.(name))
++                return false;
++        }
++        return true;
++    }
++
++    commitTrackedVisualPose(entry, handState, controller, relationshipDt = 1 / 72) {
++        const state = this.getState(entry?.side);
++        const parent = entry?.jointParent;
++        if (!state
++            || !parent?.isObject3D
++            || handState?.sourcePresent !== true
++            || !this.hasCompleteVisualRig(entry, handState))
++            return false;
++
++        const dt = Number.isFinite(relationshipDt)
++            ? Math.min(0.1, Math.max(1 / 240, relationshipDt))
++            : 1 / 72;
++
++        if (state.heldPresentation?.active === true) {
+             if (this.applyControllerRootedTrackedPose(entry, state, handState, controller)) {
+                 state.fallbackBridgeActive = false;
+                 state.initialized = true;
+@@ -1658,10 +1682,10 @@
+             );
+         }
+ 
+-        // PASS69.497B free-hand behavior is retained byte-for-behavior: raw WebXR
+-        // joints remain the visible pose source. The only bounded bridge below is
+-        // the pre-existing transition mechanism used when a prior visual pose must
+-        // converge back to raw tracking; it never runs as a held-controller follower.
++        // The complete visual cohort has already been certified for this sampler
++        // epoch. Raw optical articulation therefore commits all 25 bones as one
++        // bounded synchronous transaction; no incomplete frame can partially
++        // mutate the rendered skeleton.
+         if (state.lastPoseSource === "live-controller-rooted")
+             state.bridgeActive = false;
+         else if (state.lastPoseSource !== "live" && state.lastPoseSource !== "none")
+@@ -1673,8 +1697,6 @@
+         for (const name of XR_HAND_JOINTS) {
+             const joint = handState.joints.get(name);
+             const bone = entry.boneByJointName.get(name);
+-            if (!joint?.valid || !bone)
+-                continue;
+             this.writeBoneTarget(joint.position, joint.quaternion);
+             allSettled = this.applyBoundedLiveBoneTarget(
+                 bone,
+--- a/src/xr/hands/XRHandVoxelCertificationPresenter.js
++++ b/src/xr/hands/XRHandVoxelCertificationPresenter.js
+@@ -1,4 +1,5 @@
+ import * as THREE from "three";
++import { XR_HAND_VISUAL_RIG_STATE } from "./XRHandJointSampler.js";
+ import { createXRHandVoxelMaterial, XR_HAND_VOXEL_VISUALS } from "./XRHandVoxelMaterial.js";
+ 
+ export const XR_HAND_VOXEL_CERTIFICATION_MODE = Object.freeze({
+@@ -16,6 +17,10 @@
+ 
+ const DEFAULT_PRESET = "dense";
+ const TRANSITION_PHASES = new Set(["materializing", "dematerializing"]);
++const XR_HAND_VOXEL_VISUAL_RIG_AUTHORIZATION = Object.freeze({
++    AUTHORIZED: "authorized",
++    WITHHELD: "withheld",
++});
+ 
+ // PASS69.501 — production transition is independently switchable from the
+ // developer certification view. OFF certification does not disable production
+@@ -94,6 +99,10 @@
+         this.disposed = false;
+         this.lastTransitionPhase = "dematerialized";
+         this.lastMaterialization = 0;
++        this.lastVisualRigState = XR_HAND_VISUAL_RIG_STATE.UNRESOLVED;
++        this.lastVisualRigSourceEpoch = 0;
++        this.lastVisualPoseEpoch = 0;
++        this.lastVisualRigAuthorization = XR_HAND_VOXEL_VISUAL_RIG_AUTHORIZATION.WITHHELD;
+         this.transitionFrameCount = 0;
+         this.sourceOpacity = Number(skinnedMesh?.material?.uniforms?.uOpacity?.value ?? 0.56);
+         this.a = new THREE.Vector3();
+@@ -422,10 +431,30 @@
+         return true;
+     }
+ 
+-    update(presentationSample, presentationVisible = true) {
++    update(presentationSample, presentationVisible = true, visualRigAuthorization = null) {
+         if (this.disposed)
+             return;
+ 
++        const visualRigState = visualRigAuthorization?.state ?? XR_HAND_VISUAL_RIG_STATE.UNRESOLVED;
++        const sourceEpoch = Math.max(0, Number(visualRigAuthorization?.sourceEpoch ?? 0));
++        const poseEpoch = Math.max(0, Number(visualRigAuthorization?.poseEpoch ?? 0));
++        const authorization = visualRigState === XR_HAND_VISUAL_RIG_STATE.COMPLETE_CURRENT
++            && visualRigAuthorization?.disposition === "present"
++            && sourceEpoch > 0
++            && poseEpoch > 0
++            ? XR_HAND_VOXEL_VISUAL_RIG_AUTHORIZATION.AUTHORIZED
++            : XR_HAND_VOXEL_VISUAL_RIG_AUTHORIZATION.WITHHELD;
++        this.lastVisualRigState = visualRigState;
++        this.lastVisualRigSourceEpoch = sourceEpoch;
++        this.lastVisualPoseEpoch = poseEpoch;
++        this.lastVisualRigAuthorization = authorization;
++
++        if (authorization !== XR_HAND_VOXEL_VISUAL_RIG_AUTHORIZATION.AUTHORIZED) {
++            this.setVoxelVisible(false);
++            this.syncSourceOpacity(false);
++            return;
++        }
++
+         const phase = String(presentationSample?.phase ?? "dematerialized");
+         const materialization = THREE.MathUtils.clamp(Number(presentationSample?.materialization) || 0, 0, 1);
+         const certificationActive = this.mode !== XR_HAND_VOXEL_CERTIFICATION_MODE.OFF;
+@@ -501,6 +530,10 @@
+             transitionEnabled: this.transitionEnabled,
+             transitionPhase: this.lastTransitionPhase,
+             materialization: this.lastMaterialization,
++            visualRigState: this.lastVisualRigState,
++            visualRigSourceEpoch: this.lastVisualRigSourceEpoch,
++            visualPoseEpoch: this.lastVisualPoseEpoch,
++            visualRigAuthorization: this.lastVisualRigAuthorization,
+             transitionFrameCount: this.transitionFrameCount,
+             preset: this.preset,
+             pitchMeters: this.pitchMeters,

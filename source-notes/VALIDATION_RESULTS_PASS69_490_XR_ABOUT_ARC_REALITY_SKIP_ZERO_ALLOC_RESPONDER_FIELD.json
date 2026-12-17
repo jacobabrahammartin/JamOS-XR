@@ -1,0 +1,13 @@
+{
+  "pass": "PASS69.490_XR_ABOUT_ARC_REALITY_SKIP_ZERO_ALLOC_RESPONDER_FIELD",
+  "checks": [
+    { "command": "node --check src/main.js", "status": "pass" },
+    { "command": "node --check src/ArcSpineSpatial3D.js", "status": "pass" },
+    { "command": "node --check src/xr/about/XRRealityBendLocalField.js", "status": "pass" },
+    { "command": "node --check src/xr/about/XRAboutArcOrbRippleTransition.js", "status": "pass" }
+  ],
+  "full_build": {
+    "status": "not_run",
+    "reason": "Runtime source snapshot has no package.json/Vite build chain in the uploaded bundle."
+  }
+}

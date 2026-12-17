@@ -1,0 +1,554 @@
+{
+  "project": "Jam OS XR",
+  "normalization": {
+    "cellPitchMeters": 0.1,
+    "blockSizeMeters": 0.094,
+    "visibleGapMeters": 0.006000000000000005,
+    "gridColumns": 10,
+    "gridRows": 20,
+    "gridWidthMeters": 1.0,
+    "gridHeightMeters": 2.0
+  },
+  "regularCubes": [
+    {
+      "color": "blue",
+      "file": "JamOS_XR_Regular_Cube_Blue_Grid_Normalized_Production_Ready.glb",
+      "extentsMeters": [
+        0.094,
+        0.094,
+        0.094
+      ]
+    },
+    {
+      "color": "cyan",
+      "file": "JamOS_XR_Regular_Cube_Cyan_Grid_Normalized_Production_Ready.glb",
+      "extentsMeters": [
+        0.094,
+        0.094,
+        0.094
+      ]
+    },
+    {
+      "color": "green",
+      "file": "JamOS_XR_Regular_Cube_Green_Grid_Normalized_Production_Ready.glb",
+      "extentsMeters": [
+        0.094,
+        0.094,
+        0.094
+      ]
+    },
+    {
+      "color": "orange",
+      "file": "JamOS_XR_Regular_Cube_Orange_Grid_Normalized_Production_Ready.glb",
+      "extentsMeters": [
+        0.094,
+        0.094,
+        0.094
+      ]
+    },
+    {
+      "color": "purple",
+      "file": "JamOS_XR_Regular_Cube_Purple_Grid_Normalized_Production_Ready.glb",
+      "extentsMeters": [
+        0.094,
+        0.094,
+        0.094
+      ]
+    },
+    {
+      "color": "red",
+      "file": "JamOS_XR_Regular_Cube_Red_Grid_Normalized_Production_Ready.glb",
+      "extentsMeters": [
+        0.094,
+        0.094,
+        0.094
+      ]
+    },
+    {
+      "color": "yellow",
+      "file": "JamOS_XR_Regular_Cube_Yellow_Grid_Normalized_Production_Ready.glb",
+      "extentsMeters": [
+        0.094,
+        0.094,
+        0.094
+      ]
+    }
+  ],
+  "invertedCubes": [
+    {
+      "color": "blue",
+      "file": "JamOS_XR_Inverted_Cube_Blue_Grid_Normalized_Production_Ready.glb",
+      "extentsMeters": [
+        0.094,
+        0.094,
+        0.094
+      ]
+    },
+    {
+      "color": "cyan",
+      "file": "JamOS_XR_Inverted_Cube_Cyan_Grid_Normalized_Production_Ready.glb",
+      "extentsMeters": [
+        0.094,
+        0.094,
+        0.094
+      ]
+    },
+    {
+      "color": "green",
+      "file": "JamOS_XR_Inverted_Cube_Green_Grid_Normalized_Production_Ready.glb",
+      "extentsMeters": [
+        0.094,
+        0.094,
+        0.094
+      ]
+    },
+    {
+      "color": "orange",
+      "file": "JamOS_XR_Inverted_Cube_Orange_Grid_Normalized_Production_Ready.glb",
+      "extentsMeters": [
+        0.094,
+        0.094,
+        0.094
+      ]
+    },
+    {
+      "color": "purple",
+      "file": "JamOS_XR_Inverted_Cube_Purple_Grid_Normalized_Production_Ready.glb",
+      "extentsMeters": [
+        0.094,
+        0.094,
+        0.094
+      ]
+    },
+    {
+      "color": "red",
+      "file": "JamOS_XR_Inverted_Cube_Red_Grid_Normalized_Production_Ready.glb",
+      "extentsMeters": [
+        0.094,
+        0.094,
+        0.094
+      ]
+    },
+    {
+      "color": "yellow",
+      "file": "JamOS_XR_Inverted_Cube_Yellow_Grid_Normalized_Production_Ready.glb",
+      "extentsMeters": [
+        0.094,
+        0.094,
+        0.094
+      ]
+    }
+  ],
+  "regularTetrominoes": [
+    {
+      "piece": "I",
+      "color": "cyan",
+      "file": "JamOS_XR_Regular_Tetromino_I_Cyan_Grid_Normalized_Production_Ready.glb",
+      "extentsMeters": [
+        0.394,
+        0.094,
+        0.094
+      ],
+      "cells": [
+        [
+          -1.5,
+          0.0
+        ],
+        [
+          -0.5,
+          0.0
+        ],
+        [
+          0.5,
+          0.0
+        ],
+        [
+          1.5,
+          0.0
+        ]
+      ]
+    },
+    {
+      "piece": "O",
+      "color": "yellow",
+      "file": "JamOS_XR_Regular_Tetromino_O_Yellow_Grid_Normalized_Production_Ready.glb",
+      "extentsMeters": [
+        0.194,
+        0.194,
+        0.094
+      ],
+      "cells": [
+        [
+          -0.5,
+          0.5
+        ],
+        [
+          0.5,
+          0.5
+        ],
+        [
+          -0.5,
+          -0.5
+        ],
+        [
+          0.5,
+          -0.5
+        ]
+      ]
+    },
+    {
+      "piece": "T",
+      "color": "purple",
+      "file": "JamOS_XR_Regular_Tetromino_T_Purple_Grid_Normalized_Production_Ready.glb",
+      "extentsMeters": [
+        0.294,
+        0.194,
+        0.094
+      ],
+      "cells": [
+        [
+          0.0,
+          0.5
+        ],
+        [
+          -1.0,
+          -0.5
+        ],
+        [
+          0.0,
+          -0.5
+        ],
+        [
+          1.0,
+          -0.5
+        ]
+      ]
+    },
+    {
+      "piece": "S",
+      "color": "green",
+      "file": "JamOS_XR_Regular_Tetromino_S_Green_Grid_Normalized_Production_Ready.glb",
+      "extentsMeters": [
+        0.294,
+        0.194,
+        0.094
+      ],
+      "cells": [
+        [
+          0.0,
+          0.5
+        ],
+        [
+          1.0,
+          0.5
+        ],
+        [
+          -1.0,
+          -0.5
+        ],
+        [
+          0.0,
+          -0.5
+        ]
+      ]
+    },
+    {
+      "piece": "Z",
+      "color": "red",
+      "file": "JamOS_XR_Regular_Tetromino_Z_Red_Grid_Normalized_Production_Ready.glb",
+      "extentsMeters": [
+        0.294,
+        0.194,
+        0.094
+      ],
+      "cells": [
+        [
+          -1.0,
+          0.5
+        ],
+        [
+          0.0,
+          0.5
+        ],
+        [
+          0.0,
+          -0.5
+        ],
+        [
+          1.0,
+          -0.5
+        ]
+      ]
+    },
+    {
+      "piece": "J",
+      "color": "blue",
+      "file": "JamOS_XR_Regular_Tetromino_J_Blue_Grid_Normalized_Production_Ready.glb",
+      "extentsMeters": [
+        0.294,
+        0.194,
+        0.094
+      ],
+      "cells": [
+        [
+          -1.0,
+          0.5
+        ],
+        [
+          -1.0,
+          -0.5
+        ],
+        [
+          0.0,
+          -0.5
+        ],
+        [
+          1.0,
+          -0.5
+        ]
+      ]
+    },
+    {
+      "piece": "L",
+      "color": "orange",
+      "file": "JamOS_XR_Regular_Tetromino_L_Orange_Grid_Normalized_Production_Ready.glb",
+      "extentsMeters": [
+        0.294,
+        0.194,
+        0.094
+      ],
+      "cells": [
+        [
+          1.0,
+          0.5
+        ],
+        [
+          -1.0,
+          -0.5
+        ],
+        [
+          0.0,
+          -0.5
+        ],
+        [
+          1.0,
+          -0.5
+        ]
+      ]
+    }
+  ],
+  "invertedTetrominoes": [
+    {
+      "piece": "I",
+      "color": "cyan",
+      "file": "JamOS_XR_Inverted_Tetromino_I_Cyan_Grid_Normalized_Production_Ready.glb",
+      "extentsMeters": [
+        0.394,
+        0.094,
+        0.094
+      ],
+      "cells": [
+        [
+          -1.5,
+          0.0
+        ],
+        [
+          -0.5,
+          0.0
+        ],
+        [
+          0.5,
+          0.0
+        ],
+        [
+          1.5,
+          0.0
+        ]
+      ]
+    },
+    {
+      "piece": "O",
+      "color": "yellow",
+      "file": "JamOS_XR_Inverted_Tetromino_O_Yellow_Grid_Normalized_Production_Ready.glb",
+      "extentsMeters": [
+        0.194,
+        0.194,
+        0.094
+      ],
+      "cells": [
+        [
+          -0.5,
+          0.5
+        ],
+        [
+          0.5,
+          0.5
+        ],
+        [
+          -0.5,
+          -0.5
+        ],
+        [
+          0.5,
+          -0.5
+        ]
+      ]
+    },
+    {
+      "piece": "T",
+      "color": "purple",
+      "file": "JamOS_XR_Inverted_Tetromino_T_Purple_Grid_Normalized_Production_Ready.glb",
+      "extentsMeters": [
+        0.294,
+        0.194,
+        0.094
+      ],
+      "cells": [
+        [
+          0.0,
+          0.5
+        ],
+        [
+          -1.0,
+          -0.5
+        ],
+        [
+          0.0,
+          -0.5
+        ],
+        [
+          1.0,
+          -0.5
+        ]
+      ]
+    },
+    {
+      "piece": "S",
+      "color": "green",
+      "file": "JamOS_XR_Inverted_Tetromino_S_Green_Grid_Normalized_Production_Ready.glb",
+      "extentsMeters": [
+        0.294,
+        0.194,
+        0.094
+      ],
+      "cells": [
+        [
+          0.0,
+          0.5
+        ],
+        [
+          1.0,
+          0.5
+        ],
+        [
+          -1.0,
+          -0.5
+        ],
+        [
+          0.0,
+          -0.5
+        ]
+      ]
+    },
+    {
+      "piece": "Z",
+      "color": "red",
+      "file": "JamOS_XR_Inverted_Tetromino_Z_Red_Grid_Normalized_Production_Ready.glb",
+      "extentsMeters": [
+        0.294,
+        0.194,
+        0.094
+      ],
+      "cells": [
+        [
+          -1.0,
+          0.5
+        ],
+        [
+          0.0,
+          0.5
+        ],
+        [
+          0.0,
+          -0.5
+        ],
+        [
+          1.0,
+          -0.5
+        ]
+      ]
+    },
+    {
+      "piece": "J",
+      "color": "blue",
+      "file": "JamOS_XR_Inverted_Tetromino_J_Blue_Grid_Normalized_Production_Ready.glb",
+      "extentsMeters": [
+        0.294,
+        0.194,
+        0.094
+      ],
+      "cells": [
+        [
+          -1.0,
+          0.5
+        ],
+        [
+          -1.0,
+          -0.5
+        ],
+        [
+          0.0,
+          -0.5
+        ],
+        [
+          1.0,
+          -0.5
+        ]
+      ]
+    },
+    {
+      "piece": "L",
+      "color": "orange",
+      "file": "JamOS_XR_Inverted_Tetromino_L_Orange_Grid_Normalized_Production_Ready.glb",
+      "extentsMeters": [
+        0.294,
+        0.194,
+        0.094
+      ],
+      "cells": [
+        [
+          1.0,
+          0.5
+        ],
+        [
+          -1.0,
+          -0.5
+        ],
+        [
+          0.0,
+          -0.5
+        ],
+        [
+          1.0,
+          -0.5
+        ]
+      ]
+    }
+  ],
+  "calibrationScene": {
+    "file": "JamOS_XR_Grid_Scale_Calibration_Sparse_Production_Ready.glb",
+    "contents": [
+      "production playfield",
+      "one regular cube",
+      "one inverted cube",
+      "one regular T tetromino",
+      "one inverted I tetromino"
+    ],
+    "gridIntentionallyNotFilled": true,
+    "extentsMeters": [
+      1.407934,
+      2.365228,
+      0.152
+    ]
+  }
+}

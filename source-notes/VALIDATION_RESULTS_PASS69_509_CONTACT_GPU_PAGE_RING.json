@@ -1,0 +1,97 @@
+{
+  "baseline": "prior PASS69.509 residency/static-transform checkpoint",
+  "workstream": "Contact GPU Page Ring / Texture Upload Optimization",
+  "productionSourceChangesRelativeToPrior509": [
+    "src/xr/contact/XRWebSnapshotDocumentSession.js",
+    "src/xr/contact/XRWebSnapshotSurface.js"
+  ],
+  "deploySourceChangesRelativeToPrior509": [
+    "src/xr/contact/XRWebSnapshotDocumentSession.js",
+    "src/xr/contact/XRWebSnapshotSurface.js"
+  ],
+  "sourceDeployParity": true,
+  "deployGlbCount": 425,
+  "deployGlbsByteIdenticalToPrior509": true,
+  "snapshotPageCount": 9,
+  "snapshotPagesByteIdenticalToPrior509": true,
+  "snapshotPageDimensions": {
+    "assets/xr/contact/snapshots/github-page-1.png": [
+      3360,
+      2000
+    ],
+    "assets/xr/contact/snapshots/github-page-2.png": [
+      3360,
+      2000
+    ],
+    "assets/xr/contact/snapshots/github-page-3.png": [
+      3360,
+      2000
+    ],
+    "assets/xr/contact/snapshots/linkedin-page-1.png": [
+      3360,
+      2000
+    ],
+    "assets/xr/contact/snapshots/linkedin-page-2.png": [
+      3360,
+      2000
+    ],
+    "assets/xr/contact/snapshots/linkedin-page-3.png": [
+      3360,
+      2000
+    ],
+    "assets/xr/contact/snapshots/portfolio-v15-page-1.png": [
+      3360,
+      2000
+    ],
+    "assets/xr/contact/snapshots/portfolio-v15-page-2.png": [
+      3360,
+      2000
+    ],
+    "assets/xr/contact/snapshots/portfolio-v15-page-3.png": [
+      3360,
+      2000
+    ]
+  },
+  "allSnapshotPages3360x2000": true,
+  "pageRingSlotCountLiteral": true,
+  "sessionUsesPageRingBound": true,
+  "directBitmapFlipConfigured": true,
+  "readyScrollHandHasCanvasDraw": false,
+  "readyScrollControllerHasCanvasDraw": false,
+  "canvasTextureNeedsUpdateSites": [
+    905
+  ],
+  "pageTextureNeedsUpdateSites": [
+    354
+  ],
+  "hasStatusCanvasGateDuringReady": true,
+  "hasHardCapacityReservationBeforeDecode": true,
+  "behavioralTestsRunByAssistant": false,
+  "validationType": "static syntax / source-delta / asset-integrity certification only; physical Quest acceptance left to user",
+  "integratedSourceChangesRelativeToPass69508": [
+    "src/main.js",
+    "src/xr/assets/JamOSXRAssetManifest.js",
+    "src/xr/assets/JamOSXRAssetRegistry.js",
+    "src/xr/assets/JamOSXRBakedUILuminanceAuthority.js",
+    "src/xr/contact/XRWebSnapshotDocumentSession.js",
+    "src/xr/contact/XRWebSnapshotSurface.js"
+  ],
+  "integratedDeploySourceChangesRelativeToPass69508": [
+    "src/main.js",
+    "src/xr/assets/JamOSXRAssetManifest.js",
+    "src/xr/assets/JamOSXRAssetRegistry.js",
+    "src/xr/assets/JamOSXRBakedUILuminanceAuthority.js",
+    "src/xr/contact/XRWebSnapshotDocumentSession.js",
+    "src/xr/contact/XRWebSnapshotSurface.js"
+  ],
+  "sourceGlbCount": 31,
+  "sourceGlbsByteIdenticalToPrior509": true,
+  "nodeCheckSourceSurface": true,
+  "nodeCheckSourceSession": true,
+  "nodeCheckDeploySurface": true,
+  "nodeCheckDeploySession": true,
+  "modifiedFileSha256": {
+    "src/xr/contact/XRWebSnapshotDocumentSession.js": "1bd3214dad6fa4240a60ca10af1486be44a16f2a89503705a4d7932d0c57c93f",
+    "src/xr/contact/XRWebSnapshotSurface.js": "fa0f27ff4f53b47f30a481cf5c65db218dadfff5c7119a563e51410cf839d8c9"
+  }
+}

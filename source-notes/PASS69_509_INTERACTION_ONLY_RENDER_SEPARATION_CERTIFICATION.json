@@ -1,0 +1,46 @@
+{
+  "pass": "PASS69.509 ZENITH PERFORMANCE FOUNDATION",
+  "workstream": "interaction-only-geometry-render-separation",
+  "authorityFile": "src/xr/input/XRInteractionTargetRegistry.js",
+  "interactionLayer": 7,
+  "certificationPolicy": {
+    "objectMustBeMesh": true,
+    "proxyIdentity": "Either jamosXRInputOnlyHitTarget+jamosXRNoRenderedPixels or an explicit hit/primitive/nonVisual/card-body proxy identity.",
+    "material": "Every active material must have colorWrite=false, depthWrite=false, stencilWrite!=true.",
+    "renderCallbacks": "Custom onBeforeRender/onAfterRender callbacks reject certification.",
+    "debug": "jamosXRNoRenderedPixels=false or jamosXRDevMenuPrimitiveVisible=true rejects certification/restores prior render mask.",
+    "opacityAlone": "Never sufficient."
+  },
+  "layerTransition": {
+    "certified": "Save exact prior layers.mask, then layers.set(XR_INTERACTION_LAYER).",
+    "uncertifiedOrDebugVisible": "Restore saved prior mask when previously separated, then layers.enable(XR_INTERACTION_LAYER).",
+    "visualInteractiveObjects": "Retain prior render layers and also receive layer 7 exactly as before."
+  },
+  "eventBoundaries": [
+    "register",
+    "target-state-changed",
+    "primitive-proxy-debug-visibility-change",
+    "raycast-cache rebuild safety reassertion"
+  ],
+  "diagnostics": [
+    "separationTransitions",
+    "restorationTransitions",
+    "policyErrors",
+    "lastSeparatedId"
+  ],
+  "knownSourceCoverage": {
+    "explicitPairFileCount": 13,
+    "sharedInvisibleProxyFileCount": 10,
+    "note": "Counts are source-audit coverage, not a fixed runtime object count; presenters instantiate proxies dynamically."
+  },
+  "protectedSemantics": [
+    "XR interaction target registry ownership",
+    "target priority",
+    "occlusion",
+    "modality filtering",
+    "interaction type filtering",
+    "controller/hand ownership",
+    "XRWB navigation",
+    "developer proxy visualization"
+  ]
+}

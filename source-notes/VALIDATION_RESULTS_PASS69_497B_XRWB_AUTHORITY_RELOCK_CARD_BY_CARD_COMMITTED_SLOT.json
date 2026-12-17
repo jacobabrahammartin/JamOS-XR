@@ -1,0 +1,30 @@
+{
+  "pass": "69.497B",
+  "name": "XRWB_AUTHORITY_RELOCK_CARD_BY_CARD_COMMITTED_SLOT",
+  "generatedAt": "2026-08-24T23:44:00Z",
+  "sourceJsNodeCheck": {
+    "checked": 378,
+    "failed": 0
+  },
+  "deployDistSrcJsNodeCheck": {
+    "checked": 378,
+    "failed": 0
+  },
+  "relativeEsmImportCheck": {
+    "checked": 612,
+    "missing": 0
+  },
+  "xrwbAuthorityManifest": "XRWB_AUTHORITY_RELOCK_MANIFEST_PASS69_497B.json",
+  "xrwbAuthorityFileCount": 20,
+  "xrwbAuthorityAllRuntimeFilesMatchPASS69_496": true,
+  "xrwbAuthorityAllDeployDistFilesMatchPASS69_496": true,
+  "strictBehaviorAssertions": {
+    "joystickNavigation": "card-by-card committed slot authority from PASS69.496",
+    "triggerSelection": "committed slot, not hover card",
+    "hoverRole": "visual/raycast feedback only",
+    "pass69_504_xrwbJoystick": "rejected",
+    "mainJsFromAlternate": false,
+    "cardRailRewrite": false,
+    "xrwbJoystickRewrite": false
+  }
+}

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="theme-color" content="#000000" />
+    <title>jamOS • Three.js Edition</title>
+    <link rel="stylesheet" href="./assets/index.css" />
+    <link rel="stylesheet" href="./assets/web/search-card-rail.css" />
+    <style id="hud-custom-styles"></style>
+    <style>
+      html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; }
+      #app { display: block; width: 100%; height: 100%; }
+    </style>
+    <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js",
+        "three/examples/jsm/": "https://cdn.jsdelivr.net/npm/three@0.160.1/examples/jsm/",
+        "lil-gui": "https://cdn.jsdelivr.net/npm/lil-gui@0.20.0/dist/lil-gui.esm.min.js",
+        "mp4box": "https://cdn.jsdelivr.net/npm/mp4box@2.4.1/+esm"
+      }
+    }
+    </script>
+  </head>
+  <body style="background-color:#000 !important;">
+    <canvas id="app"></canvas>
+    <canvas id="cursor-canvas"></canvas>
+    <div id="custom-cursor"></div>
+    <div id="ui-root">
+      <div id="black-curtain" aria-hidden="true"></div>
+      <div class="hud" id="main-hud">
+        <button id="layout-toggle" type="button" aria-label="Toggle layout"></button>
+      </div>
+      <div id="boot-interaction-target"></div>
+      <button id="ops-btn" type="button" aria-label="Open options"></button>
+      <button id="a11y-btn" type="button" aria-label="Accessibility options"></button>
+      <div id="ops-banner" role="status" aria-live="polite"></div>
+      <div id="help-overlay" aria-hidden="true"></div>
+      <img id="badge-gif" alt="System Badge" />
+      <div id="ui-non-mirror-root" style="display: contents;">
+        <div id="gui-host"></div>
+      </div>
+      <div id="ui-mirror-root" style="display: contents;"></div>
+    </div>
+    <script type="module" src="./src/main.js"></script>
+    <noscript>
+      <style>body { font: 14px ui-sans-serif, system-ui; color: #cfeaff; background: #07101b; padding: 24px; }</style>
+      <p>This site requires JavaScript to run the 3D experience.</p>
+    </noscript>
+  </body>
+</html>

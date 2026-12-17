@@ -1,0 +1,58 @@
+PASS69.508 STATIC VERIFICATION
+Passed: 54/54
+Physical headset tests: NOT RUN (user acceptance required).
+
+[PASS] exact-five-production-files :: ['main.js', 'xr/hands/XRHandSprawlGestureResolver.js', 'xr/hands/XRImmersiveHandRuntimeAuthority.js', 'xr/hands/XRImmersiveLimbNavigationGestureResolver.js', 'xr/input/XRInputSourceRegistry.js']
+[PASS] runtime-js-count-380 :: 380
+[PASS] runtime-js-syntax-380-of-380 :: node --check
+[PASS] relative-imports-resolve :: []
+[PASS] physical-owner-table
+[PASS] released-targets-hand
+[PASS] pickup-targets-controller
+[PASS] held-targets-controller
+[PASS] release-candidate-targets-controller
+[PASS] old-controller-takeover-thresholds-removed
+[PASS] old-hand-intent-takeover-removed
+[PASS] presenter-phase-enum
+[PASS] spatial-presenter-supported
+[PASS] rail-layout-gates-presenter
+[PASS] neutral-hold-removed
+[PASS] neutral-since-removed
+[PASS] pending-single-removed
+[PASS] single-stall-reason-removed
+[PASS] one-limb-back-does-not-own
+[PASS] bilateral-tracking-owns-update
+[PASS] bilateral-expiry-bounded
+[PASS] spatial-rail-direction-api
+[PASS] active-presenter-object-main
+[PASS] sprawl-navigation-ownership-api
+[PASS] sprawl-release-required-not-navigation-owner
+[PASS] runtime-uses-sprawl-navigation-ownership
+[PASS] protected:XRInputRaycaster.js
+[PASS] protected:xr/controllers/XRControllerLocatorAuthority.js
+[PASS] protected:xr/controllers/XRControllerWireframeVFXAuthority.js
+[PASS] protected:xr/reality-bend/XRRealityBendRippleEffect.js
+[PASS] protected:xr/hands/XRHolographicHandRenderer.js
+[PASS] protected:xr/hands/XRHandPresentationAuthority.js
+[PASS] protected:xr/hands/XRControllerHandGraspSolver.js
+[PASS] protected:xr/hands/XRHandJointSampler.js
+[PASS] protected:xr/hands/XRImmersiveCardRailGestureSystem.js
+[PASS] protected:xr/hands/XRPerSideLimbMotionAuthority.js
+[PASS] protected:xr/hands/XRPhysicalPokeSystem.js
+[PASS] protected:xr/hands/XRHandGrabDragSystem.js
+[PASS] protected:xr/hands/XRHandRayPointerSystem.js
+[PASS] protected:input/XRBrowserWebRailNavigation.js
+[PASS] protected:CardRail.js
+[PASS] deploy-src-file-set-equals-source :: 420/420
+[PASS] deploy-src-byte-identical-source :: []
+[PASS] deploy-index-root
+[PASS] deploy-headers-root
+[PASS] deploy-redirects-root
+[PASS] deploy-no-node_modules
+[PASS] deploy-index-css-main
+[PASS] deploy-index-css-search
+[PASS] deploy-index-no-src-styles-css
+[PASS] deploy-glb-count-425 :: 425
+[PASS] deploy-glbs-byte-identical-pass69-507 :: 425/425
+[PASS] hand-asset:assets/xr/hands/holographic/left.glb :: 94572
+[PASS] hand-asset:assets/xr/hands/holographic/right.glb :: 94004

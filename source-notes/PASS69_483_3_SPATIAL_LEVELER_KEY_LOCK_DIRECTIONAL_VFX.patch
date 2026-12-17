@@ -1,0 +1,655 @@
+--- pass4832_source_baseline/src/xr/spatial-keyboard/SpatialCardRailKeyboardXR.js	2026-08-20 01:48:12.000000000 +0000
++++ pass484_source/src/xr/spatial-keyboard/SpatialCardRailKeyboardXR.js	2026-08-21 01:40:22.904483322 +0000
+@@ -35,6 +35,8 @@
+ import { loadSpatialCardRailKeyboardThemeAuthoredSet } from "./SpatialCardRailKeyboardThemeAuthoredGLB.js";
+ import { XRSpatialWorkspaceHeightAdjuster } from "./XRSpatialWorkspaceHeightAdjuster.js";
+ 
++const SPATIAL_LEVELER_BOTTOM_EDGE_INSET_Y = 0.012;
++
+ export const SPATIAL_KEYBOARD_LIFECYCLE = Object.freeze({
+     HIDDEN: "hidden",
+     EMERGING: "emerging",
+@@ -256,11 +258,10 @@
+         this.keyboardHitsRoot.rotation.x = SPATIAL_KEYBOARD_METRICS.keyboardPitchRadians;
+         this.keyboardRoot.add(this.keyboardVisualRoot, this.keyboardHitsRoot);
+ 
+-        // PASS69.460/463/464: the height handle is visually part of the keyboard
+-        // deck and remains the constrained parent-workspace Y authority. It stays
+-        // Space-bar aligned in X/Y with local-Z separation. PASS69.464 preserves
+-        // local-X pitch as the unlock INPUT while presenting the unlocked handle
+-        // upright so its long axis visually matches the Y-only travel direction.
++        // PASS69.484: the height handle remains the constrained parent-workspace
++        // Y authority, but its resting pose is centered on the keyboard lower deck
++        // edge instead of the Space key. It stays locally Z-stacked, turns from
++        // horizontal locked to upright unlocked, then preserves Y-only travel.
+         this.workspaceHeightAdjuster = new XRSpatialWorkspaceHeightAdjuster({
+             requestFiniteFrameWork: (reason) => this.requestFiniteFrameWork(reason),
+             pulse: (context, intensity, durationMs) => this.pulse(context, intensity, durationMs),
+@@ -1399,13 +1400,14 @@
+         uniforms.opacity.value = this.keyboardOpacity;
+     }
+ 
+-    syncWorkspaceHeightAdjusterAnchor(reason = "spacebar-layout-sync") {
+-        const runtime = this.keyRuntimes.find((entry) => entry?.enabled && entry?.definition?.id === "space");
+-        if (!runtime || !this.workspaceHeightAdjuster)
++    syncWorkspaceHeightAdjusterAnchor(reason = "keyboard-bottom-edge-layout-sync") {
++        if (!this.workspaceHeightAdjuster)
+             return false;
++
++        const lowerDeckY = (-SPATIAL_KEYBOARD_METRICS.deckHeight * 0.5) + SPATIAL_LEVELER_BOTTOM_EDGE_INSET_Y;
+         resolveSpatialKeyboardArcPose({
+-            linearX: runtime.linearX,
+-            baseY: runtime.baseY,
++            linearX: 0,
++            baseY: lowerDeckY,
+             zBias: 0,
+             curvature: this.curvature,
+             radius: SPATIAL_KEYBOARD_METRICS.curveRadius,
+@@ -1427,9 +1429,9 @@
+         this.applyLabelPaletteUniforms();
+         for (let index = 0; index < this.keyCount; index += 1)
+             this.applyKeyVisual(index, false);
+-        // PASS69.463/464: the handle follows the actual Space key arc pose. Its
+-        // adjuster applies only local-Z clearance, never an extra local-Y drop.
+-        this.syncWorkspaceHeightAdjusterAnchor("spacebar-layout-sync");
++        // PASS69.484: center the handle at the lower deck edge while preserving
++        // its separate local-Z stack. It is no longer anchored over Space.
++        this.syncWorkspaceHeightAdjusterAnchor("keyboard-bottom-edge-layout-sync");
+         this.keycaps.instanceMatrix.needsUpdate = true;
+         this.keyGlows.instanceMatrix.needsUpdate = true;
+         this.keyLabels.instanceMatrix.needsUpdate = true;
+@@ -1922,7 +1924,7 @@
+             labelAtlas: Object.freeze({ width: this.labelCanvas?.width ?? 0, height: this.labelCanvas?.height ?? 0, mipmapped: this.labelTexture?.generateMipmaps === true, aspectSafeSquarePlanes: true }),
+             authoredThemeControl: Object.freeze({ state: this.themeAuthoredLoadState, diagnostics: this.authoredThemeSet?.diagnostics ?? null, oneGlbThreeLogicalComponents: true }),
+             workspaceHeightAdjuster: this.workspaceHeightAdjuster?.getDiagnostics?.() ?? null,
+-            policy: "pass69.463-spacebar-z-stacked-handle-plus-local-x-pitch-unlock-y-only-workspace-height-session-local-no-idle-polling",
++            policy: "pass69.484-bottom-edge-z-stacked-key-turn-leveler-directional-vfx-y-only-session-local-no-idle-polling",
+         };
+     }
+ 
+--- pass4832_source_baseline/src/xr/spatial-keyboard/XRSpatialWorkspaceHeightAdjuster.js	2026-08-20 03:35:20.000000000 +0000
++++ pass484_source/src/xr/spatial-keyboard/XRSpatialWorkspaceHeightAdjuster.js	2026-08-21 01:42:41.626231075 +0000
+@@ -1,11 +1,13 @@
+ import * as THREE from "three";
++import { createXRSpatialLevelerIndicatorMaterial, setXRSpatialLevelerIndicatorActivity } from "./XRSpatialLevelerIndicatorMaterial.js";
+ 
+ export const XR_SPATIAL_WORKSPACE_HEIGHT_STATE = Object.freeze({
+     LOCKED: "locked-horizontal",
+-    ARMED: "grabbed-armed",
++    ROTATING_UP: "rotating-up",
+     UNLOCKED: "unlocked-y",
+-    ADJUSTING: "adjusting-y",
+-    LOCKING: "locking",
++    MOVING_UP: "moving-up",
++    MOVING_DOWN: "moving-down",
++    ROTATING_BACK: "rotating-back",
+ });
+ 
+ export const XR_SPATIAL_WORKSPACE_HEIGHT_DEFAULTS = Object.freeze({
+@@ -15,14 +17,16 @@
+     unlockAngleRadians: THREE.MathUtils.degToRad(68),
+     lockReturnSeconds: 0.18,
+     movementEpsilonMeters: 0.0015,
++    directionDeadzoneMeters: 0.00065,
++    visualEaseSeconds: 0.145,
+     handleRadius: 0.017,
+     handleLength: 0.190,
+     handleHitWidth: 0.260,
+     handleHitHeight: 0.105,
+-    // PASS69.471 fallback pose only. SpatialCardRailKeyboardXR binds the handle
+-    // to the actual Space key X/Y pose; this pass changes only local +Z clearance.
+-    handleX: -0.04372,
+-    handleY: -0.162,
++    // Fallback pose only. SpatialCardRailKeyboardXR binds the handle to the
++    // keyboard lower-deck center; X remains centered and Z remains stacked.
++    handleX: 0,
++    handleY: -0.2155,
+     handleZ: 0.052,
+     handleHitForwardOffset: 0.018,
+     unlockHapticIntensity: 0.20,
+@@ -35,7 +39,10 @@
+ const ORANGE = 0xff8a00;
+ const BODY = 0x132838;
+ const BODY_ACTIVE = 0x1d3a4d;
+-const DOT = 0xeafcff;
++const DOT_GRAY = 0xaeb9bf;
++const DOT_ORANGE = 0xff9f2f;
++const INDICATOR_ARROW_URL = "/assets/xr/spatial-keyboard/leveler/leveler-direction-arrow-orange-rgba.png";
++const INDICATOR_ROTATION_URL = "/assets/xr/spatial-keyboard/leveler/leveler-rotation-orange-rgba.png";
+ 
+ function clamp01(value) {
+     return THREE.MathUtils.clamp(Number(value) || 0, 0, 1);
+@@ -51,6 +58,12 @@
+     return 1 - Math.pow(1 - p, 3);
+ }
+ 
++function approach(current, target, dt, seconds) {
++    const duration = Math.max(0.025, finiteNumber(seconds, 0.145));
++    const alpha = 1 - Math.exp(-Math.max(0, finiteNumber(dt, 0)) / duration);
++    return THREE.MathUtils.lerp(current, target, alpha);
++}
++
+ function makeInvisibleMaterial() {
+     return new THREE.MeshBasicMaterial({
+         transparent: true,
+@@ -86,7 +99,18 @@
+         this.previewY = finiteNumber(this.getHeightState()?.previewY, 0);
+         this.committedY = finiteNumber(this.getHeightState()?.committedY, this.previewY);
+         this.unlockGripWorldY = 0;
++        this.lastGripWorldY = 0;
+         this.unlockHeightY = this.previewY;
++        this.movementDirection = "neutral";
++        this.rotationDirection = "neutral";
++        this.grabActivity = 0;
++        this.grabActivityTarget = 0;
++        this.rotationActivity = 0;
++        this.rotationActivityTarget = 0;
++        this.upActivity = 0;
++        this.upActivityTarget = 0;
++        this.downActivity = 0;
++        this.downActivityTarget = 0;
+         this.startQuaternion = new THREE.Quaternion();
+         this.currentQuaternion = new THREE.Quaternion();
+         this.relativeQuaternion = new THREE.Quaternion();
+@@ -97,6 +121,12 @@
+         );
+         this.anchorQuaternion = new THREE.Quaternion();
+         this.lastLocalPitchDeltaRadians = 0;
++        this.lockedRotorQuaternion = new THREE.Quaternion();
++        this.uprightRotorQuaternion = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -Math.PI / 2);
++        this.rotorQuaternionScratch = new THREE.Quaternion();
++        this.dotGrayColor = new THREE.Color(DOT_GRAY);
++        this.dotOrangeColor = new THREE.Color(DOT_ORANGE);
++        this.dotColorScratch = new THREE.Color(DOT_GRAY);
+ 
+         this.visualRoot = new THREE.Group();
+         this.visualRoot.name = "SpatialCardRailWorkspaceHeightHandleVisual";
+@@ -148,24 +178,53 @@
+ 
+         this.gripDots = new THREE.Group();
+         this.gripDots.name = "SpatialCardRailWorkspaceHeightHandleGripMarks";
+-        this.dotMaterials = [];
++        this.dotGeometry = new THREE.CircleGeometry(0.0085, 18);
++        this.dotMaterial = new THREE.MeshBasicMaterial({
++            color: DOT_GRAY,
++            transparent: true,
++            opacity: 0.82,
++            depthWrite: false,
++            depthTest: true,
++            toneMapped: false,
++        });
+         for (const x of [-0.052, 0, 0.052]) {
+-            const material = new THREE.MeshBasicMaterial({
+-                color: DOT,
+-                transparent: true,
+-                opacity: 0.92,
+-                depthWrite: false,
+-                depthTest: true,
+-                toneMapped: false,
+-            });
+-            this.dotMaterials.push(material);
+-            const dot = new THREE.Mesh(new THREE.CircleGeometry(0.0085, 18), material);
++            const dot = new THREE.Mesh(this.dotGeometry, this.dotMaterial);
+             dot.position.set(x, 0, this.options.handleRadius + 0.004);
+             dot.renderOrder = 868;
+             this.gripDots.add(dot);
+         }
+         this.rotorRoot.add(this.gripDots);
+ 
++        const loader = new THREE.TextureLoader();
++        this.directionTexture = loader.load(INDICATOR_ARROW_URL);
++        this.rotationTexture = loader.load(INDICATOR_ROTATION_URL);
++        this.indicatorGeometry = new THREE.PlaneGeometry(1, 1);
++        this.upIndicatorMaterial = createXRSpatialLevelerIndicatorMaterial(this.directionTexture, { activity: 0, opacity: 1 });
++        this.downIndicatorMaterial = createXRSpatialLevelerIndicatorMaterial(this.directionTexture, { activity: 0, opacity: 1 });
++        this.rotationIndicatorMaterial = createXRSpatialLevelerIndicatorMaterial(this.rotationTexture, { activity: 0, opacity: 0 });
++
++        this.upIndicator = new THREE.Mesh(this.indicatorGeometry, this.upIndicatorMaterial);
++        this.upIndicator.name = "SpatialCardRailWorkspaceHeightUpIndicator";
++        this.upIndicator.position.set(0, 0.150, this.options.handleRadius + 0.009);
++        this.upIndicator.scale.set(0.062, 0.062, 1);
++        this.upIndicator.renderOrder = 869;
++        this.visualRoot.add(this.upIndicator);
++
++        this.downIndicator = new THREE.Mesh(this.indicatorGeometry, this.downIndicatorMaterial);
++        this.downIndicator.name = "SpatialCardRailWorkspaceHeightDownIndicator";
++        this.downIndicator.position.set(0, -0.150, this.options.handleRadius + 0.009);
++        this.downIndicator.rotation.z = Math.PI;
++        this.downIndicator.scale.set(0.062, 0.062, 1);
++        this.downIndicator.renderOrder = 869;
++        this.visualRoot.add(this.downIndicator);
++
++        this.rotationIndicator = new THREE.Mesh(this.indicatorGeometry, this.rotationIndicatorMaterial);
++        this.rotationIndicator.name = "SpatialCardRailWorkspaceHeightRotationIndicator";
++        this.rotationIndicator.position.set(0.158, 0.055, this.options.handleRadius + 0.010);
++        this.rotationIndicator.scale.set(0.070, 0.070, 1);
++        this.rotationIndicator.renderOrder = 870;
++        this.visualRoot.add(this.rotationIndicator);
++
+         this.hitTarget = new THREE.Mesh(
+             new THREE.PlaneGeometry(this.options.handleHitWidth, this.options.handleHitHeight),
+             makeInvisibleMaterial(),
+@@ -182,7 +241,7 @@
+         return this.grabSourceId != null;
+     }
+ 
+-    setAnchorPose(position, quaternion, reason = "spacebar-anchor") {
++    setAnchorPose(position, quaternion, reason = "keyboard-bottom-edge-anchor") {
+         if (!position?.isVector3 || !quaternion?.isQuaternion)
+             return false;
+         this.anchorPosition.copy(position);
+@@ -197,8 +256,8 @@
+         this.hitTarget.translateZ(this.options.handleZ + this.options.handleHitForwardOffset);
+ 
+         this.visualRoot.userData.jamosXRWorkspaceHeightAnchorReason = reason;
+-        this.visualRoot.userData.jamosXRWorkspaceHeightAnchorPolicy = "PASS69.471-spacebar-center-local-z-clearance";
+-        this.hitTarget.userData.jamosXRWorkspaceHeightAnchorPolicy = "PASS69.471-spacebar-center-local-z-clearance";
++        this.visualRoot.userData.jamosXRWorkspaceHeightAnchorPolicy = "PASS69.484-keyboard-bottom-edge-local-y-plus-z-stack";
++        this.hitTarget.userData.jamosXRWorkspaceHeightAnchorPolicy = "PASS69.484-keyboard-bottom-edge-local-y-plus-z-stack";
+         return true;
+     }
+ 
+@@ -297,9 +356,12 @@
+         this.previewY = finiteNumber(height.previewY, this.committedY);
+         this.unlockHeightY = this.previewY;
+         this.unlockGripWorldY = finiteNumber(context?.gripWorldY, 0);
++        this.lastGripWorldY = this.unlockGripWorldY;
+         this.unlockProgress = 0;
+         this.lastLocalPitchDeltaRadians = 0;
+-        this.state = XR_SPATIAL_WORKSPACE_HEIGHT_STATE.ARMED;
++        this.movementDirection = "neutral";
++        this.rotationDirection = "unlocking";
++        this.state = XR_SPATIAL_WORKSPACE_HEIGHT_STATE.ROTATING_UP;
+         this.applyRotorProgress(0);
+         this.applyVisualState();
+         return true;
+@@ -310,7 +372,10 @@
+             return false;
+         const pitchDelta = this.readLocalPitchDelta(context);
+         this.lastLocalPitchDeltaRadians = pitchDelta;
+-        if (this.state === XR_SPATIAL_WORKSPACE_HEIGHT_STATE.ARMED) {
++        if (this.state === XR_SPATIAL_WORKSPACE_HEIGHT_STATE.ROTATING_UP) {
++            // Preserve the proven grab-start-relative pitch input as the user's
++            // physical key-turn signal. Presentation follows a deterministic
++            // keyboard-local horizontal -> upright arc.
+             const pitchMagnitude = Math.abs(pitchDelta);
+             const denom = Math.max(0.001, this.options.unlockAngleRadians - this.options.unlockDeadzoneRadians);
+             const progress = clamp01((pitchMagnitude - this.options.unlockDeadzoneRadians) / denom);
+@@ -322,7 +387,9 @@
+                 this.previewY = finiteNumber(height.previewY, this.previewY);
+                 this.committedY = finiteNumber(height.committedY, this.committedY);
+                 this.unlockGripWorldY = finiteNumber(context?.gripWorldY, this.unlockGripWorldY);
++                this.lastGripWorldY = this.unlockGripWorldY;
+                 this.unlockHeightY = this.previewY;
++                this.rotationDirection = "neutral";
+                 this.state = XR_SPATIAL_WORKSPACE_HEIGHT_STATE.UNLOCKED;
+                 this.pulse(context, this.options.unlockHapticIntensity, this.options.unlockHapticDurationMs);
+                 this.applyVisualState();
+@@ -330,14 +397,30 @@
+             return true;
+         }
+         if (this.state !== XR_SPATIAL_WORKSPACE_HEIGHT_STATE.UNLOCKED
+-            && this.state !== XR_SPATIAL_WORKSPACE_HEIGHT_STATE.ADJUSTING)
++            && this.state !== XR_SPATIAL_WORKSPACE_HEIGHT_STATE.MOVING_UP
++            && this.state !== XR_SPATIAL_WORKSPACE_HEIGHT_STATE.MOVING_DOWN)
+             return false;
+-        const deltaY = finiteNumber(context?.gripWorldY, this.unlockGripWorldY) - this.unlockGripWorldY;
++
++        const currentGripWorldY = finiteNumber(context?.gripWorldY, this.lastGripWorldY);
++        this.lastGripWorldY = currentGripWorldY;
++        const deltaY = currentGripWorldY - this.unlockGripWorldY;
+         const candidate = this.unlockHeightY + deltaY;
++        const previousPreviewY = this.previewY;
+         const applied = this.previewHeight(candidate, "controller-grip-y-preview");
+         this.previewY = finiteNumber(applied, candidate);
+-        if (Math.abs(this.previewY - this.unlockHeightY) >= this.options.movementEpsilonMeters)
+-            this.state = XR_SPATIAL_WORKSPACE_HEIGHT_STATE.ADJUSTING;
++        const appliedDeltaY = this.previewY - previousPreviewY;
++
++        if (Math.abs(appliedDeltaY) <= this.options.directionDeadzoneMeters) {
++            this.movementDirection = "neutral";
++            this.state = XR_SPATIAL_WORKSPACE_HEIGHT_STATE.UNLOCKED;
++        } else if (appliedDeltaY > 0) {
++            this.movementDirection = "up";
++            this.state = XR_SPATIAL_WORKSPACE_HEIGHT_STATE.MOVING_UP;
++        } else {
++            this.movementDirection = "down";
++            this.state = XR_SPATIAL_WORKSPACE_HEIGHT_STATE.MOVING_DOWN;
++        }
++
+         this.onHeightChanged(this.previewY, false, "controller-grip-y-preview");
+         this.applyVisualState();
+         return true;
+@@ -347,7 +430,8 @@
+         if (!this.isGrabActive || String(context?.sourceId ?? "") !== this.grabSourceId)
+             return false;
+         const wasUnlocked = this.state === XR_SPATIAL_WORKSPACE_HEIGHT_STATE.UNLOCKED
+-            || this.state === XR_SPATIAL_WORKSPACE_HEIGHT_STATE.ADJUSTING;
++            || this.state === XR_SPATIAL_WORKSPACE_HEIGHT_STATE.MOVING_UP
++            || this.state === XR_SPATIAL_WORKSPACE_HEIGHT_STATE.MOVING_DOWN;
+         if (wasUnlocked) {
+             const committed = this.commitHeight(this.previewY, "controller-grip-y-commit");
+             this.committedY = finiteNumber(committed, this.previewY);
+@@ -364,7 +448,8 @@
+         if (!this.isGrabActive && this.state === XR_SPATIAL_WORKSPACE_HEIGHT_STATE.LOCKED)
+             return false;
+         const wasUnlocked = this.state === XR_SPATIAL_WORKSPACE_HEIGHT_STATE.UNLOCKED
+-            || this.state === XR_SPATIAL_WORKSPACE_HEIGHT_STATE.ADJUSTING;
++            || this.state === XR_SPATIAL_WORKSPACE_HEIGHT_STATE.MOVING_UP
++            || this.state === XR_SPATIAL_WORKSPACE_HEIGHT_STATE.MOVING_DOWN;
+         if (wasUnlocked) {
+             const restored = this.cancelPreview(reason);
+             this.committedY = finiteNumber(restored, this.committedY);
+@@ -391,7 +476,9 @@
+             this.applyVisualState();
+             return;
+         }
+-        this.state = XR_SPATIAL_WORKSPACE_HEIGHT_STATE.LOCKING;
++        this.rotationDirection = "locking";
++        this.movementDirection = "neutral";
++        this.state = XR_SPATIAL_WORKSPACE_HEIGHT_STATE.ROTATING_BACK;
+         this.lockReturn = {
+             elapsed: 0,
+             duration: Math.max(0.05, this.options.lockReturnSeconds),
+@@ -403,69 +490,128 @@
+     }
+ 
+     hasActiveFrameWork() {
+-        return this.lockReturn !== null;
++        const visualSettling = Math.abs(this.grabActivity - this.grabActivityTarget) > 0.01
++            || Math.abs(this.rotationActivity - this.rotationActivityTarget) > 0.01
++            || Math.abs(this.upActivity - this.upActivityTarget) > 0.01
++            || Math.abs(this.downActivity - this.downActivityTarget) > 0.01;
++        return this.lockReturn !== null || visualSettling;
+     }
+ 
+     update(dt) {
++        let changed = false;
+         const transition = this.lockReturn;
+-        if (!transition)
+-            return false;
+-        transition.elapsed += Math.max(0, Math.min(finiteNumber(dt, 0), 0.1));
+-        const p = clamp01(transition.elapsed / transition.duration);
+-        this.unlockProgress = THREE.MathUtils.lerp(transition.from, 0, easeOutCubic(p));
+-        this.applyRotorProgress(this.unlockProgress);
+-        if (p >= 1) {
+-            this.lockReturn = null;
+-            this.unlockProgress = 0;
+-            this.state = XR_SPATIAL_WORKSPACE_HEIGHT_STATE.LOCKED;
+-            this.applyRotorProgress(0);
++        if (transition) {
++            transition.elapsed += Math.max(0, Math.min(finiteNumber(dt, 0), 0.1));
++            const p = clamp01(transition.elapsed / transition.duration);
++            this.unlockProgress = THREE.MathUtils.lerp(transition.from, 0, easeOutCubic(p));
++            this.applyRotorProgress(this.unlockProgress);
++            changed = true;
++            if (p >= 1) {
++                this.lockReturn = null;
++                this.unlockProgress = 0;
++                this.rotationDirection = "neutral";
++                this.state = XR_SPATIAL_WORKSPACE_HEIGHT_STATE.LOCKED;
++                this.applyRotorProgress(0);
++            }
+         }
+-        this.applyVisualState();
+-        return true;
++
++        const dtSafe = Math.max(0, Math.min(finiteNumber(dt, 0), 0.1));
++        const seconds = this.options.visualEaseSeconds;
++        const nextGrab = approach(this.grabActivity, this.grabActivityTarget, dtSafe, seconds);
++        const nextRotation = approach(this.rotationActivity, this.rotationActivityTarget, dtSafe, seconds);
++        const nextUp = approach(this.upActivity, this.upActivityTarget, dtSafe, seconds);
++        const nextDown = approach(this.downActivity, this.downActivityTarget, dtSafe, seconds);
++        if (Math.abs(nextGrab - this.grabActivity) > 0.0001
++            || Math.abs(nextRotation - this.rotationActivity) > 0.0001
++            || Math.abs(nextUp - this.upActivity) > 0.0001
++            || Math.abs(nextDown - this.downActivity) > 0.0001) {
++            this.grabActivity = nextGrab;
++            this.rotationActivity = nextRotation;
++            this.upActivity = nextUp;
++            this.downActivity = nextDown;
++            changed = true;
++        }
++
++        this.applyInterpolatedVisuals();
++        if (changed) this.applyVisualState(false);
++        return changed;
+     }
+ 
+     applyRotorProgress(progress) {
+         const p = clamp01(progress);
+-        // PASS69.464 mockup-fidelity correction:
+-        // - controller INPUT still unlocks only from grab-start-relative local-X pitch;
+-        // - the HANDLE PRESENTATION now turns from horizontal to upright in the
+-        //   keyboard plane so its long axis aligns with the Y-only adjustment path.
+-        // This is a deterministic state animation driven by X-pitch progress, not
+-        // controller roll/Z rotation, so the handle reads as a vertical travel lever
+-        // rather than a dial while matching the approved locked/unlocked mockups.
+-        this.rotorRoot.rotation.x = 0;
+-        this.rotorRoot.rotation.y = 0;
+-        this.rotorRoot.rotation.z = -p * (Math.PI / 2);
+-    }
+-
+-    applyVisualState() {
+-        const active = this.state === XR_SPATIAL_WORKSPACE_HEIGHT_STATE.ARMED
+-            || this.state === XR_SPATIAL_WORKSPACE_HEIGHT_STATE.UNLOCKED
+-            || this.state === XR_SPATIAL_WORKSPACE_HEIGHT_STATE.ADJUSTING
+-            || this.state === XR_SPATIAL_WORKSPACE_HEIGHT_STATE.LOCKING;
+-        const accent = this.accessibilityActive && active ? ORANGE : CYAN;
+-        this.glowMaterial.color.setHex(accent);
+-        const glowOpacity = this.state === XR_SPATIAL_WORKSPACE_HEIGHT_STATE.ADJUSTING
+-            ? 0.68
++        // One local key-turn path, two directions. The body itself is authored
++        // horizontal; rotorRoot moves from identity to the upright local pose.
++        this.rotorQuaternionScratch.slerpQuaternions(
++            this.lockedRotorQuaternion,
++            this.uprightRotorQuaternion,
++            p,
++        );
++        this.rotorRoot.quaternion.copy(this.rotorQuaternionScratch);
++    }
++
++    requestVisualSettle(reason = "visual-state") {
++        if (this.hasActiveFrameWork())
++            this.requestFiniteFrameWork(`spatial-workspace-height-handle-vfx:${reason}`);
++    }
++
++    applyInterpolatedVisuals() {
++        this.dotColorScratch.copy(this.dotGrayColor).lerp(this.dotOrangeColor, clamp01(this.grabActivity));
++        this.dotMaterial.color.copy(this.dotColorScratch);
++        this.dotMaterial.opacity = THREE.MathUtils.lerp(0.72, 1.0, clamp01(this.grabActivity)) * this.presentationOpacity;
++
++        setXRSpatialLevelerIndicatorActivity(this.upIndicatorMaterial, this.upActivity, this.presentationOpacity);
++        setXRSpatialLevelerIndicatorActivity(this.downIndicatorMaterial, this.downActivity, this.presentationOpacity);
++        setXRSpatialLevelerIndicatorActivity(
++            this.rotationIndicatorMaterial,
++            this.rotationActivity,
++            this.presentationOpacity * this.rotationActivity,
++        );
++
++        const rotationSign = this.rotationDirection === "locking" ? -1 : 1;
++        this.rotationIndicator.scale.x = rotationSign * 0.070;
++        this.rotationIndicator.scale.y = 0.070;
++    }
++
++    applyVisualState(requestSettle = true) {
++        const grabbed = this.isGrabActive;
++        const rotating = this.state === XR_SPATIAL_WORKSPACE_HEIGHT_STATE.ROTATING_UP
++            || this.state === XR_SPATIAL_WORKSPACE_HEIGHT_STATE.ROTATING_BACK;
++        const movingUp = this.state === XR_SPATIAL_WORKSPACE_HEIGHT_STATE.MOVING_UP;
++        const movingDown = this.state === XR_SPATIAL_WORKSPACE_HEIGHT_STATE.MOVING_DOWN;
++        const active = grabbed || rotating;
++
++        this.grabActivityTarget = grabbed ? 1 : 0;
++        this.rotationActivityTarget = rotating ? 1 : 0;
++        this.upActivityTarget = movingUp ? 1 : 0;
++        this.downActivityTarget = movingDown ? 1 : 0;
++
++        // Keep the proven cyan body language. Orange is reserved for semantic
++        // action cues: ownership dots, rotation, and movement direction.
++        this.glowMaterial.color.setHex(CYAN);
++        const glowOpacity = movingUp || movingDown
++            ? 0.64
+             : this.state === XR_SPATIAL_WORKSPACE_HEIGHT_STATE.UNLOCKED
+-                ? 0.58
++                ? 0.54
+                 : active
+-                    ? 0.40 + (this.unlockProgress * 0.16)
++                    ? 0.40 + (this.unlockProgress * 0.14)
+                     : this.hovered
+                         ? 0.36
+                         : 0.22;
+         this.glowMaterial.opacity = glowOpacity * this.presentationOpacity;
+         this.bodyMaterial.opacity = this.presentationOpacity;
+         this.bodyMaterial.color.setHex(active ? BODY_ACTIVE : BODY);
+-        this.bodyMaterial.emissive.setHex(this.accessibilityActive && active ? 0x7a3600 : (active ? 0x0f5575 : 0x0b2940));
+-        this.bodyMaterial.emissiveIntensity = active ? 1.12 : this.hovered ? 0.96 : 0.78;
+-        for (const material of this.dotMaterials) {
+-            material.color.setHex(this.accessibilityActive && active ? 0xffc27a : DOT);
+-            material.opacity = 0.92 * this.presentationOpacity;
+-        }
++        this.bodyMaterial.emissive.setHex(active ? 0x0f5575 : 0x0b2940);
++        this.bodyMaterial.emissiveIntensity = active ? 1.10 : this.hovered ? 0.96 : 0.78;
++
++        this.applyInterpolatedVisuals();
++        if (requestSettle) this.requestVisualSettle(this.state);
++
+         this.visualRoot.userData.jamosXRWorkspaceHeightState = this.state;
+         this.visualRoot.userData.jamosXRWorkspaceHeightUnlockProgress = this.unlockProgress;
+-        this.visualRoot.userData.jamosXRWorkspaceHeightAccessibilityAccent = this.accessibilityActive && active ? "#ff8a00" : "#54e0ff";
++        this.visualRoot.userData.jamosXRWorkspaceHeightMovementDirection = this.movementDirection;
++        this.visualRoot.userData.jamosXRWorkspaceHeightRotationDirection = this.rotationDirection;
++        this.visualRoot.userData.jamosXRWorkspaceHeightGrabActivity = this.grabActivity;
++        this.visualRoot.userData.jamosXRWorkspaceHeightDirectionalVFX = "gray-to-orange-unlit-state-interpolation";
+     }
+ 
+     resetSession(reason = "xr-session-reset") {
+@@ -474,6 +620,12 @@
+         this.lockReturn = null;
+         this.unlockProgress = 0;
+         this.lastLocalPitchDeltaRadians = 0;
++        this.movementDirection = "neutral";
++        this.rotationDirection = "neutral";
++        this.grabActivity = this.grabActivityTarget = 0;
++        this.rotationActivity = this.rotationActivityTarget = 0;
++        this.upActivity = this.upActivityTarget = 0;
++        this.downActivity = this.downActivityTarget = 0;
+         this.state = XR_SPATIAL_WORKSPACE_HEIGHT_STATE.LOCKED;
+         const committed = this.commitHeight(0, reason);
+         this.committedY = finiteNumber(committed, 0);
+@@ -495,10 +647,12 @@
+             unlockAngleDegrees: THREE.MathUtils.radToDeg(this.options.unlockAngleRadians),
+             unlockGestureAxis: "grab-start-local-x-pitch-only",
+             localPitchDeltaDegrees: THREE.MathUtils.radToDeg(this.lastLocalPitchDeltaRadians),
+-            visualUnlockAxis: "keyboard-local-z-state-animation",
+-            visualUnlockPose: "horizontal-to-upright-y-aligned",
++            visualUnlockAxis: "keyboard-local-z-quaternion-key-turn",
++            visualUnlockPose: "horizontal-locked-to-upright-unlocked",
+             visualUnlockDriver: "grab-start-local-x-pitch-progress",
+-            anchorPolicy: "spacebar-center-plus-local-z-clearance",
++            rotationDirection: this.rotationDirection,
++            movementDirection: this.movementDirection,
++            anchorPolicy: "keyboard-bottom-edge-centered-x-plus-local-z-stack",
+             anchorLocal: Object.freeze({
+                 x: this.anchorPosition.x,
+                 y: this.anchorPosition.y,
+@@ -514,7 +668,9 @@
+             triggerMovesWorkspace: false,
+             squeezeGripRequired: true,
+             persistence: "xr-session-local",
++            indicatorPolicy: "dots=grab;rotation=turning;arrows=movement;gray=inactive;orange=active",
+             idleFrameWork: false,
++            hasActiveFrameWork: this.hasActiveFrameWork(),
+         });
+     }
+ 
+@@ -523,12 +679,16 @@
+         this.lockReturn = null;
+         try { this.bodyMaterial?.dispose?.(); } catch {}
+         try { this.glowMaterial?.dispose?.(); } catch {}
+-        for (const material of this.dotMaterials) {
+-            try { material?.dispose?.(); } catch {}
+-        }
++        try { this.dotMaterial?.dispose?.(); } catch {}
++        try { this.dotGeometry?.dispose?.(); } catch {}
++        try { this.upIndicatorMaterial?.dispose?.(); } catch {}
++        try { this.downIndicatorMaterial?.dispose?.(); } catch {}
++        try { this.rotationIndicatorMaterial?.dispose?.(); } catch {}
++        try { this.indicatorGeometry?.dispose?.(); } catch {}
++        try { this.directionTexture?.dispose?.(); } catch {}
++        try { this.rotationTexture?.dispose?.(); } catch {}
+         try { this.hitTarget?.material?.dispose?.(); } catch {}
+         try { this.hitTarget?.geometry?.dispose?.(); } catch {}
+         try { this.geometry?.dispose?.(); } catch {}
+-        this.dotMaterials.length = 0;
+     }
+ }
+--- /dev/null	2026-08-21 01:35:44.119580100 +0000
++++ pass484_source/src/xr/spatial-keyboard/XRSpatialLevelerIndicatorMaterial.js	2026-08-21 01:39:00.176938782 +0000
+@@ -0,0 +1,66 @@
++import * as THREE from "three";
++
++const VERTEX_SHADER = /* glsl */`
++varying vec2 vUv;
++void main() {
++    vUv = uv;
++    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
++}
++`;
++
++const FRAGMENT_SHADER = /* glsl */`
++uniform sampler2D uMap;
++uniform float uActivity;
++uniform float uOpacity;
++varying vec2 vUv;
++
++void main() {
++    vec4 texel = texture2D(uMap, vUv);
++    float activity = smoothstep(0.0, 1.0, clamp(uActivity, 0.0, 1.0));
++    float luma = dot(texel.rgb, vec3(0.299, 0.587, 0.114));
++
++    // Inactive state is an authored-shape grayscale treatment. Active state
++    // restores the orange source artwork and adds only a small energy lift.
++    vec3 inactive = vec3(luma) * 0.82;
++    vec3 active = texel.rgb * 1.10;
++    vec3 color = mix(inactive, active, activity);
++    float alpha = texel.a * mix(0.72, 1.0, activity) * uOpacity;
++
++    if (alpha <= 0.001) discard;
++    gl_FragColor = vec4(color, alpha);
++}
++`;
++
++export function createXRSpatialLevelerIndicatorMaterial(texture, options = {}) {
++    if (texture) {
++        texture.colorSpace = THREE.SRGBColorSpace;
++        texture.minFilter = THREE.LinearFilter;
++        texture.magFilter = THREE.LinearFilter;
++        texture.generateMipmaps = true;
++    }
++    return new THREE.ShaderMaterial({
++        uniforms: {
++            uMap: { value: texture ?? null },
++            uActivity: { value: Number(options.activity) || 0 },
++            uOpacity: { value: Number.isFinite(Number(options.opacity)) ? Number(options.opacity) : 1 },
++        },
++        vertexShader: VERTEX_SHADER,
++        fragmentShader: FRAGMENT_SHADER,
++        transparent: true,
++        depthWrite: false,
++        depthTest: true,
++        side: THREE.DoubleSide,
++        toneMapped: false,
++        fog: false,
++    });
++}
++
++export function setXRSpatialLevelerIndicatorActivity(material, activity, opacity = null) {
++    const uniforms = material?.uniforms;
++    if (!uniforms) return false;
++    uniforms.uActivity.value = THREE.MathUtils.clamp(Number(activity) || 0, 0, 1);
++    if (opacity != null && Number.isFinite(Number(opacity))) {
++        uniforms.uOpacity.value = THREE.MathUtils.clamp(Number(opacity), 0, 1);
++    }
++    return true;
++}

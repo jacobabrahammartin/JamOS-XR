@@ -1,0 +1,171 @@
+{
+  "pass": "PASS69.509 ZENITH PERFORMANCE FOUNDATION",
+  "workstream": "OS-level Resource Admission Authority",
+  "productionFilesChangedFromPrevious509": [
+    "src/ImmersiveCardRailXR.js",
+    "src/main.js",
+    "src/xr/ImmersiveCardRailXR.js",
+    "src/xr/resources/XRResourceAdmissionAuthority.js"
+  ],
+  "architecture": {
+    "authority": "src/xr/resources/XRResourceAdmissionAuthority.js",
+    "semanticAuthority": false,
+    "privateRAF": false,
+    "privateTimer": false,
+    "wakeOwner": "XRPresenterWakeRegistry lane asset-warmup-runtime",
+    "sleepRule": "sleep whenever no runnable work exists; async in-flight work does not keep a frame lane alive",
+    "priorityRule": "a higher-priority lane with pending async work blocks lower-priority admission until it settles",
+    "strictStageBarrierDefault": true,
+    "retainedTerminalBatches": 64
+  },
+  "lanes": [
+    {
+      "id": "SESSION_CRITICAL",
+      "value": "session-critical",
+      "use": "future explicitly critical session resource work",
+      "currentClientCount": 0
+    },
+    {
+      "id": "NEXT_PRESENTATION",
+      "value": "next-presentation",
+      "use": "immersive CardRail route destination GPU warmup",
+      "currentClientCount": 1
+    },
+    {
+      "id": "DORMANT_PREWARM",
+      "value": "dormant-prewarm",
+      "use": "ArcSpine hidden texture prewarm",
+      "currentClientCount": 1
+    },
+    {
+      "id": "SUSPENDED",
+      "value": "suspended",
+      "use": "queued but intentionally consumes zero admission budget",
+      "currentClientCount": 0
+    }
+  ],
+  "stages": [
+    {
+      "id": "NETWORK_FETCH",
+      "value": "network-fetch",
+      "budgeted": true,
+      "currentMigratedClients": 0,
+      "note": "available for future loaders; unrelated network architecture not rewritten in this checkpoint"
+    },
+    {
+      "id": "DECODE_PARSE",
+      "value": "decode-parse",
+      "budgeted": true,
+      "currentMigratedClients": 0
+    },
+    {
+      "id": "SCENE_BUILD",
+      "value": "scene-build",
+      "budgeted": true,
+      "currentMigratedClients": 0
+    },
+    {
+      "id": "TEXTURE_UPLOAD",
+      "value": "texture-upload",
+      "budgeted": true,
+      "currentMigratedClients": 2
+    },
+    {
+      "id": "SHADER_COMPILE",
+      "value": "shader-compile",
+      "budgeted": true,
+      "currentMigratedClients": 1
+    }
+  ],
+  "budgets": {
+    "session-critical": {
+      "network-fetch": 4,
+      "decode-parse": 2,
+      "scene-build": 1,
+      "texture-upload": 4,
+      "shader-compile": 1
+    },
+    "next-presentation": {
+      "network-fetch": 4,
+      "decode-parse": 1,
+      "scene-build": 1,
+      "texture-upload": 3,
+      "shader-compile": 1
+    },
+    "dormant-prewarm": {
+      "network-fetch": 2,
+      "decode-parse": 1,
+      "scene-build": 1,
+      "texture-upload": 2,
+      "shader-compile": 1
+    },
+    "suspended": {
+      "network-fetch": 0,
+      "decode-parse": 0,
+      "scene-build": 0,
+      "texture-upload": 0,
+      "shader-compile": 0
+    }
+  },
+  "maxInFlight": {
+    "network-fetch": 4,
+    "decode-parse": 1,
+    "scene-build": 1,
+    "texture-upload": 0,
+    "shader-compile": 1
+  },
+  "migratedClients": {
+    "arcSpine": {
+      "lane": "dormant-prewarm",
+      "stages": [
+        "texture-upload"
+      ],
+      "oldDedicatedQueueRemoved": true,
+      "semanticLifecycleChanged": false
+    },
+    "immersiveCardRailRouteWarmup": {
+      "lane": "next-presentation",
+      "stages": [
+        "texture-upload",
+        "shader-compile"
+      ],
+      "legacyFallbackRetained": true,
+      "supersededBatchCancellation": true,
+      "routeCommitAuthorityChanged": false,
+      "frameCapRetained": 120
+    }
+  },
+  "failClosed": {
+    "authorityMissing": "CardRail uses prior PASS69.122 direct warmup fallback",
+    "rendererContextMissing": "route uses prior immediate-commit fallback contract",
+    "supersededRoute": "queued admission batch cancelled",
+    "frameCap": "batch cancelled and route preserves existing bounded commit escape hatch"
+  },
+  "validation": {
+    "workstreamDeltaExactly4": true,
+    "workstreamFiles": [
+      "src/ImmersiveCardRailXR.js",
+      "src/main.js",
+      "src/xr/ImmersiveCardRailXR.js",
+      "src/xr/resources/XRResourceAdmissionAuthority.js"
+    ],
+    "integratedDeltaCount22": true,
+    "integratedSourceDeployParity": true,
+    "authorityNoPrivateRAF": true,
+    "typedLanesPresent": true,
+    "typedStagesPresent": true,
+    "suspendedZeroBudget": true,
+    "routeUsesNextPresentation": true,
+    "routeSupersedeCancellation": true,
+    "routeLegacyFallbackRetained": true,
+    "arcUsesDormantPrewarm": true,
+    "oldArcQueueRemoved": true,
+    "assetLaneUsesAuthorityRunnableTruth": true,
+    "assetLanePumpsAuthority": true,
+    "wrapperForwardsAuthority": true,
+    "sourceGlbsByteIdenticalToPrevious509": true,
+    "deployGlbsByteIdenticalToPrevious509": true,
+    "contactPngsByteIdenticalToPrevious509": true,
+    "contactPngsAll3360x2000": true
+  }
+}

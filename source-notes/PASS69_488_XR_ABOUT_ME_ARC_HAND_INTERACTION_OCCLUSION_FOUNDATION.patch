@@ -1,0 +1,574 @@
+--- /mnt/data/pass488_base_source/src/ArcSpineSpatial3D.js	2026-08-18 19:06:58.000000000 +0000
++++ /mnt/data/pass488_source/src/ArcSpineSpatial3D.js	2026-08-21 21:10:14.289414255 +0000
+@@ -1606,6 +1606,11 @@
+                 root: this.group,
+                 object,
+                 priority: ARCSPINE_YEAR_PILL_PRIORITY,
++                // PASS69.488 — Arc controls are opaque semantic surfaces for XR
++                // interaction. The registry's existing occlusion resolver therefore
++                // stops the ray at the nearest visible Arc target before priority is
++                // considered, preventing stacked pills/cards behind it from firing.
++                blocksRaycastBehind: true,
+                 acceptedModalities: ["controller"],
+                 acceptedInteractionTypes: ["ray-hover", "trigger-press"],
+                 hoverTarget: {
+@@ -1644,6 +1649,8 @@
+                 root: this.group,
+                 object,
+                 priority: 220,
++                // PASS69.488 — same strict frontmost rule as the year pills.
++                blocksRaycastBehind: true,
+                 acceptedModalities: ["controller"],
+                 acceptedInteractionTypes: ["ray-hover", "trigger-press"],
+                 hoverTarget: {
+--- /mnt/data/pass488_base_source/src/xr/hands/XRHandRayPointerSystem.js	2026-08-21 12:40:47.000000000 +0000
++++ /mnt/data/pass488_source/src/xr/hands/XRHandRayPointerSystem.js	2026-08-21 21:15:38.181883386 +0000
+@@ -2,10 +2,12 @@
+ 
+ export const XR_HAND_RAY_INTERACTION_TYPE = "hand-ray";
+ export const XR_HAND_RAIL_GESTURE_INTERACTION_TYPE = "hand-rail-gesture";
++export const XR_HAND_ABOUT_ARC_GESTURE_INTERACTION_TYPE = "hand-about-arc-gesture";
+ 
+ export const XR_HAND_RAY_PARTICIPATION = Object.freeze({
+     DORMANT: "dormant",
+     RAIL_GESTURE_ONLY: "rail-gesture-only",
++    ABOUT_ARC_GESTURE_ONLY: "about-arc-gesture-only",
+     GENERAL: "general",
+ });
+ 
+@@ -21,6 +23,11 @@
+ const POINTER_STAGING_DISTANCE_METERS = 0.55;
+ const POINTER_LINE_MIN_FORWARD_METERS = 0.010;
+ const STRUCTURAL_RAY_NEAR_CLEARANCE_METERS = 0.0025;
++const ABOUT_ARC_PUSH_COMMIT_METERS = 0.032;
++const ABOUT_ARC_PUSH_MAX_LATERAL_METERS = 0.055;
++const ABOUT_ARC_PUSH_MIN_COMMIT_MS = 45;
++const ABOUT_ARC_PUSH_MAX_COMMIT_MS = 460;
++const ABOUT_ARC_PUSH_REARM_METERS = 0.014;
+ 
+ function createRecord(handedness) {
+     return {
+@@ -64,6 +71,11 @@
+         transitionVisualStartPoint: new THREE.Vector3(),
+         transitionVisualStartQuaternion: new THREE.Quaternion(),
+         transitionVisualStartScale: 1,
++        aboutArcPushPhase: "idle",
++        aboutArcPushStartPosition: new THREE.Vector3(),
++        aboutArcPushCommitPosition: new THREE.Vector3(),
++        aboutArcPushDelta: new THREE.Vector3(),
++        aboutArcPushStartedAtMs: Number.NEGATIVE_INFINITY,
+     };
+ }
+ 
+@@ -189,6 +201,12 @@
+         return this.getRecord(handedness)?.captured === true;
+     }
+ 
++    isAboutArcGestureEngaged(handedness) {
++        const record = this.getRecord(handedness);
++        return record?.participation === XR_HAND_RAY_PARTICIPATION.ABOUT_ARC_GESTURE_ONLY
++            && !!record?.target;
++    }
++
+     getDiagnostics() {
+         return this.records.map((record) => ({
+             handedness: record.handedness,
+@@ -209,17 +227,19 @@
+             hoverRetained: record.hoverRetained,
+             pointerPhase: record.pointerPhase,
+             participation: record.participation,
++            aboutArcPushPhase: record.aboutArcPushPhase,
+             projectLayer: record.target?.handRayProject?.layer ?? null,
+         }));
+     }
+ 
+-    update(handState, aimState, pointerState, confirmState, scopeRoots, registry, arbiter, queue, dt = 1 / 72, nowMs = performance.now(), blocked = false, participation = XR_HAND_RAY_PARTICIPATION.GENERAL) {
++    update(handState, aimState, pointerState, confirmState, scopeRoots, registry, arbiter, queue, dt = 1 / 72, nowMs = performance.now(), blocked = false, participation = XR_HAND_RAY_PARTICIPATION.GENERAL, aboutArcGesturePhase = "dormant") {
+         const record = this.getRecord(handState?.handedness);
+         if (!record)
+             return null;
+ 
+         const pointerPhase = pointerState?.phase ?? "extended";
+         const railGestureOnly = participation === XR_HAND_RAY_PARTICIPATION.RAIL_GESTURE_ONLY;
++        const aboutArcGestureOnly = participation === XR_HAND_RAY_PARTICIPATION.ABOUT_ARC_GESTURE_ONLY;
+         const dormant = participation === XR_HAND_RAY_PARTICIPATION.DORMANT;
+         record.participation = participation;
+         record.previousPointerPhase = record.pointerPhase;
+@@ -235,7 +255,7 @@
+         // lane, not the Rail gesture vocabulary. A retracted hand can temporarily
+         // participate in a tightly fenced Rail-only acquisition lane while the
+         // visible beam/general hover remain dormant.
+-        if (dormant || (pointerPhase === "retracted" && !railGestureOnly)) {
++        if (dormant || (pointerPhase === "retracted" && !railGestureOnly && !aboutArcGestureOnly)) {
+             if (record.captured)
+                 this.cancelCapture(record, arbiter, nowMs, "pointer-dormant-capture-safety");
+             this.cancelPendingAndHover(record, arbiter, queue, nowMs, "pointer-dormant");
+@@ -296,7 +316,8 @@
+                 this.updateCapturedTelekinesis(record, handState, arbiter, queue, nowMs);
+             else
+                 this.updateCapturedScroll(record, handState, arbiter, queue, nowMs);
+-            this.updatePointerVisual(record, pointerState, railGestureOnly ? false : true, railGestureOnly ? false : true);
++            const restrictedGestureOnly = railGestureOnly || aboutArcGestureOnly;
++            this.updatePointerVisual(record, pointerState, restrictedGestureOnly ? false : true, restrictedGestureOnly ? false : true);
+             return record.target;
+         }
+ 
+@@ -310,7 +331,7 @@
+             this.cancelPendingAndHover(record, arbiter, queue, nowMs, "near-interaction-wins");
+             if (pointerPhase === "extending")
+                 this.updatePointerVisual(record, pointerState, false, true);
+-            else if (railGestureOnly)
++            else if (railGestureOnly || aboutArcGestureOnly)
+                 this.updatePointerVisual(record, pointerState, false, false);
+             else
+                 this.hideVisual(record.handedness);
+@@ -319,6 +340,8 @@
+ 
+         if (railGestureOnly)
+             return this.updateRailGestureOnly(record, handState, pointerState, scopeRoots, registry, arbiter, queue, nowMs);
++        if (aboutArcGestureOnly)
++            return this.updateAboutArcGestureOnly(record, handState, pointerState, scopeRoots, registry, arbiter, queue, nowMs, aboutArcGesturePhase);
+ 
+         // A precision thumb+middle confirmation uses the already-established hover
+         // before any fresh query, mirroring controller aim + trigger semantics.
+@@ -477,6 +500,145 @@
+         return record.captured ? target : null;
+     }
+ 
++
++    updateAboutArcGestureOnly(record, handState, pointerState, scopeRoots, registry, arbiter, queue, nowMs, gesturePhase) {
++        const interactionType = XR_HAND_ABOUT_ARC_GESTURE_INTERACTION_TYPE;
++        const establishedTarget = registry?.getTargetById?.(record.targetId) === record.target
++            && this.targetEligible(record.target, handState, interactionType);
++        const pinchOwnsEstablishedTarget = establishedTarget
++            && (handState?.pinch === true || handState?.pinchJustStarted === true || record.phase === "selected");
++        const openPalmIntent = gesturePhase === "open-palm";
++
++        // The raised-palm gesture may wake canonical aim while the user-facing
++        // pointer remains retracted. Closing the palm ends hover unless an already
++        // established Arc target is in the middle of its pinch selection.
++        if (!openPalmIntent && !pinchOwnsEstablishedTarget) {
++            this.cancelPendingAndHover(record, arbiter, queue, nowMs, "about-arc-open-palm-ended");
++            this.resetAboutArcPush(record);
++            this.updatePointerVisual(record, pointerState, false, false);
++            return null;
++        }
++
++        if (record.phase === "selected" && establishedTarget) {
++            if (handState?.pinchJustReleased === true)
++                this.finishSelectionHold(record, nowMs);
++            this.updatePointerVisual(record, pointerState, false, false);
++            return record.target;
++        }
++
++        if (record.aimPhase !== "pointing") {
++            if (!pinchOwnsEstablishedTarget) {
++                this.cancelPendingAndHover(record, arbiter, queue, nowMs, "about-arc-aim-not-pointing");
++                this.resetAboutArcPush(record);
++            }
++            this.updatePointerVisual(record, pointerState, false, false);
++            return pinchOwnsEstablishedTarget ? record.target : null;
++        }
++
++        registry?.raycastRegisteredTargets?.(
++            this.raycaster,
++            scopeRoots ?? [],
++            this.hitScratch,
++            "hand",
++            interactionType,
++        );
++        const hit = this.hitScratch[0] ?? null;
++        const target = hit?.target ?? null;
++        if (!target || !this.targetEligible(target, handState, interactionType)) {
++            this.cancelPendingAndHover(record, arbiter, queue, nowMs, "no-about-arc-gesture-target");
++            this.resetAboutArcPush(record);
++            this.updatePointerVisual(record, pointerState, false, false);
++            return null;
++        }
++
++        record.hitPoint.copy(hit.point);
++        record.hoverAnchorPoint.copy(hit.point);
++        record.hoverLastGoodAtMs = nowMs;
++        record.hoverRetained = false;
++        if (record.targetId !== target.id) {
++            this.cancelPending(record, arbiter, nowMs, "about-arc-gesture-target-changed");
++            this.endHover(record, queue, nowMs, "about-arc-gesture-target-changed");
++            this.beginHover(record, target, hit.object, queue, nowMs);
++            this.armAboutArcPush(record, handState, nowMs);
++        }
++        else {
++            record.object = hit.object;
++        }
++
++        if (handState?.pinchJustStarted === true)
++            this.beginPinch(record, handState, arbiter, queue, nowMs);
++        else if (openPalmIntent)
++            this.updateAboutArcPush(record, handState, queue, nowMs);
++        else if (handState?.pinchJustReleased === true)
++            this.finishSelectionHold(record, nowMs);
++
++        this.updatePointerVisual(record, pointerState, false, false);
++        return target;
++    }
++
++    armAboutArcPush(record, handState, nowMs) {
++        const wrist = handState?.wristPosition;
++        if (!wrist?.isVector3) {
++            this.resetAboutArcPush(record);
++            return;
++        }
++        record.aboutArcPushPhase = "tracking";
++        record.aboutArcPushStartPosition.copy(wrist);
++        record.aboutArcPushCommitPosition.copy(wrist);
++        record.aboutArcPushStartedAtMs = Number(nowMs) || 0;
++    }
++
++    updateAboutArcPush(record, handState, queue, nowMs) {
++        const wrist = handState?.wristPosition;
++        if (!wrist?.isVector3 || !record?.target) {
++            this.resetAboutArcPush(record);
++            return;
++        }
++        if (record.aboutArcPushPhase === "idle") {
++            this.armAboutArcPush(record, handState, nowMs);
++            return;
++        }
++
++        if (record.aboutArcPushPhase === "release-required") {
++            record.aboutArcPushDelta.copy(wrist).sub(record.aboutArcPushCommitPosition);
++            const retreatMeters = -record.aboutArcPushDelta.dot(record.filteredDirection);
++            if (retreatMeters >= ABOUT_ARC_PUSH_REARM_METERS)
++                this.armAboutArcPush(record, handState, nowMs);
++            return;
++        }
++
++        record.aboutArcPushDelta.copy(wrist).sub(record.aboutArcPushStartPosition);
++        const forwardMeters = record.aboutArcPushDelta.dot(record.filteredDirection);
++        const lateralSq = Math.max(0, record.aboutArcPushDelta.lengthSq() - forwardMeters * forwardMeters);
++        const lateralMeters = Math.sqrt(lateralSq);
++        const elapsedMs = Math.max(0, Number(nowMs) - record.aboutArcPushStartedAtMs);
++        const committed = elapsedMs >= ABOUT_ARC_PUSH_MIN_COMMIT_MS
++            && elapsedMs <= ABOUT_ARC_PUSH_MAX_COMMIT_MS
++            && forwardMeters >= ABOUT_ARC_PUSH_COMMIT_METERS
++            && lateralMeters <= ABOUT_ARC_PUSH_MAX_LATERAL_METERS;
++        if (!committed) {
++            if (elapsedMs > ABOUT_ARC_PUSH_MAX_COMMIT_MS
++                || forwardMeters < -0.010
++                || lateralMeters > ABOUT_ARC_PUSH_MAX_LATERAL_METERS)
++                this.armAboutArcPush(record, handState, nowMs);
++            return;
++        }
++        this.pushEvent(queue, "activate", record, nowMs, "about-arc-open-palm-push");
++        record.aboutArcPushPhase = "release-required";
++        record.aboutArcPushCommitPosition.copy(wrist);
++        record.lastTransitionAtMs = nowMs;
++    }
++
++    resetAboutArcPush(record) {
++        if (!record)
++            return;
++        record.aboutArcPushPhase = "idle";
++        record.aboutArcPushStartPosition.set(0, 0, 0);
++        record.aboutArcPushCommitPosition.set(0, 0, 0);
++        record.aboutArcPushDelta.set(0, 0, 0);
++        record.aboutArcPushStartedAtMs = Number.NEGATIVE_INFINITY;
++    }
++
+     applyResolvedAim(record, aimState) {
+         if (!aimState || aimState.handedness !== record.handedness || aimState.phase === "unavailable")
+             return false;
+@@ -574,7 +736,7 @@
+         return true;
+     }
+ 
+-    targetEligible(target, handState) {
++    targetEligible(target, handState, interactionType = XR_HAND_RAY_INTERACTION_TYPE) {
+         const object = target?.object;
+         if (!target || !object)
+             return false;
+@@ -584,7 +746,7 @@
+             modality: "hand",
+             sourceId: `hand:${handState?.handedness ?? "none"}`,
+             sourceKind: "hand",
+-            interactionType: XR_HAND_RAY_INTERACTION_TYPE,
++            interactionType,
+             handedness: handState?.handedness ?? "none",
+         };
+         try {
+@@ -1027,7 +1189,9 @@
+             action,
+             sourceKind: "hand",
+             handedness: record.handedness,
+-            interactionType: XR_HAND_RAY_INTERACTION_TYPE,
++            interactionType: record.participation === XR_HAND_RAY_PARTICIPATION.ABOUT_ARC_GESTURE_ONLY
++                ? XR_HAND_ABOUT_ARC_GESTURE_INTERACTION_TYPE
++                : XR_HAND_RAY_INTERACTION_TYPE,
+             targetId: record.targetId,
+             target: record.target,
+             targetObject: record.object,
+--- /mnt/data/pass488_base_source/src/xr/hands/XRImmersiveHandRuntimeAuthority.js	2026-08-21 14:28:27.000000000 +0000
++++ /mnt/data/pass488_source/src/xr/hands/XRImmersiveHandRuntimeAuthority.js	2026-08-21 21:21:19.252566345 +0000
+@@ -7,7 +7,8 @@
+ import { XRHandPresentationAuthority } from "./XRHandPresentationAuthority.js";
+ import { XRHandMaterializationEffect } from "./XRHandMaterializationEffect.js";
+ import { XRHandDematerializationEffect } from "./XRHandDematerializationEffect.js";
+-import { XRHandRayPointerSystem, XR_HAND_RAY_INTERACTION_TYPE, XR_HAND_RAIL_GESTURE_INTERACTION_TYPE, XR_HAND_RAY_PARTICIPATION } from "./XRHandRayPointerSystem.js";
++import { XRHandRayPointerSystem, XR_HAND_RAY_INTERACTION_TYPE, XR_HAND_RAIL_GESTURE_INTERACTION_TYPE, XR_HAND_ABOUT_ARC_GESTURE_INTERACTION_TYPE, XR_HAND_RAY_PARTICIPATION } from "./XRHandRayPointerSystem.js";
++import { XRAboutArcHandGestureResolver, XR_ABOUT_ARC_HAND_GESTURE_PHASE } from "./XRAboutArcHandGestureResolver.js";
+ import { XRIndexAimResolver } from "./XRIndexAimResolver.js";
+ import { XRStructuralPointerFrameResolver } from "./XRStructuralPointerFrameResolver.js";
+ import { XRHandPointerLifecycleAuthority } from "./XRHandPointerLifecycleAuthority.js";
+@@ -18,7 +19,7 @@
+ const DIRECT_POKE_TYPE = "direct-poke";
+ const SHARED_BOTTOM_IDS = new Set(["switchGrid", "switchRail", "immersiveRail", "spatialRail", "back"]);
+ const EMPTY_ROOTS = Object.freeze([]);
+-const RAIL_GESTURE_AIM_POINTER_STATE = Object.freeze({ phase: "extended" });
++const RESTRICTED_GESTURE_AIM_POINTER_STATE = Object.freeze({ phase: "extended" });
+ 
+ const PROFILE = Object.freeze({
+     spatialCard: Object.freeze({
+@@ -179,6 +180,19 @@
+         minApproachSpeedMetersPerSecond: 0.009,
+         priority: 155,
+     }),
++    aboutArcControl: Object.freeze({
++        regionRadiusMeters: 0.72,
++        proximityMeters: 0.040,
++        contactPaddingMeters: 0.003,
++        pressDepthMeters: 0.006,
++        releaseMeters: 0.022,
++        behindReleaseMeters: 0.040,
++        lateralPaddingMeters: 0.008,
++        minApproachSpeedMetersPerSecond: 0.009,
++        // Every Arc pill/card uses the same direct-touch priority so physical
++        // proximity, not authored controller priority, resolves overlapping touch.
++        priority: 128,
++    }),
+ });
+ 
+ function appendUnique(array, value) {
+@@ -233,6 +247,7 @@
+         this.pointerLifecycle = new XRHandPointerLifecycleAuthority();
+         this.confirmGesture = new XRHandConfirmGestureResolver();
+         this.handRay = new XRHandRayPointerSystem({ scene });
++        this.aboutArcGesture = new XRAboutArcHandGestureResolver();
+         this.gestures = new XRImmersiveCardRailGestureSystem({
+             renderer,
+             getPresenterOwner: gestureContext.getPresenterOwner,
+@@ -248,6 +263,7 @@
+         this.sourceSeen = new Set();
+         this.augmentedTargets = new WeakSet();
+         this.lastRegistryRevision = -1;
++        this.aboutArcGestureLaneActive = false;
+         this.feedbackByRoot = new Map();
+         this.handLaneBySide = new Map([
+             ["left", createHandLaneRecord("left")],
+@@ -313,6 +329,7 @@
+                 lastReason: lane.lastReason,
+             })),
+             augmentedRevision: this.lastRegistryRevision,
++            aboutArcGestureLaneActive: this.aboutArcGestureLaneActive,
+         };
+     }
+ 
+@@ -462,6 +479,10 @@
+             );
+         }
+         const roots = this.input?.getInteractionScopeRoots?.() ?? EMPTY_ROOTS;
++        // PASS69.488: About activation is cached from the registry lifecycle
++        // revision, not rediscovered through a per-frame target scan. ArcSpine's
++        // existing show/hide/input boundary invalidates that registry revision.
++        const aboutArcGestureLaneActive = this.aboutArcGestureLaneActive;
+         for (let i = 0; i < hands.length; i++) {
+             const hand = hands[i];
+             const handedness = hand?.handedness;
+@@ -483,14 +504,25 @@
+                     : (hand?.pinch === true || hand?.pinchJustStarted === true)
+                         && this.gestures.canRequestTelekinesisAim?.(hand, rail) === true
+             );
++            const aboutArcGesturePhase = aboutArcGestureLaneActive
++                ? this.aboutArcGesture.resolve(hand)
++                : XR_ABOUT_ARC_HAND_GESTURE_PHASE.DORMANT;
++            const aboutArcGestureAimRequested = !generalDistanceAimAwake
++                && !railGestureAimRequested
++                && aboutArcGestureLaneActive
++                && (aboutArcGesturePhase === XR_ABOUT_ARC_HAND_GESTURE_PHASE.OPEN_PALM
++                    || this.handRay.isAboutArcGestureEngaged?.(handedness) === true);
+             const rayParticipation = generalDistanceAimAwake
+                 ? XR_HAND_RAY_PARTICIPATION.GENERAL
+                 : railGestureAimRequested
+                     ? XR_HAND_RAY_PARTICIPATION.RAIL_GESTURE_ONLY
+-                    : XR_HAND_RAY_PARTICIPATION.DORMANT;
++                    : aboutArcGestureAimRequested
++                        ? XR_HAND_RAY_PARTICIPATION.ABOUT_ARC_GESTURE_ONLY
++                        : XR_HAND_RAY_PARTICIPATION.DORMANT;
+             const aimAwake = rayParticipation !== XR_HAND_RAY_PARTICIPATION.DORMANT;
+             const aimPointerState = rayParticipation === XR_HAND_RAY_PARTICIPATION.RAIL_GESTURE_ONLY
+-                ? RAIL_GESTURE_AIM_POINTER_STATE
++                || rayParticipation === XR_HAND_RAY_PARTICIPATION.ABOUT_ARC_GESTURE_ONLY
++                ? RESTRICTED_GESTURE_AIM_POINTER_STATE
+                 : pointerState;
+             const structuralPointerFrame = aimAwake
+                 ? this.structuralPointerFrame.resolve(hand, aimPointerState, nowMs)
+@@ -506,7 +538,7 @@
+             // distance ray, preserving the existing direct-poke/card semantics.
+             if (rayCaptured) {
+                 this.immersiveCards.cancelHand?.(handedness, this.events, nowMs, "hand-ray-scroll-capture-wins");
+-                this.handRay.update(hand, indexAim, pointerState, confirmState, roots, this.registry, this.arbiter, this.events, dt, nowMs, false, rayParticipation);
++                this.handRay.update(hand, indexAim, pointerState, confirmState, roots, this.registry, this.arbiter, this.events, dt, nowMs, false, rayParticipation, aboutArcGesturePhase);
+                 continue;
+             }
+ 
+@@ -520,7 +552,7 @@
+                     nowMs,
+                     "direct-poke-control-contact-wins",
+                 );
+-                this.handRay.update(hand, indexAim, pointerState, confirmState, roots, this.registry, this.arbiter, this.events, dt, nowMs, true, rayParticipation);
++                this.handRay.update(hand, indexAim, pointerState, confirmState, roots, this.registry, this.arbiter, this.events, dt, nowMs, true, rayParticipation, aboutArcGesturePhase);
+                 continue;
+             }
+ 
+@@ -528,7 +560,7 @@
+             const cardPhase = this.immersiveCards.getRecord?.(handedness)?.phase ?? "idle";
+             const cardOwns = cardPhase !== "idle";
+             const bilateralSuppressesRay = this.gestures.isBilateralHandRaySuppressed?.(handedness) === true;
+-            this.handRay.update(hand, indexAim, pointerState, confirmState, roots, this.registry, this.arbiter, this.events, dt, nowMs, cardOwns || bilateralSuppressesRay, rayParticipation);
++            this.handRay.update(hand, indexAim, pointerState, confirmState, roots, this.registry, this.arbiter, this.events, dt, nowMs, cardOwns || bilateralSuppressesRay, rayParticipation, aboutArcGesturePhase);
+         }
+         this.gestures.updateBilateralBack(
+             gestureHands,
+@@ -578,6 +610,10 @@
+         if (changedObject)
+             this.registry.noteTargetStateChanged?.(changedObject, "pass69.469-xr-session-hand-lanes-installed");
+         this.lastRegistryRevision = Number(this.registry?.getRevision?.() ?? revision);
++        this.aboutArcGestureLaneActive = (this.registry?.getRaycastObjectsForLane?.(
++            "hand",
++            XR_HAND_ABOUT_ARC_GESTURE_INTERACTION_TYPE,
++        )?.length ?? 0) > 0;
+     }
+ 
+     augmentTarget(target) {
+@@ -625,6 +661,11 @@
+         else if (kind === "xr-projects-more-menu-icon")
+             changed = this.enableDirectPoke(target, PROFILE.projectMoreMenuIcon) || changed;
+ 
++        if (kind === "timeline" && String(target.userData?.surface ?? "") === "arcspine3d") {
++            changed = this.enableDirectPoke(target, { ...PROFILE.aboutArcControl, regionRoot: target.object }) || changed;
++            changed = this.enableAboutArcHandGesture(target) || changed;
++        }
++
+         if (kind === "immersive-card-rail-generated-hit-plane")
+             changed = this.enableImmersiveCardHand(target) || changed;
+ 
+@@ -651,6 +692,19 @@
+         this.makeHoverSourceAware(target);
+         return true;
+     }
++
++    enableAboutArcHandGesture(target) {
++        target.acceptedModalities = Array.isArray(target.acceptedModalities) ? target.acceptedModalities.slice() : [];
++        target.acceptedInteractionTypes = Array.isArray(target.acceptedInteractionTypes) ? target.acceptedInteractionTypes.slice() : [];
++        appendUnique(target.acceptedModalities, "hand");
++        appendUnique(target.acceptedInteractionTypes, XR_HAND_ABOUT_ARC_GESTURE_INTERACTION_TYPE);
++        // The Arc owns real visible semantic surfaces, so the existing registry
++        // occlusion authority must stop both controller and hand rays at the
++        // nearest eligible Arc object before target priority can select behind it.
++        target.blocksRaycastBehind = true;
++        this.makeHoverSourceAware(target);
++        return true;
++    }
+ 
+     enableDirectPoke(target, profile) {
+         target.acceptedModalities = Array.isArray(target.acceptedModalities) ? target.acceptedModalities.slice() : [];
+--- /dev/null	2026-08-21 21:00:20.221794169 +0000
++++ /mnt/data/pass488_source/src/xr/hands/XRAboutArcHandGestureResolver.js	2026-08-21 21:17:35.010507385 +0000
+@@ -0,0 +1,89 @@
++const FINGER_CHAINS = Object.freeze([
++    Object.freeze(["index-finger-metacarpal", "index-finger-phalanx-proximal", "index-finger-phalanx-intermediate", "index-finger-phalanx-distal", "index-finger-tip"]),
++    Object.freeze(["middle-finger-metacarpal", "middle-finger-phalanx-proximal", "middle-finger-phalanx-intermediate", "middle-finger-phalanx-distal", "middle-finger-tip"]),
++    Object.freeze(["ring-finger-metacarpal", "ring-finger-phalanx-proximal", "ring-finger-phalanx-intermediate", "ring-finger-phalanx-distal", "ring-finger-tip"]),
++    Object.freeze(["pinky-finger-metacarpal", "pinky-finger-phalanx-proximal", "pinky-finger-phalanx-intermediate", "pinky-finger-phalanx-distal", "pinky-finger-tip"]),
++]);
++
++const REQUIRED_JOINTS = Object.freeze([
++    ...FINGER_CHAINS.flat(),
++    "thumb-tip",
++]);
++
++export const XR_ABOUT_ARC_HAND_GESTURE_PHASE = Object.freeze({
++    DORMANT: "dormant",
++    OPEN_PALM: "open-palm",
++});
++
++const PROFILE = Object.freeze({
++    minMeanExtensionRatio: 0.82,
++    minTipSpanPalmWidths: 1.02,
++    minThumbGapPalmWidths: 0.24,
++});
++
++const clamp01 = (value) => Math.max(0, Math.min(1, Number(value) || 0));
++const validJoint = (state, name) => {
++    const joint = state?.joints?.get?.(name);
++    return joint?.valid === true ? joint : null;
++};
++const distance = (a, b) => a?.position && b?.position && typeof a.position.distanceTo === "function"
++    ? a.position.distanceTo(b.position)
++    : Number.POSITIVE_INFINITY;
++
++function chainExtensionRatio(state, chain) {
++    const j0 = validJoint(state, chain[0]);
++    const j1 = validJoint(state, chain[1]);
++    const j2 = validJoint(state, chain[2]);
++    const j3 = validJoint(state, chain[3]);
++    const j4 = validJoint(state, chain[4]);
++    const validCount = Number(j0 !== null) + Number(j1 !== null) + Number(j2 !== null) + Number(j3 !== null) + Number(j4 !== null);
++    const pathLength = distance(j0, j1) + distance(j1, j2) + distance(j2, j3) + distance(j3, j4);
++    const chord = distance(j0, j4);
++    return validCount === 5 && Number.isFinite(chord) && pathLength > 0.001
++        ? clamp01(chord / pathLength)
++        : 0;
++}
++
++/**
++ * PASS69.488 — About-only raised/open-palm intent resolver.
++ *
++ * This resolver consumes the canonical XRHandJointSampler snapshot only. It does
++ * not sample XRFrame, raycast, inspect scene objects, own targets, or decide Arc
++ * visibility. The About Arc interaction lane is allowed to call it only while the
++ * Arc's registered target lane is active.
++ */
++export class XRAboutArcHandGestureResolver {
++    resolve(handState) {
++        let validCount = 0;
++        for (let i = 0; i < REQUIRED_JOINTS.length; i++)
++            validCount += Number(validJoint(handState, REQUIRED_JOINTS[i]) !== null);
++
++        const r0 = chainExtensionRatio(handState, FINGER_CHAINS[0]);
++        const r1 = chainExtensionRatio(handState, FINGER_CHAINS[1]);
++        const r2 = chainExtensionRatio(handState, FINGER_CHAINS[2]);
++        const r3 = chainExtensionRatio(handState, FINGER_CHAINS[3]);
++        const meanExtension = (r0 + r1 + r2 + r3) * 0.25;
++
++        const indexMeta = validJoint(handState, "index-finger-metacarpal");
++        const pinkyMeta = validJoint(handState, "pinky-finger-metacarpal");
++        const indexTip = validJoint(handState, "index-finger-tip");
++        const pinkyTip = validJoint(handState, "pinky-finger-tip");
++        const thumbTip = validJoint(handState, "thumb-tip");
++        const palmWidth = Math.max(0.035, distance(indexMeta, pinkyMeta));
++        const tipSpan = distance(indexTip, pinkyTip) / palmWidth;
++        const thumbGap = distance(thumbTip, indexTip) / palmWidth;
++
++        const geometryReady = validCount === REQUIRED_JOINTS.length
++            && handState?.capabilities?.palmValid === true
++            && handState?.hasPriority === true;
++        const openPalm = geometryReady
++            && handState?.pinch !== true
++            && meanExtension >= PROFILE.minMeanExtensionRatio
++            && tipSpan >= PROFILE.minTipSpanPalmWidths
++            && thumbGap >= PROFILE.minThumbGapPalmWidths;
++
++        return openPalm
++            ? XR_ABOUT_ARC_HAND_GESTURE_PHASE.OPEN_PALM
++            : XR_ABOUT_ARC_HAND_GESTURE_PHASE.DORMANT;
++    }
++}

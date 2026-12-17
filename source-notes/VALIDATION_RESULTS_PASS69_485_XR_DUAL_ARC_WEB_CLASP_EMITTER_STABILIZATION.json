@@ -1,0 +1,56 @@
+{
+  "pass": "69.485",
+  "title": "XR Dual-Arc Web-Clasp Emitter Stabilization",
+  "runtime_js_count": 361,
+  "relative_import_count": 588,
+  "modified_runtime_files": [
+    "xr/hands/XRHandRayPointerSystem.js",
+    "xr/hands/XRImmersiveHandRuntimeAuthority.js",
+    "xr/hands/XRIndexAimResolver.js",
+    "xr/hands/XRStructuralPointerFrameResolver.js"
+  ],
+  "new_runtime_files": [],
+  "removed_runtime_files": [],
+  "source_deploy_mismatches": [],
+  "protected_files": {
+    "xr/hands/XRHandJointSampler.js": true,
+    "xr/hands/XRHandPointerLifecycleAuthority.js": true,
+    "xr/hands/XRHandConfirmGestureResolver.js": true,
+    "xr/hands/XRPhysicalPokeSystem.js": true,
+    "xr/hands/XRImmersiveCardRailGestureSystem.js": true,
+    "xr/hands/XRImmersiveCardRailHandInteraction.js": true,
+    "xr/spatial-keyboard/SpatialCardRailKeyboardXR.js": true,
+    "xr/spatial-keyboard/XRSpatialWorkspaceHeightAdjuster.js": true,
+    "xr/spatial-keyboard/XRSpatialLevelerIndicatorMaterial.js": true,
+    "xr/keyboard/XRTextInputKeyboard.js": true,
+    "ArcSpineSpatial3D.js": true,
+    "main.js": true,
+    "JamOSXRAdapter.js": true
+  },
+  "checks": {
+    "change_fence_exact": true,
+    "runtime_parity": true,
+    "protected_hashes": true,
+    "normal_zero_ark_origin_blend": true,
+    "full_pinch_web_origin": true,
+    "index_base_structural_root": true,
+    "web_arc_skeletal_anchors": true,
+    "web_midpoint": true,
+    "thumb_base_clasp_spine": true,
+    "one_ray_projection": true,
+    "scalar_origin_filter_keeps_on_ray": true,
+    "raycast_rooted_at_base": true,
+    "raycast_near_after_active_emitter": true,
+    "debug_uses_final_resolved_aim": true,
+    "no_new_raycaster_in_resolvers": true,
+    "no_structural_scene_traversal": true,
+    "no_structural_xrframe_sampling": true,
+    "pinch_influence_endpoints": true
+  },
+  "synthetic": {
+    "70mm_open": 0,
+    "40mm_mid": 0.5,
+    "25mm_contact": 1
+  },
+  "all_checks_passed": true
+}

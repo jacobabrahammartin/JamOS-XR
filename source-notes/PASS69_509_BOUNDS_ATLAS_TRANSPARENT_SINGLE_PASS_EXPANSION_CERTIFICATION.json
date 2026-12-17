@@ -1,0 +1,172 @@
+{
+  "pass": "PASS69.509 ZENITH PERFORMANCE FOUNDATION",
+  "checkpoint": "Additional Bounds Atlas + Transparent Single-Pass Certification",
+  "policy": "audit-first-fix-only-fail-closed-certification",
+  "boundsAtlas": {
+    "previousCertifiedEntryCount": 9,
+    "newCertifiedEntryCount": 6,
+    "totalCertifiedEntryCount": 15,
+    "newEntries": [
+      {
+        "id": "xr-native-mesh-cursor",
+        "path": "assets/xr/cursor/XR_Native_Mesh_Cursor.glb",
+        "sha256": "8df29c9576521da675e43d1f11345ba005386db71ddbafbcdfcd67b66384c9c7",
+        "boundsMin": [
+          -6.851706027984619,
+          -6.851706027984619,
+          -0.2542726406883601
+        ],
+        "boundsMax": [
+          6.851706027984619,
+          6.851706027984619,
+          0.5604643320369286
+        ],
+        "animations": 0,
+        "skins": 0
+      },
+      {
+        "id": "xr-experience-mode-selectable-panel",
+        "path": "assets/xr/experience/xr_choose_experience_mode_selectable_panel.glb",
+        "sha256": "220af389c3498e5e88b26de0bf9017aeb80b5643e28cdc317965f0e13386e1ae",
+        "boundsMin": [
+          -0.7160000205039978,
+          -0.4615000007301569,
+          -0.0020000000949949026
+        ],
+        "boundsMax": [
+          0.7160000205039978,
+          0.3959999978542328,
+          0.030001053658593263
+        ],
+        "animations": 0,
+        "skins": 0
+      },
+      {
+        "id": "xr-mp3-hover-symbol-previous",
+        "path": "assets/xr/audio/mp3-hover-symbols/previous_blue_unlit_emissive.glb",
+        "sha256": "14a9439c156969e18c0b49e5e65f22dbfdc6142aa2dc8c3a23a8e94f9def503d",
+        "boundsMin": [
+          -1.0,
+          -0.8470929265022278,
+          -0.05999999865889549
+        ],
+        "boundsMax": [
+          1.0,
+          0.8470929265022278,
+          0.05999999865889549
+        ],
+        "animations": 0,
+        "skins": 0
+      },
+      {
+        "id": "xr-mp3-hover-symbol-pause",
+        "path": "assets/xr/audio/mp3-hover-symbols/pause_blue_unlit_emissive.glb",
+        "sha256": "593cd99fbd5e277c043c442d2ce433a113023998fc2ed413d9f458c3c6897454",
+        "boundsMin": [
+          -0.720833420753479,
+          -1.0,
+          -0.05999999865889549
+        ],
+        "boundsMax": [
+          0.720833420753479,
+          1.0,
+          0.05999999865889549
+        ],
+        "animations": 0,
+        "skins": 0
+      },
+      {
+        "id": "xr-mp3-hover-symbol-play",
+        "path": "assets/xr/audio/mp3-hover-symbols/play_blue_unlit_emissive.glb",
+        "sha256": "3dac12a9cfa14faa93aca5a9e39da83272991decd831065fb32ad914eb0feb17",
+        "boundsMin": [
+          -0.8795977830886841,
+          -1.0,
+          -0.05999999865889549
+        ],
+        "boundsMax": [
+          0.8795977830886841,
+          1.0,
+          0.05999999865889549
+        ],
+        "animations": 0,
+        "skins": 0
+      },
+      {
+        "id": "xr-mp3-hover-symbol-next",
+        "path": "assets/xr/audio/mp3-hover-symbols/skip_next_blue_unlit_emissive.glb",
+        "sha256": "0e55e6919ddaaf2d1bf1a3771a086432d1be01c84e94619114f207ab7ad3c271",
+        "boundsMin": [
+          -1.0,
+          -0.7708612680435181,
+          -0.05999999865889549
+        ],
+        "boundsMax": [
+          1.0,
+          0.7708612680435181,
+          0.05999999865889549
+        ],
+        "animations": 0,
+        "skins": 0
+      }
+    ],
+    "directRuntimeConsumers": [
+      {
+        "assetId": "xr-native-mesh-cursor",
+        "consumer": "XRNativeCursorSystem",
+        "replacement": "two normalization Box3.setFromObject traversals use certified local AABB when available",
+        "fallback": "historical setFromObject path retained"
+      },
+      {
+        "assetId": "xr-experience-mode-selectable-panel",
+        "consumer": "XRExperienceModeMeshPanelPresenter",
+        "replacement": "authored local-fit traversal uses certified local AABB when available",
+        "fallback": "getBoundsRelativeTo traversal retained; world-space diagnostic setFromObject deliberately remains exact"
+      }
+    ],
+    "registryOnlyConsumers": [
+      "xr-mp3-hover-symbol-previous",
+      "xr-mp3-hover-symbol-pause",
+      "xr-mp3-hover-symbol-play",
+      "xr-mp3-hover-symbol-next"
+    ],
+    "maxOfflineBoundsError": 0.0
+  },
+  "transparentSinglePass": {
+    "newCertifiedMaterialRoles": 9,
+    "roles": [
+      "native-scene-backdrop",
+      "native-cursor-arrow",
+      "native-cursor-hand",
+      "native-cursor-magnifier-lens",
+      "native-cursor-magnifier-glare",
+      "retro-mouse-atlas-plane",
+      "generated-card-title",
+      "generated-card-subtitle",
+      "generated-card-description"
+    ],
+    "contract": "explicit PlaneGeometry + transparent + DoubleSide; forceSinglePass only at construction site",
+    "explicitExclusions": [
+      "native-scene-drift-tetrahedra",
+      "world/water ripple shaders",
+      "rounded projects media",
+      "rings/glass/arbitrary authored transparent GLBs"
+    ],
+    "globalPolicyEnabled": false
+  },
+  "protectedSemantics": [
+    "no CardRail navigation or ownership changes",
+    "no XRWB committed-slot changes",
+    "no controller/hand ownership or gesture changes",
+    "no authored asset modification or resolution reduction",
+    "no glass-shell/volumetric/concave transparent certification"
+  ],
+  "validation": {
+    "workstreamProductionDeltaCount": 8,
+    "baseline508IntegratedProductionDeltaCount": 31,
+    "sourceGlbsByteIdenticalTo508": 31,
+    "deployGlbsByteIdenticalTo508": 425,
+    "contactSnapshotsByteIdenticalTo508": 9,
+    "physicalQuestTestingPerformed": false
+  }
+}

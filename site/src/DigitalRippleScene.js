@@ -1,0 +1,540 @@
+import * as THREE from 'three';
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { applyXRDomVisibility, isXRPresentationMode, onXRPresentationModeChange } from "./XRModeHooks.js";
+// Configuration tuned for "Round Digital Pool" aesthetic
+const CONFIG = {
+    colors: {
+        bg: 0x000000,
+        grid: new THREE.Color(0x00d9ff), // Bright Cyan
+        gridDark: new THREE.Color(0x001133), // Deep Navy
+        sphere: 0xffffff,
+        particles: 0x44aaff // Blue-ish fragments
+    },
+    physics: {
+        gravity: -35.0,
+        floorHeight: 0.0,
+        startHeight: 25.0,
+        bounce: 0.25
+    },
+    particles: {
+        count: 250, // Increased for more debris
+        explosionForce: 18.0,
+        decay: 0.94
+    },
+    grid: {
+        radius: 45.0, // The size of the circular pool
+        density: 0.8 // Space between lines
+    }
+};
+// ─────────────────────────────────────────────────────────────────────────────
+// ★ VERTEX SHADER: WAVE PHYSICS
+// ─────────────────────────────────────────────────────────────────────────────
+const GridVertexShader = `
+varying vec3 vPos;
+varying float vWaveHeight;
+varying float vImpactIntensity; // New: Pass intensity to Fragment for pixel reverb
+uniform float uTime;
+uniform float uImpactTime;
+uniform float uExitProgress;
+
+void main() {
+    vec3 pos = position;
+    float dist = length(pos.xz);
+    
+    float wave = 0.0;
+    float intensity = 0.0;
+
+    // 1. IDLE "BREATHING"
+    wave += sin(dist * 0.4 - uTime * 1.2) * 0.3;
+
+    // 2. IMPACT PHYSICS (Multi-Layer Ripples)
+    if (uImpactTime > 0.0) {
+        float elapsed = uTime - uImpactTime;
+        
+        // A. LARGE: Primary Shockwave
+        float shockSpeed = 25.0; 
+        float shockLoc = elapsed * shockSpeed;
+        float largeWave = sin(dist * 0.8 - elapsed * 10.0) * 4.0;
+        
+        // Mask: Restrict to moving ring
+        float shockMask = smoothstep(shockLoc + 12.0, shockLoc, dist) * smoothstep(0.0, shockLoc, dist);
+        
+        // B. MEDIUM: Resonance Rings (Echoes)
+        float medWave = sin(dist * 1.5 - elapsed * 8.0) * 1.5;
+        float medMask = exp(-elapsed * 0.5) * smoothstep(shockLoc, 0.0, dist);
+
+        // C. SMALL: Digital Jitter
+        float noise = sin(dist * 5.0 - elapsed * 20.0) * cos(pos.x * 2.0) * 0.5;
+        float smallMask = exp(-elapsed * 0.3);
+
+        // Combine
+        float primary = (largeWave * shockMask * exp(-elapsed * 1.5));
+        wave += primary;
+        wave += (medWave * medMask);
+        wave += (noise * smallMask);
+        
+        // Calculate raw intensity for the fragment shader (Reverberation strength)
+        intensity = abs(primary) + abs(medWave * medMask) + abs(noise * smallMask);
+    }
+    
+    // 3. EXIT VORTEX
+    if (uExitProgress > 0.0) {
+        float falloff = smoothstep(0.0, 1.0, uExitProgress);
+        wave -= 60.0 * falloff * exp(-dist * 0.08);
+    }
+
+    pos.y += wave;
+    vWaveHeight = wave;
+    vImpactIntensity = intensity; // Pass to fragment
+    vPos = pos;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
+}
+`;
+// ─────────────────────────────────────────────────────────────────────────────
+// ★ FRAGMENT SHADER: PIXEL REVERBERATION
+// ─────────────────────────────────────────────────────────────────────────────
+const GridFragmentShader = `
+varying vec3 vPos;
+varying float vWaveHeight;
+varying float vImpactIntensity; // Received from Vertex
+uniform vec3 uColor;
+uniform vec3 uColorDark;
+uniform float uTime;
+uniform float uImpactTime;
+uniform float uExitProgress;
+uniform float uPoolRadius;
+
+// Anti-aliased grid lines
+float grid(vec2 uv, float width) {
+    vec2 grid = abs(fract(uv - 0.5) - 0.5) / fwidth(uv);
+    float line = min(grid.x, grid.y);
+    return 1.0 - min(line, 1.0);
+}
+
+// Pseudo-random noise for Pixel Glitch
+float random(vec2 st) {
+    return fract(sin(dot(st.xy, vec2(12.9898,78.233))) * 43758.5453123);
+}
+
+void main() {
+    float dist = length(vPos.xz);
+    
+    // 1. CIRCULAR MASK (The Pool)
+    float edgeWidth = 5.0;
+    float poolMask = 1.0 - smoothstep(uPoolRadius - edgeWidth, uPoolRadius, dist);
+    // Glowing Rim
+    float rim = smoothstep(uPoolRadius - edgeWidth, uPoolRadius - 1.0, dist) * poolMask;
+    
+    if (poolMask <= 0.01) discard;
+
+    // 2. GRID PATTERN
+    float g = grid(vPos.xz * 0.4, 0.05); 
+    
+    // ─────────────────────────────────────────────────────────────────────────────
+    // ★ PIXEL REVERBERATION LOGIC
+    // ─────────────────────────────────────────────────────────────────────────────
+    // We increase noise density and brightness based on 'vImpactIntensity'
+    // This makes the grid "shatter" into pixels when the wave hits it.
+    
+    // Base static noise (always faint)
+    float staticNoise = step(0.9, random(floor(vPos.xz * 2.0) + floor(uTime * 5.0)));
+    
+    // Dynamic Reverb Noise (Triggers on impact)
+    // The louder the wave (vImpactIntensity), the lower the threshold -> MORE PIXELS
+    float reverbThreshold = 0.95 - (clamp(vImpactIntensity, 0.0, 1.0) * 0.6); 
+    float reverbNoise = step(reverbThreshold, random(floor(vPos.xz * 3.0) + floor(uTime * 20.0)));
+    
+    // Combine noise
+    float pixelGlitch = g * (staticNoise * 0.2 + reverbNoise * 1.5);
+
+    // ─────────────────────────────────────────────────────────────────────────────
+
+    // 3. COLOR MIXING
+    vec3 color = mix(uColorDark, uColor, g * 0.6);
+    
+    // Highlight Wave Crests
+    float waveHighlight = smoothstep(0.5, 3.0, abs(vWaveHeight));
+    color += vec3(1.0) * waveHighlight * 0.8;
+    
+    // Apply Pixel Reverberation (Super Bright / Bloom Target)
+    color += uColor * pixelGlitch * 4.0; 
+    
+    // Apply Rim Glow
+    color += uColor * rim * 2.0;
+
+    // 4. ALPHA & FADE
+    float alpha = (g * 0.4 + waveHighlight * 0.5 + pixelGlitch * 0.8 + rim * 0.5) * poolMask;
+    
+    // Global Flash on first impact frame
+    if (uImpactTime > 0.0) {
+        float elapsed = uTime - uImpactTime;
+        float flash = exp(-elapsed * 10.0) * 0.6;
+        alpha += flash * poolMask;
+        color += vec3(flash);
+    }
+
+    // Exit fade
+    alpha *= (1.0 - uExitProgress);
+
+    gl_FragColor = vec4(color, alpha);
+}
+`;
+const DEFAULT_AUDIO = {
+    impactSoundUrl: '/system_sounds/HelloAndWelcomeStartScreenTone.mp3',
+    impactSoundVolume: 1.0
+};
+export class DigitalRippleScene {
+    domElement;
+    scene;
+    camera;
+    renderer;
+    composer;
+    xrModeActive = isXRPresentationMode();
+    unbindXRMode = null;
+    sphere;
+    gridMesh;
+    particleSystem;
+    clock;
+    sphereVel = 0;
+    spherePos = CONFIG.physics.startHeight;
+    hasImpacted = false;
+    isStarted = false;
+    isExiting = false;
+    exitStartTime = 0;
+    particleVelocities = [];
+    particlePositions = [];
+    particleRotations = [];
+    particleActive = false;
+    dummy = new THREE.Object3D();
+    // ─────────────────────────────────────────────────────────────────────────
+    // Audio
+    // ─────────────────────────────────────────────────────────────────────────
+    audioConfig;
+    impactAudio = null;
+    hasPlayedImpactSound = false;
+    options;
+    raf = 0;
+    constructor(audioConfig, options) {
+        this.unbindXRMode = onXRPresentationModeChange((active) => this.handleXRModeChanged(active));
+        this.audioConfig = { ...DEFAULT_AUDIO, ...(audioConfig ?? {}) };
+        this.options = { autoStartLoop: options?.autoStartLoop ?? true, pixelRatioCap: Math.max(1, options?.pixelRatioCap ?? 2) };
+        this.clock = new THREE.Clock();
+        this.scene = new THREE.Scene();
+        // Camera High Angle to see the round pool shape
+        this.camera = new THREE.PerspectiveCamera(40, 1, 0.1, 200);
+        this.camera.position.set(0, 35, 45);
+        this.camera.lookAt(0, 0, 0);
+        this.renderer = new THREE.WebGLRenderer({
+            alpha: true,
+            antialias: false,
+            powerPreference: 'high-performance'
+        });
+        this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, this.options.pixelRatioCap));
+        // Default size (main.ts will overwrite this immediately with window size)
+        this.renderer.setSize(400, 300);
+        // ★ CRITICAL: Ensure fully transparent background for "void" effect
+        this.renderer.setClearColor(0x000000, 0);
+        this.domElement = this.renderer.domElement;
+        this.domElement.style.opacity = '0';
+        this.domElement.style.transition = 'opacity 0.6s ease';
+        // POST-PROCESSING: Strong Bloom for that "Neon" look
+        this.composer = new EffectComposer(this.renderer);
+        this.composer.addPass(new RenderPass(this.scene, this.camera));
+        // Bloom Settings (High strength for the pixels)
+        const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 1.5, 0.5, 0.1);
+        this.composer.addPass(bloom);
+        this.setupScene();
+        this.setupParticles();
+        this.setupAudio();
+        if (this.options.autoStartLoop)
+            this.startLoop();
+    }
+    prewarm() {
+        try {
+            this.ensureStartedClock();
+            this.renderOnce();
+        }
+        catch {
+            // ignore
+        }
+    }
+    warmup() {
+        this.prewarm();
+    }
+    renderOnce() {
+        this.ensureStartedClock();
+        const mat = this.gridMesh.material;
+        mat.uniforms.uTime.value = this.clock.getElapsedTime();
+        this.composer.render();
+    }
+    startLoop() {
+        if (this.raf)
+            return;
+        this.ensureStartedClock();
+        this.animate();
+    }
+    ensureStartedClock() {
+        if (!this.clock.running)
+            this.clock.start();
+    }
+    handleXRModeChanged(active) {
+        this.xrModeActive = active;
+        applyXRDomVisibility(this.domElement, active, "block");
+    }
+    setupAudio() {
+        // This scene owns one welcome-screen tone and never reuses folder interaction sounds.
+        const impact = new Audio(this.audioConfig.impactSoundUrl);
+        impact.preload = 'auto';
+        impact.loop = false;
+        impact.volume = Math.max(0, Math.min(1, this.audioConfig.impactSoundVolume));
+        this.impactAudio = impact;
+    }
+    /**
+     * Call this from a user gesture (startDrop) to reduce the chance of autoplay blocking
+     * later playback when the orb lands.
+     */
+    primeAudioForLater(a) {
+        if (!a)
+            return;
+        const originalVolume = a.volume;
+        a.volume = 0;
+        try {
+            const p = a.play();
+            if (p && typeof p.then === 'function') {
+                p
+                    .then(() => {
+                    a.pause();
+                    try {
+                        a.currentTime = 0;
+                    }
+                    catch {
+                        // ignore
+                    }
+                    a.volume = originalVolume;
+                })
+                    .catch(() => {
+                    a.volume = originalVolume;
+                });
+            }
+            else {
+                a.pause();
+                try {
+                    a.currentTime = 0;
+                }
+                catch {
+                    // ignore
+                }
+                a.volume = originalVolume;
+            }
+        }
+        catch {
+            a.volume = originalVolume;
+        }
+    }
+    playImpactSoundOnce() {
+        if (this.hasPlayedImpactSound)
+            return;
+        this.hasPlayedImpactSound = true;
+        const a = this.impactAudio;
+        if (!a)
+            return;
+        try {
+            a.currentTime = 0;
+        }
+        catch {
+            // ignore
+        }
+        const p = a.play();
+        if (p && typeof p.catch === 'function') {
+            p.catch(() => {
+                // Autoplay restrictions can block playback if no user gesture.
+                // Preserve the one-shot contract and never retry after the impact moment.
+            });
+        }
+    }
+    setupScene() {
+        // 1. Grid Mesh (The Pool)
+        // We use a large plane, but the Shader masks it into a circle.
+        const geo = new THREE.PlaneGeometry(100, 100, 120, 120);
+        geo.rotateX(-Math.PI / 2);
+        const mat = new THREE.ShaderMaterial({
+            vertexShader: GridVertexShader,
+            fragmentShader: GridFragmentShader,
+            uniforms: {
+                uTime: { value: 0 },
+                uImpactTime: { value: -1.0 },
+                uExitProgress: { value: 0.0 },
+                uColor: { value: CONFIG.colors.grid },
+                uColorDark: { value: CONFIG.colors.gridDark },
+                uPoolRadius: { value: CONFIG.grid.radius }
+            },
+            transparent: true,
+            side: THREE.DoubleSide,
+            depthWrite: false,
+            blending: THREE.AdditiveBlending // Critical for the "Hologram" look
+        });
+        this.gridMesh = new THREE.Mesh(geo, mat);
+        this.scene.add(this.gridMesh);
+        // 2. The Sphere (Wireframe Ball)
+        const sphereGeo = new THREE.IcosahedronGeometry(1.2, 2);
+        const sphereMat = new THREE.MeshBasicMaterial({
+            color: CONFIG.colors.sphere,
+            wireframe: true,
+            transparent: true,
+            opacity: 0.9
+        });
+        this.sphere = new THREE.Mesh(sphereGeo, sphereMat);
+        this.sphere.position.y = this.spherePos;
+        this.sphere.visible = false;
+        this.scene.add(this.sphere);
+    }
+    setupParticles() {
+        // 3. Pixel Fragments (Exploding Cubes)
+        const geometry = new THREE.BoxGeometry(0.35, 0.35, 0.35);
+        const material = new THREE.MeshBasicMaterial({
+            color: CONFIG.colors.particles
+        });
+        this.particleSystem = new THREE.InstancedMesh(geometry, material, CONFIG.particles.count);
+        this.particleSystem.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+        this.particleSystem.visible = false;
+        this.scene.add(this.particleSystem);
+        // Init Physics Data
+        for (let i = 0; i < CONFIG.particles.count; i++) {
+            this.particlePositions.push(new THREE.Vector3(0, -100, 0)); // Hidden
+            // Random blast direction
+            const angle = Math.random() * Math.PI * 2;
+            const speed = Math.random() * CONFIG.particles.explosionForce;
+            const lift = Math.random() * 5.0 + 5.0; // Ensure they go UP
+            this.particleVelocities.push(new THREE.Vector3(Math.cos(angle) * speed, lift, Math.sin(angle) * speed));
+            this.particleRotations.push(new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5));
+        }
+    }
+    setSize(width, height) {
+        this.camera.aspect = width / height;
+        this.camera.updateProjectionMatrix();
+        this.renderer.setSize(width, height);
+        this.composer.setSize(width, height);
+    }
+    startDrop() {
+        if (this.isStarted)
+            return;
+        this.isStarted = true;
+        this.startLoop();
+        this.sphere.visible = true;
+        this.domElement.style.opacity = '1';
+        // Prime the one-shot welcome tone before the orb reaches the ripple surface.
+        this.primeAudioForLater(this.impactAudio);
+    }
+    triggerExit() {
+        if (this.isExiting)
+            return;
+        this.isExiting = true;
+        this.exitStartTime = this.clock.getElapsedTime();
+        // Visual flare-out
+        this.domElement.style.filter = 'blur(20px) brightness(2.0)';
+        setTimeout(() => (this.domElement.style.opacity = '0'), 400);
+    }
+    dispose() {
+        this.unbindXRMode?.();
+        this.unbindXRMode = null;
+        // Stop & release audio
+        if (this.impactAudio) {
+            try {
+                this.impactAudio.pause();
+                // Clearing src helps GC in some browsers.
+                this.impactAudio.src = '';
+                this.impactAudio.load();
+            }
+            catch {
+                // ignore
+            }
+            this.impactAudio = null;
+        }
+        if (this.raf) {
+            cancelAnimationFrame(this.raf);
+            this.raf = 0;
+        }
+        this.renderer.dispose();
+        this.domElement.remove();
+    }
+    animate = () => {
+        this.raf = requestAnimationFrame(this.animate);
+        if (this.xrModeActive) {
+            this.domElement.style.display = "none";
+            return;
+        }
+        const delta = Math.min(0.1, this.clock.getDelta());
+        const elapsed = this.clock.getElapsedTime();
+        // 1. SPHERE PHYSICS
+        if (this.isStarted && !this.isExiting) {
+            if (!this.hasImpacted) {
+                // Falling
+                this.sphereVel += CONFIG.physics.gravity * delta;
+                this.spherePos += this.sphereVel * delta;
+                // Impact Logic
+                if (this.spherePos <= CONFIG.physics.floorHeight + 1.2) {
+                    this.spherePos = CONFIG.physics.floorHeight + 1.2;
+                    this.hasImpacted = true;
+                    this.sphereVel = -this.sphereVel * CONFIG.physics.bounce;
+                    // ★ TRIGGER: Start Ripples & Explosion
+                    const mat = this.gridMesh.material;
+                    mat.uniforms.uImpactTime.value = elapsed;
+                    this.particleActive = true;
+                    // ★ TRIGGER: Dedicated welcome-screen tone on first ripple contact only.
+                    this.playImpactSoundOnce();
+                }
+            }
+            else {
+                // Post-Impact Bobbing
+                this.sphereVel += CONFIG.physics.gravity * delta;
+                this.spherePos += this.sphereVel * delta;
+                if (this.spherePos <= CONFIG.physics.floorHeight + 1.2) {
+                    this.spherePos = CONFIG.physics.floorHeight + 1.2;
+                    // The visual may settle after the bounce, but no second sound is emitted.
+                    this.sphereVel = 0;
+                }
+            }
+            this.sphere.position.y = this.spherePos;
+            this.sphere.rotation.x += delta * 4.0;
+        }
+        // 2. FRAGMENT PARTICLES
+        if (this.particleActive && !this.isExiting) {
+            this.particleSystem.visible = true;
+            for (let i = 0; i < CONFIG.particles.count; i++) {
+                const vel = this.particleVelocities[i];
+                const pos = this.particlePositions[i];
+                // Physics Integration
+                pos.addScaledVector(vel, delta);
+                vel.y += CONFIG.physics.gravity * 0.5 * delta;
+                vel.multiplyScalar(CONFIG.particles.decay);
+                // Floor bounce
+                if (pos.y < 0) {
+                    pos.y = 0;
+                    vel.y *= -0.6;
+                }
+                // Transform
+                this.dummy.position.copy(pos);
+                this.dummy.rotation.x += this.particleRotations[i].x * delta * 10.0;
+                this.dummy.rotation.y += this.particleRotations[i].y * delta * 10.0;
+                // Scale Down
+                const impactTime = this.gridMesh.material.uniforms.uImpactTime.value;
+                const age = elapsed - impactTime;
+                const scale = Math.max(0, 1.0 - age * 0.4);
+                this.dummy.scale.setScalar(scale);
+                this.dummy.updateMatrix();
+                this.particleSystem.setMatrixAt(i, this.dummy.matrix);
+            }
+            this.particleSystem.instanceMatrix.needsUpdate = true;
+        }
+        // 3. SHADER UNIFORMS
+        const mat = this.gridMesh.material;
+        mat.uniforms.uTime.value = elapsed;
+        if (this.isExiting) {
+            const exitP = (elapsed - this.exitStartTime) * 0.8;
+            mat.uniforms.uExitProgress.value = Math.min(1.0, exitP);
+        }
+        this.composer.render();
+    };
+}

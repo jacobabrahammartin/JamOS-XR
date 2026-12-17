@@ -1,0 +1,26 @@
+PASS69.504 AUTOMATED VERIFICATION: 24/24 passed
+
+[PASS] source file set unchanged — 419 vs 419
+[PASS] all src files byte-identical to PASS69.503
+[PASS] runtime JS count preserved — 379
+[PASS] assets/index.css linked
+[PASS] search-card-rail.css linked
+[PASS] dead src/styles.css removed
+[PASS] assets/index.css exists
+[PASS] search stylesheet exists
+[PASS] index css matches known-good 497C
+[PASS] search css matches known-good 497C
+[PASS] Search Card Rail logic unchanged
+[PASS] main.js unchanged
+[PASS] Search activator construction retained
+[PASS] Search rail post-entry construction retained
+[PASS] utility controls production positioning restored
+[PASS] black curtain layering restored
+[PASS] Search activator production positioning restored
+[PASS] 425 GLBs preserved — 425
+[PASS] assets/xr/hands/holographic/left.glb present — 94572
+[PASS] assets/xr/hands/holographic/right.glb present — 94004
+[PASS] Netlify _headers present
+[PASS] Netlify _redirects present
+[PASS] no node_modules
+[PASS] all preexisting deploy files except shell metadata remain byte-identical

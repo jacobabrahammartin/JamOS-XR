@@ -1,0 +1,7 @@
+--- a/src/xr/assets/JamOSXRAssetBoundsAtlas.js
++++ b/src/xr/assets/JamOSXRAssetBoundsAtlas.js
+@@ -174,3 +174,4 @@
+     if (!entry) return null;
+     if (src != null && String(src) !== String(entry.src)) return null;
+     return entry;
++}

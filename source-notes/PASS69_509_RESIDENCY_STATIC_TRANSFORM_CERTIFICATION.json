@@ -1,0 +1,60 @@
+{
+  "pass": "PASS69.509 ZENITH PERFORMANCE FOUNDATION",
+  "workstream": "Dormant Scene-Graph Parking + Static-Transform Certification",
+  "baseline": "previous PASS69.509 compiler checkpoint, rooted in PASS69.508",
+  "production_files_changed_from_previous_509": [
+    "src/xr/assets/JamOSXRAssetManifest.js",
+    "src/xr/assets/JamOSXRAssetRegistry.js"
+  ],
+  "production_src_files_changed_from_508": [
+    "main.js",
+    "xr/assets/JamOSXRAssetManifest.js",
+    "xr/assets/JamOSXRAssetRegistry.js",
+    "xr/assets/JamOSXRBakedUILuminanceAuthority.js"
+  ],
+  "parking_opt_in_assets": [
+    "xr-settings-scroll-ready-panel",
+    "xr-accessibility-scroll-ready-panel",
+    "xr-contact-web-front-stage-overlay"
+  ],
+  "static_transform_certified_assets": [
+    "xr-box-art-about-me-digital-mountain",
+    "xr-box-art-project-section",
+    "xr-box-art-projects-thin-icon",
+    "xr-box-art-settings-thin-icon",
+    "xr-box-art-arturnia-thin-icon",
+    "xr-box-art-cube-vortex-experiments-thin-icon",
+    "xr-box-art-jamos-xr-card-thin-icon",
+    "xr-box-art-mr-roboto-thin-icon",
+    "xr-box-art-email-thin-icon",
+    "xr-box-art-github-thin-icon",
+    "xr-box-art-linkedin-thin-icon"
+  ],
+  "residency_invariants": {
+    "global_loaded_hidden_behavior_changed": false,
+    "parking_requires_manifest_opt_in": true,
+    "parking_requires_cache_hidden_dispose_policy": true,
+    "parking_disposes_resources": false,
+    "wake_restores_same_object_instance": true,
+    "wake_restore_parent": "original exact parent",
+    "wake_restore_sibling_slot": "original exact sibling index",
+    "per_frame_residency_polling_added": false
+  },
+  "static_transform_invariants": {
+    "global_matrix_auto_update_policy_changed": false,
+    "certification_requires_manifest_opt_in": true,
+    "wrapper_transform_authority_preserved": true,
+    "bones_skinned_meshes_excluded": true,
+    "explicit_jamos_transform_authority_excluded": true
+  },
+  "glb_integrity": {
+    "source_glbs": 31,
+    "source_glbs_changed": 0,
+    "deploy_glbs": 425,
+    "deploy_glbs_changed": 0
+  },
+  "modified_file_sha256": {
+    "src/xr/assets/JamOSXRAssetRegistry.js": "e371b7dec92b443994c2741dd1ffc12fd657327348fceef1bd84275ba72152ff",
+    "src/xr/assets/JamOSXRAssetManifest.js": "f7205d6264741d3e69b943972c474153a46a6141f5d1882a133a5f25feb3efa9"
+  }
+}

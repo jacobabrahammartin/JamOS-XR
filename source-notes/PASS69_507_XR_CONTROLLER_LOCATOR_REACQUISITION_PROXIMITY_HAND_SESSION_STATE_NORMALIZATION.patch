@@ -1,0 +1,1210 @@
+--- PASS69.506/src/JamOSXRAdapter.js
++++ PASS69.507/src/JamOSXRAdapter.js
+@@ -1511,11 +1511,20 @@
+         this.opts.developerPanelRuntime?.resetPanelLifecycleStates?.();
+     }
+     onSessionVisibilityChange(visibilityState, session, detail) {
+-        // PASS69.389: final adapter firewall. main.js owns a stage-isolated
+-        // visibility transaction, so a failure reaching this boundary indicates an
+-        // unexpected integration defect. Record it once without auto-spawning the
+-        // developer surface and without echoing the same Error through the wrapped
+-        // console (which previously produced duplicate APP-REPORTED incidents).
++        // PASS69.507 — the existing XRSessionManager visibility boundary is the
++        // single lifecycle source for hand suspension/resume. Do not install a
++        // second XR visibility listener inside the hand runtime. Keep this bounded
++        // hand choreography isolated from main.js's established visibility stages.
++        try {
++            this.immersiveHandRuntime?.handleSessionVisibilityState?.(
++                visibilityState,
++                performance.now(),
++            );
++        }
++        catch (error) {
++            try { console.warn('[JamOSXRAdapter] XR hand visibility choreography failed', error); }
++            catch { }
++        }
+         try {
+             this.opts.onSessionVisibilityChange?.(visibilityState, session, detail);
+         }
+--- PASS69.506/src/xr/controllers/XRControllerLocatorAuthority.js
++++ PASS69.507/src/xr/controllers/XRControllerLocatorAuthority.js
+@@ -15,7 +15,23 @@
+     SEARCH_REVEALED: 'search-revealed',
+     PROXIMITY_REVEALED: 'proximity-revealed',
+     FOUND: 'found',
+-    REACQUIRED: 'reacquired',
++    REACQUIRING: 'reacquiring',
++});
++
++export const XR_CONTROLLER_LOCATOR_EVENT = Object.freeze({
++    HELD_OBSERVED: 'held-observed',
++    RELEASE_COMMITTED: 'release-committed',
++    POSE_LOSS_LOCATABLE: 'pose-loss-locatable',
++    SEARCH_STARTED: 'search-started',
++    SEARCH_ENDED_OUTSIDE: 'search-ended-outside',
++    SEARCH_ENDED_PROXIMITY: 'search-ended-proximity',
++    SEARCH_FOUND: 'search-found',
++    PROXIMITY_ENTERED: 'proximity-entered',
++    PROXIMITY_FOUND: 'proximity-found',
++    PROXIMITY_EXITED: 'proximity-exited',
++    PICKUP_STARTED: 'pickup-started',
++    PICKUP_CANCELLED: 'pickup-cancelled',
++    POINT_UNAVAILABLE: 'point-unavailable',
+ });
+ 
+ const XR_CONTROLLER_LOCATOR_POINT_PHASE = Object.freeze({
+@@ -29,12 +45,74 @@
+     HELD_ESTABLISHED: 'held-established',
+ });
+ 
+-const XR_CONTROLLER_PROXIMITY_BAND = Object.freeze({
+-    OUTSIDE: 'outside',
+-    REVEAL: 'reveal',
++export const XR_CONTROLLER_PROXIMITY_PHASE = Object.freeze({
++    DORMANT: 'dormant',
++    MOVEMENT_ELIGIBLE: 'movement-eligible',
++    REVEALED: 'revealed',
+     FOUND: 'found',
+ });
+ 
++const XR_CONTROLLER_LOCATOR_TRANSITIONS = Object.freeze({
++    [XR_CONTROLLER_LOCATOR_PHASE.UNAVAILABLE]: Object.freeze({
++        [XR_CONTROLLER_LOCATOR_EVENT.HELD_OBSERVED]: XR_CONTROLLER_LOCATOR_PHASE.HELD,
++    }),
++    [XR_CONTROLLER_LOCATOR_PHASE.HELD]: Object.freeze({
++        [XR_CONTROLLER_LOCATOR_EVENT.RELEASE_COMMITTED]: XR_CONTROLLER_LOCATOR_PHASE.LOCATABLE,
++        [XR_CONTROLLER_LOCATOR_EVENT.POSE_LOSS_LOCATABLE]: XR_CONTROLLER_LOCATOR_PHASE.LOCATABLE,
++    }),
++    [XR_CONTROLLER_LOCATOR_PHASE.LOCATABLE]: Object.freeze({
++        [XR_CONTROLLER_LOCATOR_EVENT.HELD_OBSERVED]: XR_CONTROLLER_LOCATOR_PHASE.HELD,
++        [XR_CONTROLLER_LOCATOR_EVENT.SEARCH_STARTED]: XR_CONTROLLER_LOCATOR_PHASE.SEARCH_REVEALED,
++        [XR_CONTROLLER_LOCATOR_EVENT.SEARCH_FOUND]: XR_CONTROLLER_LOCATOR_PHASE.FOUND,
++        [XR_CONTROLLER_LOCATOR_EVENT.PROXIMITY_ENTERED]: XR_CONTROLLER_LOCATOR_PHASE.PROXIMITY_REVEALED,
++        [XR_CONTROLLER_LOCATOR_EVENT.PROXIMITY_FOUND]: XR_CONTROLLER_LOCATOR_PHASE.FOUND,
++        [XR_CONTROLLER_LOCATOR_EVENT.PICKUP_STARTED]: XR_CONTROLLER_LOCATOR_PHASE.REACQUIRING,
++        [XR_CONTROLLER_LOCATOR_EVENT.POINT_UNAVAILABLE]: XR_CONTROLLER_LOCATOR_PHASE.UNAVAILABLE,
++    }),
++    [XR_CONTROLLER_LOCATOR_PHASE.SEARCH_REVEALED]: Object.freeze({
++        [XR_CONTROLLER_LOCATOR_EVENT.HELD_OBSERVED]: XR_CONTROLLER_LOCATOR_PHASE.HELD,
++        [XR_CONTROLLER_LOCATOR_EVENT.SEARCH_FOUND]: XR_CONTROLLER_LOCATOR_PHASE.FOUND,
++        [XR_CONTROLLER_LOCATOR_EVENT.PROXIMITY_FOUND]: XR_CONTROLLER_LOCATOR_PHASE.FOUND,
++        [XR_CONTROLLER_LOCATOR_EVENT.SEARCH_ENDED_OUTSIDE]: XR_CONTROLLER_LOCATOR_PHASE.LOCATABLE,
++        [XR_CONTROLLER_LOCATOR_EVENT.SEARCH_ENDED_PROXIMITY]: XR_CONTROLLER_LOCATOR_PHASE.PROXIMITY_REVEALED,
++        [XR_CONTROLLER_LOCATOR_EVENT.PICKUP_STARTED]: XR_CONTROLLER_LOCATOR_PHASE.REACQUIRING,
++        [XR_CONTROLLER_LOCATOR_EVENT.POINT_UNAVAILABLE]: XR_CONTROLLER_LOCATOR_PHASE.UNAVAILABLE,
++    }),
++    [XR_CONTROLLER_LOCATOR_PHASE.PROXIMITY_REVEALED]: Object.freeze({
++        [XR_CONTROLLER_LOCATOR_EVENT.HELD_OBSERVED]: XR_CONTROLLER_LOCATOR_PHASE.HELD,
++        [XR_CONTROLLER_LOCATOR_EVENT.SEARCH_STARTED]: XR_CONTROLLER_LOCATOR_PHASE.SEARCH_REVEALED,
++        [XR_CONTROLLER_LOCATOR_EVENT.SEARCH_FOUND]: XR_CONTROLLER_LOCATOR_PHASE.FOUND,
++        [XR_CONTROLLER_LOCATOR_EVENT.PROXIMITY_FOUND]: XR_CONTROLLER_LOCATOR_PHASE.FOUND,
++        [XR_CONTROLLER_LOCATOR_EVENT.PROXIMITY_EXITED]: XR_CONTROLLER_LOCATOR_PHASE.LOCATABLE,
++        [XR_CONTROLLER_LOCATOR_EVENT.PICKUP_STARTED]: XR_CONTROLLER_LOCATOR_PHASE.REACQUIRING,
++        [XR_CONTROLLER_LOCATOR_EVENT.POINT_UNAVAILABLE]: XR_CONTROLLER_LOCATOR_PHASE.UNAVAILABLE,
++    }),
++    [XR_CONTROLLER_LOCATOR_PHASE.FOUND]: Object.freeze({
++        [XR_CONTROLLER_LOCATOR_EVENT.HELD_OBSERVED]: XR_CONTROLLER_LOCATOR_PHASE.HELD,
++        [XR_CONTROLLER_LOCATOR_EVENT.PICKUP_STARTED]: XR_CONTROLLER_LOCATOR_PHASE.REACQUIRING,
++    }),
++    [XR_CONTROLLER_LOCATOR_PHASE.REACQUIRING]: Object.freeze({
++        [XR_CONTROLLER_LOCATOR_EVENT.HELD_OBSERVED]: XR_CONTROLLER_LOCATOR_PHASE.HELD,
++        [XR_CONTROLLER_LOCATOR_EVENT.PICKUP_CANCELLED]: XR_CONTROLLER_LOCATOR_PHASE.FOUND,
++    }),
++});
++
++const XR_CONTROLLER_LOCATOR_VISUAL_BY_PHASE = Object.freeze({
++    [XR_CONTROLLER_LOCATOR_PHASE.UNAVAILABLE]: XR_CONTROLLER_LOCATOR_VISUAL_STATE.OFF,
++    [XR_CONTROLLER_LOCATOR_PHASE.HELD]: XR_CONTROLLER_LOCATOR_VISUAL_STATE.OFF,
++    [XR_CONTROLLER_LOCATOR_PHASE.LOCATABLE]: XR_CONTROLLER_LOCATOR_VISUAL_STATE.OFF,
++    [XR_CONTROLLER_LOCATOR_PHASE.SEARCH_REVEALED]: XR_CONTROLLER_LOCATOR_VISUAL_STATE.SEARCH_PULSE,
++    [XR_CONTROLLER_LOCATOR_PHASE.PROXIMITY_REVEALED]: XR_CONTROLLER_LOCATOR_VISUAL_STATE.PROXIMITY_PULSE,
++    [XR_CONTROLLER_LOCATOR_PHASE.FOUND]: XR_CONTROLLER_LOCATOR_VISUAL_STATE.FOUND_GLOW,
++    [XR_CONTROLLER_LOCATOR_PHASE.REACQUIRING]: XR_CONTROLLER_LOCATOR_VISUAL_STATE.FOUND_GLOW,
++});
++
++const XR_CONTROLLER_PROXIMITY_PHASE_BY_EVENT = Object.freeze({
++    [XR_CONTROLLER_LOCATOR_EVENT.PROXIMITY_FOUND]: XR_CONTROLLER_PROXIMITY_PHASE.FOUND,
++    [XR_CONTROLLER_LOCATOR_EVENT.PROXIMITY_ENTERED]: XR_CONTROLLER_PROXIMITY_PHASE.REVEALED,
++    [XR_CONTROLLER_LOCATOR_EVENT.PROXIMITY_EXITED]: XR_CONTROLLER_PROXIMITY_PHASE.DORMANT,
++});
++
+ const SEARCH_GESTURE_PROFILE = Object.freeze({
+     minValidFingerChains: 3,
+     minMeanExtensionRatio: 0.78,
+@@ -123,7 +201,7 @@
+         locatorPoint: new THREE.Vector3(),
+         relationshipHistory: XR_CONTROLLER_RELATIONSHIP_HISTORY.UNPROVEN,
+         lastPhysicalState: 'unknown',
+-        proximityBand: XR_CONTROLLER_PROXIMITY_BAND.OUTSIDE,
++        proximityPhase: XR_CONTROLLER_PROXIMITY_PHASE.DORMANT,
+         phaseEnteredAtMs: 0,
+         foundEpoch: 0,
+         lastReason: 'created',
+@@ -144,7 +222,7 @@
+ }
+ 
+ /**
+- * PASS69.505 — semantic controller locator coordinator.
++ * PASS69.507 — state-normalized semantic controller locator coordinator.
+  *
+  * This authority creates no meshes, performs no scene traversal, raycasts no
+  * targets, and never owns a hand/controller interaction lane. It observes the
+@@ -201,11 +279,14 @@
+             reseal: 0,
+         };
+         this.foundRippleOrigin = new THREE.Vector3();
++        this.tmpViewerSegment = new THREE.Vector3();
++        this.tmpViewerToPoint = new THREE.Vector3();
++        this.tmpViewerClosestPoint = new THREE.Vector3();
+         this.tmpPalmAcross = new THREE.Vector3();
+         this.tmpFingerAxis = new THREE.Vector3();
+         this.tmpPalmNormal = new THREE.Vector3();
+         this.diagnostics = {
+-            pass: 'PASS69.505-controller-locator-completion',
++            pass: 'PASS69.507-controller-locator-state-normalization',
+             lastReason: 'created',
+             searchHits: 0,
+             proximityHits: 0,
+@@ -245,7 +326,7 @@
+             record.locatorPoint.set(0, 0, 0);
+             record.relationshipHistory = XR_CONTROLLER_RELATIONSHIP_HISTORY.UNPROVEN;
+             record.lastPhysicalState = 'unknown';
+-            record.proximityBand = XR_CONTROLLER_PROXIMITY_BAND.OUTSIDE;
++            record.proximityPhase = XR_CONTROLLER_PROXIMITY_PHASE.DORMANT;
+             record.phaseEnteredAtMs = Number(nowMs) || 0;
+             record.foundEpoch = 0;
+             record.lastReason = reason;
+@@ -262,6 +343,40 @@
+         return true;
+     }
+ 
++    applyControllerPhasePresentation(record, nowMs) {
++        const visualState = XR_CONTROLLER_LOCATOR_VISUAL_BY_PHASE[record?.phase]
++            ?? XR_CONTROLLER_LOCATOR_VISUAL_STATE.OFF;
++        this.input?.setControllerLocatorVisualState?.(
++            record?.controllerIndex,
++            visualState,
++            nowMs,
++        );
++    }
++
++    dispatchControllerEvent(record, event, nowMs, detail = null) {
++        if (!record)
++            return false;
++        const nextPhase = XR_CONTROLLER_LOCATOR_TRANSITIONS[record.phase]?.[event];
++        if (!nextPhase)
++            return false;
++        const previousPhase = record.phase;
++        this.setControllerPhase(record, nextPhase, String(detail?.reason ?? event), nowMs);
++        this.applyControllerPhasePresentation(record, nowMs);
++        if (nextPhase === XR_CONTROLLER_LOCATOR_PHASE.FOUND
++            && previousPhase !== XR_CONTROLLER_LOCATOR_PHASE.FOUND) {
++            record.foundEpoch += 1;
++            const sourceKind = detail?.sourceKind === 'proximity' ? 'proximity' : 'search';
++            this.emitFoundRipple(record, nowMs * 0.001, sourceKind);
++            if (sourceKind === 'search')
++                this.diagnostics.searchHits += 1;
++            else
++                this.diagnostics.proximityHits += 1;
++        }
++        if (nextPhase === XR_CONTROLLER_LOCATOR_PHASE.HELD)
++            record.proximityPhase = XR_CONTROLLER_PROXIMITY_PHASE.DORMANT;
++        return true;
++    }
++
+     setSearchPhase(nextPhase, handedness, reason, nowMs) {
+         if (this.search.phase === nextPhase && this.search.handedness === handedness)
+             return false;
+@@ -331,65 +446,63 @@
+             const previousPhysicalState = record.lastPhysicalState;
+             record.lastPhysicalState = physicalState;
+ 
+-            if (physicalState === 'held') {
+-                record.relationshipHistory = XR_CONTROLLER_RELATIONSHIP_HISTORY.HELD_ESTABLISHED;
+-                record.proximityBand = XR_CONTROLLER_PROXIMITY_BAND.OUTSIDE;
+-                this.setControllerPhase(record, XR_CONTROLLER_LOCATOR_PHASE.HELD, 'physical-held', nowMs);
+-                this.input?.setControllerLocatorVisualState?.(
+-                    record.controllerIndex,
+-                    XR_CONTROLLER_LOCATOR_VISUAL_STATE.OFF,
+-                    nowMs,
+-                );
+-                continue;
+-            }
++            const physicalEvent = this.resolveControllerPhysicalEvent(record, controller, physicalState, previousPhysicalState);
++            if (physicalEvent)
++                this.dispatchControllerEvent(record, physicalEvent.event, nowMs, physicalEvent.detail);
+ 
+-            if (record.relationshipHistory === XR_CONTROLLER_RELATIONSHIP_HISTORY.HELD_ESTABLISHED
+-                && physicalState === 'released'
+-                && (previousPhysicalState === 'held'
+-                    || previousPhysicalState === 'release-candidate'
+-                    || record.phase === XR_CONTROLLER_LOCATOR_PHASE.REACQUIRED
+-                    || record.phase === XR_CONTROLLER_LOCATOR_PHASE.HELD)) {
+-                this.setControllerPhase(record, XR_CONTROLLER_LOCATOR_PHASE.LOCATABLE, 'physical-release-committed', nowMs);
+-                continue;
+-            }
+-
+-            if (record.relationshipHistory === XR_CONTROLLER_RELATIONSHIP_HISTORY.HELD_ESTABLISHED
+-                && physicalState === 'unknown'
+-                && record.phase === XR_CONTROLLER_LOCATOR_PHASE.HELD
+-                && record.pointPhase !== XR_CONTROLLER_LOCATOR_POINT_PHASE.UNAVAILABLE
+-                && (controller?.gripPosePhase === 'pose-lost' || controller?.gripPosePhase === 'unavailable')) {
+-                // The grasp solver reaches `unknown` only after its existing tracking-loss
+-                // grace. At that point a controller with a proven retained pose becomes a
+-                // safe locator candidate without manufacturing a new spatial coordinate.
+-                this.setControllerPhase(record, XR_CONTROLLER_LOCATOR_PHASE.LOCATABLE, 'held-controller-pose-loss-grace-expired', nowMs);
+-                continue;
+-            }
++            if (record.pointPhase === XR_CONTROLLER_LOCATOR_POINT_PHASE.UNAVAILABLE)
++                this.dispatchControllerEvent(record, XR_CONTROLLER_LOCATOR_EVENT.POINT_UNAVAILABLE, nowMs, { reason: 'locator-point-unavailable' });
++        }
++    }
+ 
+-            if (record.phase === XR_CONTROLLER_LOCATOR_PHASE.LOCATABLE
+-                || record.phase === XR_CONTROLLER_LOCATOR_PHASE.SEARCH_REVEALED
+-                || record.phase === XR_CONTROLLER_LOCATOR_PHASE.PROXIMITY_REVEALED
+-                || record.phase === XR_CONTROLLER_LOCATOR_PHASE.FOUND) {
+-                if (physicalState === 'pickup-candidate') {
+-                    this.setControllerPhase(record, XR_CONTROLLER_LOCATOR_PHASE.REACQUIRED, 'physical-pickup-candidate', nowMs);
+-                    this.input?.setControllerLocatorVisualState?.(
+-                        record.controllerIndex,
+-                        XR_CONTROLLER_LOCATOR_VISUAL_STATE.OFF,
+-                        nowMs,
+-                    );
+-                    continue;
+-                }
+-                // Unknown transport/pose evidence does not erase a retained, previously
+-                // proven release location. The next held edge remains authoritative.
+-                if (record.pointPhase === XR_CONTROLLER_LOCATOR_POINT_PHASE.UNAVAILABLE) {
+-                    this.setControllerPhase(record, XR_CONTROLLER_LOCATOR_PHASE.UNAVAILABLE, 'locator-point-unavailable', nowMs);
+-                    this.input?.setControllerLocatorVisualState?.(
+-                        record.controllerIndex,
+-                        XR_CONTROLLER_LOCATOR_VISUAL_STATE.OFF,
+-                        nowMs,
+-                    );
++    resolveControllerPhysicalEvent(record, controller, physicalState, previousPhysicalState) {
++        const phase = record?.phase;
++        const pointAvailable = record?.pointPhase !== XR_CONTROLLER_LOCATOR_POINT_PHASE.UNAVAILABLE;
++        const handlers = {
++            held: () => {
++                record.relationshipHistory = XR_CONTROLLER_RELATIONSHIP_HISTORY.HELD_ESTABLISHED;
++                return {
++                    event: XR_CONTROLLER_LOCATOR_EVENT.HELD_OBSERVED,
++                    detail: { reason: 'physical-held' },
++                };
++            },
++            'pickup-candidate': () => ({
++                event: XR_CONTROLLER_LOCATOR_EVENT.PICKUP_STARTED,
++                detail: { reason: 'physical-pickup-started' },
++            }),
++            released: () => {
++                if (phase === XR_CONTROLLER_LOCATOR_PHASE.REACQUIRING) {
++                    return {
++                        event: XR_CONTROLLER_LOCATOR_EVENT.PICKUP_CANCELLED,
++                        detail: { reason: 'physical-pickup-cancelled' },
++                    };
+                 }
+-            }
+-        }
++                const releaseEdge = record.relationshipHistory === XR_CONTROLLER_RELATIONSHIP_HISTORY.HELD_ESTABLISHED
++                    && (previousPhysicalState === 'held'
++                        || previousPhysicalState === 'release-candidate'
++                        || phase === XR_CONTROLLER_LOCATOR_PHASE.HELD);
++                return releaseEdge
++                    ? {
++                        event: XR_CONTROLLER_LOCATOR_EVENT.RELEASE_COMMITTED,
++                        detail: { reason: 'physical-release-committed' },
++                    }
++                    : null;
++            },
++            unknown: () => {
++                const retainedPoseLoss = record.relationshipHistory === XR_CONTROLLER_RELATIONSHIP_HISTORY.HELD_ESTABLISHED
++                    && phase === XR_CONTROLLER_LOCATOR_PHASE.HELD
++                    && pointAvailable
++                    && (controller?.gripPosePhase === 'pose-lost' || controller?.gripPosePhase === 'unavailable');
++                return retainedPoseLoss
++                    ? {
++                        event: XR_CONTROLLER_LOCATOR_EVENT.POSE_LOSS_LOCATABLE,
++                        detail: { reason: 'held-controller-pose-loss-grace-expired' },
++                    }
++                    : null;
++            },
++            'release-candidate': () => null,
++        };
++        return handlers[physicalState]?.() ?? null;
+     }
+ 
+     resolveOpenHand(handState, observation) {
+@@ -544,15 +657,12 @@
+         for (const record of this.controllers) {
+             if (record.pointPhase === XR_CONTROLLER_LOCATOR_POINT_PHASE.UNAVAILABLE)
+                 continue;
+-            if (record.phase === XR_CONTROLLER_LOCATOR_PHASE.LOCATABLE
+-                || record.phase === XR_CONTROLLER_LOCATOR_PHASE.PROXIMITY_REVEALED) {
+-                this.setControllerPhase(record, XR_CONTROLLER_LOCATOR_PHASE.SEARCH_REVEALED, 'search-started', nowMs);
+-                this.input?.setControllerLocatorVisualState?.(
+-                    record.controllerIndex,
+-                    XR_CONTROLLER_LOCATOR_VISUAL_STATE.SEARCH_PULSE,
+-                    nowMs,
+-                );
+-            }
++            this.dispatchControllerEvent(
++                record,
++                XR_CONTROLLER_LOCATOR_EVENT.SEARCH_STARTED,
++                nowMs,
++                { reason: 'search-started' },
++            );
+         }
+     }
+ 
+@@ -560,22 +670,15 @@
+         for (const record of this.controllers) {
+             if (record.phase !== XR_CONTROLLER_LOCATOR_PHASE.SEARCH_REVEALED)
+                 continue;
+-            if (record.proximityBand === XR_CONTROLLER_PROXIMITY_BAND.REVEAL) {
+-                this.setControllerPhase(record, XR_CONTROLLER_LOCATOR_PHASE.PROXIMITY_REVEALED, 'search-ended-proximity-still-active', nowMs);
+-                this.input?.setControllerLocatorVisualState?.(
+-                    record.controllerIndex,
+-                    XR_CONTROLLER_LOCATOR_VISUAL_STATE.PROXIMITY_PULSE,
+-                    nowMs,
+-                );
+-            }
+-            else {
+-                this.setControllerPhase(record, XR_CONTROLLER_LOCATOR_PHASE.LOCATABLE, 'search-ended', nowMs);
+-                this.input?.setControllerLocatorVisualState?.(
+-                    record.controllerIndex,
+-                    XR_CONTROLLER_LOCATOR_VISUAL_STATE.OFF,
+-                    nowMs,
+-                );
+-            }
++            const event = record.proximityPhase === XR_CONTROLLER_PROXIMITY_PHASE.REVEALED
++                ? XR_CONTROLLER_LOCATOR_EVENT.SEARCH_ENDED_PROXIMITY
++                : XR_CONTROLLER_LOCATOR_EVENT.SEARCH_ENDED_OUTSIDE;
++            this.dispatchControllerEvent(
++                record,
++                event,
++                nowMs,
++                { reason: event },
++            );
+         }
+     }
+ 
+@@ -635,18 +738,26 @@
+                 this.searchFieldSample,
+                 nowSeconds,
+             );
+-            if (Number(sample?.crest ?? 0) >= SEARCH_RIPPLE_PROFILE.hitCrestThreshold)
+-                this.markFound(record, 'search-wave-intersection', nowMs, 'search');
++            if (Number(sample?.crest ?? 0) >= SEARCH_RIPPLE_PROFILE.hitCrestThreshold) {
++                this.dispatchControllerEvent(
++                    record,
++                    XR_CONTROLLER_LOCATOR_EVENT.SEARCH_FOUND,
++                    nowMs,
++                    { reason: 'search-wave-intersection', sourceKind: 'search' },
++                );
++            }
+         }
+     }
+ 
+     updateProximity(nowMs) {
+         let hasCandidate = false;
+         for (const record of this.controllers) {
+-            if (record.pointPhase !== XR_CONTROLLER_LOCATOR_POINT_PHASE.UNAVAILABLE
+-                && (record.phase === XR_CONTROLLER_LOCATOR_PHASE.LOCATABLE
+-                    || record.phase === XR_CONTROLLER_LOCATOR_PHASE.PROXIMITY_REVEALED
+-                    || record.phase === XR_CONTROLLER_LOCATOR_PHASE.SEARCH_REVEALED)) {
++            const eligible = record.pointPhase !== XR_CONTROLLER_LOCATOR_POINT_PHASE.UNAVAILABLE
++                && record.phase !== XR_CONTROLLER_LOCATOR_PHASE.HELD
++                && record.phase !== XR_CONTROLLER_LOCATOR_PHASE.UNAVAILABLE
++                && record.phase !== XR_CONTROLLER_LOCATOR_PHASE.FOUND
++                && record.phase !== XR_CONTROLLER_LOCATOR_PHASE.REACQUIRING;
++            if (eligible) {
+                 hasCandidate = true;
+                 break;
+             }
+@@ -657,76 +768,79 @@
+         }
+         if (!this.camera?.getWorldPosition)
+             return;
++
+         this.camera.getWorldPosition(this.viewerPosition);
+         if (this.viewerProbePhase === 'uninitialized') {
+             this.lastViewerProbePosition.copy(this.viewerPosition);
+             this.viewerProbePhase = 'armed';
+             return;
+         }
++
+         const movementThresholdSq = PROXIMITY_PROFILE.movementProbeMeters * PROXIMITY_PROFILE.movementProbeMeters;
+         if (this.viewerPosition.distanceToSquared(this.lastViewerProbePosition) < movementThresholdSq)
+             return;
+-        this.lastViewerProbePosition.copy(this.viewerPosition);
+ 
+         const revealSq = PROXIMITY_PROFILE.revealMeters * PROXIMITY_PROFILE.revealMeters;
+         const foundSq = PROXIMITY_PROFILE.foundMeters * PROXIMITY_PROFILE.foundMeters;
+         const exitSq = PROXIMITY_PROFILE.exitMeters * PROXIMITY_PROFILE.exitMeters;
+ 
+         for (const record of this.controllers) {
+-            if (record.pointPhase === XR_CONTROLLER_LOCATOR_POINT_PHASE.UNAVAILABLE
+-                || record.phase === XR_CONTROLLER_LOCATOR_PHASE.HELD
+-                || record.phase === XR_CONTROLLER_LOCATOR_PHASE.REACQUIRED
+-                || record.phase === XR_CONTROLLER_LOCATOR_PHASE.UNAVAILABLE
+-                || record.phase === XR_CONTROLLER_LOCATOR_PHASE.FOUND)
+-                continue;
+-            const distanceSq = this.viewerPosition.distanceToSquared(record.locatorPoint);
+-            if (distanceSq <= foundSq) {
+-                record.proximityBand = XR_CONTROLLER_PROXIMITY_BAND.FOUND;
+-                this.markFound(record, 'passive-proximity-found', nowMs, 'proximity');
+-                continue;
+-            }
+-            if (distanceSq <= revealSq) {
+-                record.proximityBand = XR_CONTROLLER_PROXIMITY_BAND.REVEAL;
+-                if (record.phase === XR_CONTROLLER_LOCATOR_PHASE.LOCATABLE) {
+-                    this.setControllerPhase(record, XR_CONTROLLER_LOCATOR_PHASE.PROXIMITY_REVEALED, 'passive-proximity-reveal', nowMs);
+-                    this.input?.setControllerLocatorVisualState?.(
+-                        record.controllerIndex,
+-                        XR_CONTROLLER_LOCATOR_VISUAL_STATE.PROXIMITY_PULSE,
+-                        nowMs,
+-                    );
+-                }
+-                continue;
+-            }
+-            if (distanceSq >= exitSq) {
+-                record.proximityBand = XR_CONTROLLER_PROXIMITY_BAND.OUTSIDE;
+-                if (record.phase === XR_CONTROLLER_LOCATOR_PHASE.PROXIMITY_REVEALED) {
+-                    this.setControllerPhase(record, XR_CONTROLLER_LOCATOR_PHASE.LOCATABLE, 'passive-proximity-exit', nowMs);
+-                    this.input?.setControllerLocatorVisualState?.(
+-                        record.controllerIndex,
+-                        XR_CONTROLLER_LOCATOR_VISUAL_STATE.OFF,
+-                        nowMs,
+-                    );
+-                }
+-            }
++            const eligible = record.pointPhase !== XR_CONTROLLER_LOCATOR_POINT_PHASE.UNAVAILABLE
++                && record.phase !== XR_CONTROLLER_LOCATOR_PHASE.HELD
++                && record.phase !== XR_CONTROLLER_LOCATOR_PHASE.UNAVAILABLE
++                && record.phase !== XR_CONTROLLER_LOCATOR_PHASE.FOUND
++                && record.phase !== XR_CONTROLLER_LOCATOR_PHASE.REACQUIRING;
++            if (!eligible)
++                continue;
++            record.proximityPhase = XR_CONTROLLER_PROXIMITY_PHASE.MOVEMENT_ELIGIBLE;
++            const sweptDistanceSq = this.distancePointToViewerMovementSegmentSquared(record.locatorPoint);
++            const currentDistanceSq = this.viewerPosition.distanceToSquared(record.locatorPoint);
++            const observationEvent = sweptDistanceSq <= foundSq
++                ? XR_CONTROLLER_LOCATOR_EVENT.PROXIMITY_FOUND
++                : sweptDistanceSq <= revealSq
++                    ? XR_CONTROLLER_LOCATOR_EVENT.PROXIMITY_ENTERED
++                    : currentDistanceSq >= exitSq
++                        ? XR_CONTROLLER_LOCATOR_EVENT.PROXIMITY_EXITED
++                        : null;
++            this.commitProximityObservation(record, observationEvent, nowMs);
+         }
++
++        this.lastViewerProbePosition.copy(this.viewerPosition);
+     }
+ 
+-    markFound(record, reason, nowMs, sourceKind) {
+-        if (!record || record.phase === XR_CONTROLLER_LOCATOR_PHASE.FOUND)
++    distancePointToViewerMovementSegmentSquared(point) {
++        this.tmpViewerSegment.subVectors(this.viewerPosition, this.lastViewerProbePosition);
++        const segmentLengthSq = this.tmpViewerSegment.lengthSq();
++        if (segmentLengthSq <= EPSILON_SQ)
++            return point.distanceToSquared(this.viewerPosition);
++        this.tmpViewerToPoint.subVectors(point, this.lastViewerProbePosition);
++        const t = THREE.MathUtils.clamp(
++            this.tmpViewerToPoint.dot(this.tmpViewerSegment) / segmentLengthSq,
++            0,
++            1,
++        );
++        this.tmpViewerClosestPoint.copy(this.lastViewerProbePosition).addScaledVector(this.tmpViewerSegment, t);
++        return point.distanceToSquared(this.tmpViewerClosestPoint);
++    }
++
++    commitProximityObservation(record, event, nowMs) {
++        const nextProximityPhase = XR_CONTROLLER_PROXIMITY_PHASE_BY_EVENT[event];
++        if (!nextProximityPhase)
+             return false;
+-        this.setControllerPhase(record, XR_CONTROLLER_LOCATOR_PHASE.FOUND, reason, nowMs);
+-        record.foundEpoch += 1;
+-        this.input?.setControllerLocatorVisualState?.(
+-            record.controllerIndex,
+-            XR_CONTROLLER_LOCATOR_VISUAL_STATE.FOUND_GLOW,
++        record.proximityPhase = nextProximityPhase;
++        return this.dispatchControllerEvent(
++            record,
++            event,
+             nowMs,
++            {
++                reason: event === XR_CONTROLLER_LOCATOR_EVENT.PROXIMITY_FOUND
++                    ? 'passive-proximity-found'
++                    : event === XR_CONTROLLER_LOCATOR_EVENT.PROXIMITY_ENTERED
++                        ? 'passive-proximity-reveal'
++                        : 'passive-proximity-exit',
++                sourceKind: 'proximity',
++            },
+         );
+-        this.emitFoundRipple(record, nowMs * 0.001, sourceKind);
+-        if (sourceKind === 'search')
+-            this.diagnostics.searchHits += 1;
+-        else
+-            this.diagnostics.proximityHits += 1;
+-        return true;
+     }
+ 
+     emitFoundRipple(record, nowSeconds, sourceKind) {
+@@ -769,7 +883,8 @@
+         for (const record of this.controllers) {
+             if (record.phase === XR_CONTROLLER_LOCATOR_PHASE.PROXIMITY_REVEALED
+                 || record.phase === XR_CONTROLLER_LOCATOR_PHASE.SEARCH_REVEALED
+-                || record.phase === XR_CONTROLLER_LOCATOR_PHASE.FOUND)
++                || record.phase === XR_CONTROLLER_LOCATOR_PHASE.FOUND
++                || record.phase === XR_CONTROLLER_LOCATOR_PHASE.REACQUIRING)
+                 return true;
+         }
+         return false;
+@@ -787,7 +902,7 @@
+                 pointPhase: record.pointPhase,
+                 relationshipHistory: record.relationshipHistory,
+                 lastPhysicalState: record.lastPhysicalState,
+-                proximityBand: record.proximityBand,
++                proximityPhase: record.proximityPhase,
+                 foundEpoch: record.foundEpoch,
+                 lastReason: record.lastReason,
+                 locatorPoint: Object.freeze(record.locatorPoint.toArray()),
+--- PASS69.506/src/xr/hands/XRControllerHandGraspSolver.js
++++ PASS69.507/src/xr/hands/XRControllerHandGraspSolver.js
+@@ -13,6 +13,60 @@
+     RELEASING: "releasing",
+ });
+ 
++export const XR_CONTROLLER_ROOTED_PRESENTATION_PHASE = Object.freeze({
++    FREE: "free",
++    CALIBRATING: "calibrating",
++    REACQUIRING: "reacquiring",
++    HELD: "held",
++    POSE_WITHHELD: "pose-withheld",
++});
++
++const XR_CONTROLLER_ROOTED_PRESENTATION_EVENT = Object.freeze({
++    PICKUP_WITH_CALIBRATION: "pickup-with-calibration",
++    HELD_WITH_CALIBRATION: "held-with-calibration",
++    HELD_NEEDS_CALIBRATION: "held-needs-calibration",
++    CALIBRATION_COMMITTED: "calibration-committed",
++    RELEASED: "released",
++    PICKUP_CANCELLED: "pickup-cancelled",
++    CURRENT_POSE_LOST: "current-pose-lost",
++});
++
++const XR_CONTROLLER_ROOTED_PRESENTATION_TRANSITIONS = Object.freeze({
++    [XR_CONTROLLER_ROOTED_PRESENTATION_PHASE.FREE]: Object.freeze({
++        [XR_CONTROLLER_ROOTED_PRESENTATION_EVENT.PICKUP_WITH_CALIBRATION]: XR_CONTROLLER_ROOTED_PRESENTATION_PHASE.REACQUIRING,
++        [XR_CONTROLLER_ROOTED_PRESENTATION_EVENT.HELD_WITH_CALIBRATION]: XR_CONTROLLER_ROOTED_PRESENTATION_PHASE.HELD,
++        [XR_CONTROLLER_ROOTED_PRESENTATION_EVENT.HELD_NEEDS_CALIBRATION]: XR_CONTROLLER_ROOTED_PRESENTATION_PHASE.CALIBRATING,
++        [XR_CONTROLLER_ROOTED_PRESENTATION_EVENT.CURRENT_POSE_LOST]: XR_CONTROLLER_ROOTED_PRESENTATION_PHASE.POSE_WITHHELD,
++    }),
++    [XR_CONTROLLER_ROOTED_PRESENTATION_PHASE.CALIBRATING]: Object.freeze({
++        [XR_CONTROLLER_ROOTED_PRESENTATION_EVENT.CALIBRATION_COMMITTED]: XR_CONTROLLER_ROOTED_PRESENTATION_PHASE.HELD,
++        [XR_CONTROLLER_ROOTED_PRESENTATION_EVENT.RELEASED]: XR_CONTROLLER_ROOTED_PRESENTATION_PHASE.FREE,
++        [XR_CONTROLLER_ROOTED_PRESENTATION_EVENT.PICKUP_CANCELLED]: XR_CONTROLLER_ROOTED_PRESENTATION_PHASE.FREE,
++        [XR_CONTROLLER_ROOTED_PRESENTATION_EVENT.CURRENT_POSE_LOST]: XR_CONTROLLER_ROOTED_PRESENTATION_PHASE.POSE_WITHHELD,
++    }),
++    [XR_CONTROLLER_ROOTED_PRESENTATION_PHASE.REACQUIRING]: Object.freeze({
++        [XR_CONTROLLER_ROOTED_PRESENTATION_EVENT.HELD_WITH_CALIBRATION]: XR_CONTROLLER_ROOTED_PRESENTATION_PHASE.HELD,
++        [XR_CONTROLLER_ROOTED_PRESENTATION_EVENT.RELEASED]: XR_CONTROLLER_ROOTED_PRESENTATION_PHASE.FREE,
++        [XR_CONTROLLER_ROOTED_PRESENTATION_EVENT.PICKUP_CANCELLED]: XR_CONTROLLER_ROOTED_PRESENTATION_PHASE.FREE,
++        [XR_CONTROLLER_ROOTED_PRESENTATION_EVENT.CURRENT_POSE_LOST]: XR_CONTROLLER_ROOTED_PRESENTATION_PHASE.POSE_WITHHELD,
++    }),
++    [XR_CONTROLLER_ROOTED_PRESENTATION_PHASE.HELD]: Object.freeze({
++        [XR_CONTROLLER_ROOTED_PRESENTATION_EVENT.RELEASED]: XR_CONTROLLER_ROOTED_PRESENTATION_PHASE.FREE,
++        [XR_CONTROLLER_ROOTED_PRESENTATION_EVENT.CURRENT_POSE_LOST]: XR_CONTROLLER_ROOTED_PRESENTATION_PHASE.POSE_WITHHELD,
++    }),
++    [XR_CONTROLLER_ROOTED_PRESENTATION_PHASE.POSE_WITHHELD]: Object.freeze({
++        [XR_CONTROLLER_ROOTED_PRESENTATION_EVENT.PICKUP_WITH_CALIBRATION]: XR_CONTROLLER_ROOTED_PRESENTATION_PHASE.REACQUIRING,
++        [XR_CONTROLLER_ROOTED_PRESENTATION_EVENT.HELD_WITH_CALIBRATION]: XR_CONTROLLER_ROOTED_PRESENTATION_PHASE.HELD,
++        [XR_CONTROLLER_ROOTED_PRESENTATION_EVENT.HELD_NEEDS_CALIBRATION]: XR_CONTROLLER_ROOTED_PRESENTATION_PHASE.CALIBRATING,
++        [XR_CONTROLLER_ROOTED_PRESENTATION_EVENT.RELEASED]: XR_CONTROLLER_ROOTED_PRESENTATION_PHASE.FREE,
++    }),
++});
++
++const XR_CONTROLLER_ROOTED_ACTIVE_PHASES = new Set([
++    XR_CONTROLLER_ROOTED_PRESENTATION_PHASE.REACQUIRING,
++    XR_CONTROLLER_ROOTED_PRESENTATION_PHASE.HELD,
++]);
++
+ // PASS69.504 — controller-surface anatomical grasp invariant.
+ // Controller grasp is never a replacement hand animation. Live XRHand joints
+ // remain authoritative whenever usable. When they are unavailable, fallback
+@@ -294,6 +348,7 @@
+ function createHeldPresentationState() {
+     return {
+         active: false,
++        rootedPhase: XR_CONTROLLER_ROOTED_PRESENTATION_PHASE.FREE,
+         calibrationEpoch: 0,
+         sampleCount: 0,
+         hasPreviousRelative: false,
+@@ -695,23 +750,31 @@
+         held.reason = reason;
+     }
+ 
+-    deactivateHeldPresentation(state, reason = "held-presentation-released") {
++    hasAcceptedHeldCalibration(state) {
++        const held = state?.heldPresentation;
++        return held?.calibrationEpoch > 0
++            && held?.sampleCount >= HELD_CALIBRATION_TARGET_SAMPLES;
++    }
++
++    dispatchRootedPresentationEvent(state, event, reason) {
+         const held = state?.heldPresentation;
+         if (!held)
+             return false;
+-        const wasActive = held.active;
+-        held.active = false;
++        const nextPhase = XR_CONTROLLER_ROOTED_PRESENTATION_TRANSITIONS[held.rootedPhase]?.[event];
++        if (!nextPhase)
++            return false;
++        held.rootedPhase = nextPhase;
++        held.active = XR_CONTROLLER_ROOTED_ACTIVE_PHASES.has(nextPhase);
+         held.articulationJointCount = 0;
+         held.reason = reason;
+-        this.clearHeldCalibration(state, reason);
+-        this.resetHeldContactState(state);
+-        // PASS69.498E — exact Hand Lab release semantics. Once controller-rooted
+-        // presentation ends, the current raw WebXR hand pose resumes directly on
+-        // this XR frame. Do not route the live hand through JAM's older bounded
+-        // live-return bridge.
+-        if (wasActive)
++        if (!held.active)
++            this.resetHeldContactState(state);
++        if (nextPhase === XR_CONTROLLER_ROOTED_PRESENTATION_PHASE.FREE) {
+             state.bridgeActive = false;
+-        return wasActive;
++            if (held.calibrationEpoch <= 0 && (held.sampleCount > 0 || held.hasPreviousRelative))
++                this.clearHeldCalibration(state, reason);
++        }
++        return true;
+     }
+ 
+     collectHeldCalibrationSample(state, handState, controller) {
+@@ -806,11 +869,14 @@
+             return false;
+         }
+ 
+-        held.active = true;
+         held.calibrationEpoch += 1;
+-        held.reason = "controller-rooted-live-hand-locked";
++        this.dispatchRootedPresentationEvent(
++            state,
++            XR_CONTROLLER_ROOTED_PRESENTATION_EVENT.CALIBRATION_COMMITTED,
++            "controller-rooted-live-hand-locked",
++        );
+         state.bridgeActive = false;
+-        return true;
++        return held.active;
+     }
+ 
+     updateHeldPresentationAuthority(state, handState, controller) {
+@@ -819,51 +885,77 @@
+             return false;
+ 
+         const currentGripPoseAvailable = this.hasCurrentGripPose(controller);
+-        if (held.active) {
+-            if (!currentGripPoseAvailable) {
+-                // Relationship confidence may survive a short Lab-proven tracking
+-                // dropout, but spatial palm authority cannot. Return immediately
+-                // to the current optical hand while preserving an already-accepted
+-                // calibration for a clean same-relationship reacquisition.
+-                held.active = false;
+-                held.articulationJointCount = 0;
+-                held.reason = "controller-current-pose-lost-raw-optical-hand";
+-                this.resetHeldContactState(state);
+-                state.bridgeActive = false;
+-                return false;
+-            }
+-
+-            const physicalState = held.physical?.state ?? "released";
+-            const mayRemainHeld = (physicalState === "held" || physicalState === "release-candidate")
+-                && state.wristAnchorDistance <= HELD_PRESENTATION_FORCE_RELEASE_METERS;
+-            if (!mayRemainHeld) {
+-                this.deactivateHeldPresentation(state, "controller-rooted-live-hand-released");
+-                return false;
+-            }
+-            return true;
++        if (!currentGripPoseAvailable) {
++            this.dispatchRootedPresentationEvent(
++                state,
++                XR_CONTROLLER_ROOTED_PRESENTATION_EVENT.CURRENT_POSE_LOST,
++                "controller-current-pose-lost-raw-optical-hand",
++            );
++            state.bridgeActive = false;
++            return false;
+         }
+ 
+-        if (held.physical?.state !== "held" || !currentGripPoseAvailable) {
+-            // Preserve only a previously accepted calibration during current
+-            // controller-pose loss. Interrupted pre-lock calibration samples are
+-            // not stable evidence and must restart.
+-            if (held.calibrationEpoch <= 0 && (held.sampleCount > 0 || held.hasPreviousRelative))
+-                this.clearHeldCalibration(state, `awaiting-physical-held-${held.physical?.state ?? "unknown"}`);
++        const physicalState = held.physical?.state ?? "released";
++        const acceptedCalibration = this.hasAcceptedHeldCalibration(state);
++        const resolver = {
++            held: () => this.resolveRootedPhysicalHeld(state, handState, controller, acceptedCalibration),
++            "release-candidate": () => held.active,
++            "pickup-candidate": () => this.resolveRootedPickupCandidate(state, acceptedCalibration),
++            released: () => this.resolveRootedReleased(state, "controller-rooted-live-hand-released"),
++            unknown: () => this.resolveRootedReleased(state, "controller-rooted-live-hand-unproven"),
++        }[physicalState];
++        return resolver?.() === true;
++    }
++
++    resolveRootedPickupCandidate(state, acceptedCalibration) {
++        const held = state?.heldPresentation;
++        if (!held)
+             return false;
+-        }
++        if (!acceptedCalibration)
++            return false;
++        this.dispatchRootedPresentationEvent(
++            state,
++            XR_CONTROLLER_ROOTED_PRESENTATION_EVENT.PICKUP_WITH_CALIBRATION,
++            "controller-rooted-reacquiring-from-accepted-calibration",
++        );
++        return held.active;
++    }
+ 
+-        if (held.calibrationEpoch > 0 && held.sampleCount >= HELD_CALIBRATION_TARGET_SAMPLES) {
+-            held.active = true;
+-            held.reason = "controller-rooted-live-hand-pose-reacquired";
+-            return true;
++    resolveRootedPhysicalHeld(state, handState, controller, acceptedCalibration) {
++        const held = state?.heldPresentation;
++        if (!held)
++            return false;
++        if (acceptedCalibration) {
++            this.dispatchRootedPresentationEvent(
++                state,
++                XR_CONTROLLER_ROOTED_PRESENTATION_EVENT.HELD_WITH_CALIBRATION,
++                "controller-rooted-live-hand-pose-reacquired",
++            );
++            return held.active;
+         }
+ 
++        this.dispatchRootedPresentationEvent(
++            state,
++            XR_CONTROLLER_ROOTED_PRESENTATION_EVENT.HELD_NEEDS_CALIBRATION,
++            "controller-rooted-live-hand-calibrating",
++        );
+         this.collectHeldCalibrationSample(state, handState, controller);
+         if (held.sampleCount >= HELD_CALIBRATION_TARGET_SAMPLES)
+             this.commitHeldCalibration(state);
+         return held.active;
+     }
+ 
++    resolveRootedReleased(state, reason) {
++        const held = state?.heldPresentation;
++        if (!held)
++            return false;
++        const event = held.rootedPhase === XR_CONTROLLER_ROOTED_PRESENTATION_PHASE.REACQUIRING
++            ? XR_CONTROLLER_ROOTED_PRESENTATION_EVENT.PICKUP_CANCELLED
++            : XR_CONTROLLER_ROOTED_PRESENTATION_EVENT.RELEASED;
++        this.dispatchRootedPresentationEvent(state, event, reason);
++        return false;
++    }
++
+     applyControllerRootedTrackedPose(entry, state, handState, controller) {
+         const held = state?.heldPresentation;
+         const parent = entry?.jointParent;
+@@ -1472,7 +1564,11 @@
+                     : "live-controller-rooted-held";
+                 return true;
+             }
+-            this.deactivateHeldPresentation(state, "held-palm-frame-degraded-return-raw");
++            this.dispatchRootedPresentationEvent(
++                state,
++                XR_CONTROLLER_ROOTED_PRESENTATION_EVENT.CURRENT_POSE_LOST,
++                "held-palm-frame-degraded-return-raw",
++            );
+         }
+ 
+         // PASS69.497B free-hand behavior is retained byte-for-behavior: raw WebXR
+@@ -2071,6 +2167,7 @@
+                 graspConfidence: Number(state?.graspConfidence ?? 0),
+                 correctionMeters: Number(state?.correctionMeters ?? 0),
+                 heldPresentationActive: state?.heldPresentation?.active === true,
++                heldRootedPresentationPhase: state?.heldPresentation?.rootedPhase ?? XR_CONTROLLER_ROOTED_PRESENTATION_PHASE.FREE,
+                 heldPhysicalState: state?.heldPresentation?.physical?.state ?? "released",
+                 heldPhysicalScore: Number(state?.heldPresentation?.physical?.score ?? 0),
+                 heldPhysicalPalmDistanceMeters: Number(state?.heldPresentation?.physical?.palmDistanceMeters ?? Number.POSITIVE_INFINITY),
+--- PASS69.506/src/xr/hands/XRHandSprawlGestureResolver.js
++++ PASS69.507/src/xr/hands/XRHandSprawlGestureResolver.js
+@@ -5,6 +5,16 @@
+     Object.freeze(["pinky-finger-metacarpal", "pinky-finger-phalanx-proximal", "pinky-finger-phalanx-intermediate", "pinky-finger-phalanx-distal", "pinky-finger-tip"]),
+ ]);
+ 
++const FINGER_SEAL_TERMINALS = Object.freeze([
++    Object.freeze(["index-finger-tip", "index-finger-phalanx-distal"]),
++    Object.freeze(["middle-finger-tip", "middle-finger-phalanx-distal"]),
++    Object.freeze(["ring-finger-tip", "ring-finger-phalanx-distal"]),
++    Object.freeze(["pinky-finger-tip", "pinky-finger-phalanx-distal"]),
++]);
++
++const THUMB_SEAL_TERMINALS = Object.freeze(["thumb-tip", "thumb-phalanx-distal"]);
++const INDEX_SEAL_TERMINALS = Object.freeze(["index-finger-tip", "index-finger-phalanx-distal"]);
++
+ export const XR_HAND_SPRAWL_GESTURE_PHASE = Object.freeze({
+     NEUTRAL: "neutral",
+     FIST_SEAL_CANDIDATE: "fist-seal-candidate",
+@@ -14,12 +24,12 @@
+ });
+ 
+ const PROFILE = Object.freeze({
+-    // PASS69.506 — manual visibility requires a deliberate sealed fist. All
+-    // four fingertips must enter the palm region and thumb/index contact must
+-    // close the seal before a fast sprawl can commit.
++    // PASS69.507 — manual visibility keeps the deliberate sealed-fist grammar.
++    // Each finger must provide palm-seal evidence, but an occluded fingertip may
++    // fall back to its same-finger distal joint. Thumb/index seal remains mandatory.
+     minClosureScore: 0.70,
+-    maxFingerTipToPalmRatio: 0.90,
+-    maxThumbIndexSealRatio: 0.38,
++    maxFingerTerminalToPalmRatio: 1.05,
++    maxThumbIndexSealRatio: 0.40,
+     sealedFistHoldMs: 45,
+     minSprawlCommitMs: 32,
+     maxSprawlCommitMs: 220,
+@@ -47,6 +57,15 @@
+     return Math.sqrt(dx * dx + dy * dy + dz * dz);
+ };
+ 
++const firstValidJoint = (state, names) => {
++    for (const name of names) {
++        const joint = validJoint(state, name);
++        if (joint)
++            return joint;
++    }
++    return null;
++};
++
+ function chainExtensionRatio(state, chain) {
+     const j0 = validJoint(state, chain[0]);
+     const j1 = validJoint(state, chain[1]);
+@@ -86,7 +105,7 @@
+         openScore: 0,
+         fingerSeal: false,
+         thumbIndexSeal: false,
+-        maxFingerTipToPalmRatio: Number.POSITIVE_INFINITY,
++        maxFingerTerminalToPalmRatio: Number.POSITIVE_INFINITY,
+         thumbIndexSealRatio: Number.POSITIVE_INFINITY,
+         commitCount: 0,
+         lastObservation: "init",
+@@ -138,13 +157,16 @@
+         const middleMeta = validJoint(state, "middle-finger-metacarpal");
+         const ringMeta = validJoint(state, "ring-finger-metacarpal");
+         const pinkyMeta = validJoint(state, "pinky-finger-metacarpal");
+-        const indexDistal = validJoint(state, "index-finger-phalanx-distal");
+-        const indexTip = validJoint(state, "index-finger-tip");
+-        const middleTip = validJoint(state, "middle-finger-tip");
+-        const ringTip = validJoint(state, "ring-finger-tip");
+-        const pinkyTip = validJoint(state, "pinky-finger-tip");
+-        const thumbTip = validJoint(state, "thumb-tip");
+-        if (!indexMeta || !middleMeta || !ringMeta || !pinkyMeta || !indexTip || !middleTip || !ringTip || !pinkyTip || !thumbTip)
++        if (!indexMeta || !middleMeta || !ringMeta || !pinkyMeta)
++            return { valid: false, closureScore: 0, openScore: 0, fingerSeal: false, thumbIndexSeal: false };
++
++        const indexTerminalForSeal = firstValidJoint(state, FINGER_SEAL_TERMINALS[0]);
++        const middleTerminal = firstValidJoint(state, FINGER_SEAL_TERMINALS[1]);
++        const ringTerminal = firstValidJoint(state, FINGER_SEAL_TERMINALS[2]);
++        const pinkyTerminal = firstValidJoint(state, FINGER_SEAL_TERMINALS[3]);
++        const thumbTerminal = firstValidJoint(state, THUMB_SEAL_TERMINALS);
++        const indexTerminal = firstValidJoint(state, INDEX_SEAL_TERMINALS);
++        if (!indexTerminalForSeal || !middleTerminal || !ringTerminal || !pinkyTerminal || !thumbTerminal || !indexTerminal)
+             return { valid: false, closureScore: 0, openScore: 0, fingerSeal: false, thumbIndexSeal: false };
+ 
+         const meanExtension = sumExtension / validFingerChains;
+@@ -154,29 +176,28 @@
+         const palmCenterY = (indexMeta.position.y + middleMeta.position.y + ringMeta.position.y + pinkyMeta.position.y) * 0.25;
+         const palmCenterZ = (indexMeta.position.z + middleMeta.position.z + ringMeta.position.z + pinkyMeta.position.z) * 0.25;
+ 
+-        const maxFingerTipToPalmRatio = Math.max(
+-            distanceToPoint(indexTip, palmCenterX, palmCenterY, palmCenterZ) / palmWidth,
+-            distanceToPoint(middleTip, palmCenterX, palmCenterY, palmCenterZ) / palmWidth,
+-            distanceToPoint(ringTip, palmCenterX, palmCenterY, palmCenterZ) / palmWidth,
+-            distanceToPoint(pinkyTip, palmCenterX, palmCenterY, palmCenterZ) / palmWidth,
++        const maxFingerTerminalToPalmRatio = Math.max(
++            distanceToPoint(indexTerminalForSeal, palmCenterX, palmCenterY, palmCenterZ) / palmWidth,
++            distanceToPoint(middleTerminal, palmCenterX, palmCenterY, palmCenterZ) / palmWidth,
++            distanceToPoint(ringTerminal, palmCenterX, palmCenterY, palmCenterZ) / palmWidth,
++            distanceToPoint(pinkyTerminal, palmCenterX, palmCenterY, palmCenterZ) / palmWidth,
+         );
+-        const fingerSeal = maxFingerTipToPalmRatio <= PROFILE.maxFingerTipToPalmRatio;
+-        const thumbIndexGap = Math.min(distance(thumbTip, indexTip), distance(thumbTip, indexDistal));
+-        const thumbIndexSealRatio = thumbIndexGap / palmWidth;
++        const fingerSeal = maxFingerTerminalToPalmRatio <= PROFILE.maxFingerTerminalToPalmRatio;
++        const thumbIndexSealRatio = distance(thumbTerminal, indexTerminal) / palmWidth;
+         const thumbIndexSeal = Number.isFinite(thumbIndexSealRatio)
+             && thumbIndexSealRatio <= PROFILE.maxThumbIndexSealRatio;
+ 
+-        const tipSpanRaw = distance(indexTip, pinkyTip);
++        const tipSpanRaw = distance(indexTerminalForSeal, pinkyTerminal);
+         const tipSpan = Number.isFinite(tipSpanRaw) ? tipSpanRaw / palmWidth : 1.0;
+-        const gap0 = distance(indexTip, middleTip);
+-        const gap1 = distance(middleTip, ringTip);
+-        const gap2 = distance(ringTip, pinkyTip);
++        const gap0 = distance(indexTerminalForSeal, middleTerminal);
++        const gap1 = distance(middleTerminal, ringTerminal);
++        const gap2 = distance(ringTerminal, pinkyTerminal);
+         let minGap = Number.POSITIVE_INFINITY;
+         if (Number.isFinite(gap0)) minGap = Math.min(minGap, gap0);
+         if (Number.isFinite(gap1)) minGap = Math.min(minGap, gap1);
+         if (Number.isFinite(gap2)) minGap = Math.min(minGap, gap2);
+         const fingerGap = Number.isFinite(minGap) ? minGap / palmWidth : 0.20;
+-        const thumbGapRaw = distance(thumbTip, indexTip);
++        const thumbGapRaw = distance(thumbTerminal, indexTerminal);
+         const thumbGap = Number.isFinite(thumbGapRaw) ? thumbGapRaw / palmWidth : 0.35;
+ 
+         const closureScore = clamp01((0.79 - meanExtension) / 0.27);
+@@ -193,7 +214,7 @@
+             fingerSeal,
+             thumbIndexSeal,
+             sealedFist,
+-            maxFingerTipToPalmRatio,
++            maxFingerTerminalToPalmRatio,
+             thumbIndexSealRatio,
+         };
+     }
+@@ -223,7 +244,7 @@
+         record.openScore = metrics.openScore;
+         record.fingerSeal = metrics.fingerSeal;
+         record.thumbIndexSeal = metrics.thumbIndexSeal;
+-        record.maxFingerTipToPalmRatio = metrics.maxFingerTipToPalmRatio;
++        record.maxFingerTerminalToPalmRatio = metrics.maxFingerTerminalToPalmRatio;
+         record.thumbIndexSealRatio = metrics.thumbIndexSealRatio;
+ 
+         switch (record.phase) {
+@@ -317,7 +338,7 @@
+                 openScore: record?.openScore ?? 0,
+                 fingerSeal: record?.fingerSeal === true,
+                 thumbIndexSeal: record?.thumbIndexSeal === true,
+-                maxFingerTipToPalmRatio: record?.maxFingerTipToPalmRatio ?? Number.POSITIVE_INFINITY,
++                maxFingerTerminalToPalmRatio: record?.maxFingerTerminalToPalmRatio ?? Number.POSITIVE_INFINITY,
+                 thumbIndexSealRatio: record?.thumbIndexSealRatio ?? Number.POSITIVE_INFINITY,
+                 expansionVelocity: record?.expansionVelocity ?? 0,
+                 peakExpansionVelocity: record?.peakExpansionVelocity ?? 0,
+--- PASS69.506/src/xr/hands/XRImmersiveHandRuntimeAuthority.js
++++ PASS69.507/src/xr/hands/XRImmersiveHandRuntimeAuthority.js
+@@ -4,7 +4,7 @@
+ import { XRImmersiveCardRailHandInteraction } from "./XRImmersiveCardRailHandInteraction.js";
+ import { XRHolographicHandRenderer } from "./XRHolographicHandRenderer.js";
+ import { XRHandSprawlGestureResolver } from "./XRHandSprawlGestureResolver.js";
+-import { XRHandPresentationAuthority } from "./XRHandPresentationAuthority.js";
++import { XRHandPresentationAuthority, XR_HAND_PRESENTATION_PHASE } from "./XRHandPresentationAuthority.js";
+ import { XRHandMaterializationEffect } from "./XRHandMaterializationEffect.js";
+ import { XRHandDematerializationEffect } from "./XRHandDematerializationEffect.js";
+ import { XRHandRayPointerSystem, XR_HAND_RAY_INTERACTION_TYPE, XR_HAND_RAIL_GESTURE_INTERACTION_TYPE, XR_HAND_ABOUT_ARC_GESTURE_INTERACTION_TYPE, XR_HAND_RAY_PARTICIPATION } from "./XRHandRayPointerSystem.js";
+@@ -26,6 +26,59 @@
+ const EMPTY_ROOTS = Object.freeze([]);
+ const RESTRICTED_GESTURE_AIM_POINTER_STATE = Object.freeze({ phase: "extended" });
+ 
++export const XR_HAND_SESSION_PRESENTATION_PHASE = Object.freeze({
++    INACTIVE: "inactive",
++    ACTIVE: "active",
++    SUSPENDED: "suspended",
++    RESUMING: "resuming",
++});
++
++export const XR_HAND_SESSION_PRESENTATION_EVENT = Object.freeze({
++    SESSION_STARTED: "session-started",
++    XR_VISIBILITY_SUSPENDED: "xr-visibility-suspended",
++    XR_VISIBILITY_RESTORED: "xr-visibility-restored",
++    PRESENTATION_RESUMED: "presentation-resumed",
++    SESSION_STOPPED: "session-stopped",
++});
++
++const XR_HAND_SESSION_PRESENTATION_TRANSITIONS = Object.freeze({
++    [XR_HAND_SESSION_PRESENTATION_PHASE.INACTIVE]: Object.freeze({
++        [XR_HAND_SESSION_PRESENTATION_EVENT.SESSION_STARTED]: XR_HAND_SESSION_PRESENTATION_PHASE.ACTIVE,
++    }),
++    [XR_HAND_SESSION_PRESENTATION_PHASE.ACTIVE]: Object.freeze({
++        [XR_HAND_SESSION_PRESENTATION_EVENT.XR_VISIBILITY_SUSPENDED]: XR_HAND_SESSION_PRESENTATION_PHASE.SUSPENDED,
++        [XR_HAND_SESSION_PRESENTATION_EVENT.SESSION_STOPPED]: XR_HAND_SESSION_PRESENTATION_PHASE.INACTIVE,
++    }),
++    [XR_HAND_SESSION_PRESENTATION_PHASE.SUSPENDED]: Object.freeze({
++        [XR_HAND_SESSION_PRESENTATION_EVENT.XR_VISIBILITY_RESTORED]: XR_HAND_SESSION_PRESENTATION_PHASE.RESUMING,
++        [XR_HAND_SESSION_PRESENTATION_EVENT.SESSION_STOPPED]: XR_HAND_SESSION_PRESENTATION_PHASE.INACTIVE,
++    }),
++    [XR_HAND_SESSION_PRESENTATION_PHASE.RESUMING]: Object.freeze({
++        [XR_HAND_SESSION_PRESENTATION_EVENT.PRESENTATION_RESUMED]: XR_HAND_SESSION_PRESENTATION_PHASE.ACTIVE,
++        [XR_HAND_SESSION_PRESENTATION_EVENT.XR_VISIBILITY_SUSPENDED]: XR_HAND_SESSION_PRESENTATION_PHASE.SUSPENDED,
++        [XR_HAND_SESSION_PRESENTATION_EVENT.SESSION_STOPPED]: XR_HAND_SESSION_PRESENTATION_PHASE.INACTIVE,
++    }),
++});
++
++const XR_HAND_SESSION_VISIBILITY_EVENT = Object.freeze({
++    visible: XR_HAND_SESSION_PRESENTATION_EVENT.XR_VISIBILITY_RESTORED,
++    "visible-blurred": XR_HAND_SESSION_PRESENTATION_EVENT.XR_VISIBILITY_SUSPENDED,
++    hidden: XR_HAND_SESSION_PRESENTATION_EVENT.XR_VISIBILITY_SUSPENDED,
++});
++
++const XR_CONTROLLER_PHYSICAL_PRESENTATION_EVENT = Object.freeze({
++    ENSURE_MATERIALIZED: "ensure-materialized",
++    OBSERVE_ONLY: "observe-only",
++});
++
++const XR_CONTROLLER_PHYSICAL_PRESENTATION_EVENT_BY_STATE = Object.freeze({
++    "pickup-candidate": XR_CONTROLLER_PHYSICAL_PRESENTATION_EVENT.ENSURE_MATERIALIZED,
++    held: XR_CONTROLLER_PHYSICAL_PRESENTATION_EVENT.ENSURE_MATERIALIZED,
++    "release-candidate": XR_CONTROLLER_PHYSICAL_PRESENTATION_EVENT.OBSERVE_ONLY,
++    released: XR_CONTROLLER_PHYSICAL_PRESENTATION_EVENT.OBSERVE_ONLY,
++    unknown: XR_CONTROLLER_PHYSICAL_PRESENTATION_EVENT.OBSERVE_ONLY,
++});
++
+ const PROFILE = Object.freeze({
+     spatialCard: Object.freeze({
+         regionRadiusMeters: 1.75,
+@@ -350,6 +403,8 @@
+             ["right", "unknown"],
+         ]);
+         this.currentFrameNowMs = 0;
++        this.handSessionPresentationPhase = XR_HAND_SESSION_PRESENTATION_PHASE.INACTIVE;
++        this.handSessionPresentationReason = "created";
+         this.isLimbBusyForNavigationBound = (handedness, modality) => this.isLimbBusyForNavigation(handedness, modality);
+         this.isVisibilityGestureActiveBound = (handedness) => this.handSprawlGesture.isActive?.(handedness) === true;
+         this.cancelLimbGestureHandRayBound = (handedness, reason) => this.handRay.cancelHand?.(handedness, this.arbiter, this.events, this.currentFrameNowMs, reason);
+@@ -388,6 +443,11 @@
+         const handEntryNowMs = performance.now();
+         this.handPresentation.materializeHand?.("left", "automatic-session-entry", handEntryNowMs);
+         this.handPresentation.materializeHand?.("right", "automatic-session-entry", handEntryNowMs);
++        this.dispatchHandSessionPresentationEvent(
++            XR_HAND_SESSION_PRESENTATION_EVENT.SESSION_STARTED,
++            handEntryNowMs,
++            "immersive-session-start",
++        );
+         for (const lane of this.handLaneBySide.values()) {
+             lane.active = false;
+             lane.interactionArmed = false;
+@@ -424,22 +484,87 @@
+             const physicalState = this.getControllerPhysicalState(handedness);
+             const previousState = this.controllerPhysicalStateBySide.get(handedness) ?? "unknown";
+             this.input?.sourceRegistry?.observeControllerPhysicalState?.(handedness, physicalState, nowMs);
+-
+             if (physicalState === previousState)
+                 continue;
+             this.controllerPhysicalStateBySide.set(handedness, physicalState);
+-            if (physicalState === "pickup-candidate" || physicalState === "held") {
+-                // PASS69.506 — controller pickup is an idempotent
+-                // ENSURE_MATERIALIZED event. Release never issues the inverse.
+-                this.handPresentation?.materializeHand?.(
+-                    handedness,
+-                    "automatic-controller-grasp",
+-                    nowMs,
+-                );
+-            }
++            this.dispatchControllerPhysicalPresentationEvent(
++                handedness,
++                XR_CONTROLLER_PHYSICAL_PRESENTATION_EVENT_BY_STATE[physicalState]
++                    ?? XR_CONTROLLER_PHYSICAL_PRESENTATION_EVENT.OBSERVE_ONLY,
++                nowMs,
++            );
+         }
+     }
+ 
++    dispatchControllerPhysicalPresentationEvent(handedness, event, nowMs) {
++        const handlers = {
++            [XR_CONTROLLER_PHYSICAL_PRESENTATION_EVENT.ENSURE_MATERIALIZED]: () => this.handPresentation?.materializeHand?.(
++                handedness,
++                "automatic-controller-grasp",
++                nowMs,
++            ),
++            [XR_CONTROLLER_PHYSICAL_PRESENTATION_EVENT.OBSERVE_ONLY]: () => null,
++        };
++        handlers[event]?.();
++    }
++
++    dispatchHandSessionPresentationEvent(event, nowMs, reason = event) {
++        const nextPhase = XR_HAND_SESSION_PRESENTATION_TRANSITIONS[this.handSessionPresentationPhase]?.[event];
++        if (!nextPhase)
++            return false;
++        const previousPhase = this.handSessionPresentationPhase;
++        this.handSessionPresentationPhase = nextPhase;
++        this.handSessionPresentationReason = reason;
++        const effectKey = `${previousPhase}->${nextPhase}`;
++        const effects = {
++            [`${XR_HAND_SESSION_PRESENTATION_PHASE.ACTIVE}->${XR_HAND_SESSION_PRESENTATION_PHASE.SUSPENDED}`]: () => this.suspendHandPresentationForXRVisibility(nowMs),
++            [`${XR_HAND_SESSION_PRESENTATION_PHASE.RESUMING}->${XR_HAND_SESSION_PRESENTATION_PHASE.SUSPENDED}`]: () => this.suspendHandPresentationForXRVisibility(nowMs),
++            [`${XR_HAND_SESSION_PRESENTATION_PHASE.SUSPENDED}->${XR_HAND_SESSION_PRESENTATION_PHASE.RESUMING}`]: () => this.resumeHandPresentationAfterXRVisibility(nowMs),
++            [`${XR_HAND_SESSION_PRESENTATION_PHASE.RESUMING}->${XR_HAND_SESSION_PRESENTATION_PHASE.ACTIVE}`]: () => null,
++            [`${XR_HAND_SESSION_PRESENTATION_PHASE.INACTIVE}->${XR_HAND_SESSION_PRESENTATION_PHASE.ACTIVE}`]: () => null,
++            [`${XR_HAND_SESSION_PRESENTATION_PHASE.ACTIVE}->${XR_HAND_SESSION_PRESENTATION_PHASE.INACTIVE}`]: () => null,
++            [`${XR_HAND_SESSION_PRESENTATION_PHASE.SUSPENDED}->${XR_HAND_SESSION_PRESENTATION_PHASE.INACTIVE}`]: () => null,
++            [`${XR_HAND_SESSION_PRESENTATION_PHASE.RESUMING}->${XR_HAND_SESSION_PRESENTATION_PHASE.INACTIVE}`]: () => null,
++        };
++        effects[effectKey]?.();
++        return true;
++    }
++
++    handleSessionVisibilityState(visibilityState, nowMs = performance.now()) {
++        const state = String(visibilityState ?? "visible");
++        const event = XR_HAND_SESSION_VISIBILITY_EVENT[state];
++        return event
++            ? this.dispatchHandSessionPresentationEvent(event, nowMs, `xr-session-visibility:${state}`)
++            : false;
++    }
++
++    suspendHandPresentationForXRVisibility(nowMs) {
++        this.handSprawlGesture.reset?.();
++        this.handPresentation?.dematerializeHand?.("left", "xr-session-visibility-suspended", nowMs);
++        this.handPresentation?.dematerializeHand?.("right", "xr-session-visibility-suspended", nowMs);
++    }
++
++    resumeHandPresentationAfterXRVisibility(nowMs) {
++        this.handPresentation?.materializeHand?.("left", "xr-session-visibility-restored", nowMs);
++        this.handPresentation?.materializeHand?.("right", "xr-session-visibility-restored", nowMs);
++    }
++
++    reconcileHandSessionPresentation(nowMs) {
++        if (this.handSessionPresentationPhase !== XR_HAND_SESSION_PRESENTATION_PHASE.RESUMING)
++            return false;
++        const left = this.handPresentation?.settleRecord?.(this.handPresentation?.getRecord?.("left"), nowMs);
++        const right = this.handPresentation?.settleRecord?.(this.handPresentation?.getRecord?.("right"), nowMs);
++        const bothMaterialized = left?.phase === XR_HAND_PRESENTATION_PHASE.MATERIALIZED
++            && right?.phase === XR_HAND_PRESENTATION_PHASE.MATERIALIZED;
++        return bothMaterialized
++            ? this.dispatchHandSessionPresentationEvent(
++                XR_HAND_SESSION_PRESENTATION_EVENT.PRESENTATION_RESUMED,
++                nowMs,
++                "xr-session-hand-presentation-resumed",
++            )
++            : false;
++    }
++
+     reconcileGestureHandsAfterPhysicalState(hands, gestureHands, nowMs) {
+         gestureHands.length = 0;
+         for (let i = 0; i < hands.length; i++) {
+@@ -464,6 +589,8 @@
+     getDiagnostics() {
+         return {
+             running: this.running,
++            handSessionPresentationPhase: this.handSessionPresentationPhase,
++            handSessionPresentationReason: this.handSessionPresentationReason,
+             sampler: this.sampler.getDiagnostics?.() ?? [],
+             poke: this.poke.getDiagnostics?.() ?? null,
+             immersiveCards: this.immersiveCards.getDiagnostics?.() ?? [],
+@@ -703,6 +830,7 @@
+         this.limbMotion.update?.(hands, controllerStates, this.input?.sourceRegistry, dt, nowMs);
+         this.gestures.reconcileAuthoritativeMode(gestureHands, nowMs);
+         this.currentFrameNowMs = nowMs;
++        this.reconcileHandSessionPresentation(nowMs);
+         this.limbNavigationGestures.update?.(
+             this.limbMotion,
+             gestureHands,
+@@ -1366,6 +1494,11 @@
+         }
+         this.confirmGesture.reset?.();
+         this.handSprawlGesture.reset?.();
++        this.dispatchHandSessionPresentationEvent(
++            XR_HAND_SESSION_PRESENTATION_EVENT.SESSION_STOPPED,
++            performance.now(),
++            "immersive-runtime-dispose",
++        );
+         this.handPresentation.reset?.(performance.now());
+         this.handRay.dispose?.(this.arbiter, this.events);
+         this.holographicHands.dispose?.();

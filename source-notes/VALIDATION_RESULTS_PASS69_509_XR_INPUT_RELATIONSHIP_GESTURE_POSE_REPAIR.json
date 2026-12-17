@@ -1,0 +1,64 @@
+{
+  "checkpoint": "PASS69.509 XR INPUT RELATIONSHIP / GESTURE / POSE REPAIR",
+  "productionFilesChangedFromPrevious509": [
+    "src/xr/hands/XRControllerHandGraspSolver.js",
+    "src/xr/hands/XRHolographicHandRenderer.js",
+    "src/xr/hands/XRImmersiveLimbNavigationGestureResolver.js"
+  ],
+  "productionFileCountChangedFromPrevious509": 3,
+  "cumulativeProductionDeltaVsPass69_508": 34,
+  "sourceDeployParity": {
+    "src/xr/hands/XRControllerHandGraspSolver.js": true,
+    "src/xr/hands/XRHolographicHandRenderer.js": true,
+    "src/xr/hands/XRImmersiveLimbNavigationGestureResolver.js": true
+  },
+  "moduleModeParse": {
+    "source": {
+      "parsed": 385,
+      "failed": 0
+    },
+    "deploy": {
+      "parsed": 385,
+      "failed": 0
+    }
+  },
+  "focusedContractChecks": {
+    "partialEvidenceReleaseAt72HzFrames": 26,
+    "partialEvidenceReleaseHoldSeconds": 0.35,
+    "nearWristDoesNotRelease": true,
+    "forwardPressExampleAccepted": true,
+    "lateralSlapExampleRejectedAsSelect": true,
+    "diagonalWaveExampleRejectedAsSelect": true,
+    "originPoseGateOneJointHidden": true,
+    "originPoseGateNineteenJointsHidden": true,
+    "partialPoseTwentyJointsWithWristAccepted": true
+  },
+  "slapBackConstants": {
+    "count": 13,
+    "allUnchanged": true
+  },
+  "protectedAuthoritiesByteIdenticalToPass69_508": {
+    "src/xr/hands/XRHandSprawlGestureResolver.js": true,
+    "src/xr/hands/XRHandPresentationAuthority.js": true,
+    "src/xr/input/XRInputSourceRegistry.js": true
+  },
+  "assetIntegrity": {
+    "sourceGlbs": {
+      "baselineCount": 31,
+      "currentCount": 31,
+      "allByteIdentical": true
+    },
+    "deployGlbs": {
+      "baselineCount": 425,
+      "currentCount": 425,
+      "allByteIdentical": true
+    },
+    "contactSnapshotPngs": {
+      "baselineCount": 9,
+      "currentCount": 9,
+      "allByteIdentical": true
+    }
+  },
+  "patchDryRunAgainstPrevious509": true,
+  "physicalQuestTestPerformed": false
+}

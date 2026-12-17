@@ -1,0 +1,1000 @@
+diff -ruN /mnt/data/pass69_492_base/src/JamOSXRAdapter.js /mnt/data/pass69_492_work/src/JamOSXRAdapter.js
+--- /mnt/data/pass69_492_base/src/JamOSXRAdapter.js	2026-08-20 13:49:32.000000000 +0000
++++ /mnt/data/pass69_492_work/src/JamOSXRAdapter.js	2026-08-22 04:50:01.831989302 +0000
+@@ -18,6 +18,9 @@
+ import { XRNativeWaterRippleField } from "./xr/effects/XRNativeWaterRippleField.js";
+ import { XRInteractionTrailMesh } from "./xr/effects/XRInteractionTrailMesh.js";
+ import { XRNativeCursorSystem } from "./xr/input/XRNativeCursorSystem.js";
++import { XRRealityBendRippleEffect } from "./xr/reality-bend/XRRealityBendRippleEffect.js";
++import { XRControllerRealityBendEmitter } from "./xr/reality-bend/XRControllerRealityBendEmitter.js";
++import { XRRealityBendProtectionRegistry } from "./xr/reality-bend/XRRealityBendProtectionRegistry.js";
+ import { XRBrowserCursorSystem } from "./xr/input/XRBrowserCursorSystem.js";
+ import { XRPanelAnchorPyramid } from "./XRPanelAnchorPyramid.js";
+ import { addXRDeveloperModeListener, isXRDeveloperModeEnabled as isXRDeveloperModeAuthorityEnabled } from "./XRDeveloperModeAuthority.js";
+@@ -66,6 +69,9 @@
+     input;
+     nativeCursor;
+     xrBrowserCursor;
++    realityBendRippleEffect;
++    controllerRealityBendEmitter;
++    realityBendProtectionRegistry;
+     xrBrowserCursorBridgeEnabledLastFrame = false;
+     nativeCursorOwnerLastFrame = 'none';
+     bridge;
+@@ -428,6 +434,34 @@
+             isSubmissionAllowed: () => false,
+         });
+         this.input.setNativeCursorSystem?.(this.nativeCursor);
++        this.realityBendProtectionRegistry = new XRRealityBendProtectionRegistry();
++        this.realityBendRippleEffect = new XRRealityBendRippleEffect({
++            enabled: true,
++            visible: true,
++            xrSessionActive: false,
++            maxSources: 3,
++            duration: 1.12,
++            maxRadius: 0.74,
++            softness: 0.095,
++            strength: 0.82,
++            anisotropy: 0.36,
++        });
++        this.realityBendRippleEffect.attach(opts.scene);
++        this.realityBendProtectionRegistry.protect(this.realityBendRippleEffect.group, 'reality-bend-self-protection');
++        this.controllerRealityBendEmitter = new XRControllerRealityBendEmitter({
++            effect: this.realityBendRippleEffect,
++            protectionRegistry: this.realityBendProtectionRegistry,
++            getControllerPointers: () => this.input.getControllerStates?.() ?? [],
++            getNowSeconds: () => {
++                try { return performance.now() * 0.001; }
++                catch { return Date.now() * 0.001; }
++            },
++            fallbackDistanceMeters: 2.4,
++            radius: 0.74,
++            duration: 1.12,
++            strength: 0.82,
++            anisotropy: 0.36,
++        });
+         this.syncXRNativeCursorOwnershipState("constructor");
+         this.billboard = new XRBoxArtHorizonBackdrop();
+         this.handPresence = new XRHandPresenceMeshes({ renderer: opts.renderer, scene: opts.scene, debugVisible: this.isXRDeveloperModeEnabled() });
+@@ -462,6 +496,10 @@
+         this.buildSpatialHud();
+         try {
+             globalThis.__JAMOS_XR_ADAPTER__ = this;
++            globalThis.__JAMOS_XR_REALITY_BEND__ = Object.freeze({
++                setEnabled: (enabled, reason = 'debug-api') => this.setRealityBendRippleEnabled(enabled, reason),
++                getDiagnostics: () => this.getRealityBendRippleDiagnostics(),
++            });
+         }
+         catch { }
+     }
+@@ -1061,6 +1099,23 @@
+             authority: this.nativeCursor.getTrailAuthorityDiagnostics?.() ?? null,
+         };
+     }
++    setRealityBendRippleEnabled(enabled, reason = 'settings') {
++        const next = enabled === true;
++        this.realityBendRippleEffect?.setUserEnabled?.(next, reason);
++        this.controllerRealityBendEmitter?.setUserEnabled?.(next, reason);
++        return next;
++    }
++    getRealityBendRippleDiagnostics() {
++        return {
++            pass: 'PASS69.492-controller-cursor-emitter-foundation',
++            effect: this.realityBendRippleEffect?.getDiagnostics?.() ?? null,
++            emitter: this.controllerRealityBendEmitter?.getDiagnostics?.() ?? null,
++            protection: this.realityBendProtectionRegistry?.getDiagnostics?.() ?? null,
++            inputScope: 'controllers-and-xr-native-cursor-only',
++            handsEnabledForRealityBend: false,
++            gazeEnabledForRealityBend: false,
++        };
++    }
+     install() {
+         if (this.installed)
+             return;
+@@ -1283,6 +1338,8 @@
+         this.opts.core.setMode(kind === "ar" ? "xr-ar" : "xr-vr");
+         this.opts.gateRegistry.disableAllForXR("JamOSXRAdapter.enter");
+         this.syncXRNativeCursorOwnershipState("immersive-enter");
++        this.realityBendRippleEffect?.setXRSessionActive?.(true, 'immersive-enter');
++        this.controllerRealityBendEmitter?.setRuntimeEnabled?.(true, 'immersive-enter');
+         this.last = performance.now();
+         this.background.setMode(kind === "ar" ? "ar" : "vr");
+         this.snapUiToUser();
+@@ -1396,6 +1453,8 @@
+         this.spatialHudRoot.visible = false;
+         this.billboard.plane.visible = false;
+         this.billboardLayer.root.visible = false;
++        this.controllerRealityBendEmitter?.setRuntimeEnabled?.(false, 'immersive-exit');
++        this.realityBendRippleEffect?.setXRSessionActive?.(false, 'immersive-exit');
+         // Uninstall hand presence meshes and reset input arbiter on session end.
+         try {
+             this.handPresence.uninstall();
+@@ -1580,6 +1639,14 @@
+             // with visuals and effects dormant its update is skipped entirely.
+             if (this.nativeCursor.hasActiveWork?.() !== false)
+                 this.nativeCursor.update?.(dt, now / 1000);
++            this.controllerRealityBendEmitter?.update?.(now / 1000, {
++                uiHits,
++                arcSpineHits,
++                semanticHits,
++                mode: this.opts.modeGate.getMode?.(),
++            });
++            if (this.realityBendRippleEffect?.hasActiveWork?.())
++                this.realityBendRippleEffect.update?.(now / 1000);
+             // Pass 69.16: rebuilding the full input diagnostics snapshot (object spread
+             // + shallowMerge + incident-context sync, ~4 allocations) every XR frame is
+             // wasted work when no developer panel/console is visible to consume it. Gate
+diff -ruN /mnt/data/pass69_492_base/src/xr/reality-bend/XRControllerRealityBendEmitter.js /mnt/data/pass69_492_work/src/xr/reality-bend/XRControllerRealityBendEmitter.js
+--- /mnt/data/pass69_492_base/src/xr/reality-bend/XRControllerRealityBendEmitter.js	1970-01-01 00:00:00.000000000 +0000
++++ /mnt/data/pass69_492_work/src/xr/reality-bend/XRControllerRealityBendEmitter.js	2026-08-22 04:49:37.914338926 +0000
+@@ -0,0 +1,152 @@
++import * as THREE from 'three';
++
++function nowSeconds() {
++    try { return performance.now() * 0.001; }
++    catch { return Date.now() * 0.001; }
++}
++
++function normalizeOptions(options = {}) {
++    return {
++        effect: options.effect ?? null,
++        protectionRegistry: options.protectionRegistry ?? null,
++        getControllerPointers: typeof options.getControllerPointers === 'function' ? options.getControllerPointers : (() => []),
++        getNowSeconds: typeof options.getNowSeconds === 'function' ? options.getNowSeconds : nowSeconds,
++        fallbackDistanceMeters: Math.max(0.35, Number(options.fallbackDistanceMeters) || 2.4),
++        radius: Math.max(0.16, Number(options.radius) || 0.74),
++        duration: Math.max(0.24, Number(options.duration) || 1.12),
++        strength: Math.max(0, Number(options.strength) || 0.82),
++        softness: Math.max(0.018, Number(options.softness) || 0.095),
++        anisotropy: THREE.MathUtils.clamp(Number(options.anisotropy) || 0.36, 0, 1.25),
++    };
++}
++
++export class XRControllerRealityBendEmitter {
++    options;
++    userEnabled = true;
++    runtimeEnabled = true;
++    inputSourceActive = true;
++    disposed = false;
++    tmpOrigin = new THREE.Vector3();
++    tmpDirection = new THREE.Vector3(0, 0, -1);
++    diagnostics = {
++        lastReason: 'constructor',
++        lastEmitAt: 0,
++        emitCount: 0,
++        blockCount: 0,
++        lastBlockedReason: '',
++        lastPointerId: '',
++        handsIgnored: true,
++        gazeIgnored: true,
++    };
++
++    constructor(options = {}) {
++        this.options = normalizeOptions(options);
++    }
++
++    setUserEnabled(enabled, reason = 'user-enabled') {
++        if (this.disposed)
++            return false;
++        this.userEnabled = enabled === true;
++        this.diagnostics.lastReason = reason;
++        return this.userEnabled;
++    }
++
++    setRuntimeEnabled(enabled, reason = 'runtime-enabled') {
++        if (this.disposed)
++            return false;
++        this.runtimeEnabled = enabled === true;
++        this.diagnostics.lastReason = reason;
++        return this.runtimeEnabled;
++    }
++
++    setInputSourceActive(active, reason = 'input-source-active') {
++        if (this.disposed)
++            return false;
++        this.inputSourceActive = active === true;
++        this.diagnostics.lastReason = reason;
++        return this.inputSourceActive;
++    }
++
++    canEmit() {
++        return !this.disposed
++            && this.userEnabled
++            && this.runtimeEnabled
++            && this.inputSourceActive
++            && !!this.options.effect;
++    }
++
++    update(now = this.options.getNowSeconds(), context = {}) {
++        if (!this.canEmit())
++            return false;
++        const pointers = this.options.getControllerPointers?.() ?? [];
++        let emitted = false;
++        for (const pointer of pointers) {
++            if (!pointer)
++                continue;
++            if (pointer.kind !== 'controller')
++                continue;
++            if (!pointer.connected || pointer.group?.visible === false)
++                continue;
++            if (pointer.selectJustPressed !== true)
++                continue;
++            if (this.options.protectionRegistry?.isProtectedPointerTarget?.(pointer, context)) {
++                this.diagnostics.blockCount += 1;
++                this.diagnostics.lastBlockedReason = this.options.protectionRegistry?.getDiagnostics?.()?.lastReason ?? 'protected-target';
++                this.diagnostics.lastPointerId = String(pointer.id ?? '');
++                continue;
++            }
++            const event = this.resolveRippleEvent(pointer, now);
++            if (!event)
++                continue;
++            if (this.options.effect.emit?.(event)) {
++                emitted = true;
++                this.diagnostics.emitCount += 1;
++                this.diagnostics.lastEmitAt = now;
++                this.diagnostics.lastPointerId = String(pointer.id ?? '');
++                this.diagnostics.lastBlockedReason = '';
++            }
++        }
++        return emitted;
++    }
++
++    resolveRippleEvent(pointer, now) {
++        const ray = pointer?.raycaster?.ray;
++        if (!ray?.origin || !ray?.direction)
++            return null;
++        this.tmpDirection.copy(ray.direction);
++        if (this.tmpDirection.lengthSq() <= 0.000001)
++            return null;
++        this.tmpDirection.normalize();
++        this.tmpOrigin.copy(ray.origin).addScaledVector(this.tmpDirection, this.options.fallbackDistanceMeters);
++        return {
++            origin: this.tmpOrigin,
++            direction: this.tmpDirection,
++            startedAt: Number.isFinite(now) ? now : this.options.getNowSeconds(),
++            duration: this.options.duration,
++            radius: this.options.radius,
++            softness: this.options.softness,
++            strength: this.options.strength,
++            anisotropy: this.options.anisotropy,
++            sourceKind: 'controller-cursor',
++            sourceId: String(pointer.id ?? pointer.index ?? 'controller'),
++            handedness: pointer.handedness === 'left' || pointer.handedness === 'right' ? pointer.handedness : 'none',
++            phase: 'controller-cursor:empty-space:pre_pull-dimple-flight_crest-echo-reseal',
++        };
++    }
++
++    getDiagnostics() {
++        return {
++            userEnabled: this.userEnabled,
++            runtimeEnabled: this.runtimeEnabled,
++            inputSourceActive: this.inputSourceActive,
++            disposed: this.disposed,
++            ...this.diagnostics,
++        };
++    }
++
++    dispose() {
++        this.disposed = true;
++        this.options.effect = null;
++        this.options.protectionRegistry = null;
++    }
++}
+diff -ruN /mnt/data/pass69_492_base/src/xr/reality-bend/XRRealityBendProtectionRegistry.js /mnt/data/pass69_492_work/src/xr/reality-bend/XRRealityBendProtectionRegistry.js
+--- /mnt/data/pass69_492_base/src/xr/reality-bend/XRRealityBendProtectionRegistry.js	1970-01-01 00:00:00.000000000 +0000
++++ /mnt/data/pass69_492_work/src/xr/reality-bend/XRRealityBendProtectionRegistry.js	2026-08-22 04:49:37.913602644 +0000
+@@ -0,0 +1,145 @@
++const PROTECTED_MARKERS = Object.freeze([
++    'jamosXRRealityBendProtected',
++    'jamosXRRealityBendExempt',
++    'jamosXRInteractionBlocked',
++    'jamosXRNativeCursorVisual',
++    'jamosXRAboutArcOrbRole',
++]);
++
++function objectHasTruthyMarker(object, markers) {
++    let current = object ?? null;
++    while (current) {
++        const data = current.userData ?? null;
++        if (data) {
++            for (const marker of markers) {
++                if (data[marker] === true || (marker === 'jamosXRAboutArcOrbRole' && data[marker]))
++                    return true;
++            }
++        }
++        current = current.parent ?? null;
++    }
++    return false;
++}
++
++function objectHasAllowMarker(object) {
++    let current = object ?? null;
++    while (current) {
++        if (current.userData?.jamosXRRealityBendAllow === true)
++            return true;
++        current = current.parent ?? null;
++    }
++    return false;
++}
++
++export class XRRealityBendProtectionRegistry {
++    protectedObjects = new WeakSet();
++    allowedObjects = new WeakSet();
++    diagnostics = {
++        lastReason: 'constructor',
++        lastBlocked: false,
++        lastPointerId: '',
++        lastTargetId: '',
++        protectedCountApprox: 0,
++        allowedCountApprox: 0,
++    };
++
++    protect(object, reason = 'protected') {
++        if (!object?.isObject3D)
++            return false;
++        this.protectedObjects.add(object);
++        object.userData.jamosXRRealityBendProtected = true;
++        this.diagnostics.protectedCountApprox += 1;
++        this.diagnostics.lastReason = reason;
++        return true;
++    }
++
++    allow(object, reason = 'allow') {
++        if (!object?.isObject3D)
++            return false;
++        this.allowedObjects.add(object);
++        object.userData.jamosXRRealityBendAllow = true;
++        this.diagnostics.allowedCountApprox += 1;
++        this.diagnostics.lastReason = reason;
++        return true;
++    }
++
++    unprotect(object) {
++        if (object?.userData)
++            object.userData.jamosXRRealityBendProtected = false;
++        return true;
++    }
++
++    unallow(object) {
++        if (object?.userData)
++            object.userData.jamosXRRealityBendAllow = false;
++        return true;
++    }
++
++    isAllowedObject(object) {
++        return !!object && (this.allowedObjects.has(object) || objectHasAllowMarker(object));
++    }
++
++    isProtectedObject(object) {
++        if (!object)
++            return false;
++        if (this.isAllowedObject(object))
++            return false;
++        return this.protectedObjects.has(object) || objectHasTruthyMarker(object, PROTECTED_MARKERS);
++    }
++
++    findPointerHit(pointer, context = {}) {
++        const pointerId = pointer?.id ?? pointer?.pointerId ?? '';
++        const candidates = [context.semanticHits, context.arcSpineHits, context.uiHits];
++        for (const list of candidates) {
++            if (!Array.isArray(list))
++                continue;
++            for (const hit of list) {
++                if (!hit)
++                    continue;
++                if (pointerId && hit.pointerId && hit.pointerId !== pointerId)
++                    continue;
++                if (pointer?.index != null && hit.controllerIndex != null && hit.controllerIndex !== pointer.index)
++                    continue;
++                return hit;
++            }
++        }
++        return null;
++    }
++
++    isProtectedPointerTarget(pointer, context = {}) {
++        if (!pointer || pointer.kind !== 'controller') {
++            this.recordBlock(pointer, null, 'non-controller-source');
++            return true;
++        }
++        const hit = this.findPointerHit(pointer, context);
++        if (!hit) {
++            this.recordAllow(pointer, 'empty-space');
++            return false;
++        }
++        const object = hit.object ?? hit.target?.object ?? null;
++        if (this.isAllowedObject(object)) {
++            this.recordAllow(pointer, 'explicit-allow');
++            return false;
++        }
++        this.recordBlock(pointer, hit, 'live-hit-target');
++        return true;
++    }
++
++    recordBlock(pointer, hit, reason) {
++        this.diagnostics.lastReason = reason;
++        this.diagnostics.lastBlocked = true;
++        this.diagnostics.lastPointerId = String(pointer?.id ?? '');
++        this.diagnostics.lastTargetId = String(hit?.target?.id ?? hit?.object?.name ?? '');
++    }
++
++    recordAllow(pointer, reason) {
++        this.diagnostics.lastReason = reason;
++        this.diagnostics.lastBlocked = false;
++        this.diagnostics.lastPointerId = String(pointer?.id ?? '');
++        this.diagnostics.lastTargetId = '';
++    }
++
++    getDiagnostics() {
++        return { ...this.diagnostics };
++    }
++}
+diff -ruN /mnt/data/pass69_492_base/src/xr/reality-bend/XRRealityBendRippleEffect.js /mnt/data/pass69_492_work/src/xr/reality-bend/XRRealityBendRippleEffect.js
+--- /mnt/data/pass69_492_base/src/xr/reality-bend/XRRealityBendRippleEffect.js	1970-01-01 00:00:00.000000000 +0000
++++ /mnt/data/pass69_492_work/src/xr/reality-bend/XRRealityBendRippleEffect.js	2026-08-22 04:49:37.912908253 +0000
+@@ -0,0 +1,565 @@
++import * as THREE from 'three';
++
++const DEFAULT_MAX_SOURCES = 3;
++const DEFAULT_CONFIG = Object.freeze({
++    enabled: true,
++    visible: true,
++    xrSessionActive: false,
++    maxSources: DEFAULT_MAX_SOURCES,
++    duration: 1.12,
++    maxRadius: 0.74,
++    softness: 0.095,
++    strength: 0.82,
++    anisotropy: 0.36,
++    prePressure: 0.072,
++    dimpleRadius: 0.14,
++    dimpleDecay: 5.2,
++    fieldDisplacementMeters: 0.032,
++    prismA: 0xfff1d8,
++    prismB: 0xbfd9ff,
++    clearCore: 0xffffff,
++});
++
++const UP = new THREE.Vector3(0, 1, 0);
++
++function clamp01(value) {
++    return THREE.MathUtils.clamp(Number(value) || 0, 0, 1);
++}
++
++function smooth01(value) {
++    const t = clamp01(value);
++    return t * t * (3 - 2 * t);
++}
++
++function gaussian(value, width) {
++    const w = Math.max(0.0001, Math.abs(width));
++    const x = value / w;
++    return Math.exp(-(x * x));
++}
++
++function nowSeconds() {
++    try { return performance.now() * 0.001; }
++    catch { return Date.now() * 0.001; }
++}
++
++function normalizeConfig(options = {}) {
++    const merged = { ...DEFAULT_CONFIG, ...(options || {}) };
++    return {
++        ...merged,
++        maxSources: Math.max(1, Math.min(6, Math.floor(merged.maxSources ?? DEFAULT_MAX_SOURCES))),
++        duration: Math.max(0.22, Number(merged.duration) || DEFAULT_CONFIG.duration),
++        maxRadius: Math.max(0.12, Number(merged.maxRadius) || DEFAULT_CONFIG.maxRadius),
++        softness: Math.max(0.018, Number(merged.softness) || DEFAULT_CONFIG.softness),
++        strength: Math.max(0, Number(merged.strength) || DEFAULT_CONFIG.strength),
++        anisotropy: THREE.MathUtils.clamp(Number(merged.anisotropy) || DEFAULT_CONFIG.anisotropy, 0, 1.25),
++        prePressure: THREE.MathUtils.clamp(Number(merged.prePressure) || DEFAULT_CONFIG.prePressure, 0, 0.22),
++        dimpleRadius: Math.max(0.035, Number(merged.dimpleRadius) || DEFAULT_CONFIG.dimpleRadius),
++        dimpleDecay: Math.max(0.1, Number(merged.dimpleDecay) || DEFAULT_CONFIG.dimpleDecay),
++        fieldDisplacementMeters: Math.max(0, Number(merged.fieldDisplacementMeters) || DEFAULT_CONFIG.fieldDisplacementMeters),
++    };
++}
++
++const REALITY_BEND_VERTEX = /* glsl */ `
++varying vec3 vLocalNormal;
++varying vec3 vWorldNormal;
++varying vec3 vViewDir;
++varying float vShearNoise;
++
++uniform float uAge;
++uniform float uDuration;
++uniform float uStrength;
++uniform float uShellKind;
++uniform float uShellPulse;
++
++float jamosHash31(vec3 p) {
++  p = fract(p * 0.1031);
++  p += dot(p, p.yzx + 33.33);
++  return fract((p.x + p.y) * p.z);
++}
++
++void main() {
++  vec3 n = normalize(position);
++  float phase = clamp(uAge / max(0.0001, uDuration), 0.0, 1.0);
++  float longitudinal = sin((n.y * 9.0) - (phase * 16.0));
++  float cross = sin((n.x * 7.0) + (n.z * 5.0) + (phase * 11.0));
++  float shellBias = mix(0.006, 0.021, clamp(uShellKind, 0.0, 1.0));
++  vec3 displaced = position + n * longitudinal * cross * shellBias * uStrength * uShellPulse;
++  vec4 world = modelMatrix * vec4(displaced, 1.0);
++  vLocalNormal = n;
++  vWorldNormal = normalize(mat3(modelMatrix) * n);
++  vViewDir = normalize(cameraPosition - world.xyz);
++  vShearNoise = jamosHash31((n * 15.0) + vec3(phase * 3.0, phase * 5.0, phase * 7.0));
++  gl_Position = projectionMatrix * modelViewMatrix * vec4(displaced, 1.0);
++}
++`;
++
++const REALITY_BEND_FRAGMENT = /* glsl */ `
++varying vec3 vLocalNormal;
++varying vec3 vWorldNormal;
++varying vec3 vViewDir;
++varying float vShearNoise;
++
++uniform float uAge;
++uniform float uDuration;
++uniform float uStrength;
++uniform float uShellKind;
++uniform float uShellPulse;
++uniform vec3 uPrismA;
++uniform vec3 uPrismB;
++uniform vec3 uClearCore;
++
++void main() {
++  float phase = clamp(uAge / max(0.0001, uDuration), 0.0, 1.0);
++  float fade = pow(1.0 - phase, 1.42);
++  float fresnel = pow(1.0 - abs(dot(normalize(vWorldNormal), normalize(vViewDir))), 2.4);
++  float contour = smoothstep(0.16, 0.88, fresnel);
++  float shear = smoothstep(0.82, 1.0, vShearNoise + abs(sin(vLocalNormal.y * 16.0 + uAge * 18.0)) * 0.16);
++  vec3 prism = mix(uPrismA, uPrismB, clamp((vLocalNormal.x + vLocalNormal.z + 2.0) * 0.25, 0.0, 1.0));
++  vec3 color = mix(uClearCore, prism, 0.24 + shear * 0.24);
++  color += prism * contour * 0.34;
++  float alphaBase = mix(0.082, 0.045, clamp(uShellKind, 0.0, 1.0));
++  float alpha = (contour * alphaBase + shear * 0.018) * fade * uStrength * uShellPulse;
++  if (alpha <= 0.001) discard;
++  gl_FragColor = vec4(color, alpha);
++}
++`;
++
++function createRealityBendMaterial(kind, config) {
++    const material = new THREE.ShaderMaterial({
++        vertexShader: REALITY_BEND_VERTEX,
++        fragmentShader: REALITY_BEND_FRAGMENT,
++        transparent: true,
++        depthTest: true,
++        depthWrite: false,
++        blending: THREE.AdditiveBlending,
++        toneMapped: false,
++        fog: false,
++        uniforms: {
++            uAge: { value: 0 },
++            uDuration: { value: config.duration },
++            uStrength: { value: 0 },
++            uShellKind: { value: kind },
++            uShellPulse: { value: 0 },
++            uPrismA: { value: new THREE.Color(config.prismA) },
++            uPrismB: { value: new THREE.Color(config.prismB) },
++            uClearCore: { value: new THREE.Color(config.clearCore) },
++        },
++    });
++    material.name = `XRRealityBendRippleEffect_ShellMaterial_${kind}`;
++    return material;
++}
++
++export class XRRealityBendRippleEffect {
++    group = new THREE.Group();
++    config;
++    disposed = false;
++    userEnabled = true;
++    runtimeEnabled = true;
++    visible = true;
++    xrSessionActive = false;
++    writeIndex = 0;
++    activeCount = 0;
++    currentTime = 0;
++    sources = [];
++    shellGeometry;
++    tmpVec = new THREE.Vector3();
++    tmpRadial = new THREE.Vector3();
++    tmpDir = new THREE.Vector3();
++    tmpPressure = { directional: 0, radial: 0, energy: 0, dimple: 0, crest: 0, echo: 0, pre: 0, boundary: 0, reseal: 0 };
++    tmpFieldSample = {
++        displacement: new THREE.Vector3(),
++        energy: 0,
++        pressure: 0,
++        slope: 0,
++        dimple: 0,
++        crest: 0,
++        echo: 0,
++        pre: 0,
++        boundary: 0,
++        directional: 0,
++        radial: 0,
++        reseal: 0,
++    };
++
++    constructor(options = {}) {
++        this.config = normalizeConfig(options);
++        this.userEnabled = this.config.enabled !== false;
++        this.visible = this.config.visible !== false;
++        this.xrSessionActive = this.config.xrSessionActive === true;
++        this.currentTime = nowSeconds();
++        this.group.name = 'XRRealityBendRippleEffect';
++        this.group.visible = false;
++        this.group.userData.jamosXRRealityBendProtected = true;
++        this.group.userData.jamosXRRealityBendSystem = true;
++        this.group.userData.jamosXRNoRenderedPixels = false;
++        this.shellGeometry = new THREE.SphereGeometry(1, 32, 16);
++        for (let i = 0; i < this.config.maxSources; i++) {
++            this.sources.push(this.createSourceSlot(i));
++        }
++        this.reconcileVisibility('constructor');
++    }
++
++    createSourceSlot(index) {
++        const root = new THREE.Group();
++        root.name = `XRRealityBendRippleEffect_Source_${index}`;
++        root.visible = false;
++        root.userData.jamosXRRealityBendProtected = true;
++        const dimple = new THREE.Mesh(this.shellGeometry, createRealityBendMaterial(0.0, this.config));
++        const crest = new THREE.Mesh(this.shellGeometry, createRealityBendMaterial(0.42, this.config));
++        const echo = new THREE.Mesh(this.shellGeometry, createRealityBendMaterial(0.82, this.config));
++        dimple.name = `XRRealityBendRippleEffect_Dimple_${index}`;
++        crest.name = `XRRealityBendRippleEffect_Crest_${index}`;
++        echo.name = `XRRealityBendRippleEffect_Echo_${index}`;
++        for (const mesh of [dimple, crest, echo]) {
++            mesh.frustumCulled = true;
++            mesh.renderOrder = 4760 + index;
++            mesh.userData.jamosXRRealityBendProtected = true;
++            mesh.raycast = () => {};
++            root.add(mesh);
++        }
++        this.group.add(root);
++        return {
++            id: index,
++            active: false,
++            root,
++            dimple,
++            crest,
++            echo,
++            origin: new THREE.Vector3(),
++            direction: new THREE.Vector3(0, 0, -1),
++            startedAt: -Infinity,
++            duration: this.config.duration,
++            maxRadius: this.config.maxRadius,
++            softness: this.config.softness,
++            strength: 0,
++            anisotropy: this.config.anisotropy,
++            sourceKind: 'unknown',
++            sourceId: '',
++            phase: 'idle',
++        };
++    }
++
++    attach(parent) {
++        if (this.disposed || !parent)
++            return false;
++        if (this.group.parent !== parent)
++            parent.add(this.group);
++        this.reconcileVisibility('attach');
++        return true;
++    }
++
++    detach() {
++        this.group.parent?.remove(this.group);
++        this.reconcileVisibility('detach');
++    }
++
++    setUserEnabled(enabled, reason = 'user-enabled') {
++        if (this.disposed)
++            return false;
++        const next = enabled === true;
++        if (this.userEnabled === next)
++            return this.userEnabled;
++        this.userEnabled = next;
++        if (!next)
++            this.clear(`${reason}:disabled`);
++        this.reconcileVisibility(reason);
++        return this.userEnabled;
++    }
++
++    setRuntimeEnabled(enabled, reason = 'runtime-enabled') {
++        if (this.disposed)
++            return false;
++        const next = enabled === true;
++        if (this.runtimeEnabled === next)
++            return this.runtimeEnabled;
++        this.runtimeEnabled = next;
++        if (!next)
++            this.clear(`${reason}:disabled`);
++        this.reconcileVisibility(reason);
++        return this.runtimeEnabled;
++    }
++
++    setVisible(visible, reason = 'visible') {
++        if (this.disposed)
++            return false;
++        this.visible = visible === true;
++        if (!this.visible)
++            this.clear(`${reason}:hidden`);
++        this.reconcileVisibility(reason);
++        return this.visible;
++    }
++
++    setXRSessionActive(active, reason = 'xr-session') {
++        if (this.disposed)
++            return false;
++        const next = active === true;
++        if (this.xrSessionActive === next)
++            return this.xrSessionActive;
++        this.xrSessionActive = next;
++        if (!next)
++            this.clear(`${reason}:inactive`);
++        this.reconcileVisibility(reason);
++        return this.xrSessionActive;
++    }
++
++    canEmit() {
++        return !this.disposed && this.userEnabled && this.runtimeEnabled && this.xrSessionActive;
++    }
++
++    canRender() {
++        return this.canEmit() && this.visible;
++    }
++
++    emit(event = {}) {
++        if (!this.canEmit())
++            return false;
++        const origin = event.origin;
++        if (!origin || !Number.isFinite(origin.x) || !Number.isFinite(origin.y) || !Number.isFinite(origin.z))
++            return false;
++        const slot = this.sources[this.writeIndex % this.sources.length];
++        this.writeIndex = (this.writeIndex + 1) % this.sources.length;
++        slot.origin.copy(origin);
++        const direction = event.direction;
++        if (direction && Number.isFinite(direction.x) && Number.isFinite(direction.y) && Number.isFinite(direction.z) && direction.lengthSq() > 0.000001)
++            slot.direction.copy(direction).normalize();
++        else
++            slot.direction.set(0, 0, -1);
++        slot.startedAt = Number.isFinite(event.startedAt) ? event.startedAt : nowSeconds();
++        slot.duration = Math.max(0.22, Number(event.duration) || this.config.duration);
++        slot.maxRadius = Math.max(0.12, Number(event.maxRadius ?? event.radius) || this.config.maxRadius);
++        slot.softness = Math.max(0.018, Number(event.softness) || this.config.softness);
++        slot.strength = Math.max(0, Number(event.strength) || this.config.strength);
++        slot.anisotropy = THREE.MathUtils.clamp(Number(event.anisotropy) || this.config.anisotropy, 0, 1.25);
++        slot.sourceKind = String(event.sourceKind || 'controller-cursor');
++        slot.sourceId = String(event.sourceId || 'controller');
++        slot.phase = String(event.phase || 'controller_cursor:pre_pull-dimple-flight_crest-echo-reseal');
++        slot.active = true;
++        slot.root.visible = true;
++        slot.root.position.copy(slot.origin);
++        slot.root.quaternion.setFromUnitVectors(UP, slot.direction);
++        slot.root.userData.jamosXRRealityBendRippleSourceKind = slot.sourceKind;
++        slot.root.userData.jamosXRRealityBendRipplePhase = slot.phase;
++        this.activeCount = 0;
++        for (const source of this.sources)
++            if (source.active)
++                this.activeCount += 1;
++        this.reconcileVisibility('emit');
++        return true;
++    }
++
++    clear(reason = 'clear') {
++        for (const source of this.sources) {
++            source.active = false;
++            source.root.visible = false;
++            source.strength = 0;
++            for (const mesh of [source.dimple, source.crest, source.echo]) {
++                mesh.visible = false;
++                const uniforms = mesh.material?.uniforms;
++                if (uniforms) {
++                    uniforms.uStrength.value = 0;
++                    uniforms.uShellPulse.value = 0;
++                }
++            }
++        }
++        this.activeCount = 0;
++        this.reconcileVisibility(reason);
++    }
++
++    hasActiveWork() {
++        return this.canRender() && this.activeCount > 0;
++    }
++
++    update(absoluteTime = nowSeconds()) {
++        if (this.disposed)
++            return;
++        this.currentTime = Number.isFinite(absoluteTime) ? absoluteTime : nowSeconds();
++        if (!this.canRender()) {
++            if (this.activeCount > 0)
++                this.clear('update-disabled');
++            this.reconcileVisibility('update-disabled');
++            return;
++        }
++        let active = 0;
++        for (const source of this.sources) {
++            if (!source.active)
++                continue;
++            const age = this.currentTime - source.startedAt;
++            if (!Number.isFinite(age) || age < 0 || age >= source.duration) {
++                source.active = false;
++                source.root.visible = false;
++                continue;
++            }
++            active += 1;
++            this.updateSourceVisual(source, age);
++        }
++        this.activeCount = active;
++        this.reconcileVisibility('update');
++    }
++
++    updateSourceVisual(source, age) {
++        const phase = clamp01(age / source.duration);
++        const eased = smooth01(phase);
++        const fade = Math.pow(1 - phase, 1.34);
++        const radius = THREE.MathUtils.clamp(source.maxRadius * (0.055 + eased * 0.945), 0.024, source.maxRadius);
++        const echoRadius = THREE.MathUtils.clamp(radius * 0.64, 0.024, source.maxRadius);
++        const dimplePulse = Math.exp(-age * this.config.dimpleDecay) * source.strength;
++        const crestPulse = Math.sin(Math.min(1, phase * 1.18) * Math.PI) * fade * source.strength;
++        const echoPulse = Math.sin(Math.min(1, Math.max(0, phase - 0.18) / 0.82) * Math.PI) * fade * source.strength * 0.38;
++        this.applyShell(source.dimple, source, age, this.config.dimpleRadius * (1 + phase * 0.36), dimplePulse);
++        this.applyShell(source.crest, source, age, radius, crestPulse);
++        this.applyShell(source.echo, source, age, echoRadius, echoPulse);
++    }
++
++    applyShell(mesh, source, age, radius, pulse) {
++        const show = pulse > 0.002 && radius > 0.002;
++        mesh.visible = show;
++        if (!show)
++            return;
++        const axial = radius * (1 + source.anisotropy);
++        mesh.scale.set(radius, axial, radius);
++        const uniforms = mesh.material.uniforms;
++        uniforms.uAge.value = age;
++        uniforms.uDuration.value = source.duration;
++        uniforms.uStrength.value = source.strength;
++        uniforms.uShellPulse.value = THREE.MathUtils.clamp(pulse, 0, 1.25);
++    }
++
++    resetFieldSample(out) {
++        const sample = out ?? this.tmpFieldSample;
++        if (!sample.displacement)
++            sample.displacement = new THREE.Vector3();
++        sample.displacement.set(0, 0, 0);
++        sample.energy = 0;
++        sample.pressure = 0;
++        sample.slope = 0;
++        sample.dimple = 0;
++        sample.crest = 0;
++        sample.echo = 0;
++        sample.pre = 0;
++        sample.boundary = 0;
++        sample.directional = 0;
++        sample.radial = 0;
++        sample.reseal = 0;
++        return sample;
++    }
++
++    sampleFieldAt(worldPoint, out = this.tmpFieldSample, options = {}) {
++        const sample = this.resetFieldSample(out);
++        if (!this.hasActiveWork() || !worldPoint)
++            return sample;
++        const maxDisplacement = Math.max(0, Number(options.maxDisplacement ?? this.config.fieldDisplacementMeters) || 0);
++        for (const source of this.sources) {
++            if (!source.active)
++                continue;
++            const age = this.currentTime - source.startedAt;
++            if (!Number.isFinite(age) || age < 0 || age >= source.duration)
++                continue;
++            const pressure = this.evaluateSourcePressure(source, worldPoint, age, this.tmpDir, this.tmpRadial, this.tmpPressure);
++            sample.energy = Math.max(sample.energy, pressure.energy);
++            sample.pressure += pressure.directional;
++            sample.slope += pressure.radial;
++            sample.dimple = Math.max(sample.dimple, pressure.dimple);
++            sample.crest = Math.max(sample.crest, pressure.crest);
++            sample.echo = Math.max(sample.echo, pressure.echo);
++            sample.pre = Math.max(sample.pre, pressure.pre);
++            sample.boundary = Math.max(sample.boundary, pressure.boundary);
++            sample.reseal = Math.max(sample.reseal, pressure.reseal);
++            sample.directional += pressure.directional;
++            sample.radial += pressure.radial;
++            if (maxDisplacement > 0) {
++                sample.displacement.addScaledVector(this.tmpDir, pressure.directional * maxDisplacement);
++                sample.displacement.addScaledVector(this.tmpRadial, pressure.radial * maxDisplacement);
++            }
++        }
++        sample.energy = THREE.MathUtils.clamp(sample.energy, 0, 1.65);
++        return sample;
++    }
++
++    evaluateSourcePressure(source, worldPoint, age, outDirection, outRadial, outPressure = this.tmpPressure) {
++        outPressure.directional = 0;
++        outPressure.radial = 0;
++        outPressure.energy = 0;
++        outPressure.dimple = 0;
++        outPressure.crest = 0;
++        outPressure.echo = 0;
++        outPressure.pre = 0;
++        outPressure.boundary = 0;
++        outPressure.reseal = 0;
++        const delta = this.tmpVec.subVectors(worldPoint, source.origin);
++        const forward = delta.dot(source.direction);
++        outDirection.copy(source.direction);
++        outRadial.copy(delta).addScaledVector(source.direction, -forward);
++        const radialLength = outRadial.length();
++        if (radialLength > 0.000001)
++            outRadial.multiplyScalar(1 / radialLength);
++        else
++            outRadial.copy(source.direction);
++        const stretchedForward = forward / Math.max(0.1, 1 + source.anisotropy);
++        const d = Math.sqrt((radialLength * radialLength) + (stretchedForward * stretchedForward));
++        const phase = clamp01(age / source.duration);
++        const fade = Math.pow(1 - phase, 1.38) * source.strength;
++        const boundary = 1 - smooth01((d - (source.maxRadius - source.softness * 2.0)) / Math.max(0.0001, source.softness * 2.0));
++        outPressure.boundary = boundary;
++        if (boundary <= 0.0001 || fade <= 0.0001)
++            return outPressure;
++        const waveRadius = source.maxRadius * (0.055 + smooth01(phase) * 0.945);
++        const dimple = gaussian(d, this.config.dimpleRadius) * Math.exp(-age * this.config.dimpleDecay);
++        const crest = gaussian(d - waveRadius, source.softness);
++        const echo = gaussian(d - waveRadius * 0.64, source.softness * 1.46) * 0.3;
++        const pre = gaussian(d - waveRadius * 1.08, source.softness * 1.62) * this.config.prePressure;
++        const reseal = gaussian(phase - 0.86, 0.16) * 0.14;
++        const slopeBias = (crest - dimple * 0.32 + echo - pre) * fade * boundary;
++        const directionalPull = ((pre * -0.28) + (dimple * 0.2) + (crest * 0.16) + (reseal * -0.06)) * fade * boundary;
++        outPressure.directional = directionalPull;
++        outPressure.radial = slopeBias;
++        outPressure.dimple = dimple * fade * boundary;
++        outPressure.crest = crest * fade * boundary;
++        outPressure.echo = echo * fade * boundary;
++        outPressure.pre = pre * fade * boundary;
++        outPressure.reseal = reseal * fade * boundary;
++        outPressure.energy = Math.abs(slopeBias) + Math.abs(directionalPull) + (outPressure.dimple * 0.32) + (outPressure.crest * 0.82) + (outPressure.echo * 0.38) + (outPressure.pre * 0.16) + (outPressure.reseal * 0.12);
++        return outPressure;
++    }
++
++    reconcileVisibility(reason = 'reconcile') {
++        const show = this.canRender() && this.activeCount > 0;
++        this.group.visible = show;
++        this.group.userData.jamosXRRealityBendRippleState = {
++            reason,
++            userEnabled: this.userEnabled,
++            runtimeEnabled: this.runtimeEnabled,
++            visible: this.visible,
++            xrSessionActive: this.xrSessionActive,
++            activeCount: this.activeCount,
++            disposed: this.disposed,
++        };
++    }
++
++    getDiagnostics() {
++        return {
++            userEnabled: this.userEnabled,
++            runtimeEnabled: this.runtimeEnabled,
++            visible: this.visible,
++            xrSessionActive: this.xrSessionActive,
++            activeCount: this.activeCount,
++            maxSources: this.sources.length,
++            disposed: this.disposed,
++        };
++    }
++
++    dispose() {
++        if (this.disposed)
++            return;
++        this.clear('dispose');
++        this.disposed = true;
++        this.group.parent?.remove(this.group);
++        for (const source of this.sources) {
++            for (const mesh of [source.dimple, source.crest, source.echo]) {
++                try { mesh.material?.dispose?.(); } catch { }
++            }
++        }
++        try { this.shellGeometry.dispose(); } catch { }
++        this.sources.length = 0;
++        this.group.clear();
++    }
++}

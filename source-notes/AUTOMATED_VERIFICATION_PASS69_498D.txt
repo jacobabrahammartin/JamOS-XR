@@ -1,0 +1,50 @@
+PASS69.498D — AUTOMATED / STATIC VERIFICATION
+
+Baseline: PASS69.498C working boundary-safe corrective, itself restarted from PASS69.497B.
+
+RUNTIME SCOPE
+PASS69.497B -> PASS69.498D runtime JS differences: exactly 2 files
+  src/xr/hands/XRControllerHandGraspSolver.js
+  src/xr/hands/XRHolographicHandRenderer.js
+
+PASS69.498C -> PASS69.498D runtime JS differences: exactly 1 file
+  src/xr/hands/XRControllerHandGraspSolver.js
+
+BOUNDARY PROTECTION
+PASS: src/main.js unchanged from PASS69.497B
+PASS: src/JamOSXRAdapter.js unchanged from PASS69.497B
+PASS: src/XRInputRaycaster.js unchanged from PASS69.497B
+PASS: src/xr/input/XRInputSourceRegistry.js unchanged from PASS69.497B
+PASS: XRImmersiveHandRuntimeAuthority unchanged
+PASS: XRHandPresentationAuthority unchanged
+PASS: XRHandJointSampler unchanged
+PASS: hand poke/grab/gesture systems unchanged
+PASS: hand holographic/materialization/dematerialization/voxel shaders unchanged
+PASS: controller wire VFX unchanged
+PASS: PASS69.497B XRWB relock authority files unchanged
+
+MODIFIED FILE VALIDATION
+PASS: source XRControllerHandGraspSolver.js parses with node --check
+PASS: source XRHolographicHandRenderer.js parses with node --check
+PASS: deploy XRControllerHandGraspSolver.js parses with node --check
+PASS: deploy XRHolographicHandRenderer.js parses with node --check
+PASS: source/deploy solver hashes match
+PASS: source/deploy renderer hashes match
+
+LAB HELD-EVIDENCE STATIC NUMERIC CASES
+Held-like case A: score 0.8564 >= 0.66 HELD threshold
+Held-like case B: score 0.6810 >= 0.66 HELD threshold
+Released case: score 0.0000 <= 0.30 RELEASE threshold
+
+PASS69.498D PRESENTATION INVARIANTS
+- physical grasp evidence is internal to XRControllerHandGraspSolver only
+- no controller ray or session gate consumes the new state
+- startup and later pickup use the same stable 20-sample grip->palm calibration
+- committed grip->palm calibration freezes while held
+- real WebXR joints remain raw interaction truth
+- visible held joints are reconstructed from optical palm-local articulation
+- thumb/index contact corrections are presentation-only
+- presentation trim defaults to exactly zero
+- no new timers or per-frame scene traversal introduced
+
+Physical Quest testing remains required for final visual acceptance.

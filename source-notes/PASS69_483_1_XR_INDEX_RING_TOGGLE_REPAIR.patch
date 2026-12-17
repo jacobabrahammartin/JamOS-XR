@@ -1,0 +1,92 @@
+--- /mnt/data/pass483_pristine/dist/src/xr/hands/XRHandPointerLifecycleAuthority.js	2026-08-20 22:48:48.000000000 +0000
++++ /mnt/data/pass483_bundle/dist/src/xr/hands/XRHandPointerLifecycleAuthority.js	2026-08-20 23:51:12.218846396 +0000
+@@ -13,8 +13,10 @@
+ const MIN_WEARABLE_RING_OUTER_RADIUS_METERS = 0.0095;
+ const RING_RADIUS_SCALE_FROM_JOINT = 1.42;
+ const ANCHOR_SEGMENT_FRACTION = 0.18;
+-const TOGGLE_TUBE_METERS = 0.0032;
+-const THUMB_RADIUS_CONTACT_SCALE = 0.34;
++const TOGGLE_SURFACE_ALLOWANCE_METERS = 0.0045;
++const TOGGLE_MIN_AXIAL_HALF_WIDTH_METERS = 0.011;
++const TOGGLE_SEGMENT_HALF_WIDTH_SCALE = 0.50;
++const TOGGLE_THUMB_AXIAL_ALLOWANCE_SCALE = 0.35;
+ const EPSILON_SQ = 1e-10;
+ 
+ function clamp01(value) {
+@@ -38,6 +40,8 @@
+         anchorPosition: new THREE.Vector3(),
+         anchorQuaternion: new THREE.Quaternion(),
+         anchorScale: 1,
++        anchorJointRadius: 0.008,
++        anchorSegmentLength: 0,
+         fingerAxis: new THREE.Vector3(0, 0, -1),
+         toggleContact: false,
+         toggleLatched: false,
+@@ -76,6 +80,8 @@
+             progress: record.progress,
+             anchorValid: record.anchorValid,
+             anchorScale: record.anchorScale,
++            anchorJointRadius: record.anchorJointRadius,
++            anchorSegmentLength: record.anchorSegmentLength,
+             toggleContact: record.toggleContact,
+             toggleLatched: record.toggleLatched,
+             toggleCount: record.toggleCount,
+@@ -142,11 +148,6 @@
+             record.lastToggleReason = "active-ray-capture-protected";
+             return record;
+         }
+-        if (handState.pinch) {
+-            record.lastToggleAccepted = false;
+-            record.lastToggleReason = "primary-index-pinch-protected";
+-            return record;
+-        }
+         if (this.isTransitioning(record)) {
+             record.lastToggleAccepted = false;
+             record.lastToggleReason = "transition-locked";
+@@ -179,20 +180,32 @@
+         record.anchorQuaternion.setFromUnitVectors(this.baseRingNormal, record.fingerAxis);
+         const jointRadius = Math.max(0.001, Number(proximal.radius) || 0.008);
+         const wearableOuterRadius = Math.max(MIN_WEARABLE_RING_OUTER_RADIUS_METERS, jointRadius * RING_RADIUS_SCALE_FROM_JOINT);
++        record.anchorJointRadius = jointRadius;
++        record.anchorSegmentLength = length;
+         record.anchorScale = wearableOuterRadius / BASE_RETICLE_OUTER_RADIUS_METERS;
+         record.anchorValid = true;
+     }
+ 
+     computeToggleContact(record, thumb) {
++        // Quest exposes the thumb-tip JOINT CENTER, not the physical thumb-pad surface.
++        // Treat the hidden pointer toggle as a short touch band around the proximal
++        // index segment, not as a mathematically thin torus circumference. This
++        // matches the intended gesture: press the same-side thumb against the
++        // proximal/baseward index joint area where the wearable ring rests.
+         this.thumbOffset.copy(thumb.position).sub(record.anchorPosition);
+         const axial = this.thumbOffset.dot(record.fingerAxis);
+         this.radialScratch.copy(this.thumbOffset).addScaledVector(record.fingerAxis, -axial);
+         const radial = this.radialScratch.length();
+-        const wearableOuterRadius = BASE_RETICLE_OUTER_RADIUS_METERS * record.anchorScale;
+-        const ringCenterRadius = wearableOuterRadius * 0.80;
+-        const thumbAllowance = Math.max(0.0015, (Number(thumb.radius) || 0.008) * THUMB_RADIUS_CONTACT_SCALE);
+-        const torusDistance = Math.hypot(radial - ringCenterRadius, axial);
+-        return torusDistance <= TOGGLE_TUBE_METERS + thumbAllowance;
++
++        const thumbRadius = Math.max(0.001, Number(thumb.radius) || 0.008);
++        const fingerRadius = Math.max(0.001, record.anchorJointRadius || 0.008);
++        const axialHalfWidth = Math.max(
++            TOGGLE_MIN_AXIAL_HALF_WIDTH_METERS,
++            record.anchorSegmentLength * TOGGLE_SEGMENT_HALF_WIDTH_SCALE,
++        ) + thumbRadius * TOGGLE_THUMB_AXIAL_ALLOWANCE_SCALE;
++        const radialContactLimit = fingerRadius + thumbRadius + TOGGLE_SURFACE_ALLOWANCE_METERS;
++
++        return Math.abs(axial) <= axialHalfWidth && radial <= radialContactLimit;
+     }
+ 
+     beginTransition(record, phase, durationMs, nowMs, reason) {
+@@ -243,6 +256,8 @@
+             record.anchorPosition.set(0, 0, 0);
+             record.anchorQuaternion.identity();
+             record.anchorScale = 1;
++            record.anchorJointRadius = 0.008;
++            record.anchorSegmentLength = 0;
+             record.fingerAxis.set(0, 0, -1);
+             record.toggleContact = false;
+             record.toggleLatched = false;

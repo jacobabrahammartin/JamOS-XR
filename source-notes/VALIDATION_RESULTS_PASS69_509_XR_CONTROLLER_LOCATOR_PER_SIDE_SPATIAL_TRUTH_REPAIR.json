@@ -1,0 +1,81 @@
+{
+  "pass": "PASS69.509",
+  "checkpoint": "XR Controller Locator Per-Side Spatial Truth Repair",
+  "module_mode_parse": {
+    "source": 385,
+    "deploy": 385,
+    "passed": true
+  },
+  "source_deploy_parity": {
+    "src/xr/controllers/XRControllerLocatorAuthority.js": true,
+    "src/xr/controllers/XRControllerWireframeVFXAuthority.js": true,
+    "src/xr/controllers/XRControllerEntryPresentationAuthority.js": true,
+    "src/XRInputRaycaster.js": true
+  },
+  "deploy_delta_from_previous_509": {
+    "changed_count": 4,
+    "changed_paths": [
+      "src/XRInputRaycaster.js",
+      "src/xr/controllers/XRControllerWireframeVFXAuthority.js",
+      "src/xr/controllers/XRControllerEntryPresentationAuthority.js",
+      "src/xr/controllers/XRControllerLocatorAuthority.js"
+    ],
+    "missing_count": 0,
+    "added_count": 0
+  },
+  "asset_inventory": {
+    "source_glbs": 31,
+    "deploy_glbs": 425,
+    "contact_snapshots": 9
+  },
+  "asset_mutation_from_previous_509": false,
+  "static_contract_checks": {
+    "per_side_search_state": true,
+    "current_pose_required_before_locator_reveal": true,
+    "stale_pose_loss_cannot_promote_held_to_locatable": true,
+    "search_found_cancels_associated_hand_ripple_before_found_ripple": true,
+    "locator_visual_bridge_contains_no_pickup_or_grasp transition": true,
+    "solid_body_suppressed_while_locator_active": true,
+    "found_wireframe_half_dim_then_gradual_charge": true
+  },
+  "physical_quest_test_performed": false,
+  "contact_snapshot_dimensions": {
+    "github-page-3.png": [
+      3360,
+      2000
+    ],
+    "github-page-2.png": [
+      3360,
+      2000
+    ],
+    "github-page-1.png": [
+      3360,
+      2000
+    ],
+    "linkedin-page-1.png": [
+      3360,
+      2000
+    ],
+    "portfolio-v15-page-3.png": [
+      3360,
+      2000
+    ],
+    "linkedin-page-2.png": [
+      3360,
+      2000
+    ],
+    "portfolio-v15-page-1.png": [
+      3360,
+      2000
+    ],
+    "linkedin-page-3.png": [
+      3360,
+      2000
+    ],
+    "portfolio-v15-page-2.png": [
+      3360,
+      2000
+    ]
+  },
+  "contact_snapshots_all_3360x2000": true
+}

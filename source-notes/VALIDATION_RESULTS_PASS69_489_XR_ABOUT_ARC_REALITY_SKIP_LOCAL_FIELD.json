@@ -1,0 +1,23 @@
+{
+  "pass": "PASS69.489_XR_ABOUT_ARC_REALITY_SKIP_LOCAL_FIELD",
+  "baseline": "PASS69.488_XR_ABOUT_ME_ARC_HAND_INTERACTION_OCCLUSION_FOUNDATION",
+  "validation": {
+    "nodeCheck": {
+      "src/main.js": "passed",
+      "src/ArcSpineSpatial3D.js": "passed",
+      "src/xr/about/XRRealityBendLocalField.js": "passed",
+      "src/xr/about/XRAboutArcOrbRippleTransition.js": "passed"
+    },
+    "manualHeadsetTestRequired": true
+  },
+  "protectedBoundaries": {
+    "domRipplePorted": false,
+    "globalSceneTraversalEveryFrame": false,
+    "perSkipMeshCreation": false,
+    "cpuParticleSimulation": false,
+    "controllerOwnershipChanged": false,
+    "handOwnershipChanged": false,
+    "cardRailOwnershipChanged": false,
+    "ordinaryUiDistortionEnabled": false
+  }
+}

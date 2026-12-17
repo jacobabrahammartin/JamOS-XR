@@ -1,0 +1,87 @@
+{
+  "pass": "PASS69.509 ZENITH PERFORMANCE FOUNDATION",
+  "workstream": "Semantic Batch-Island Expansion",
+  "policy": "certified-static-opaque-leaf-material-islands",
+  "asset": {
+    "path": "assets/xr/system/overview/jamos_system_overview_flat_components.glb",
+    "sha256": "ef27005b0b3afc30d786e06baf9127522cbe66d254df470efabea7b38e95c11d",
+    "authoredPrimitives": 100,
+    "authoredTriangles": 137911,
+    "animations": 0,
+    "skins": 0
+  },
+  "islands": [
+    {
+      "id": "system-overview-flat-static-panel-body",
+      "root": "XR system overview panel",
+      "excludedRoots": [
+        "07_TopRightCloseButton_ComponentRoot",
+        "flat storage icons"
+      ],
+      "islandAuthoredPrimitivesBeforeBatchFiltering": 73,
+      "excludedBoundaryPrimitives": 27,
+      "certifiedBatchSourceMeshes": 41,
+      "runtimeBatches": 1,
+      "drawSubmissionsRemoved": 40,
+      "sourceTriangles": 47880,
+      "runtimeTriangles": 47880,
+      "triangleCountPreserved": true,
+      "sourceVertices": 24066,
+      "sourceIndices": 143640,
+      "expectedWholeAssetRuntimePrimitives": 60,
+      "materialContract": {
+        "textures": false,
+        "transparent": false,
+        "doubleSided": true,
+        "vertexColors": true,
+        "sourceMaterialCount": 41,
+        "postUnlitMaterialSignatures": 1
+      },
+      "sourceAttributeSets": {
+        "('COLOR_0', 'COLOR_1', 'POSITION')": 37,
+        "('COLOR_0', 'COLOR_1', 'POSITION', 'TANGENT', 'TEXCOORD_0')": 4
+      },
+      "retainedRuntimeAttributes": [
+        "POSITION",
+        "COLOR_0"
+      ],
+      "certifiedUnusedAttributesStripped": [
+        "COLOR_1",
+        "TANGENT",
+        "TEXCOORD_0"
+      ],
+      "relativeTransformDeterminant": {
+        "min": 0.0025217747120706508,
+        "max": 1.280029296875
+      },
+      "colorLayout": [
+        {
+          "componentType": 5123,
+          "type": "VEC4",
+          "normalized": true,
+          "byteStride": 8,
+          "meshCount": 41
+        }
+      ]
+    }
+  ],
+  "semanticInvariants": [
+    "existing central-unlit material authority remains final material owner",
+    "batching never crosses the System Overview close-component boundary",
+    "batching never crosses the independently faded flat-storage-icons boundary",
+    "transparent meshes are ineligible in this checkpoint",
+    "skinned, instanced, morph-target, interaction-identity, textured, or uncertified meshes are ineligible",
+    "named source nodes remain in the authored hierarchy for semantic identity and diagnostics",
+    "source nodes become non-rendering only after the full replacement transaction is certified",
+    "triangle count must be identical before any batch is committed",
+    "runtime structure mismatch fails closed to the authored unbatched hierarchy"
+  ],
+  "expectedDrawSubmissionChange": {
+    "flatSystemOverviewAuthoredPrimitives": 100,
+    "certifiedSourcesReplaced": 41,
+    "runtimeBatchesAdded": 1,
+    "expectedRuntimePrimitives": 60,
+    "drawSubmissionsRemoved": 40
+  },
+  "physicalHeadsetTestingPerformed": false
+}

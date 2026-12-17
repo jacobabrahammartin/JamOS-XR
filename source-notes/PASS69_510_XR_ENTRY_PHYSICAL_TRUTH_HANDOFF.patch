@@ -1,0 +1,628 @@
+--- a/src/XRInputRaycaster.js
++++ b/src/XRInputRaycaster.js
+@@ -71,6 +71,13 @@
+ const XR_CONTROLLER_GRIP_MEMORY_PHASE = Object.freeze({
+     EMPTY: "empty",
+     PROVEN: "proven",
++});
++const XR_CONTROLLER_INDEX_BY_HANDEDNESS = Object.freeze({
++    left: 0,
++    right: 1,
++});
++const XR_CONTROLLER_PHYSICAL_STATE_TRANSITION_ACTION = Object.freeze({
++    changed: 'controllerPhysicalStateObserved',
+ });
+ 
+ function resolveControllerPosePhase(previousPhase, sourcePresent, pose) {
+@@ -237,6 +244,20 @@
+     }
+     getControllerEntryPresentationDiagnostics() {
+         return this.controllerEntryPresentation.getDiagnostics();
++    }
++    observeControllerPhysicalState(handedness, physicalState, nowMs = performance.now()) {
++        const lane = this.sourceRegistry.getLane?.(handedness) ?? null;
++        const previousState = lane?.controllerPhysicalState ?? 'unknown';
++        const ownershipChanged = this.sourceRegistry.observeControllerPhysicalState?.(handedness, physicalState, nowMs) ?? false;
++        const nextState = lane?.controllerPhysicalState ?? 'unknown';
++        const transition = previousState === nextState ? 'stable' : 'changed';
++        const action = XR_CONTROLLER_PHYSICAL_STATE_TRANSITION_ACTION[transition];
++        this.controllerEntryPresentation[action]?.(
++            XR_CONTROLLER_INDEX_BY_HANDEDNESS[handedness],
++            nextState,
++            nowMs,
++        );
++        return ownershipChanged;
+     }
+     setControllerLocatorVisualState(controllerIndex, state, nowMs = performance.now(), detail = null) {
+         // Presentation consumes the locator's existing semantic transition detail;
+--- a/src/xr/controllers/XRControllerEntryPresentationAuthority.js
++++ b/src/xr/controllers/XRControllerEntryPresentationAuthority.js
+@@ -20,6 +20,7 @@
+ const LOCATOR_WIRE_VOXEL_FORM_END = 0.58;
+ const LOCATOR_WIRE_VOXEL_DISSOLVE_START = 0.54;
+ const LOCATOR_WIRE_VOXEL_DISSOLVE_END = 0.96;
++const EMPTY_VOXEL_CELLS = Object.freeze([]);
+ 
+ const XR_CONTROLLER_LOCATOR_PRESENTATION_PHASE = Object.freeze({
+     DORMANT: 'dormant',
+@@ -33,6 +34,37 @@
+ const XR_CONTROLLER_BODY_PRESENTATION = Object.freeze({
+     SOLID_ALLOWED: 'solid-allowed',
+     LOCATOR_WIREFRAME_ONLY: 'locator-wireframe-only',
++});
++
++export const XR_CONTROLLER_ENTRY_PHYSICAL_DISPOSITION = Object.freeze({
++    UNRESOLVED: 'unresolved',
++    HELD_OBSERVED: 'held-observed',
++    RELEASED_OBSERVED: 'released-observed',
++});
++
++export const XR_CONTROLLER_ENTRY_RUNTIME_HANDOFF_EVENT = 'jamos:xr-controller-entry-runtime-handoff';
++
++const XR_CONTROLLER_ENTRY_DISPOSITION_BY_PHYSICAL_STATE = Object.freeze({
++    unknown: XR_CONTROLLER_ENTRY_PHYSICAL_DISPOSITION.UNRESOLVED,
++    'pickup-candidate': XR_CONTROLLER_ENTRY_PHYSICAL_DISPOSITION.UNRESOLVED,
++    'release-candidate': XR_CONTROLLER_ENTRY_PHYSICAL_DISPOSITION.UNRESOLVED,
++    held: XR_CONTROLLER_ENTRY_PHYSICAL_DISPOSITION.HELD_OBSERVED,
++    released: XR_CONTROLLER_ENTRY_PHYSICAL_DISPOSITION.RELEASED_OBSERVED,
++});
++
++const XR_CONTROLLER_ENTRY_HANDOFF_PHASE = Object.freeze({
++    AWAITING_PHYSICAL: 'entry-awaiting-physical-handoff',
++    RUNTIME: 'runtime',
++});
++
++const XR_CONTROLLER_ENTRY_PHYSICAL_OBSERVATION_ACTION_BY_PHASE = Object.freeze({
++    [XR_CONTROLLER_ENTRY_HANDOFF_PHASE.AWAITING_PHYSICAL]: 'commitRuntimeHandoff',
++});
++
++const XR_CONTROLLER_ENTRY_HANDOFF_ACTION_BY_DISPOSITION = Object.freeze({
++    [XR_CONTROLLER_ENTRY_PHYSICAL_DISPOSITION.UNRESOLVED]: 'deferRuntimeHandoff',
++    [XR_CONTROLLER_ENTRY_PHYSICAL_DISPOSITION.HELD_OBSERVED]: 'completeRuntimeHandoff',
++    [XR_CONTROLLER_ENTRY_PHYSICAL_DISPOSITION.RELEASED_OBSERVED]: 'completeRuntimeHandoff',
+ });
+ 
+ function currentTimeMs() {
+@@ -292,16 +324,21 @@
+     locatorPresentationPhase = XR_CONTROLLER_LOCATOR_PRESENTATION_PHASE.DORMANT;
+     locatorTransitionStartedAtMs = 0;
+     alphaPresentationMaterials = new Map();
++    voxelCellCache = new WeakMap();
++    physicalDisposition = XR_CONTROLLER_ENTRY_PHYSICAL_DISPOSITION.UNRESOLVED;
++    runtimeHandoffSink = null;
+     objectScratch = new THREE.Object3D();
+ 
+-    constructor(controllerIndex, wireframeAuthority) {
++    constructor(controllerIndex, wireframeAuthority, runtimeHandoffSink = null) {
+         this.controllerIndex = controllerIndex;
+         this.wireframeAuthority = wireframeAuthority;
++        this.runtimeHandoffSink = runtimeHandoffSink;
+     }
+ 
+     arm(entrySerial, nowMs = currentTimeMs()) {
+         this.cancelTransientPresentation('entry-rearm');
+         this.entrySerial = entrySerial;
++        this.physicalDisposition = XR_CONTROLLER_ENTRY_PHYSICAL_DISPOSITION.UNRESOLVED;
+         // A fresh immersive entry invalidates any pose inherited from a prior
+         // session. Source presence may survive/rebind before the first current
+         // grip pose, but presentation cannot begin until that pose is observed.
+@@ -342,6 +379,7 @@
+             if (!isControllerSourceMesh(object) || this.sourceMeshes.has(object))
+                 return;
+             this.sourceMeshes.add(object);
++            this.ensureVoxelCellCache(object);
+             newlyObserved.push(object);
+         });
+         return newlyObserved;
+@@ -368,7 +406,7 @@
+             this.phase = 'awaiting-model';
+             this.tryStart(nowMs);
+         }
+-        else if (this.phase === 'held' && previousPoseState === 'pose-lost') {
++        else if (this.phase === XR_CONTROLLER_ENTRY_HANDOFF_PHASE.RUNTIME && previousPoseState === 'pose-lost') {
+             // Current pose can restore the authored body only when locator
+             // presentation is no longer intentionally wireframe-only.
+             this.restoreControllerBodyIfPermitted();
+@@ -387,13 +425,13 @@
+         // truth vanishes during the transaction, restore the real controller
+         // body and discard temporary GPU resources rather than leaving them at a
+         // stale/default transform. A controller that already completed entry
+-        // remains in held presentation state and simply becomes hidden by the
++        // remains in runtime presentation state and simply becomes hidden by the
+         // outer pose gate until tracking returns; it does not replay entry.
+         if (this.phase === 'awaiting-model' || this.phase === 'awaiting-pose' || this.isTransitionActive()) {
+             this.cancelTransientPresentation('controller-current-pose-lost');
+             this.phase = this.sourceState === 'connected' ? 'awaiting-pose' : 'awaiting-controller';
+         }
+-        else if (this.phase === 'held' && this.sourceState === 'connected') {
++        else if (this.phase === XR_CONTROLLER_ENTRY_HANDOFF_PHASE.RUNTIME && this.sourceState === 'connected') {
+             // PASS69.505 — pose loss and locator semantics remain separate. The
+             // entry presenter only suppresses the authored solid body after current
+             // grip truth is lost. XRControllerLocatorAuthority independently decides
+@@ -402,6 +440,35 @@
+             this.suppressControllerBodyForPoseLoss();
+         }
+         return previousPoseState !== this.poseState;
++    }
++
++    controllerPhysicalStateObserved(physicalState, nowMs = currentTimeMs()) {
++        this.physicalDisposition = XR_CONTROLLER_ENTRY_DISPOSITION_BY_PHYSICAL_STATE[String(physicalState ?? 'unknown')]
++            ?? XR_CONTROLLER_ENTRY_PHYSICAL_DISPOSITION.UNRESOLVED;
++        const action = XR_CONTROLLER_ENTRY_PHYSICAL_OBSERVATION_ACTION_BY_PHASE[this.phase];
++        return this[action]?.(nowMs) ?? false;
++    }
++
++    commitRuntimeHandoff(nowMs = currentTimeMs()) {
++        const action = XR_CONTROLLER_ENTRY_HANDOFF_ACTION_BY_DISPOSITION[this.physicalDisposition];
++        return this[action]?.(nowMs) ?? false;
++    }
++
++    deferRuntimeHandoff() {
++        return false;
++    }
++
++    completeRuntimeHandoff(nowMs = currentTimeMs()) {
++        this.phase = XR_CONTROLLER_ENTRY_HANDOFF_PHASE.RUNTIME;
++        this.runtimeHandoffSink?.(Object.freeze({
++            controllerIndex: this.controllerIndex,
++            entrySerial: this.entrySerial,
++            physicalDisposition: this.physicalDisposition,
++            sourceState: this.sourceState,
++            poseState: this.poseState,
++            completedAtMs: Number(nowMs) || 0,
++        }));
++        return true;
+     }
+ 
+     controllerDisconnected() {
+@@ -438,7 +505,7 @@
+         if (this.sourceState !== 'connected')
+             return false;
+         if (this.poseState !== 'tracked') {
+-            if (this.phase !== 'held' && this.phase !== 'dormant')
++            if (this.phase !== XR_CONTROLLER_ENTRY_HANDOFF_PHASE.RUNTIME && this.phase !== 'dormant')
+                 this.phase = 'awaiting-pose';
+             return false;
+         }
+@@ -656,6 +723,35 @@
+         return false;
+     }
+ 
++    ensureVoxelCellCache(mesh) {
++        if (!mesh || this.voxelCellCache.has(mesh))
++            return this.voxelCellCache.get(mesh) ?? EMPTY_VOXEL_CELLS;
++        const positions = mesh.geometry?.getAttribute?.('position');
++        if (!positions || positions.count <= 0) {
++            this.voxelCellCache.set(mesh, EMPTY_VOXEL_CELLS);
++            return EMPTY_VOXEL_CELLS;
++        }
++
++        const budget = MAX_VOXELS_PER_SOURCE_MESH;
++        const stride = Math.max(1, Math.ceil(positions.count / Math.max(1, budget * 2)));
++        const cells = new Map();
++        const halfCell = VOXEL_SIZE_METERS * 0.5;
++        for (let i = 0; i < positions.count && cells.size < budget; i += stride) {
++            const x = positions.getX(i);
++            const y = positions.getY(i);
++            const z = positions.getZ(i);
++            const qx = Math.round(x / VOXEL_SIZE_METERS) * VOXEL_SIZE_METERS;
++            const qy = Math.round(y / VOXEL_SIZE_METERS) * VOXEL_SIZE_METERS;
++            const qz = Math.round(z / VOXEL_SIZE_METERS) * VOXEL_SIZE_METERS;
++            const key = `${Math.round(qx / halfCell)}|${Math.round(qy / halfCell)}|${Math.round(qz / halfCell)}`;
++            if (!cells.has(key))
++                cells.set(key, Object.freeze([qx, qy, qz]));
++        }
++        const cached = Object.freeze([...cells.values()]);
++        this.voxelCellCache.set(mesh, cached);
++        return cached;
++    }
++
+     prepareSourceMesh(mesh) {
+         if (!mesh || this.preparedMeshes.has(mesh))
+             return false;
+@@ -692,28 +788,12 @@
+     }
+ 
+     createVoxelOverlay(mesh, budget) {
+-        const positions = mesh.geometry?.getAttribute?.('position');
+-        if (!positions || positions.count <= 0 || budget <= 0)
++        const cachedCells = this.ensureVoxelCellCache(mesh);
++        const cellCount = Math.min(Math.max(0, Number(budget) || 0), cachedCells.length);
++        if (cellCount <= 0)
+             return 0;
+ 
+-        const stride = Math.max(1, Math.ceil(positions.count / Math.max(1, budget * 2)));
+-        const cells = new Map();
+-        const halfCell = VOXEL_SIZE_METERS * 0.5;
+-        for (let i = 0; i < positions.count && cells.size < budget; i += stride) {
+-            const x = positions.getX(i);
+-            const y = positions.getY(i);
+-            const z = positions.getZ(i);
+-            const qx = Math.round(x / VOXEL_SIZE_METERS) * VOXEL_SIZE_METERS;
+-            const qy = Math.round(y / VOXEL_SIZE_METERS) * VOXEL_SIZE_METERS;
+-            const qz = Math.round(z / VOXEL_SIZE_METERS) * VOXEL_SIZE_METERS;
+-            const key = `${Math.round(qx / halfCell)}|${Math.round(qy / halfCell)}|${Math.round(qz / halfCell)}`;
+-            if (!cells.has(key))
+-                cells.set(key, [qx, qy, qz]);
+-        }
+-        if (cells.size === 0)
+-            return 0;
+-
+-        const voxelMesh = new THREE.InstancedMesh(this.voxelGeometry, this.voxelMaterial, cells.size);
++        const voxelMesh = new THREE.InstancedMesh(this.voxelGeometry, this.voxelMaterial, cellCount);
+         voxelMesh.name = `${mesh.name || 'ControllerPart'}__JamOSEntryMeshMap`;
+         voxelMesh.renderOrder = Math.min(124, Math.max(0, Number(mesh.renderOrder) || 0) + 3);
+         voxelMesh.frustumCulled = mesh.frustumCulled;
+@@ -727,19 +807,19 @@
+         };
+         voxelMesh.raycast = () => undefined;
+ 
+-        let index = 0;
+-        for (const [x, y, z] of cells.values()) {
++        for (let index = 0; index < cellCount; index++) {
++            const [x, y, z] = cachedCells[index];
+             this.objectScratch.position.set(x, y, z);
+             this.objectScratch.quaternion.identity();
+             this.objectScratch.scale.setScalar(1);
+             this.objectScratch.updateMatrix();
+-            voxelMesh.setMatrixAt(index++, this.objectScratch.matrix);
++            voxelMesh.setMatrixAt(index, this.objectScratch.matrix);
+         }
+         voxelMesh.instanceMatrix.needsUpdate = true;
+         mesh.add(voxelMesh);
+         this.voxelOverlays.add(voxelMesh);
+-        this.voxelCount += cells.size;
+-        return cells.size;
++        this.voxelCount += cellCount;
++        return cellCount;
+     }
+ 
+     update(nowMs = currentTimeMs()) {
+@@ -778,12 +858,13 @@
+         }
+ 
+         if (progress >= BODY_RESTORE_AT && this.originalMaterials.size > 0)
+-            this.restoreControllerBodyIfPermitted();
++            this.restoreControllerBodyForEntryHandoff();
+ 
+         if (progress >= 1) {
+-            this.restoreControllerBodyIfPermitted();
++            this.restoreControllerBodyForEntryHandoff();
+             this.disposeTransientResources();
+-            this.phase = 'held';
++            this.phase = XR_CONTROLLER_ENTRY_HANDOFF_PHASE.AWAITING_PHYSICAL;
++            this.commitRuntimeHandoff(nowMs);
+         }
+         return true;
+     }
+@@ -852,6 +933,14 @@
+         this.assignSuppressionToSourceMeshes('locator');
+     }
+ 
++    restoreControllerBodyForEntryHandoff() {
++        if (this.locatorBodyPresentation === XR_CONTROLLER_BODY_PRESENTATION.LOCATOR_WIREFRAME_ONLY
++            || this.poseState !== 'tracked')
++            return false;
++        this.restoreControllerBodyMaterials();
++        return true;
++    }
++
+     restoreControllerBodyIfPermitted() {
+         if (this.locatorBodyPresentation === XR_CONTROLLER_BODY_PRESENTATION.LOCATOR_WIREFRAME_ONLY)
+             return false;
+@@ -928,6 +1017,7 @@
+                 || this.isTransitionActive(),
+             sourceState: this.sourceState,
+             poseState: this.poseState,
++            physicalDisposition: this.physicalDisposition,
+             locatorBodyPresentation: this.locatorBodyPresentation,
+             locatorPresentationPhase: this.locatorPresentationPhase,
+             locatorAlphaMaterialCount: this.alphaPresentationMaterials.size,
+@@ -936,8 +1026,8 @@
+             hologramOverlayCount: this.hologramOverlays.size,
+             voxelOverlayCount: this.voxelOverlays.size,
+             voxelCount: this.voxelCount,
+-            wireframeHandoffCommitted: this.phase === 'entry-handoff' || this.phase === 'held',
+-            bodyRestoreCommitted: this.originalMaterials.size === 0 && (this.phase === 'entry-handoff' || this.phase === 'held'),
++            wireframeHandoffCommitted: this.phase === 'entry-handoff' || this.phase === XR_CONTROLLER_ENTRY_HANDOFF_PHASE.AWAITING_PHYSICAL || this.phase === XR_CONTROLLER_ENTRY_HANDOFF_PHASE.RUNTIME,
++            bodyRestoreCommitted: this.originalMaterials.size === 0 && (this.phase === 'entry-handoff' || this.phase === XR_CONTROLLER_ENTRY_HANDOFF_PHASE.AWAITING_PHYSICAL || this.phase === XR_CONTROLLER_ENTRY_HANDOFF_PHASE.RUNTIME),
+         });
+     }
+ 
+@@ -974,9 +1064,10 @@
+     constructor(wireframeAuthority, eventTarget = typeof window !== 'undefined' ? window : null) {
+         this.wireframeAuthority = wireframeAuthority;
+         this.eventTarget = eventTarget;
++        const runtimeHandoffSink = (detail) => this.dispatchRuntimeHandoff(detail);
+         this.channels = [
+-            new ControllerEntryChannel(0, wireframeAuthority),
+-            new ControllerEntryChannel(1, wireframeAuthority),
++            new ControllerEntryChannel(0, wireframeAuthority, runtimeHandoffSink),
++            new ControllerEntryChannel(1, wireframeAuthority, runtimeHandoffSink),
+         ];
+         this.eventTarget?.addEventListener('jamos:xr-session-phase-change', this.onSessionPhaseChange);
+     }
+@@ -1006,6 +1097,14 @@
+ 
+     controllerPoseLost(controllerIndex, nowMs = currentTimeMs()) {
+         return this.channels[controllerIndex]?.controllerPoseLost(nowMs) ?? false;
++    }
++
++    controllerPhysicalStateObserved(controllerIndex, physicalState, nowMs = currentTimeMs()) {
++        return this.channels[controllerIndex]?.controllerPhysicalStateObserved(physicalState, nowMs) ?? false;
++    }
++
++    dispatchRuntimeHandoff(detail) {
++        this.eventTarget?.dispatchEvent?.(new CustomEvent(XR_CONTROLLER_ENTRY_RUNTIME_HANDOFF_EVENT, { detail }));
+     }
+ 
+     setLocatorBodyPresentation(controllerIndex, locatorState, nowMs = currentTimeMs(), detail = null) {
+--- a/src/xr/controllers/XRControllerLocatorAuthority.js
++++ b/src/xr/controllers/XRControllerLocatorAuthority.js
+@@ -1,5 +1,9 @@
+ import * as THREE from 'three';
+ import { XR_CONTROLLER_LOCATOR_VISUAL_STATE } from './XRControllerWireframeVFXAuthority.js';
++import {
++    XR_CONTROLLER_ENTRY_PHYSICAL_DISPOSITION,
++    XR_CONTROLLER_ENTRY_RUNTIME_HANDOFF_EVENT,
++} from './XRControllerEntryPresentationAuthority.js';
+ 
+ export const XR_CONTROLLER_SEARCH_PHASE = Object.freeze({
+     IDLE: 'idle',
+@@ -40,9 +44,38 @@
+     RETAINED: 'retained',
+ });
+ 
++const XR_CONTROLLER_ENTRY_RELEASE_ACTION_BY_POINT_PHASE = Object.freeze({
++    [XR_CONTROLLER_LOCATOR_POINT_PHASE.CURRENT]: 'commitReleasedControllerEntryRuntimeHandoffAtCurrentPoint',
++});
++
+ const XR_CONTROLLER_RELATIONSHIP_HISTORY = Object.freeze({
+     UNPROVEN: 'unproven',
+     HELD_ESTABLISHED: 'held-established',
++});
++
++const XR_CONTROLLER_ENTRY_HANDOFF_STATUS = Object.freeze({
++    NONE: 'none',
++    AWAITING_CURRENT_POINT: 'awaiting-current-point',
++    COMMITTED: 'committed',
++});
++
++const XR_CONTROLLER_ENTRY_HANDOFF_ACTION_BY_DISPOSITION = Object.freeze({
++    [XR_CONTROLLER_ENTRY_PHYSICAL_DISPOSITION.UNRESOLVED]: 'deferControllerEntryRuntimeHandoff',
++    [XR_CONTROLLER_ENTRY_PHYSICAL_DISPOSITION.HELD_OBSERVED]: 'commitHeldControllerEntryRuntimeHandoff',
++    [XR_CONTROLLER_ENTRY_PHYSICAL_DISPOSITION.RELEASED_OBSERVED]: 'commitReleasedControllerEntryRuntimeHandoff',
++});
++
++const XR_CONTROLLER_ENTRY_POINT_TRANSITION_ACTION = Object.freeze({
++    [`${XR_CONTROLLER_LOCATOR_POINT_PHASE.UNAVAILABLE}->${XR_CONTROLLER_LOCATOR_POINT_PHASE.CURRENT}`]: 'reconcilePendingControllerEntryRuntimeHandoffAtCurrentPoint',
++    [`${XR_CONTROLLER_LOCATOR_POINT_PHASE.RETAINED}->${XR_CONTROLLER_LOCATOR_POINT_PHASE.CURRENT}`]: 'reconcilePendingControllerEntryRuntimeHandoffAtCurrentPoint',
++});
++
++const XR_CONTROLLER_ENTRY_STATUS_ACTION_AT_CURRENT_POINT = Object.freeze({
++    [XR_CONTROLLER_ENTRY_HANDOFF_STATUS.AWAITING_CURRENT_POINT]: 'reconcileControllerEntryRuntimeHandoff',
++});
++
++const XR_CONTROLLER_ENTRY_EVENT_ACTION_BY_SESSION_PHASE = Object.freeze({
++    active: 'stageControllerEntryRuntimeHandoffFromEvent',
+ });
+ 
+ export const XR_CONTROLLER_PROXIMITY_PHASE = Object.freeze({
+@@ -201,6 +234,9 @@
+         locatorPoint: new THREE.Vector3(),
+         relationshipHistory: XR_CONTROLLER_RELATIONSHIP_HISTORY.UNPROVEN,
+         lastPhysicalState: 'unknown',
++        entryHandoffDisposition: XR_CONTROLLER_ENTRY_PHYSICAL_DISPOSITION.UNRESOLVED,
++        entryHandoffStatus: XR_CONTROLLER_ENTRY_HANDOFF_STATUS.NONE,
++        entryHandoffSerial: 0,
+         proximityPhase: XR_CONTROLLER_PROXIMITY_PHASE.DORMANT,
+         phaseEnteredAtMs: 0,
+         foundEpoch: 0,
+@@ -248,12 +284,16 @@
+         camera,
+         getHandStates = () => [],
+         getControllerPhysicalState = () => 'unknown',
++        eventTarget = typeof window !== 'undefined' ? window : null,
+     }) {
+         this.input = input;
+         this.rippleEffect = rippleEffect;
+         this.camera = camera;
+         this.getHandStates = getHandStates;
+         this.getControllerPhysicalState = getControllerPhysicalState;
++        this.eventTarget = eventTarget;
++        this.onControllerEntryRuntimeHandoff = (event) => this.consumeControllerEntryRuntimeHandoff(event);
++        this.eventTarget?.addEventListener?.(XR_CONTROLLER_ENTRY_RUNTIME_HANDOFF_EVENT, this.onControllerEntryRuntimeHandoff);
+ 
+         this.controllers = [
+             createControllerRecord(0, 'left'),
+@@ -293,7 +333,7 @@
+         this.tmpFingerAxis = new THREE.Vector3();
+         this.tmpPalmNormal = new THREE.Vector3();
+         this.diagnostics = {
+-            pass: 'PASS69.509-controller-locator-per-side-spatial-truth-repair',
++            pass: 'PASS69.510-controller-entry-runtime-handoff',
+             lastReason: 'created',
+             searchHits: 0,
+             proximityHits: 0,
+@@ -334,6 +374,9 @@
+             record.locatorPoint.set(0, 0, 0);
+             record.relationshipHistory = XR_CONTROLLER_RELATIONSHIP_HISTORY.UNPROVEN;
+             record.lastPhysicalState = 'unknown';
++            record.entryHandoffDisposition = XR_CONTROLLER_ENTRY_PHYSICAL_DISPOSITION.UNRESOLVED;
++            record.entryHandoffStatus = XR_CONTROLLER_ENTRY_HANDOFF_STATUS.NONE;
++            record.entryHandoffSerial = 0;
+             record.proximityPhase = XR_CONTROLLER_PROXIMITY_PHASE.DORMANT;
+             record.phaseEnteredAtMs = Number(nowMs) || 0;
+             record.foundEpoch = 0;
+@@ -472,6 +515,77 @@
+         return false;
+     }
+ 
++    consumeControllerEntryRuntimeHandoff(event) {
++        const action = XR_CONTROLLER_ENTRY_EVENT_ACTION_BY_SESSION_PHASE[this.sessionPhase];
++        return this[action]?.(event) ?? false;
++    }
++
++    stageControllerEntryRuntimeHandoffFromEvent(event) {
++        const detail = event?.detail ?? null;
++        const record = this.controllers[Number(detail?.controllerIndex)] ?? null;
++        return this.stageControllerEntryRuntimeHandoff(
++            record,
++            detail,
++            Number(detail?.completedAtMs) || performance.now(),
++        );
++    }
++
++    stageControllerEntryRuntimeHandoff(record, detail, nowMs) {
++        if (!record)
++            return false;
++        record.entryHandoffDisposition = detail?.physicalDisposition
++            ?? XR_CONTROLLER_ENTRY_PHYSICAL_DISPOSITION.UNRESOLVED;
++        record.entryHandoffSerial = Number(detail?.entrySerial) || 0;
++        record.entryHandoffStatus = XR_CONTROLLER_ENTRY_HANDOFF_STATUS.AWAITING_CURRENT_POINT;
++        return this.reconcileControllerEntryRuntimeHandoff(record, nowMs);
++    }
++
++    reconcileControllerEntryRuntimeHandoff(record, nowMs) {
++        const action = XR_CONTROLLER_ENTRY_HANDOFF_ACTION_BY_DISPOSITION[record?.entryHandoffDisposition];
++        return this[action]?.(record, nowMs) ?? false;
++    }
++
++    deferControllerEntryRuntimeHandoff() {
++        return false;
++    }
++
++    reconcilePendingControllerEntryRuntimeHandoffAtCurrentPoint(record, nowMs) {
++        const action = XR_CONTROLLER_ENTRY_STATUS_ACTION_AT_CURRENT_POINT[record?.entryHandoffStatus];
++        return this[action]?.(record, nowMs) ?? false;
++    }
++
++    commitHeldControllerEntryRuntimeHandoff(record, nowMs) {
++        record.relationshipHistory = XR_CONTROLLER_RELATIONSHIP_HISTORY.HELD_ESTABLISHED;
++        const committed = this.dispatchControllerEvent(
++            record,
++            XR_CONTROLLER_LOCATOR_EVENT.HELD_OBSERVED,
++            nowMs,
++            { reason: 'entry-handoff-held-observed' },
++        );
++        record.entryHandoffStatus = committed
++            ? XR_CONTROLLER_ENTRY_HANDOFF_STATUS.COMMITTED
++            : record.entryHandoffStatus;
++        return committed;
++    }
++
++    commitReleasedControllerEntryRuntimeHandoff(record, nowMs) {
++        const action = XR_CONTROLLER_ENTRY_RELEASE_ACTION_BY_POINT_PHASE[record?.pointPhase];
++        return this[action]?.(record, nowMs) ?? false;
++    }
++
++    commitReleasedControllerEntryRuntimeHandoffAtCurrentPoint(record, nowMs) {
++        const committed = this.dispatchControllerEvent(
++            record,
++            XR_CONTROLLER_LOCATOR_EVENT.RELEASE_COMMITTED,
++            nowMs,
++            { reason: 'entry-handoff-release-committed-current-point' },
++        );
++        record.entryHandoffStatus = committed
++            ? XR_CONTROLLER_ENTRY_HANDOFF_STATUS.COMMITTED
++            : record.entryHandoffStatus;
++        return committed;
++    }
++
+     observeControllerRecords(nowMs) {
+         const states = this.input?.getControllerStates?.() ?? [];
+         for (let i = 0; i < this.controllers.length; i++) {
+@@ -480,6 +594,7 @@
+             if (controller?.handedness === 'left' || controller?.handedness === 'right')
+                 record.handedness = controller.handedness;
+ 
++            const previousPointPhase = record.pointPhase;
+             if (controller?.gripPosePhase === 'tracked'
+                 && controller?.gripPosePosition?.isVector3 === true) {
+                 record.locatorPoint.copy(controller.gripPosePosition);
+@@ -488,6 +603,9 @@
+             else if (record.pointPhase === XR_CONTROLLER_LOCATOR_POINT_PHASE.CURRENT) {
+                 record.pointPhase = XR_CONTROLLER_LOCATOR_POINT_PHASE.RETAINED;
+             }
++
++            const pointTransitionAction = XR_CONTROLLER_ENTRY_POINT_TRANSITION_ACTION[`${previousPointPhase}->${record.pointPhase}`];
++            this[pointTransitionAction]?.(record, nowMs);
+ 
+             const physicalState = String(this.getControllerPhysicalState(record.handedness) ?? 'unknown');
+             const previousPhysicalState = record.lastPhysicalState;
+@@ -926,6 +1044,9 @@
+                 pointPhase: record.pointPhase,
+                 relationshipHistory: record.relationshipHistory,
+                 lastPhysicalState: record.lastPhysicalState,
++                entryHandoffDisposition: record.entryHandoffDisposition,
++                entryHandoffStatus: record.entryHandoffStatus,
++                entryHandoffSerial: record.entryHandoffSerial,
+                 proximityPhase: record.proximityPhase,
+                 foundEpoch: record.foundEpoch,
+                 lastReason: record.lastReason,
+@@ -938,6 +1059,7 @@
+     }
+ 
+     dispose() {
++        this.eventTarget?.removeEventListener?.(XR_CONTROLLER_ENTRY_RUNTIME_HANDOFF_EVENT, this.onControllerEntryRuntimeHandoff);
+         this.stop(performance.now(), 'dispose');
+         this.sessionPhase = 'disposed';
+     }
+--- a/src/xr/hands/XRControllerHandGraspSolver.js
++++ b/src/xr/hands/XRControllerHandGraspSolver.js
+@@ -369,7 +369,7 @@
+         trimRotationRadians: new THREE.Vector3(),
+         trimQuaternion: new THREE.Quaternion(),
+         physical: {
+-            state: "released",
++            state: "unknown",
+             score: 0,
+             palmDistanceMeters: Number.POSITIVE_INFINITY,
+             fingerEnclosure: 0,
+@@ -896,7 +896,7 @@
+             return false;
+         }
+ 
+-        const physicalState = held.physical?.state ?? "released";
++        const physicalState = held.physical?.state ?? "unknown";
+         const acceptedCalibration = this.hasAcceptedHeldCalibration(state);
+         const resolver = {
+             held: () => this.resolveRootedPhysicalHeld(state, handState, controller, acceptedCalibration),
+@@ -1269,7 +1269,7 @@
+         const deltaSeconds = Math.min(0.1, Math.max(0, Number(dt) || 0));
+         if (!physical || controller?.sourcePresent !== true) {
+             physical && Object.assign(physical, {
+-                state: "released",
++                state: "unknown",
+                 score: 0,
+                 palmDistanceMeters: Number.POSITIVE_INFINITY,
+                 fingerEnclosure: 0,
+@@ -1493,7 +1493,7 @@
+     }
+ 
+     updateLivePhase(state, hasController, nowMs) {
+-        const physicalState = state?.heldPresentation?.physical?.state ?? "released";
++        const physicalState = state?.heldPresentation?.physical?.state ?? "unknown";
+         if (!hasController || physicalState === "released" || physicalState === "unknown") {
+             if (state.phase !== XR_CONTROLLER_GRASP_PHASE.FREE)
+                 this.setPhase(state, XR_CONTROLLER_GRASP_PHASE.FREE, `presentation-${physicalState}`, nowMs);
+--- a/src/xr/hands/XRImmersiveHandRuntimeAuthority.js
++++ b/src/xr/hands/XRImmersiveHandRuntimeAuthority.js
+@@ -483,7 +483,7 @@
+         for (const handedness of ["left", "right"]) {
+             const physicalState = this.getControllerPhysicalState(handedness);
+             const previousState = this.controllerPhysicalStateBySide.get(handedness) ?? "unknown";
+-            this.input?.sourceRegistry?.observeControllerPhysicalState?.(handedness, physicalState, nowMs);
++            this.input?.observeControllerPhysicalState?.(handedness, physicalState, nowMs);
+             if (physicalState === previousState)
+                 continue;
+             this.controllerPhysicalStateBySide.set(handedness, physicalState);
+@@ -792,7 +792,7 @@
+             const hand = hands[i];
+             const handedness = hand?.handedness;
+             const controllerPhysicalState = this.getControllerPhysicalState(handedness);
+-            this.input?.sourceRegistry?.observeControllerPhysicalState?.(
++            this.input?.observeControllerPhysicalState?.(
+                 handedness,
+                 controllerPhysicalState,
+                 nowMs,

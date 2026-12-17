@@ -1,0 +1,153 @@
+{
+  "pass": "PASS69.509 ZENITH PERFORMANCE FOUNDATION",
+  "workstream": "Build-Time Bounds Atlas Expansion + Certified Transparent Single-Pass",
+  "policy": {
+    "bounds": "Only exact-path/hash-certified authored local AABBs are admitted. Missing/uncertain assets retain runtime Box3.setFromObject fallback.",
+    "transparent": "forceSinglePass is enabled only at construction sites proving a single PlaneGeometry with transparent DoubleSide material. No global material mutation."
+  },
+  "boundsAtlas": {
+    "entryCount": 9,
+    "assetIds": [
+      "xr-box-art-projects-thin-icon",
+      "xr-box-art-settings-thin-icon",
+      "xr-box-art-arturnia-thin-icon",
+      "xr-box-art-cube-vortex-experiments-thin-icon",
+      "xr-box-art-jamos-xr-card-thin-icon",
+      "xr-box-art-mr-roboto-thin-icon",
+      "xr-box-art-email-thin-icon",
+      "xr-box-art-github-thin-icon",
+      "xr-box-art-linkedin-thin-icon"
+    ],
+    "excludedStaticCandidates": [
+      {
+        "assetId": "xr-box-art-about-me-digital-mountain",
+        "reason": "offline parser did not expose trustworthy nonzero authored bounds; fallback retained"
+      },
+      {
+        "assetId": "xr-box-art-project-section",
+        "reason": "offline parser did not expose trustworthy nonzero authored bounds; fallback retained"
+      }
+    ],
+    "consumer": "XRIndexedBoxArtPresenter.enforceDistantBackdropFloorClearance",
+    "runtimeFallback": "TMP_BOUNDS.setFromObject(this.root)",
+    "transformEquivalenceCases": 2250,
+    "maxFloorMinYError": 0.0
+  },
+  "transparentSinglePass": {
+    "certifiedMaterialSites": [
+      {
+        "file": "src/xr/contact/XRWebSnapshotSurface.js",
+        "certification": "contact-page-ring-planar-surface",
+        "geometry": "THREE.PlaneGeometry"
+      },
+      {
+        "file": "src/xr/contact/XRWebSnapshotSurface.js",
+        "certification": "contact-status-planar-surface",
+        "geometry": "THREE.PlaneGeometry"
+      },
+      {
+        "file": "src/xr/presenters/XRIndexedBoxArtPresenter.js",
+        "certification": "indexed-box-art-png-planar-billboard",
+        "geometry": "THREE.PlaneGeometry"
+      }
+    ],
+    "globalForceSinglePassPolicy": false,
+    "volumetricConcaveGlassChanged": false
+  },
+  "productionBoundary": {
+    "changed": [
+      "xr/assets/JamOSXRAssetManifest.js",
+      "xr/assets/JamOSXRAssetRegistry.js",
+      "xr/contact/XRWebSnapshotSurface.js",
+      "xr/presenters/XRIndexedBoxArtPresenter.js"
+    ],
+    "new": [
+      "xr/assets/JamOSXRAssetBoundsAtlas.js"
+    ],
+    "missing": [],
+    "count": 5
+  },
+  "integrated508Boundary": {
+    "changed": [
+      "XRInputRaycaster.js",
+      "main.js",
+      "xr/assets/JamOSXRAssetManifest.js",
+      "xr/assets/JamOSXRAssetRegistry.js",
+      "xr/assets/JamOSXRBakedUILuminanceAuthority.js",
+      "xr/badge/XRBadgeScaleAnimationController.js",
+      "xr/contact/XRWebSnapshotDocumentSession.js",
+      "xr/contact/XRWebSnapshotSurface.js",
+      "xr/controllers/XRControllerGrabDragSystem.js",
+      "xr/hands/XRImmersiveHandRuntimeAuthority.js",
+      "xr/hands/XRPerSideLimbMotionAuthority.js",
+      "xr/hands/XRPhysicalPokeSystem.js",
+      "xr/input/XRInteractionTargetRegistry.js",
+      "xr/presenters/XRIndexedBoxArtPresenter.js",
+      "xr/text/XRCardSpotlightTextExtrusionPresenter.js"
+    ],
+    "new": [
+      "xr/assets/JamOSXRAssetBoundsAtlas.js",
+      "xr/hands/XRDirectTouchRegionTransformAtlas.js",
+      "xr/input/XRInputPoseFrame.js"
+    ],
+    "missing": [],
+    "count": 18
+  },
+  "assetIntegrity": {
+    "sourceGlbs": {
+      "count": 31,
+      "previousCount": 31,
+      "byteIdentical": true
+    },
+    "deployGlbs": {
+      "count": 425,
+      "previousCount": 425,
+      "byteIdentical": true
+    },
+    "contactSnapshotPngs": {
+      "count": 9,
+      "previousCount": 9,
+      "byteIdentical": true,
+      "dimensions": {
+        "assets/xr/contact/snapshots/github-page-2.png": [
+          3360,
+          2000
+        ],
+        "assets/xr/contact/snapshots/linkedin-page-2.png": [
+          3360,
+          2000
+        ],
+        "assets/xr/contact/snapshots/linkedin-page-1.png": [
+          3360,
+          2000
+        ],
+        "assets/xr/contact/snapshots/github-page-3.png": [
+          3360,
+          2000
+        ],
+        "assets/xr/contact/snapshots/portfolio-v15-page-1.png": [
+          3360,
+          2000
+        ],
+        "assets/xr/contact/snapshots/github-page-1.png": [
+          3360,
+          2000
+        ],
+        "assets/xr/contact/snapshots/portfolio-v15-page-3.png": [
+          3360,
+          2000
+        ],
+        "assets/xr/contact/snapshots/linkedin-page-3.png": [
+          3360,
+          2000
+        ],
+        "assets/xr/contact/snapshots/portfolio-v15-page-2.png": [
+          3360,
+          2000
+        ]
+      },
+      "all3360x2000": true
+    }
+  },
+  "physicalHeadsetTestingPerformed": false
+}

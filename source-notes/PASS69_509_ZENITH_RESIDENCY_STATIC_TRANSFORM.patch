@@ -1,0 +1,298 @@
+diff --git a/mnt/data/pass69_509_residency_baseline/src/xr/assets/JamOSXRAssetRegistry.js b/mnt/data/pass69_509_residency_work/srcpkg/src/xr/assets/JamOSXRAssetRegistry.js
+index a4c19cd..98bbdf9 100644
+--- a/mnt/data/pass69_509_residency_baseline/src/xr/assets/JamOSXRAssetRegistry.js
++++ b/mnt/data/pass69_509_residency_work/srcpkg/src/xr/assets/JamOSXRAssetRegistry.js
+@@ -63,6 +63,39 @@ function boundsFor(root) {
+         size: [size.x, size.y, size.z],
+     };
+ }
++function resolveResidencyPolicy(entry) {
++    const requested = entry?.runtimeOptimization?.residencyPolicy?.mode ?? 'mounted-hidden';
++    return requested === 'park-loaded-hidden' && entry?.disposePolicy === 'cache-hidden'
++        ? 'park-loaded-hidden'
++        : 'mounted-hidden';
++}
++function resolveStaticTransformCertification(entry) {
++    return entry?.runtimeOptimization?.staticTransformCertification ?? null;
++}
++function certifyStaticTransformSubtree(entry, root) {
++    const policy = resolveStaticTransformCertification(entry);
++    if (!root || policy?.mode !== 'freeze-authored-instance-subtree')
++        return { certified: false, frozenNodes: 0, skippedNodes: 0 };
++    let frozenNodes = 0;
++    let skippedNodes = 0;
++    root.traverse((obj) => {
++        // PASS69.509: certification is opt-in per authored asset. Never freeze
++        // skin/bone transform authorities or a node explicitly marked dynamic.
++        if (obj.isBone || obj.isSkinnedMesh || obj.userData?.jamosXRTransformAuthority) {
++            skippedNodes += 1;
++            return;
++        }
++        obj.updateMatrix();
++        obj.matrixAutoUpdate = false;
++        obj.userData = {
++            ...(obj.userData ?? {}),
++            jamosXRStaticTransformCertified: true,
++            jamosXRStaticTransformCertificationMode: policy.mode,
++        };
++        frozenNodes += 1;
++    });
++    return { certified: true, frozenNodes, skippedNodes };
++}
+ export class JamOSXRAssetRegistry {
+     loader = createGLTFLoader();
+     records = new Map();
+@@ -187,6 +220,10 @@ export class JamOSXRAssetRegistry {
+             mesh.receiveShadow = false;
+         });
+         group.add(clone);
++        const staticTransformCertification = certifyStaticTransformSubtree(record.entry, clone);
++        group.userData.jamosXRStaticTransformCertified = staticTransformCertification.certified;
++        group.userData.jamosXRStaticTransformFrozenNodes = staticTransformCertification.frozenNodes;
++        group.userData.jamosXRStaticTransformSkippedNodes = staticTransformCertification.skippedNodes;
+         // Registration occurs before the instance can become visible, preventing a
+         // one-frame PBR flash and avoiding PBR program compilation in active XR UI.
+         // Assets that explicitly request preserve-authored retain their authored
+@@ -196,6 +233,7 @@ export class JamOSXRAssetRegistry {
+         else
+             clone.userData.jamosXRPreservedAuthoredMaterialPolicy = true;
+         group.visible = false;
++        group.userData.jamosXRResidencyState = 'mounted';
+         this.registerRuntimeResource(group, id, 'loaded-hidden');
+         return group;
+     }
+@@ -204,6 +242,12 @@ export class JamOSXRAssetRegistry {
+             return;
+         releaseXRFrontStageDepthTestInvariant(root);
+         root.traverse((obj) => unregisterXRBakedUILuminanceRoot(obj));
++        const resource = this.runtimeResources.get(root.uuid);
++        if (resource?.parked) {
++            resource.parked = false;
++            resource.parkingParent = null;
++            resource.parkingSiblingIndex = -1;
++        }
+         this.runtimeResources.delete(root.uuid);
+     }
+     registerRuntimeResource(root, assetId, state) {
+@@ -225,20 +269,73 @@ export class JamOSXRAssetRegistry {
+             dormancyState: state,
+             generatedFallbackId: entry.fallback?.id,
+             authoredCounterpartId: assetId,
++            residencyPolicy: resolveResidencyPolicy(entry),
++            parked: false,
++            parkingParent: null,
++            parkingSiblingIndex: -1,
++            parkingCount: 0,
++            wakeCount: 0,
++            staticTransformCertified: !!root.userData.jamosXRStaticTransformCertified,
++            staticTransformFrozenNodes: Number(root.userData.jamosXRStaticTransformFrozenNodes) || 0,
++            staticTransformSkippedNodes: Number(root.userData.jamosXRStaticTransformSkippedNodes) || 0,
+         });
+     }
+     setDormancy(root, state, reason = 'manual') {
+         if (!root)
+             return;
++        const resource = this.runtimeResources.get(root.uuid);
++        if (resource?.parked && state !== 'loaded-hidden' && state !== 'disposed' && state !== 'unloaded')
++            this.restoreParkedResource(resource, reason);
+         root.userData.jamosXRDormancyState = state;
+         root.userData.jamosXRLastDirtyReason = reason;
+-        const resource = this.runtimeResources.get(root.uuid);
+         if (resource) {
+             resource.dormancyState = state;
+             resource.visible = root.visible;
+             resource.inputActive = !!root.userData.jamosXRInputActive;
+             resource.lastDirtyReason = reason;
++            if (state === 'loaded-hidden' && resource.residencyPolicy === 'park-loaded-hidden')
++                this.parkLoadedHiddenResource(resource, reason);
++        }
++    }
++    parkLoadedHiddenResource(resource, reason = 'loaded-hidden') {
++        const root = resource?.root;
++        if (!root || resource.parked || !root.parent)
++            return false;
++        const parent = root.parent;
++        const siblingIndex = parent.children.indexOf(root);
++        resource.parkingParent = parent;
++        resource.parkingSiblingIndex = siblingIndex;
++        resource.parked = true;
++        resource.parkingCount += 1;
++        root.userData.jamosXRResidencyState = 'parked-loaded';
++        root.userData.jamosXRResidencyReason = reason;
++        root.userData.jamosXRResidencyOriginalParent = parent.name || parent.uuid;
++        root.userData.jamosXRResidencyOriginalSiblingIndex = siblingIndex;
++        parent.remove(root);
++        return true;
++    }
++    restoreParkedResource(resource, reason = 'wake') {
++        const root = resource?.root;
++        const parent = resource?.parkingParent;
++        if (!root || !resource.parked || !parent)
++            return false;
++        if (root.parent && root.parent !== parent)
++            root.parent.remove(root);
++        if (root.parent !== parent)
++            parent.add(root);
++        const currentIndex = parent.children.indexOf(root);
++        const requestedIndex = Math.max(0, Math.min(resource.parkingSiblingIndex, parent.children.length - 1));
++        if (currentIndex >= 0 && currentIndex !== requestedIndex) {
++            parent.children.splice(currentIndex, 1);
++            parent.children.splice(requestedIndex, 0, root);
+         }
++        resource.parked = false;
++        resource.wakeCount += 1;
++        resource.parkingParent = null;
++        resource.parkingSiblingIndex = -1;
++        root.userData.jamosXRResidencyState = 'mounted';
++        root.userData.jamosXRResidencyReason = reason;
++        return true;
+     }
+     markVisible(root, visible, reason = 'visibility-changed') {
+         if (!root)
+@@ -284,6 +381,14 @@ export class JamOSXRAssetRegistry {
+             dormancyState: resource.root?.userData?.jamosXRDormancyState ?? resource.dormancyState,
+             generatedFallbackId: resource.generatedFallbackId,
+             lastDirtyReason: resource.root?.userData?.jamosXRLastDirtyReason ?? resource.lastDirtyReason ?? null,
++            residencyPolicy: resource.residencyPolicy,
++            residencyState: resource.parked ? 'parked-loaded' : 'mounted',
++            parked: resource.parked,
++            parkingCount: resource.parkingCount,
++            wakeCount: resource.wakeCount,
++            staticTransformCertified: resource.staticTransformCertified,
++            staticTransformFrozenNodes: resource.staticTransformFrozenNodes,
++            staticTransformSkippedNodes: resource.staticTransformSkippedNodes,
+         }));
+         return {
+             assets,
+diff --git a/mnt/data/pass69_509_residency_baseline/src/xr/assets/JamOSXRAssetManifest.js b/mnt/data/pass69_509_residency_work/srcpkg/src/xr/assets/JamOSXRAssetManifest.js
+index 2bc197b..3b4e145 100644
+--- a/mnt/data/pass69_509_residency_baseline/src/xr/assets/JamOSXRAssetManifest.js
++++ b/mnt/data/pass69_509_residency_work/srcpkg/src/xr/assets/JamOSXRAssetManifest.js
+@@ -1,3 +1,15 @@
++const XR_PARKED_CACHE_RUNTIME_OPTIMIZATION = Object.freeze({
++    residencyPolicy: Object.freeze({
++        mode: 'park-loaded-hidden',
++        restorePolicy: 'original-parent-exact-sibling-slot',
++    }),
++});
++const XR_STATIC_BOX_ART_RUNTIME_OPTIMIZATION = Object.freeze({
++    staticTransformCertification: Object.freeze({
++        mode: 'freeze-authored-instance-subtree',
++        transformAuthority: 'XRIndexedBoxArtPresenter-wrapper-root-only',
++    }),
++});
+ export const JAM_OS_XR_ASSETS = {
+     'xr-top-layout-preassembled': {
+         id: 'xr-top-layout-preassembled',
+@@ -186,6 +198,7 @@ export const JAM_OS_XR_ASSETS = {
+         updatePolicy: 'dirty-only',
+         materialPolicy: 'central-unlit',
+         instancePolicy: 'preserve-authored-hierarchy',
++        runtimeOptimization: XR_PARKED_CACHE_RUNTIME_OPTIMIZATION,
+     },
+     'xr-accessibility-scroll-ready-panel': {
+         id: 'xr-accessibility-scroll-ready-panel',
+@@ -209,6 +222,7 @@ export const JAM_OS_XR_ASSETS = {
+         updatePolicy: 'dirty-only',
+         materialPolicy: 'central-unlit',
+         instancePolicy: 'preserve-authored-hierarchy',
++        runtimeOptimization: XR_PARKED_CACHE_RUNTIME_OPTIMIZATION,
+     },
+     'xr-settings-section-return-default-scale-button': {
+         id: 'xr-settings-section-return-default-scale-button',
+@@ -408,6 +422,7 @@ export const JAM_OS_XR_ASSETS = {
+         expectedRoots: ['about me box art parent', 'MainArtwork', 'PixelFragments'],
+         disposePolicy: 'cache-hidden',
+         updatePolicy: 'dirty-only',
++        runtimeOptimization: XR_STATIC_BOX_ART_RUNTIME_OPTIMIZATION,
+         fallback: { id: 'xr-box-art-about-me-missing', mode: 'cold-fallback-only', activateOnlyIf: 'authored-box-art-missing-skip' },
+     },
+     'xr-box-art-project-section': {
+@@ -422,6 +437,7 @@ export const JAM_OS_XR_ASSETS = {
+         expectedRoots: ['project section box art parent', 'MajorArtwork', 'MinorFragments'],
+         disposePolicy: 'cache-hidden',
+         updatePolicy: 'dirty-only',
++        runtimeOptimization: XR_STATIC_BOX_ART_RUNTIME_OPTIMIZATION,
+         fallback: { id: 'xr-box-art-project-missing', mode: 'cold-fallback-only', activateOnlyIf: 'authored-box-art-missing-skip' },
+     },
+     // PASS69.103 — Indexed thin 3D box-art/card icons. These are not route-global
+@@ -439,6 +455,7 @@ export const JAM_OS_XR_ASSETS = {
+         expectedRoots: ['ProjectsParent', 'ProjectsArtwork'],
+         disposePolicy: 'cache-hidden',
+         updatePolicy: 'dirty-only',
++        runtimeOptimization: XR_STATIC_BOX_ART_RUNTIME_OPTIMIZATION,
+         fallback: { id: 'xr-box-art-projects-thin-icon-missing', mode: 'cold-fallback-only', activateOnlyIf: 'authored-box-art-missing-skip' },
+     },
+     'xr-box-art-settings-thin-icon': {
+@@ -453,6 +470,7 @@ export const JAM_OS_XR_ASSETS = {
+         expectedRoots: ['SettingsParent', 'SettingsArtwork'],
+         disposePolicy: 'cache-hidden',
+         updatePolicy: 'dirty-only',
++        runtimeOptimization: XR_STATIC_BOX_ART_RUNTIME_OPTIMIZATION,
+         fallback: { id: 'xr-box-art-settings-thin-icon-missing', mode: 'cold-fallback-only', activateOnlyIf: 'authored-box-art-missing-skip' },
+     },
+     'xr-box-art-arturnia-thin-icon': {
+@@ -467,6 +485,7 @@ export const JAM_OS_XR_ASSETS = {
+         expectedRoots: ['ArturniaParent', 'ArturniaArtwork'],
+         disposePolicy: 'cache-hidden',
+         updatePolicy: 'dirty-only',
++        runtimeOptimization: XR_STATIC_BOX_ART_RUNTIME_OPTIMIZATION,
+         fallback: { id: 'xr-box-art-arturnia-thin-icon-missing', mode: 'cold-fallback-only', activateOnlyIf: 'authored-box-art-missing-skip' },
+     },
+     'xr-box-art-cube-vortex-experiments-thin-icon': {
+@@ -481,6 +500,7 @@ export const JAM_OS_XR_ASSETS = {
+         expectedRoots: ['CubeVortexExperimentsParent', 'CubeVortexExperimentsArtwork'],
+         disposePolicy: 'cache-hidden',
+         updatePolicy: 'dirty-only',
++        runtimeOptimization: XR_STATIC_BOX_ART_RUNTIME_OPTIMIZATION,
+         fallback: { id: 'xr-box-art-cube-vortex-experiments-thin-icon-missing', mode: 'cold-fallback-only', activateOnlyIf: 'authored-box-art-missing-skip' },
+     },
+     'xr-box-art-jamos-xr-card-thin-icon': {
+@@ -495,6 +515,7 @@ export const JAM_OS_XR_ASSETS = {
+         expectedRoots: ['JamOSXRCardParent', 'JamOSXRCardArtwork'],
+         disposePolicy: 'cache-hidden',
+         updatePolicy: 'dirty-only',
++        runtimeOptimization: XR_STATIC_BOX_ART_RUNTIME_OPTIMIZATION,
+         fallback: { id: 'xr-box-art-jamos-xr-card-thin-icon-missing', mode: 'cold-fallback-only', activateOnlyIf: 'authored-box-art-missing-skip' },
+     },
+     'xr-box-art-mr-roboto-thin-icon': {
+@@ -509,6 +530,7 @@ export const JAM_OS_XR_ASSETS = {
+         expectedRoots: ['MRRobotoParent', 'MRRobotoArtwork'],
+         disposePolicy: 'cache-hidden',
+         updatePolicy: 'dirty-only',
++        runtimeOptimization: XR_STATIC_BOX_ART_RUNTIME_OPTIMIZATION,
+         fallback: { id: 'xr-box-art-mr-roboto-thin-icon-missing', mode: 'cold-fallback-only', activateOnlyIf: 'authored-box-art-missing-skip' },
+     },
+     'xr-box-art-email-thin-icon': {
+@@ -523,6 +545,7 @@ export const JAM_OS_XR_ASSETS = {
+         expectedRoots: ['EmailParent', 'EmailArtwork'],
+         disposePolicy: 'cache-hidden',
+         updatePolicy: 'dirty-only',
++        runtimeOptimization: XR_STATIC_BOX_ART_RUNTIME_OPTIMIZATION,
+         fallback: { id: 'xr-box-art-email-thin-icon-missing', mode: 'cold-fallback-only', activateOnlyIf: 'authored-box-art-missing-skip' },
+     },
+     'xr-box-art-github-thin-icon': {
+@@ -537,6 +560,7 @@ export const JAM_OS_XR_ASSETS = {
+         expectedRoots: ['GitHubParent', 'GitHubArtwork'],
+         disposePolicy: 'cache-hidden',
+         updatePolicy: 'dirty-only',
++        runtimeOptimization: XR_STATIC_BOX_ART_RUNTIME_OPTIMIZATION,
+         fallback: { id: 'xr-box-art-github-thin-icon-missing', mode: 'cold-fallback-only', activateOnlyIf: 'authored-box-art-missing-skip' },
+     },
+     'xr-box-art-linkedin-thin-icon': {
+@@ -551,6 +575,7 @@ export const JAM_OS_XR_ASSETS = {
+         expectedRoots: ['LinkedInParent', 'LinkedInArtwork'],
+         disposePolicy: 'cache-hidden',
+         updatePolicy: 'dirty-only',
++        runtimeOptimization: XR_STATIC_BOX_ART_RUNTIME_OPTIMIZATION,
+         fallback: { id: 'xr-box-art-linkedin-thin-icon-missing', mode: 'cold-fallback-only', activateOnlyIf: 'authored-box-art-missing-skip' },
+     },
+     'xr-contact-web-front-stage-overlay': {
+@@ -575,6 +600,7 @@ export const JAM_OS_XR_ASSETS = {
+         updatePolicy: 'dirty-only',
+         materialPolicy: 'central-unlit',
+         instancePolicy: 'preserve-authored-hierarchy',
++        runtimeOptimization: XR_PARKED_CACHE_RUNTIME_OPTIMIZATION,
+     },
+     'xr-operating-instructions-authored-panel': {
+         id: 'xr-operating-instructions-authored-panel',

@@ -1,0 +1,328 @@
+--- previous-509/src/xr/contact/XRWebSnapshotSurface.js
++++ current-509/src/xr/contact/XRWebSnapshotSurface.js
+@@ -179,7 +179,12 @@
+             polygonOffsetUnits: -1,
+             toneMapped: false,
+         });
++        // PASS69.509: this shader is used only on XRWebSnapshotVisualSurface, a
++        // single PlaneGeometry. Rendering transparent DoubleSide as two ordered passes
++        // produces no additional surface information here.
++        this.forceSinglePass = true;
+         this.userData.jamosXRMaterialAuthority = 'contact-gpu-page-ring';
++        this.userData.jamosXRTransparentSinglePassCertification = 'contact-page-ring-planar-surface';
+     }
+ 
+     setScrollY(value) {
+@@ -246,6 +251,9 @@
+             renderOrder: 742,
+         });
+         this.material.setSpatialPanelSizing(this.width, this.height, this.cornerRadius);
++        // The status material is likewise bound only to the same planar visual mesh.
++        this.material.forceSinglePass = true;
++        this.material.userData.jamosXRTransparentSinglePassCertification = 'contact-status-planar-surface';
+         this.pageRingMaterial = new XRWebSnapshotPageRingMaterial({
+             viewportWidthPx: this.canvas.width,
+             viewportHeightPx: this.canvas.height,
+--- previous-509/src/xr/assets/JamOSXRAssetRegistry.js
++++ current-509/src/xr/assets/JamOSXRAssetRegistry.js
+@@ -1,6 +1,7 @@
+ import * as THREE from 'three';
+ import { createGLTFLoader } from '../../gltf/createGLTFLoader.js';
+ import { JAM_OS_XR_ASSETS, JAM_OS_XR_SEMANTIC_CONTRACTS, } from './JamOSXRAssetManifest.js';
++import { getJamOSXRBuildTimeBoundsAtlasEntry } from './JamOSXRAssetBoundsAtlas.js';
+ import { releaseXRFrontStageDepthTestInvariant } from '../surfaces/XRFrontStagePanelAuthority.js';
+ import { getXRBakedUILuminanceDiagnostics, getXRBakedUILuminanceMode, registerAuthoredXRUIRoot, unregisterXRBakedUILuminanceRoot, } from './JamOSXRBakedUILuminanceAuthority.js';
+ const warnOnceKeys = new Set();
+@@ -63,6 +64,28 @@
+         size: [size.x, size.y, size.z],
+     };
+ }
++function resolvePrecomputedMetrics(entry) {
++    const explicit = entry?.runtimeOptimization?.precomputedMetrics ?? null;
++    if (explicit)
++        return { metrics: explicit, source: 'manifest-precomputed-metrics' };
++    const atlasPolicy = entry?.runtimeOptimization?.boundsAtlasCertification ?? null;
++    if (atlasPolicy?.mode !== 'build-time-local-aabb-if-present')
++        return { metrics: null, source: null };
++    const atlasEntry = getJamOSXRBuildTimeBoundsAtlasEntry(entry.id, entry.src);
++    if (!atlasEntry?.bounds)
++        return { metrics: null, source: null };
++    return {
++        metrics: {
++            bounds: {
++                min: [...atlasEntry.bounds.min],
++                max: [...atlasEntry.bounds.max],
++                size: [...atlasEntry.bounds.size],
++                center: [...atlasEntry.bounds.center],
++            },
++        },
++        source: 'build-time-bounds-atlas',
++    };
++}
+ function resolveResidencyPolicy(entry) {
+     const requested = entry?.runtimeOptimization?.residencyPolicy?.mode ?? 'mounted-hidden';
+     return requested === 'park-loaded-hidden' && entry?.disposePolicy === 'cache-hidden'
+@@ -108,7 +131,20 @@
+         return this.records.get(id)?.entry ?? null;
+     }
+     getPrecomputedMetrics(id) {
+-        return this.records.get(id)?.entry?.runtimeOptimization?.precomputedMetrics ?? null;
++        const entry = this.records.get(id)?.entry ?? null;
++        return entry ? resolvePrecomputedMetrics(entry).metrics : null;
++    }
++    getCertifiedLocalBounds(id) {
++        const record = this.records.get(id);
++        if (!record?.bounds || record.boundsSource !== 'build-time-bounds-atlas')
++            return null;
++        return {
++            min: [...record.bounds.min],
++            max: [...record.bounds.max],
++            size: [...record.bounds.size],
++            center: [...record.bounds.center],
++            source: record.boundsSource,
++        };
+     }
+     ensure(id) {
+         const record = this.records.get(id);
+@@ -137,21 +173,32 @@
+                 record.loaded = true;
+                 record.failed = false;
+                 record.error = null;
+-                const precomputed = record.entry.runtimeOptimization?.precomputedMetrics ?? null;
+-                if (precomputed?.bounds && precomputed?.geometry) {
++                const resolvedPrecomputed = resolvePrecomputedMetrics(record.entry);
++                const precomputed = resolvedPrecomputed.metrics;
++                if (precomputed?.bounds) {
+                     record.bounds = {
+                         min: [...precomputed.bounds.min],
+                         max: [...precomputed.bounds.max],
+                         size: [...precomputed.bounds.size],
+-                        center: [...precomputed.bounds.center],
++                        center: [...(precomputed.bounds.center ?? [
++                            (precomputed.bounds.min[0] + precomputed.bounds.max[0]) * 0.5,
++                            (precomputed.bounds.min[1] + precomputed.bounds.max[1]) * 0.5,
++                            (precomputed.bounds.min[2] + precomputed.bounds.max[2]) * 0.5,
++                        ])],
+                     };
++                    record.boundsSource = resolvedPrecomputed.source;
++                }
++                else {
++                    record.bounds = boundsFor(root);
++                    record.boundsSource = 'runtime-setFromObject';
++                }
++                if (precomputed?.geometry) {
+                     record.meshes = Number(precomputed.geometry.meshes) || 0;
+                     record.triangles = Number(precomputed.geometry.triangles) || 0;
+                     record.materials = Number(precomputed.geometry.materials) || 0;
+                     record.transparentMaterials = Number(precomputed.geometry.transparentMaterials) || 0;
+                 }
+                 else {
+-                    record.bounds = boundsFor(root);
+                     Object.assign(record, countGeometry(root));
+                 }
+                 resolve(root);
+@@ -358,6 +405,7 @@
+                 failed: record.failed,
+                 error: record.error,
+                 bounds: record.bounds,
++                boundsSource: record.boundsSource,
+                 meshes: record.meshes,
+                 triangles: record.triangles,
+                 sourceMaterials: record.materials,
+@@ -406,6 +454,7 @@
+             failed: false,
+             error: null,
+             bounds: null,
++            boundsSource: null,
+             meshes: 0,
+             triangles: 0,
+             materials: 0,
+--- previous-509/src/xr/assets/JamOSXRAssetManifest.js
++++ current-509/src/xr/assets/JamOSXRAssetManifest.js
+@@ -9,6 +9,11 @@
+         mode: 'freeze-authored-instance-subtree',
+         transformAuthority: 'XRIndexedBoxArtPresenter-wrapper-root-only',
+     }),
++    boundsAtlasCertification: Object.freeze({
++        mode: 'build-time-local-aabb-if-present',
++        fallback: 'runtime-setFromObject',
++        transformAuthority: 'XRIndexedBoxArtPresenter-wrapper-root-only',
++    }),
+ });
+ export const JAM_OS_XR_ASSETS = {
+     'xr-top-layout-preassembled': {
+--- previous-509/src/xr/presenters/XRIndexedBoxArtPresenter.js
++++ current-509/src/xr/presenters/XRIndexedBoxArtPresenter.js
+@@ -213,6 +213,7 @@
+             lastFloorClearanceLift: this.lastFloorClearanceLift,
+             lastFloorClearanceMinY: this.lastFloorClearanceMinY,
+             lastFloorClearanceFinalMinY: this.lastFloorClearanceMinY == null ? null : this.lastFloorClearanceMinY + this.lastFloorClearanceLift,
++            boundsSource: this.root.userData.jamosXRBoxArtBoundsSource ?? null,
+             selectionEpoch: this.selectionEpoch,
+             indexOnly: true,
+             rootVisible: this.root.visible,
+@@ -380,6 +381,10 @@
+                 toneMapped: false,
+                 side: THREE.DoubleSide,
+             });
++            // PASS69.509: this material is bound only to a single PlaneGeometry billboard.
++            // Transparent DoubleSide two-pass rendering is redundant for a planar surface.
++            mat.forceSinglePass = true;
++            mat.userData.jamosXRTransparentSinglePassCertification = 'indexed-box-art-png-planar-billboard';
+             const mesh = new THREE.Mesh(new THREE.PlaneGeometry(geomW, geomH), mat);
+             mesh.name = `XRIndexedBoxArtPngBillboard_${slugifyLabel(label)}`;
+             mesh.userData.jamosXRBoxArtPngFallback = true;
+@@ -397,11 +402,27 @@
+         }
+     }
+     enforceDistantBackdropFloorClearance() {
+-        // Selection-dirty path only: one bounds traversal when authored box art is
+-        // posed. No frame-loop polling, no new mesh/material, and no floor mutation.
+-        this.root.updateWorldMatrix(true, true);
+-        TMP_BOUNDS.setFromObject(this.root);
+-        const boundsMinY = Number(TMP_BOUNDS.min.y);
++        // Selection-dirty path only. PASS69.509 consumes a certified build-time local
++        // AABB when the active authored GLB has one; uncertain/legacy assets retain
++        // the exact previous setFromObject() path. Bounds never become semantic truth.
++        let boundsSource = 'runtime-setFromObject';
++        let boundsMinY = NaN;
++        const certifiedLocalBounds = this.activeAssetId
++            ? sharedJamOSXRAssetRegistry.getCertifiedLocalBounds(this.activeAssetId)
++            : null;
++        if (certifiedLocalBounds && this.activeInstance) {
++            TMP_BOUNDS.min.fromArray(certifiedLocalBounds.min);
++            TMP_BOUNDS.max.fromArray(certifiedLocalBounds.max);
++            this.activeInstance.updateWorldMatrix(true, false);
++            TMP_BOUNDS.applyMatrix4(this.activeInstance.matrixWorld);
++            boundsMinY = Number(TMP_BOUNDS.min.y);
++            boundsSource = certifiedLocalBounds.source;
++        }
++        else {
++            this.root.updateWorldMatrix(true, true);
++            TMP_BOUNDS.setFromObject(this.root);
++            boundsMinY = Number(TMP_BOUNDS.min.y);
++        }
+         const lift = resolveXRIndexedBoxArtFloorLift(boundsMinY, getSharedXRFloorY());
+         this.lastFloorClearanceMinY = Number.isFinite(boundsMinY) ? boundsMinY : null;
+         this.lastFloorClearanceLift = lift;
+@@ -413,6 +434,7 @@
+         this.root.userData.jamosXRBoxArtBaseGridVisualLift = XR_INDEXED_BOX_ART_BASE_GRID_VISUAL_LIFT;
+         this.root.userData.jamosXRBoxArtFloorClearance = XR_INDEXED_BOX_ART_FLOOR_CLEARANCE;
+         this.root.userData.jamosXRBoxArtFloorClearanceLift = lift;
++        this.root.userData.jamosXRBoxArtBoundsSource = boundsSource;
+         this.root.userData.jamosXRBoxArtBoundsMinYBeforeClearance = this.lastFloorClearanceMinY;
+         this.root.userData.jamosXRBoxArtBoundsMinYAfterClearance = this.lastFloorClearanceMinY == null ? null : this.lastFloorClearanceMinY + lift;
+         this.root.userData.jamosXRBoxArtAboveEndlessBaseGridFloor = true;
+--- /dev/null
++++ current-509/src/xr/assets/JamOSXRAssetBoundsAtlas.js
+@@ -0,0 +1,110 @@
++// PASS69.509 ZENITH PERFORMANCE FOUNDATION — build-time authored local bounds atlas.
++// Entries are intentionally sparse: only assets whose local AABB was certified from
++// the exact deploy GLB are admitted. Missing/uncertain assets fall back to runtime bounds.
++export const JAM_OS_XR_BUILD_TIME_BOUNDS_ATLAS = Object.freeze({
++    'xr-box-art-projects-thin-icon': Object.freeze({
++        src: '/assets/xr/3d%20box%20art/jam_os_thin_3d_icons_asset/projects/projects.glb',
++        sourceSha256: 'ce5881c5832f126ded2c80b5c7027cba977b15c680a6ef397d39490229ee4daa',
++        coordinateSpace: 'authored-prototype-parent-local',
++        bounds: Object.freeze({
++            min: Object.freeze([-5.641493797302246, -4.919502258300781, 0.0]),
++            max: Object.freeze([5.641493797302246, 4.919502258300781, 0.18000000715255737]),
++            size: Object.freeze([11.282987594604492, 9.839004516601562, 0.18000000715255737]),
++            center: Object.freeze([0.0, 0.0, 0.09000000357627869]),
++        }),
++    }),
++    'xr-box-art-settings-thin-icon': Object.freeze({
++        src: '/assets/xr/3d%20box%20art/jam_os_thin_3d_icons_asset/settings/settings.glb',
++        sourceSha256: '72f298a8e7cccdb411897db0e465faf7391a5fe7af99d90f8fa3cb195c06de86',
++        coordinateSpace: 'authored-prototype-parent-local',
++        bounds: Object.freeze({
++            min: Object.freeze([-5.5827813148498535, -5.791390895843506, 0.0]),
++            max: Object.freeze([5.5827813148498535, 5.791390895843506, 0.2199999988079071]),
++            size: Object.freeze([11.165562629699707, 11.582781791687012, 0.2199999988079071]),
++            center: Object.freeze([0.0, 0.0, 0.10999999940395355]),
++        }),
++    }),
++    'xr-box-art-arturnia-thin-icon': Object.freeze({
++        src: '/assets/xr/3d%20box%20art/jam_os_thin_3d_icons_asset/arturnia/arturnia.glb',
++        sourceSha256: '6ce3f6d606e2e5713e3748f8088b8c75d2e38e746e6a369f8b989d5112e4f0a5',
++        coordinateSpace: 'authored-prototype-parent-local',
++        bounds: Object.freeze({
++            min: Object.freeze([-5.715575695037842, -4.8216705322265625, 0.0]),
++            max: Object.freeze([5.715575695037842, 4.8216705322265625, 0.20000000298023224]),
++            size: Object.freeze([11.431151390075684, 9.643341064453125, 0.20000000298023224]),
++            center: Object.freeze([0.0, 0.0, 0.10000000149011612]),
++        }),
++    }),
++    'xr-box-art-cube-vortex-experiments-thin-icon': Object.freeze({
++        src: '/assets/xr/3d%20box%20art/jam_os_thin_3d_icons_asset/cube_vortex_experiments/cube_vortex_experiments.glb',
++        sourceSha256: '9b130019300583908bc6e91b01f090d47aec68b27091a2a3ec5cf28047731b26',
++        coordinateSpace: 'authored-prototype-parent-local',
++        bounds: Object.freeze({
++            min: Object.freeze([-5.683417320251465, -3.708542823791504, 0.0]),
++            max: Object.freeze([5.683417320251465, 3.708542823791504, 0.20000000298023224]),
++            size: Object.freeze([11.36683464050293, 7.417085647583008, 0.20000000298023224]),
++            center: Object.freeze([0.0, 0.0, 0.10000000149011612]),
++        }),
++    }),
++    'xr-box-art-jamos-xr-card-thin-icon': Object.freeze({
++        src: '/assets/xr/3d%20box%20art/jam_os_thin_3d_icons_asset/jamos_xr_card/jamos_xr_card.glb',
++        sourceSha256: '72220c6f136a1f985c8b7018ab9e38cc9c5b7baba7fb7b4b6c5824f1d6cc50c0',
++        coordinateSpace: 'authored-prototype-parent-local',
++        bounds: Object.freeze({
++            min: Object.freeze([-5.638968467712402, -2.9742119312286377, 0.0]),
++            max: Object.freeze([5.638968467712402, 2.9742119312286377, 0.20000000298023224]),
++            size: Object.freeze([11.277936935424805, 5.948423862457275, 0.20000000298023224]),
++            center: Object.freeze([0.0, 0.0, 0.10000000149011612]),
++        }),
++    }),
++    'xr-box-art-mr-roboto-thin-icon': Object.freeze({
++        src: '/assets/xr/3d%20box%20art/jam_os_thin_3d_icons_asset/mr_roboto/mr_roboto.glb',
++        sourceSha256: 'e587927204c88c45cad6f0bd122d514b3961d33de3561af6b206fff4a8d49f3d',
++        coordinateSpace: 'authored-prototype-parent-local',
++        bounds: Object.freeze({
++            min: Object.freeze([-5.382059574127197, -5.581395149230957, 0.0]),
++            max: Object.freeze([5.382059574127197, 5.581395149230957, 0.2199999988079071]),
++            size: Object.freeze([10.764119148254395, 11.162790298461914, 0.2199999988079071]),
++            center: Object.freeze([0.0, 0.0, 0.10999999940395355]),
++        }),
++    }),
++    'xr-box-art-email-thin-icon': Object.freeze({
++        src: '/assets/xr/3d%20box%20art/jam_os_thin_3d_icons_asset/email/email.glb',
++        sourceSha256: '802de6412de1b9e32cd2c2d1f30dc4748dddc78018dbdf5d2ab2448c6ed5bba7',
++        coordinateSpace: 'authored-prototype-parent-local',
++        bounds: Object.freeze({
++            min: Object.freeze([-5.841907024383545, -4.178168296813965, 0.0]),
++            max: Object.freeze([5.841907024383545, 4.178168296813965, 0.2199999988079071]),
++            size: Object.freeze([11.68381404876709, 8.35633659362793, 0.2199999988079071]),
++            center: Object.freeze([0.0, 0.0, 0.10999999940395355]),
++        }),
++    }),
++    'xr-box-art-github-thin-icon': Object.freeze({
++        src: '/assets/xr/3d%20box%20art/jam_os_thin_3d_icons_asset/github/github.glb',
++        sourceSha256: '7ead5b0408649aa631cc101f8f2b4dec3ccf44d659441e1b5cb6a88e833392c4',
++        coordinateSpace: 'authored-prototype-parent-local',
++        bounds: Object.freeze({
++            min: Object.freeze([-5.831099033355713, -5.831099033355713, 0.0]),
++            max: Object.freeze([5.831099033355713, 5.831099033355713, 0.2199999988079071]),
++            size: Object.freeze([11.662198066711426, 11.662198066711426, 0.2199999988079071]),
++            center: Object.freeze([0.0, 0.0, 0.10999999940395355]),
++        }),
++    }),
++    'xr-box-art-linkedin-thin-icon': Object.freeze({
++        src: '/assets/xr/3d%20box%20art/jam_os_thin_3d_icons_asset/linkedin/linkedin.glb',
++        sourceSha256: '958b6fde2a9e65ed45ae1e69f6033b24530d05e5f34bb7216fe011df1dbe4112',
++        coordinateSpace: 'authored-prototype-parent-local',
++        bounds: Object.freeze({
++            min: Object.freeze([-5.824512481689453, -5.824512481689453, 0.0]),
++            max: Object.freeze([5.824512481689453, 5.824512481689453, 0.2199999988079071]),
++            size: Object.freeze([11.649024963378906, 11.649024963378906, 0.2199999988079071]),
++            center: Object.freeze([0.0, 0.0, 0.10999999940395355]),
++        }),
++    }),
++});
++
++export function getJamOSXRBuildTimeBoundsAtlasEntry(assetId, src = null) {
++    const entry = JAM_OS_XR_BUILD_TIME_BOUNDS_ATLAS[assetId] ?? null;
++    if (!entry) return null;
++    if (src != null && String(src) !== String(entry.src)) return null;
++    return entry;

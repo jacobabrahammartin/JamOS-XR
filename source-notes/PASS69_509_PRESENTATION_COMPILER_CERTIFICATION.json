@@ -1,0 +1,159 @@
+{
+  "pass": "PASS69.509",
+  "umbrella": "ZENITH PERFORMANCE FOUNDATION",
+  "checkpoint": "indexed-preserving presentation compiler foundation",
+  "productionRuntimeBatchMergingEnabled": false,
+  "semanticBatchIslandPolicy": "certify-before-merge; no hierarchy flattening in this checkpoint",
+  "indexedBakePolicy": {
+    "legacy": "indexed source geometry -> toNonIndexed() -> vertex RGBA bake",
+    "pass69_509": "preserve source index when every source vertex resolves to one final baked RGBA; otherwise split only shared vertices with genuinely different final RGBA",
+    "visualTriangleChange": 0,
+    "materialAuthorityChanged": false,
+    "semanticHierarchyChanged": false
+  },
+  "certificationTargets": {
+    "xr-badge-optimized": {
+      "path": "/assets/xr/badge/jamos_fill_plus_tight_hug_outline_parent_optimized_balanced_outline_smoothed.glb",
+      "sha256": "598b9ef8015a8650affcd39bbafc22e6fefb4ce2becd1aca77434118724bb565",
+      "wholeAsset": {
+        "nodeCount": 5,
+        "meshNodeCount": 2,
+        "primitives": 2,
+        "sourceVertices": 5358,
+        "legacyForcedDeindexVertices": 32160,
+        "avoidedVerticesIfIndexPreserved": 26802,
+        "legacyExpansionRatio": 6.002,
+        "triangles": 10720
+      },
+      "animations": 0,
+      "skins": 0
+    },
+    "xr-top-layout-preassembled": {
+      "path": "/assets/xr/layout/xr_top_layout_preassembled.glb",
+      "sha256": "d2e5c058ca4348641b37fb2c38c3b42362d21f2ff4a1888fb8d1dd08bbfb73c1",
+      "singleUnlitContractRoots": {
+        "mp3": {
+          "nodeCount": 36,
+          "meshNodeCount": 29,
+          "primitives": 52,
+          "sourceVertices": 4414,
+          "legacyForcedDeindexVertices": 25992,
+          "avoidedVerticesIfIndexPreserved": 21578,
+          "legacyExpansionRatio": 5.889,
+          "triangles": 8664
+        },
+        "playlist": {
+          "nodeCount": 313,
+          "meshNodeCount": 135,
+          "primitives": 135,
+          "sourceVertices": 9150,
+          "legacyForcedDeindexVertices": 53892,
+          "avoidedVerticesIfIndexPreserved": 44742,
+          "legacyExpansionRatio": 5.89,
+          "triangles": 17964
+        }
+      },
+      "aggregateSingleUnlitContract": {
+        "nodeCount": 349,
+        "meshNodeCount": 164,
+        "primitives": 187,
+        "sourceVertices": 13564,
+        "legacyForcedDeindexVertices": 79884,
+        "avoidedVerticesIfIndexPreserved": 66320,
+        "triangles": 26628,
+        "legacyExpansionRatio": 5.889
+      },
+      "animations": 0,
+      "skins": 0
+    },
+    "xr-mp3-player-system": {
+      "path": "/assets/xr/audio/mp3_complete_system_all_models.glb",
+      "sha256": "4ab74db6397301a5469897666ec5039417ea752c857f247290af7728ecaa5fa1",
+      "singleUnlitContractRoots": {
+        "mp3": {
+          "nodeCount": 8,
+          "meshNodeCount": 4,
+          "primitives": 4,
+          "sourceVertices": 1404,
+          "legacyForcedDeindexVertices": 8400,
+          "avoidedVerticesIfIndexPreserved": 6996,
+          "legacyExpansionRatio": 5.983,
+          "triangles": 2800
+        },
+        "playlist": {
+          "nodeCount": 21,
+          "meshNodeCount": 18,
+          "primitives": 18,
+          "sourceVertices": 1972,
+          "legacyForcedDeindexVertices": 11616,
+          "avoidedVerticesIfIndexPreserved": 9644,
+          "legacyExpansionRatio": 5.89,
+          "triangles": 3872
+        }
+      },
+      "aggregateSingleUnlitContract": {
+        "nodeCount": 29,
+        "meshNodeCount": 22,
+        "primitives": 22,
+        "sourceVertices": 3376,
+        "legacyForcedDeindexVertices": 20016,
+        "avoidedVerticesIfIndexPreserved": 16640,
+        "triangles": 6672,
+        "legacyExpansionRatio": 5.929
+      },
+      "animations": 0,
+      "skins": 0
+    }
+  },
+  "typefaceInventory": {
+    "glbCount": 253,
+    "inventorySourceVertices": 51092,
+    "inventoryLegacyForcedDeindexVertices": 302484,
+    "inventoryAvoidedVerticesIfIndexPreserved": 251392,
+    "overallLegacyExpansionRatio": 5.92,
+    "medianPerAssetLegacyExpansionRatio": 5.75,
+    "note": "inventory total; glyphs remain lazy/cached and are not all resident simultaneously"
+  },
+  "semanticBatchIslandFoundation": {
+    "xr-badge-optimized": {
+      "status": "candidate-not-enabled",
+      "reason": "no animation/skin in asset, but presenter hierarchy/material ownership still remains protected until a separate explicit island merge certification"
+    },
+    "xr-top-layout-preassembled": {
+      "status": "partition-required-not-enabled",
+      "protectedBoundaries": [
+        "MP3 player parent",
+        "playlist parent",
+        "mini playlist",
+        "accessibility mode button parent",
+        "operating instructions button parent"
+      ],
+      "reason": "many independent semantic/interaction descendants; only explicit immutable sub-islands may ever be merged"
+    },
+    "xr-mp3-player-system": {
+      "status": "partition-required-not-enabled",
+      "protectedBoundaries": [
+        "MP3TopControlBar_ROOT",
+        "MP3TopControls_CorrectedCompactAudio_ROOT",
+        "MP3PlaylistRowsComponentized_ROOT",
+        "MP3PlaylistHandleLineChevron_ROOT",
+        "CompactAudioButton_BaselineAssembled_ROOT"
+      ],
+      "reason": "transport, playlist, handle and compact-audio semantic roots remain independent"
+    },
+    "xr-experience-mode-selectable-panel": {
+      "status": "partition-required-not-enabled",
+      "protectedBoundaries": [
+        "ExperienceModePanel_ROOT",
+        "PanelShell_Group",
+        "Header_Group",
+        "Options_Group",
+        "Option_Tutorial_Group",
+        "Option_AutomatedAgent_Group",
+        "Option_Off_Group",
+        "RememberChoice_Group"
+      ],
+      "reason": "option/highlight interaction roots remain protected; no runtime merge in this checkpoint"
+    }
+  }
+}

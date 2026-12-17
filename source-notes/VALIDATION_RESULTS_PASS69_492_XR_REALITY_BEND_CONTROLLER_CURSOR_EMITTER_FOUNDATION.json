@@ -1,0 +1,20 @@
+{
+  "pass": "69.492",
+  "title": "XR Reality Bend Controller-Cursor Emitter Foundation",
+  "baseline": "69.491",
+  "checks": [
+    "node --check src/main.js",
+    "node --check src/JamOSXRAdapter.js",
+    "node --check src/ArcSpineSpatial3D.js",
+    "node --check src/xr/about/XRRealityBendLocalField.js",
+    "node --check src/xr/about/XRAboutArcOrbRippleTransition.js",
+    "node --check src/xr/reality-bend/XRRealityBendRippleEffect.js",
+    "node --check src/xr/reality-bend/XRControllerRealityBendEmitter.js",
+    "node --check src/xr/reality-bend/XRRealityBendProtectionRegistry.js"
+  ],
+  "status": "syntax-passed",
+  "fullBuild": "not-run-no-package-json-in-uploaded-runtime-snapshot",
+  "handsEmitterAdded": false,
+  "gazeEmitterAdded": false,
+  "fullScenePostprocessAdded": false
+}

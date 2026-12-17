@@ -1,0 +1,235 @@
+--- a/src/xr/text/XRCardSpotlightTextExtrusionPresenter.js
++++ b/src/xr/text/XRCardSpotlightTextExtrusionPresenter.js
+@@ -272,6 +272,10 @@
+     records = new Map();
+     activeRecords = new Set();
+     prototypeCache = new Map();
++    immutableResourceLeases = new WeakMap();
++    activeGeometryLeaseCount = 0;
++    activeTextureLeaseCount = 0;
++    deferredImmutableResourceDisposals = 0;
+     maxCachedCardPairs;
+     usageSerial = 0;
+     activeSectionKey = 'home';
+@@ -534,6 +538,15 @@
+             prototypeCount: this.prototypeCache.size,
+             maxCachedCardPairs: this.maxCachedCardPairs,
+             cachedPresentationCount: Array.from(this.records.values()).filter((record) => record.presentationRoot !== null).length,
++            immutableResourceLeasing: {
++                authority: 'PASS69.509-prototype-owned-geometry-texture-final-lease-disposal',
++                activeGeometryLeases: this.activeGeometryLeaseCount,
++                activeTextureLeases: this.activeTextureLeaseCount,
++                deferredDisposals: this.deferredImmutableResourceDisposals,
++                presentationGeometryClonePolicy: 'shared-prototype-geometry',
++                presentationTextureClonePolicy: 'shared-prototype-texture',
++                presentationMaterialPolicy: 'private-material-and-uniform-state',
++            },
+             objectScaleZAnimation: false,
+             vertexDepthRestoration: true,
+             settledFrameWork: 0,
+@@ -747,11 +760,15 @@
+             const mesh = object;
+             if (!mesh.isMesh || !mesh.geometry)
+                 return;
+-            mesh.geometry = mesh.geometry.clone();
++            // PASS69.509 immutable-resource lease: Object3D.clone(true) already
++            // preserves the prototype's immutable BufferGeometry reference. Keep
++            // that geometry shared and give only material/program/uniform state a
++            // private presentation instance.
++            this.acquireImmutableResourceLease(mesh.geometry, 'geometry');
+             const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+             const cloned = materials.map((material) => {
+                 const clonedMaterial = cloneMaterialForExtrusion(material, mesh.geometry, progressUniform);
+-                this.cloneMaterialTexturesInPlace(clonedMaterial);
++                this.acquireMaterialTextureLeases(clonedMaterial);
+                 return clonedMaterial;
+             });
+             mesh.material = Array.isArray(mesh.material) ? cloned : cloned[0];
+@@ -797,16 +814,69 @@
+         this.prototypeCache.set(url, entry);
+         return entry.promise;
+     }
+-    cloneMaterialTexturesInPlace(material) {
+-        const record = material;
+-        for (const key of Object.keys(record)) {
+-            const value = record[key];
+-            if (!(value instanceof THREE.Texture))
+-                continue;
+-            const texture = value.clone();
+-            texture.needsUpdate = true;
+-            record[key] = texture;
++    acquireMaterialTextureLeases(material) {
++        const textures = new Set();
++        for (const value of Object.values(material)) {
++            if (value instanceof THREE.Texture)
++                textures.add(value);
++        }
++        for (const texture of textures)
++            this.acquireImmutableResourceLease(texture, 'texture');
++    }
++    acquireImmutableResourceLease(resource, kind) {
++        if (!resource)
++            return;
++        const current = this.immutableResourceLeases.get(resource) ?? {
++            kind,
++            count: 0,
++            disposePending: false,
++        };
++        current.count++;
++        this.immutableResourceLeases.set(resource, current);
++        if (kind === 'geometry')
++            this.activeGeometryLeaseCount++;
++        else if (kind === 'texture')
++            this.activeTextureLeaseCount++;
++    }
++    releaseImmutableResourceLease(resource, kind) {
++        if (!resource)
++            return;
++        const current = this.immutableResourceLeases.get(resource);
++        if (!current || current.count <= 0)
++            return;
++        current.count--;
++        if (kind === 'geometry')
++            this.activeGeometryLeaseCount = Math.max(0, this.activeGeometryLeaseCount - 1);
++        else if (kind === 'texture')
++            this.activeTextureLeaseCount = Math.max(0, this.activeTextureLeaseCount - 1);
++        if (current.count === 0 && current.disposePending) {
++            try {
++                resource.dispose();
++            }
++            catch { }
++            this.deferredImmutableResourceDisposals = Math.max(0, this.deferredImmutableResourceDisposals - 1);
++            this.immutableResourceLeases.delete(resource);
++            return;
++        }
++        this.immutableResourceLeases.set(resource, current);
++    }
++    requestImmutableResourceDisposal(resource, kind) {
++        if (!resource)
++            return;
++        const current = this.immutableResourceLeases.get(resource);
++        if (!current || current.count <= 0) {
++            try {
++                resource.dispose();
++            }
++            catch { }
++            return;
++        }
++        if (!current.disposePending) {
++            current.disposePending = true;
++            this.deferredImmutableResourceDisposals++;
+         }
++        current.kind = kind;
++        this.immutableResourceLeases.set(resource, current);
+     }
+     enforcePresentationBudget(preserveKey) {
+         const loaded = Array.from(this.records.values())
+@@ -865,15 +935,14 @@
+         record.cardRoot.userData.jamosXRSpotlightTextExtrusionCacheRelease = { reason, serial: ++this.usageSerial };
+     }
+     disposePrototype(root) {
++        const geometries = new Set();
+         const textures = new Set();
+         root.traverse((object) => {
+             const mesh = object;
+             if (!mesh.isMesh)
+                 return;
+-            try {
+-                mesh.geometry?.dispose();
+-            }
+-            catch { }
++            if (mesh.geometry)
++                geometries.add(mesh.geometry);
+             const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+             for (const material of materials) {
+                 const record = material;
+@@ -886,12 +955,10 @@
+                 catch { }
+             }
+         });
+-        for (const texture of textures) {
+-            try {
+-                texture.dispose();
+-            }
+-            catch { }
+-        }
++        for (const geometry of geometries)
++            this.requestImmutableResourceDisposal(geometry, 'geometry');
++        for (const texture of textures)
++            this.requestImmutableResourceDisposal(texture, 'texture');
+     }
+     setTarget(record, target, reason) {
+         if (target === 1 && !this.glowEnabled)
+@@ -983,28 +1050,21 @@
+             const mesh = object;
+             if (!mesh.isMesh)
+                 return;
+-            try {
+-                mesh.geometry?.dispose();
+-            }
+-            catch { }
++            if (mesh.geometry)
++                this.releaseImmutableResourceLease(mesh.geometry, 'geometry');
+             const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+-            const textures = new Set();
+             for (const material of materials) {
+-                const materialRecord = material;
+-                for (const value of Object.values(materialRecord))
++                const textures = new Set();
++                for (const value of Object.values(material))
+                     if (value instanceof THREE.Texture)
+                         textures.add(value);
++                for (const texture of textures)
++                    this.releaseImmutableResourceLease(texture, 'texture');
+                 try {
+                     material.dispose();
+                 }
+                 catch { }
+             }
+-            for (const texture of textures) {
+-                try {
+-                    texture.dispose();
+-                }
+-                catch { }
+-            }
+         });
+     }
+     recordKey(sectionKey, index) {
+--- a/src/xr/badge/XRBadgeScaleAnimationController.js
++++ b/src/xr/badge/XRBadgeScaleAnimationController.js
+@@ -180,6 +180,8 @@
+                 finiteTransitionActive: this.blurFrameHandle != null,
+                 scheduler: this.blurFrameScheduler,
+                 style: 'ps2-boot-soft-focus-echo',
++                materialProgramInvalidationPolicy: 'topology-at-setup-value-only-per-frame',
++                perFrameMaterialNeedsUpdateWrites: 0,
+             },
+             permanentFrameLoop: false,
+             navigationAuthorityModified: false,
+@@ -316,7 +318,9 @@
+                 material.opacity = snapshot.opacity * clamped;
+             if ('depthWrite' in material)
+                 material.depthWrite = clamped >= 0.999 ? snapshot.depthWrite : false;
+-            material.needsUpdate = true;
++            // PASS69.509 renderer-state firewall: opacity/transparent/depthWrite
++            // are live render values here. Do not invalidate the material program
++            // on every blur-animation frame.
+         }
+     }
+     restoreSourceMaterials() {
+@@ -327,7 +331,6 @@
+                 material.transparent = snapshot.transparent;
+             if ('depthWrite' in material)
+                 material.depthWrite = snapshot.depthWrite;
+-            material.needsUpdate = true;
+         }
+         this.materialSnapshots.clear();
+     }
+@@ -391,7 +394,6 @@
+             echo.root.position.z = echo.zOffset * strength;
+             for (const material of echo.materials) {
+                 material.opacity = echo.weight * strength * (0.35 + 0.65 * visibility);
+-                material.needsUpdate = true;
+             }
+         }
+         this.blurTarget.updateMatrixWorld(true);

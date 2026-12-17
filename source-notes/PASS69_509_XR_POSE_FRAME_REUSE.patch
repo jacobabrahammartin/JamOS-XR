@@ -1,0 +1,450 @@
+--- PASS69.509-previous/src/XRInputRaycaster.js
++++ PASS69.509-pose/src/XRInputRaycaster.js
+@@ -10,6 +10,7 @@
+ import { XRControllerWireframeVFXAuthority } from "./xr/controllers/XRControllerWireframeVFXAuthority.js";
+ import { XRControllerEntryPresentationAuthority } from "./xr/controllers/XRControllerEntryPresentationAuthority.js";
+ import { sharedXRSectionNavigationAuthority } from "./xr/navigation/XRSectionNavigationAuthority.js";
++import { certifyControllerGripPoseFrame, getControllerPoseFrameDiagnostics } from "./xr/input/XRInputPoseFrame.js";
+ const RAY_COLOR_IDLE = new THREE.Color(0x00baff);
+ const RAY_COLOR_ACTIVE = new THREE.Color(0x7efcff);
+ const RAY_COLOR_PRESS = new THREE.Color(0xb9ffff);
+@@ -135,6 +136,10 @@
+     inputSourceScratch = [];
+     usedInputSourceScratch = new Set();
+     controllerPoseSession = null;
++    poseFrameId = 0;
++    poseFrameCertificationPosition = new THREE.Vector3();
++    poseFrameCertificationQuaternion = new THREE.Quaternion();
++    poseFrameCertificationScale = new THREE.Vector3();
+     intersectionsScratch = [];
+     pressCaptureObjectsScratch = [];
+     // PASS69.391 — structural interaction ownership. Empty means the existing
+@@ -490,6 +495,12 @@
+     getControllerStates() {
+         return this.controllers;
+     }
++    getPoseFrameId() {
++        return this.poseFrameId;
++    }
++    getPoseFrameDiagnostics() {
++        return this.controllers.map((controller) => getControllerPoseFrameDiagnostics(controller));
++    }
+     reconcilePerSideOwnership(nowMs = performance.now()) {
+         for (const entry of this.controllers) {
+             const handedness = entry?.handedness;
+@@ -584,6 +595,8 @@
+             targets: defaultXRInteractionTargetRegistry.getDiagnostics(),
+             poke: { enabled: false, disabledReason: "pass69.113-controller-only" },
+             controllerGrabTargets: this.controllerGrabDragSystem.getActiveTargetIds(),
++            controllerPoseFrames: this.getPoseFrameDiagnostics(),
++            controllerGrabPoseReuse: this.controllerGrabDragSystem.getDiagnostics?.() ?? null,
+             handGrabTargets: [],
+             arbiter: arbiter?.getDiagnostics?.() ?? null,
+         };
+@@ -692,6 +705,9 @@
+         snapshot.handPhysicsRigEnabled = false;
+         snapshot.pokeStates = { enabled: false, disabledReason: "pass69.113-controller-only" };
+         snapshot.grabTargets = [...this.controllerGrabDragSystem.getActiveTargetIds()];
++        snapshot.controllerPoseFrameId = this.poseFrameId;
++        snapshot.controllerPoseFrames = this.getPoseFrameDiagnostics();
++        snapshot.controllerGrabPoseReuse = this.controllerGrabDragSystem.getDiagnostics?.() ?? null;
+         snapshot.registeredTargets = defaultXRInteractionTargetRegistry.getDiagnostics();
+         return snapshot;
+     }
+@@ -850,6 +866,8 @@
+         entry.sourcePresent = false;
+         entry.poseSampleInitialized = false;
+         entry.gripPosePhase = XR_CONTROLLER_POSE_PHASE.UNAVAILABLE;
++        entry.gripPoseFrameId = -1;
++        entry.targetRayPoseFrameId = -1;
+         entry.targetRayPosePhase = XR_CONTROLLER_POSE_PHASE.UNAVAILABLE;
+         entry.lastTargetRayPoseTrackedAtMs = 0;
+         if (entry.gripGroup)
+@@ -861,6 +879,9 @@
+     }
+ 
+     updateControllers(frame, camera, dt = 1 / 72) {
++        this.poseFrameId += 1;
++        if (!Number.isSafeInteger(this.poseFrameId) || this.poseFrameId < 0)
++            this.poseFrameId = 1;
+         this.frameDt = Math.max(1 / 240, Math.min(0.1, dt));
+         if (this.nativeCursorSystem && camera) {
+             this.nativeCursorSystem.setCamera?.(camera);
+@@ -872,6 +893,8 @@
+             this.controllerPoseSession = session ?? null;
+             for (const entry of this.controllers) {
+                 entry.gripPosePhase = XR_CONTROLLER_POSE_PHASE.UNAVAILABLE;
++                entry.gripPoseFrameId = -1;
++                entry.targetRayPoseFrameId = -1;
+                 entry.targetRayPosePhase = XR_CONTROLLER_POSE_PHASE.UNAVAILABLE;
+                 entry.lastTargetRayPoseTrackedAtMs = 0;
+                 entry.gripPoseMemoryPhase = XR_CONTROLLER_GRIP_MEMORY_PHASE.EMPTY;
+@@ -983,6 +1006,15 @@
+                     orientation.w,
+                 ).normalize();
+                 entry.gripPoseMemoryPhase = XR_CONTROLLER_GRIP_MEMORY_PHASE.PROVEN;
++                entry.gripPoseFrameId = this.poseFrameId;
++                certifyControllerGripPoseFrame(entry, this.poseFrameId, {
++                    position: this.poseFrameCertificationPosition,
++                    quaternion: this.poseFrameCertificationQuaternion,
++                    scale: this.poseFrameCertificationScale,
++                });
++            }
++            else {
++                entry.gripPoseFrameId = -1;
+             }
+ 
+             const targetRayTracked = entry.targetRayPosePhase === XR_CONTROLLER_POSE_PHASE.TRACKED;
+@@ -996,6 +1028,7 @@
+                     orientation.z,
+                     orientation.w,
+                 ).normalize();
++                entry.targetRayPoseFrameId = this.poseFrameId;
+ 
+                 this.origin.copy(entry.targetRayPosePosition);
+                 this.direction
+@@ -1005,6 +1038,9 @@
+                 entry.raycaster.set(this.origin, this.direction);
+                 entry.currentPoseQuaternion.copy(entry.targetRayPoseQuaternion);
+             }
++            else {
++                entry.targetRayPoseFrameId = -1;
++            }
+ 
+             if (entry.gripGroup) {
+                 const locatorVisible = this.controllerWireframeVFX.isLocatorVisible?.(entry.index) === true;
+@@ -1672,6 +1708,13 @@
+                 squeezeJustPressed: controller.squeezeJustPressed,
+                 target,
+                 gripObject: controller.gripGroup,
++                sourcePresent: controller.sourcePresent,
++                gripPosePhase: controller.gripPosePhase,
++                gripPosePosition: controller.gripPosePosition,
++                gripPoseQuaternion: controller.gripPoseQuaternion,
++                gripPoseFrameId: controller.gripPoseFrameId,
++                poseFrameId: this.poseFrameId,
++                poseFrameReuseCertified: controller.__jamosPoseFrameReuseCertified === true,
+                 timestamp: now,
+             }, arbiter, this.semanticEventQueue);
+         }
+@@ -1791,8 +1834,10 @@
+             gripPoseMemoryPhase: XR_CONTROLLER_GRIP_MEMORY_PHASE.EMPTY,
+             gripPosePosition: new THREE.Vector3(),
+             gripPoseQuaternion: new THREE.Quaternion(),
++            gripPoseFrameId: -1,
+             targetRayPosePosition: new THREE.Vector3(),
+             targetRayPoseQuaternion: new THREE.Quaternion(),
++            targetRayPoseFrameId: -1,
+             lastTargetRayPoseTrackedAtMs: 0,
+             spatialPoseEpoch: 0,
+             lastGripPoseTransitionAtMs: 0,
+@@ -1943,6 +1988,8 @@
+                 pointer.handedness = event?.data?.handedness ?? pointer.handedness;
+                 pointer.interactionArmed = false;
+                 pointer.gripPosePhase = XR_CONTROLLER_POSE_PHASE.AWAITING_CURRENT_POSE;
++                pointer.gripPoseFrameId = -1;
++                pointer.targetRayPoseFrameId = -1;
+                 pointer.targetRayPosePhase = XR_CONTROLLER_POSE_PHASE.AWAITING_CURRENT_POSE;
+                 pointer.lastTargetRayPoseTrackedAtMs = 0;
+                 pointer.poseSampleInitialized = false;
+@@ -1974,6 +2021,8 @@
+                 this.controllerEntryPresentation.controllerDisconnected(i);
+                 this.controllerWireframeVFX.controllerDisconnected(i);
+                 pointer.gripPosePhase = XR_CONTROLLER_POSE_PHASE.UNAVAILABLE;
++                pointer.gripPoseFrameId = -1;
++                pointer.targetRayPoseFrameId = -1;
+                 pointer.targetRayPosePhase = XR_CONTROLLER_POSE_PHASE.UNAVAILABLE;
+                 pointer.lastTargetRayPoseTrackedAtMs = 0;
+                 pointer.poseSampleInitialized = false;
+--- PASS69.509-previous/src/xr/controllers/XRControllerGrabDragSystem.js
++++ PASS69.509-pose/src/xr/controllers/XRControllerGrabDragSystem.js
+@@ -1,5 +1,6 @@
+ // @ts-nocheck
+ import * as THREE from "three";
++import { readFrameStampedControllerGripPose } from "../input/XRInputPoseFrame.js";
+ 
+ function isDeveloperPanelTarget(target) {
+     const id = String(target?.id ?? target?.object?.name ?? "").toLowerCase();
+@@ -11,12 +12,33 @@
+     active = new Map();
+     gripPosition = new THREE.Vector3();
+     gripQuaternion = new THREE.Quaternion();
++    poseFrameHits = 0;
++    matrixFallbacks = 0;
+ 
+     readGripPose(sample) {
++        if (sample?.poseFrameReuseCertified === true
++            && readFrameStampedControllerGripPose(
++                sample,
++                sample?.poseFrameId,
++                this.gripPosition,
++                this.gripQuaternion,
++            )) {
++            this.poseFrameHits += 1;
++            return {
++                gripWorldX: this.gripPosition.x,
++                gripWorldY: this.gripPosition.y,
++                gripWorldZ: this.gripPosition.z,
++                gripQuaternionX: this.gripQuaternion.x,
++                gripQuaternionY: this.gripQuaternion.y,
++                gripQuaternionZ: this.gripQuaternion.z,
++                gripQuaternionW: this.gripQuaternion.w,
++            };
++        }
+         const grip = sample?.gripObject ?? null;
+         if (!grip)
+             return null;
+         try {
++            this.matrixFallbacks += 1;
+             grip.updateWorldMatrix?.(true, false);
+             grip.getWorldPosition(this.gripPosition);
+             grip.getWorldQuaternion(this.gripQuaternion);
+@@ -58,11 +80,18 @@
+         const id = target?.id ?? null;
+         const sourceId = sample?.sourceId ?? `${sample?.handedness ?? "none"}:${sample?.controllerIndex ?? "unknown"}`;
+         const timestamp = sample?.timestamp ?? performance.now();
+-        const pose = this.readGripPose(sample);
+         let record = this.active.get(sourceId) ?? null;
++        const willStart = sample?.squeezeJustPressed && target && id && !record;
++        const willMove = sample?.squeezePressed && record
++            && typeof record?.target?.onGrabMove === "function";
++        const willEnd = !sample?.squeezePressed && record;
++        if (!willStart && !willMove && !willEnd)
++            return;
++
++        const pose = this.readGripPose(sample);
+         let startedThisSample = false;
+ 
+-        if (sample?.squeezeJustPressed && target && id && !record) {
++        if (willStart) {
+             record = { id, target };
+             this.active.set(sourceId, record);
+             startedThisSample = true;
+@@ -73,12 +102,11 @@
+         // the owning grip pose. The active record, not the current ray hover,
+         // remains authoritative after capture so the user may move away from the
+         // handle while adjusting. No move event exists while no grab is active.
+-        if (sample?.squeezePressed && record && !startedThisSample
+-            && typeof record?.target?.onGrabMove === "function") {
++        if (willMove && !startedThisSample) {
+             queue?.push?.(this.makeEvent("grab-move", sample, record, pose, timestamp));
+         }
+ 
+-        if (!sample?.squeezePressed && record) {
++        if (willEnd) {
+             this.active.delete(sourceId);
+             queue?.push?.(this.makeEvent("grab-end", sample, record, pose, timestamp));
+         }
+@@ -104,6 +132,13 @@
+         return true;
+     }
+ 
++    getDiagnostics() {
++        return {
++            poseFrameHits: this.poseFrameHits,
++            matrixFallbacks: this.matrixFallbacks,
++        };
++    }
++
+     getActiveTargetIds() {
+         return Array.from(this.active.values()).map((entry) => entry.id);
+     }
+@@ -123,5 +158,7 @@
+             });
+         }
+         this.active.clear();
++        this.poseFrameHits = 0;
++        this.matrixFallbacks = 0;
+     }
+ }
+--- PASS69.509-previous/src/xr/hands/XRImmersiveHandRuntimeAuthority.js
++++ PASS69.509-pose/src/xr/hands/XRImmersiveHandRuntimeAuthority.js
+@@ -827,7 +827,7 @@
+         this.reconcileControllerPhysicalPresentation(nowMs);
+         this.input?.reconcilePerSideOwnership?.(nowMs);
+         this.reconcileGestureHandsAfterPhysicalState(hands, gestureHands, nowMs);
+-        this.limbMotion.update?.(hands, controllerStates, this.input?.sourceRegistry, dt, nowMs);
++        this.limbMotion.update?.(hands, controllerStates, this.input?.sourceRegistry, dt, nowMs, this.input?.getPoseFrameId?.() ?? -1);
+         this.gestures.reconcileAuthoritativeMode(gestureHands, nowMs);
+         this.currentFrameNowMs = nowMs;
+         this.reconcileHandSessionPresentation(nowMs);
+--- PASS69.509-previous/src/xr/hands/XRPerSideLimbMotionAuthority.js
++++ PASS69.509-pose/src/xr/hands/XRPerSideLimbMotionAuthority.js
+@@ -1,4 +1,5 @@
+ import * as THREE from "three";
++import { readFrameStampedControllerGripPose } from "../input/XRInputPoseFrame.js";
+ 
+ function createRecord(handedness) {
+     return {
+@@ -35,6 +36,8 @@
+         this.scale = new THREE.Vector3();
+         this.samplePosition = new THREE.Vector3();
+         this.sampleQuaternion = new THREE.Quaternion();
++        this.controllerPoseFrameHits = 0;
++        this.controllerMatrixFallbacks = 0;
+     }
+ 
+     getRecord(handedness) {
+@@ -58,7 +61,7 @@
+         return null;
+     }
+ 
+-    update(handStates, controllerStates, sourceRegistry, dt = 1 / 72, nowMs = performance.now()) {
++    update(handStates, controllerStates, sourceRegistry, dt = 1 / 72, nowMs = performance.now(), poseFrameId = -1) {
+         const safeDt = Math.max(1 / 240, Math.min(0.1, Number(dt) || 1 / 72));
+         for (const record of this.records) {
+             const lane = sourceRegistry?.getLane?.(record.handedness) ?? null;
+@@ -80,13 +83,27 @@
+             }
+             else if (lane?.ownerKind === "controller") {
+                 const controller = this.findController(controllerStates, record.handedness);
+-                const grip = controller?.gripGroup;
+-                if (grip?.isObject3D) {
+-                    grip.updateWorldMatrix(true, false);
+-                    grip.matrixWorld.decompose(this.samplePosition, this.sampleQuaternion, this.scale);
++                if (controller?.__jamosPoseFrameReuseCertified === true
++                    && readFrameStampedControllerGripPose(
++                        controller,
++                        poseFrameId,
++                        this.samplePosition,
++                        this.sampleQuaternion,
++                    )) {
++                    this.controllerPoseFrameHits += 1;
+                     valid = true;
+                     modality = "controller";
+                 }
++                else {
++                    const grip = controller?.gripGroup;
++                    if (grip?.isObject3D) {
++                        this.controllerMatrixFallbacks += 1;
++                        grip.updateWorldMatrix(true, false);
++                        grip.matrixWorld.decompose(this.samplePosition, this.sampleQuaternion, this.scale);
++                        valid = true;
++                        modality = "controller";
++                    }
++                }
+             }
+ 
+             if (!valid) {
+@@ -141,7 +158,16 @@
+         }));
+     }
+ 
++    getOptimizationDiagnostics() {
++        return {
++            controllerPoseFrameHits: this.controllerPoseFrameHits,
++            controllerMatrixFallbacks: this.controllerMatrixFallbacks,
++        };
++    }
++
+     reset() {
++        this.controllerPoseFrameHits = 0;
++        this.controllerMatrixFallbacks = 0;
+         for (const record of this.records) {
+             record.modality = "none";
+             record.ownerEpoch = -1;
+--- /dev/null
++++ PASS69.509-pose/src/xr/input/XRInputPoseFrame.js
+@@ -0,0 +1,102 @@
++import * as THREE from "three";
++
++const POSITION_EPSILON_SQ = 1e-10;
++const QUATERNION_DOT_MIN = 0.999999;
++
++function copyControllerGripPose(controller, outPosition, outQuaternion) {
++    if (controller?.sourcePresent !== true
++        || controller?.gripPosePhase !== "tracked"
++        || controller?.gripPosePosition?.isVector3 !== true
++        || controller?.gripPoseQuaternion?.isQuaternion !== true)
++        return false;
++    outPosition.copy(controller.gripPosePosition);
++    outQuaternion.copy(controller.gripPoseQuaternion).normalize();
++    return true;
++}
++
++/**
++ * PASS69.509 — read-only frame-stamped pose reuse helper.
++ *
++ * This module never determines source ownership or pose validity. The caller
++ * must supply a controller record whose authoritative XRInputRaycaster sample
++ * is already marked TRACKED for the current pose frame. The helper only avoids
++ * recomputing the same grip world transform through Object3D traversal.
++ */
++export function readFrameStampedControllerGripPose(
++    controller,
++    poseFrameId,
++    outPosition,
++    outQuaternion,
++) {
++    const expectedFrameId = Number(poseFrameId);
++    if (!Number.isFinite(expectedFrameId)
++        || expectedFrameId < 0
++        || Number(controller?.gripPoseFrameId) !== expectedFrameId)
++        return false;
++    return copyControllerGripPose(controller, outPosition, outQuaternion);
++}
++
++/**
++ * One-shot/fail-closed equivalence certification. This is intentionally not a
++ * recurring shadow path. A controller record is certified once for each
++ * tracked pose epoch; disagreement disables frame-pose reuse on that record
++ * until the next pose epoch establishes fresh truth.
++ */
++export function certifyControllerGripPoseFrame(controller, poseFrameId, scratch = {}) {
++    const expectedFrameId = Number(poseFrameId);
++    if (!Number.isFinite(expectedFrameId)
++        || expectedFrameId < 0
++        || Number(controller?.gripPoseFrameId) !== expectedFrameId
++        || controller?.gripPosePhase !== "tracked")
++        return false;
++
++    const epoch = Number(controller?.spatialPoseEpoch ?? 0);
++    if (controller.__jamosPoseFrameCertificationEpoch === epoch)
++        return controller.__jamosPoseFrameReuseCertified === true;
++
++    const grip = controller?.gripGroup;
++    if (!grip?.isObject3D) {
++        controller.__jamosPoseFrameCertificationEpoch = epoch;
++        controller.__jamosPoseFrameReuseCertified = false;
++        controller.__jamosPoseFrameReuseReason = "grip-object-unavailable";
++        return false;
++    }
++
++    const position = scratch.position?.isVector3 ? scratch.position : new THREE.Vector3();
++    const quaternion = scratch.quaternion?.isQuaternion ? scratch.quaternion : new THREE.Quaternion();
++    const scale = scratch.scale?.isVector3 ? scratch.scale : new THREE.Vector3();
++
++    try {
++        grip.updateWorldMatrix(true, false);
++        grip.matrixWorld.decompose(position, quaternion, scale);
++        quaternion.normalize();
++        const positionMatches = position.distanceToSquared(controller.gripPosePosition) <= POSITION_EPSILON_SQ;
++        const quaternionMatches = Math.abs(quaternion.dot(controller.gripPoseQuaternion)) >= QUATERNION_DOT_MIN;
++        const certified = positionMatches && quaternionMatches;
++        controller.__jamosPoseFrameCertificationEpoch = epoch;
++        controller.__jamosPoseFrameReuseCertified = certified;
++        controller.__jamosPoseFrameReuseReason = certified
++            ? "frame-pose-equivalent-to-grip-world"
++            : "frame-pose-shadow-mismatch";
++        return certified;
++    }
++    catch {
++        controller.__jamosPoseFrameCertificationEpoch = epoch;
++        controller.__jamosPoseFrameReuseCertified = false;
++        controller.__jamosPoseFrameReuseReason = "frame-pose-shadow-error";
++        return false;
++    }
++}
++
++export function getControllerPoseFrameDiagnostics(controller) {
++    return {
++        id: controller?.id ?? null,
++        handedness: controller?.handedness ?? "none",
++        gripPoseFrameId: Number(controller?.gripPoseFrameId ?? -1),
++        targetRayPoseFrameId: Number(controller?.targetRayPoseFrameId ?? -1),
++        spatialPoseEpoch: Number(controller?.spatialPoseEpoch ?? 0),
++        certified: controller?.__jamosPoseFrameReuseCertified === true,
++        certificationEpoch: Number(controller?.__jamosPoseFrameCertificationEpoch ?? -1),
++        reason: controller?.__jamosPoseFrameReuseReason ?? "uncertified",
++    };
++}

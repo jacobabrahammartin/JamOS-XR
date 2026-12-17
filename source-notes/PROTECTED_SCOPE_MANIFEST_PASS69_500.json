@@ -1,0 +1,203 @@
+{
+  "pass": "69.500",
+  "name": "XR Hand Lab Pose-Truth Reconciliation / Current-Pose Gating / Independent Hand-Controller Stabilization",
+  "generatedAt": "2026-08-25T19:06:46Z",
+  "baseline": "PASS69.499",
+  "handLabReference": "default-webxr-hand-lab-v1.0.4-dist.zip",
+  "productionChangedFiles": [
+    {
+      "path": "src/XRInputRaycaster.js",
+      "baselineSha256": "dcdaa6a07cf2cf3a9463d73b4aaed95ccefa4576b5d3713f4b54b4fbf34ef6bd",
+      "pass69_500Sha256": "868a9db0cb34626e595f67173a7387c878b940bee8c4152c6ecef2dc58fd5581"
+    },
+    {
+      "path": "src/xr/controllers/XRControllerEntryPresentationAuthority.js",
+      "baselineSha256": "88de583289bd3b84fe8b7e7026f45af0ee931362e74ec55bab2e577d822bdd11",
+      "pass69_500Sha256": "04f0ff32f039ab1d7973021eddb9323139cd5ee57a8e832b1b7557ab738d653f"
+    },
+    {
+      "path": "src/xr/hands/XRControllerHandGraspSolver.js",
+      "baselineSha256": "f845a19de917f1d653e067ed08fbe15a80be62c49228b7dc4046807d45f315e5",
+      "pass69_500Sha256": "024037584767a1a45eb99a68bdbb49ba4b7e4f64b01675e1d99085b976bde360"
+    },
+    {
+      "path": "src/xr/hands/XRHandPresentationAuthority.js",
+      "baselineSha256": "c9b5c553f00196d38de75cd2f1c1e7e926ee817805826c524b86b33123520aa6",
+      "pass69_500Sha256": "a361273e500ea388df7f6da8e1666b8b4b3dfd9227a3f5f9466430a51b7787aa"
+    },
+    {
+      "path": "src/xr/hands/XRHolographicHandRenderer.js",
+      "baselineSha256": "cddd645f1b23cbd8b62ab9f859d061ce3e6bca7006162021e4bde01380402d15",
+      "pass69_500Sha256": "ff5c43bcb2ae0901473770860062282f911768619704a138e65c1e6220bdd6fb"
+    },
+    {
+      "path": "src/xr/hands/XRImmersiveHandRuntimeAuthority.js",
+      "baselineSha256": "4735c8332deb459b041ea2b40fcae8512020634e726633126306727c663afbf6",
+      "pass69_500Sha256": "0d909d32065e3924689c0607113c24606454a44dc4d2f54a34371d0096f5d6ea"
+    },
+    {
+      "path": "src/xr/input/XRInputSourceRegistry.js",
+      "baselineSha256": "d27a525556cb9c3a186a2565c140d5f3bd2da4d6769b397d8c1d827f70b83f8a",
+      "pass69_500Sha256": "e5bd0e14f6b6b19ae5c6f7f16f63ca670a777815dd97a38a06f745273b5febf3"
+    }
+  ],
+  "protectedByteIdenticalFiles": [
+    {
+      "path": "src/main.js",
+      "sha256": "7ab9db5ddfb3e849b560d497ce8d8b3973f4a110b2e3038ff8ad247a4c4f9644",
+      "matchesBaseline": true
+    },
+    {
+      "path": "src/JamOSXRAdapter.js",
+      "sha256": "98433cb659076b4c0564a0d5597f4fc48c329ee5000340887a51c8b15ffc486c",
+      "matchesBaseline": true
+    },
+    {
+      "path": "src/xr/hands/XRHandJointSampler.js",
+      "sha256": "59ab8a733acd386b6906d18fb657c8fb8067a08f7c56a2303e9320192fcb675c",
+      "matchesBaseline": true
+    },
+    {
+      "path": "src/xr/hands/XRHandConfirmGestureResolver.js",
+      "sha256": "7dc12c98af1bf5619523cb7249de52852021997fc7056fbcb4bc275127c99cd3",
+      "matchesBaseline": true
+    },
+    {
+      "path": "src/xr/hands/XRHandSprawlGestureResolver.js",
+      "sha256": "075c238819b32321683ffff27eb64eb447f46333a6b3136321612b4886939a9d",
+      "matchesBaseline": true
+    },
+    {
+      "path": "src/xr/hands/XRImmersiveCardRailGestureSystem.js",
+      "sha256": "455c63deb8de0c606fc0baaa5e069f15138f69cbb3e011f8585d70197c5a87d8",
+      "matchesBaseline": true
+    },
+    {
+      "path": "src/xr/hands/XRImmersiveCardRailHandInteraction.js",
+      "sha256": "0b75505a7379f85ef462ba5cd0ee5b81a93f8cdf40cf5e955770abd154d4e357",
+      "matchesBaseline": true
+    },
+    {
+      "path": "src/xr/hands/XRImmersiveLimbNavigationGestureResolver.js",
+      "sha256": "2684e00810004d295ba755b07adc7a04cf7d8593124ffe38ad0d7e471c8bcd7e",
+      "matchesBaseline": true
+    },
+    {
+      "path": "src/xr/hands/XRIndexAimResolver.js",
+      "sha256": "103eabdca9238d08a681d36dbc09196617d3eb898a6d6da7a929118f6cb01c21",
+      "matchesBaseline": true
+    },
+    {
+      "path": "src/xr/hands/XRHandGrabDragSystem.js",
+      "sha256": "0515144d2d012ea940b1839db7f7b48688f97fd20a608f846b7c6d1273a888a3",
+      "matchesBaseline": true
+    },
+    {
+      "path": "src/xr/hands/XRPhysicalPokeSystem.js",
+      "sha256": "7a40c2d8b7e89f1fac66c1fa0a59ade23c2584a8dce552366e4c5ee883ecd693",
+      "matchesBaseline": true
+    },
+    {
+      "path": "src/xr/hands/XRHandRayPointerSystem.js",
+      "sha256": "d1e5bd20817c3ce71a642a333fbacbd12cb0451fd7c279f6d5e08e1505e765b1",
+      "matchesBaseline": true
+    },
+    {
+      "path": "src/xr/hands/XRHandPointerLifecycleAuthority.js",
+      "sha256": "7a0da999fc9896bfd8e0db2c9868b4cfcfb3eff1c3149de9f47acae7a8d980de",
+      "matchesBaseline": true
+    },
+    {
+      "path": "src/xr/hands/XRHandMaterializationEffect.js",
+      "sha256": "3367f1d55fd2a00275b69eb05f9b886f1a5b3c0c4d191ea40fe20aea66b87fb3",
+      "matchesBaseline": true
+    },
+    {
+      "path": "src/xr/hands/XRHandDematerializationEffect.js",
+      "sha256": "0724e551b99e8f7f21d0af3e0f193dd3755bb081af8cabd10026d1a788c46de7",
+      "matchesBaseline": true
+    },
+    {
+      "path": "src/xr/hands/XRHolographicHandMaterial.js",
+      "sha256": "8aea282b2603a866d03c1407b3305cb011ebc5b5b6c57dc118c24277d9a1ee63",
+      "matchesBaseline": true
+    },
+    {
+      "path": "src/xr/hands/XRHandVoxelCertificationPresenter.js",
+      "sha256": "f9aebb768b676da932a118e525ab9e38c55e1961a34a0786b4988a80544a324b",
+      "matchesBaseline": true
+    },
+    {
+      "path": "src/xr/controllers/XRControllerWireframeVFXAuthority.js",
+      "sha256": "9bac775950de9f53c6c32ce21adf2aef76b5691e2c5dd9851e7fc1fdc6c89943",
+      "matchesBaseline": true
+    },
+    {
+      "path": "src/xr/controllers/XRControllerInputSystem.js",
+      "sha256": "b515d5c71f115e5e8ff25b71bd9ba2e54866cd7ef5da6badd10724aad260f0b2",
+      "matchesBaseline": true
+    },
+    {
+      "path": "src/xr/controllers/XRControllerRaySystem.js",
+      "sha256": "fda6328aa6c1aa238e55a3e2a1598f24a0a02676ba6689225893507f9ce25495",
+      "matchesBaseline": true
+    },
+    {
+      "path": "src/xr/controllers/XRControllerGrabDragSystem.js",
+      "sha256": "fecb9cf9fb00f285e86a9a61c48a9398a876db7378ec57003cce001e0ac3c905",
+      "matchesBaseline": true
+    },
+    {
+      "path": "src/xr/input/XRActivityMonitor.js",
+      "sha256": "afedd8057030514059db98d40868c6083c97eed64867edec6008de4958c468df",
+      "matchesBaseline": true
+    },
+    {
+      "path": "src/CardRail.js",
+      "sha256": "4c1caeaa373f2859c6eb9327e726c17b9dbc0f5d02a1c43cff7affb35882f833",
+      "matchesBaseline": true
+    },
+    {
+      "path": "src/BrowserAnimationOwnershipGate.js",
+      "sha256": "a6e890613bbec5ada6c118df3b3d3de369336fcd70d50209f60a2fe477b20a23",
+      "matchesBaseline": true
+    },
+    {
+      "path": "src/DOMPresenterEventGuard.js",
+      "sha256": "04903bf7af126cca9ab788fcdcb54034b19334e76b88f0284eeb99aa4d7357b2",
+      "matchesBaseline": true
+    },
+    {
+      "path": "src/input/XRBrowserWebRailNavigation.js",
+      "sha256": "8090fdc73dee31e972cae0954fc3f2a847423628696c1bb8cba55b2393290c90",
+      "matchesBaseline": true
+    },
+    {
+      "path": "src/input/JamOSInputOwnershipDirector.js",
+      "sha256": "6c09c41a2283408a13cc90244a4c796fdbc40f851d1554841052bdf620981e72",
+      "matchesBaseline": true
+    }
+  ],
+  "xrwbAuthorityManifest": "XRWB_AUTHORITY_RELOCK_MANIFEST_PASS69_497B.json",
+  "invariants": [
+    "source presence is not current spatial pose truth",
+    "controller grip presentation requires a current XRFrame gripSpace pose",
+    "controller target-ray interaction requires a current XRFrame targetRaySpace pose",
+    "fresh-session holographic hand presentation requires current-session articulated pose establishment",
+    "zero current hand joints cannot leave a visible retained/default-origin hand",
+    "held semantic relationship may survive <=0.45s grip-pose loss while spatial palm authority returns immediately to current optical hand",
+    "left/right channels remain independent",
+    "native WebXR hand joints remain interaction and articulation truth",
+    "PASS69.499 entry VFX remains presentation-only and is current-pose gated"
+  ],
+  "referenceArtifacts": {
+    "pass69_499_source_snapshot": {
+      "sha256": "9b2769e48920c93544a158716420b0b542ac8e609fc796d8183ed3afafded059",
+      "sizeBytes": 114785348
+    },
+    "hand_lab_v1_0_4_dist": {
+      "sha256": "f719dd4c36b2374257feb21901898fe326718627ae10344ed61ee2ff84eceb53",
+      "sizeBytes": 12031194
+    }
+  }
+}

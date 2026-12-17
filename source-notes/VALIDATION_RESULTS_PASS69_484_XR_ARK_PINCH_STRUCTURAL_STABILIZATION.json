@@ -1,0 +1,109 @@
+{
+  "source_js_count": 361,
+  "source_parse_errors": [],
+  "deploy_js_count": 361,
+  "deploy_parse_errors": [],
+  "source_relative_imports": 588,
+  "source_missing_imports": [],
+  "deploy_relative_imports": 588,
+  "deploy_missing_imports": [],
+  "runtime_source_deploy_parity": true,
+  "change_fence": {
+    "added": [
+      "xr/hands/XRStructuralPointerFrameResolver.js"
+    ],
+    "changed": [
+      "xr/hands/XRHandRayPointerSystem.js",
+      "xr/hands/XRImmersiveHandRuntimeAuthority.js",
+      "xr/hands/XRIndexAimResolver.js"
+    ],
+    "removed": []
+  },
+  "protected_hashes": {
+    "xr/hands/XRHandJointSampler.js": true,
+    "xr/hands/XRHandPointerLifecycleAuthority.js": true,
+    "xr/hands/XRHandConfirmGestureResolver.js": true,
+    "xr/hands/XRPhysicalPokeSystem.js": true,
+    "xr/hands/XRImmersiveCardRailGestureSystem.js": true,
+    "xr/hands/XRImmersiveCardRailHandInteraction.js": true,
+    "xr/spatial-keyboard/SpatialCardRailKeyboardXR.js": true,
+    "xr/spatial-keyboard/XRSpatialWorkspaceHeightAdjuster.js": true,
+    "xr/spatial-keyboard/XRSpatialLevelerIndicatorMaterial.js": true,
+    "xr/keyboard/XRTextInputKeyboard.js": true,
+    "main.js": true,
+    "JamOSXRAdapter.js": true,
+    "ArcSpineSpatial3D.js": true
+  },
+  "ark_no_xrframe_sampling": true,
+  "ark_no_scene_traversal": true,
+  "ark_no_raycast": true,
+  "ark_no_hotpath_new": true,
+  "ark_lazy_debug_visuals": true,
+  "ark_retracted_dormancy": true,
+  "normal_483_direction_guarded_by_pinch": true,
+  "normal_483_origin_guarded_by_pinch": true,
+  "normal_hover_retention_ms_unchanged": true,
+  "pinch_hover_retention_bounded": true,
+  "synthetic": {
+    "far": {
+      "span": 0.070178344238091,
+      "influence": 0.0,
+      "length": 0.11474076472142285,
+      "agreement": 0.0,
+      "t": 0.5,
+      "radial": 0.022775378256353944,
+      "raw": [
+        -0.03,
+        -0.005,
+        -0.057499999999999996
+      ],
+      "emitter": [
+        -0.007550399999999999,
+        -0.0011616,
+        -0.057499999999999996
+      ]
+    },
+    "near": {
+      "span": 0.020999999999999998,
+      "influence": 1.0,
+      "length": 0.048350000000000004,
+      "agreement": 1.0,
+      "t": 0.5,
+      "radial": 0.0011650963826224854,
+      "raw": [
+        -0.01,
+        -0.002,
+        -0.07250000000000001
+      ],
+      "emitter": [
+        -0.00889768,
+        -0.00162272,
+        -0.07250000000000001
+      ]
+    },
+    "asym": {
+      "span": 0.020542638584174135,
+      "influence": 1.0,
+      "length": 0.047732562088635085,
+      "agreement": 1.0,
+      "t": 0.5,
+      "radial": 0.002196804629638239,
+      "raw": [
+        -0.009,
+        0.0035,
+        -0.07150000000000001
+      ],
+      "emitter": [
+        -0.00834768,
+        0.00140228,
+        -0.07150000000000001
+      ]
+    }
+  },
+  "synthetic_normal_influence_zero": true,
+  "synthetic_pill_collapses_on_pinch": true,
+  "synthetic_emitter_centered_near_half_t": true,
+  "synthetic_asymmetric_stays_centered": true,
+  "synthetic_near_radial_under_5mm": true,
+  "passed": true
+}

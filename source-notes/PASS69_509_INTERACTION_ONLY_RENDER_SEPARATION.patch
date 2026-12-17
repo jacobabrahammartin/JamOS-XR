@@ -1,0 +1,141 @@
+--- a/src/xr/input/XRInteractionTargetRegistry.js
++++ b/src/xr/input/XRInteractionTargetRegistry.js
+@@ -80,13 +80,82 @@
+             return false;
+         return object.visible !== false;
+     }
+-    applyInteractionLayer(object) {
++    interactionOnlyRenderSeparationTransitions = 0;
++    interactionOnlyRenderRestorationTransitions = 0;
++    interactionOnlyRenderPolicyErrors = 0;
++    interactionOnlyRenderLastSeparatedId = null;
++    materialHasNoRenderSideEffects(material) {
++        if (!material)
++            return false;
++        if (Array.isArray(material))
++            return material.length > 0 && material.every((entry) => this.materialHasNoRenderSideEffects(entry));
++        // PASS69.509 Zenith interaction-only render separation: a material is
++        // certifiable only when the normal render pass cannot write color, depth,
++        // or stencil state. Opacity alone is intentionally not sufficient.
++        return material.colorWrite === false
++            && material.depthWrite === false
++            && material.stencilWrite !== true;
++    }
++    hasCustomRenderCallbacks(object) {
+         if (!object)
++            return false;
++        const prototype = THREE.Object3D?.prototype ?? null;
++        if (!prototype)
++            return true;
++        if (typeof object.onBeforeRender === 'function' && object.onBeforeRender !== prototype.onBeforeRender)
++            return true;
++        if (typeof object.onAfterRender === 'function' && object.onAfterRender !== prototype.onAfterRender)
++            return true;
++        return false;
++    }
++    isCertifiedInteractionOnlyRenderObject(object) {
++        if (!object?.isMesh || this.hasCustomRenderCallbacks(object))
++            return false;
++        const data = object.userData ?? {};
++        if (data.jamosXRNoRenderedPixels === false || data.jamosXRDevMenuPrimitiveVisible === true)
++            return false;
++        const explicitInputOnly = data.jamosXRInputOnlyHitTarget === true
++            && data.jamosXRNoRenderedPixels === true;
++        const explicitProxy = data.jamosXRHitProxy === true
++            || data.jamosXRPrimitiveProxy === true
++            || data.nonVisualInteractionProxy === true
++            || data.jamosXRCardBodyHitPanel === true;
++        if (!explicitInputOnly && !explicitProxy)
++            return false;
++        return this.materialHasNoRenderSideEffects(object.material);
++    }
++    applyInteractionLayer(object) {
++        if (!object?.layers)
+             return;
++        const data = object.userData ?? (object.userData = {});
+         try {
++            if (this.isCertifiedInteractionOnlyRenderObject(object)) {
++                if (data.jamosXRInteractionOnlyRenderSeparated !== true) {
++                    // Preserve the exact pre-optimization layer contract so explicit
++                    // developer visualization or a future material-state change can
++                    // restore the object without assuming layer 0 ownership.
++                    data.jamosXRInteractionOnlyPriorLayerMask = object.layers.mask;
++                    data.jamosXRInteractionOnlyRenderSeparated = true;
++                    data.jamosXRInteractionOnlyRenderSeparationAuthority = 'PASS69.509-certified-input-only-no-color-depth-stencil-writes';
++                    this.interactionOnlyRenderSeparationTransitions += 1;
++                    this.interactionOnlyRenderLastSeparatedId = String(data?.[XR_INTERACTION_TARGET_KEY]?.id ?? object.name ?? object.uuid ?? 'unnamed');
++                }
++                object.layers.set(XR_INTERACTION_LAYER);
++                return;
++            }
++            if (data.jamosXRInteractionOnlyRenderSeparated === true) {
++                const priorMask = Number.isInteger(data.jamosXRInteractionOnlyPriorLayerMask)
++                    ? data.jamosXRInteractionOnlyPriorLayerMask
++                    : 1;
++                object.layers.mask = priorMask;
++                data.jamosXRInteractionOnlyRenderSeparated = false;
++                this.interactionOnlyRenderRestorationTransitions += 1;
++            }
+             object.layers.enable(XR_INTERACTION_LAYER);
+         }
+-        catch { }
++        catch {
++            this.interactionOnlyRenderPolicyErrors += 1;
++        }
+     }
+     invalidateRaycastCaches(reason = 'unspecified') {
+         if (this.mutationDepth > 0) {
+@@ -311,16 +380,15 @@
+         object.userData.jamosXRInteractionGroupId = groupId;
+         object.userData.jamosXRInputActive = object.userData.jamosXRInputActive !== false;
+         object.userData.ignoreXRRaycast = object.userData.ignoreXRRaycast === true ? true : false;
++        // Material/debug state is part of render-layer certification. Resolve it
++        // first, then apply the interaction/render layer contract exactly once.
++        this.syncPrimitiveDebugMaterial(object);
+         this.applyInteractionLayer(object);
+         const rayObjects = hydrated.getRaycastObjects?.();
+         if (rayObjects && rayObjects.length > 0) {
+             for (let i = 0; i < rayObjects.length; i++)
+                 this.applyInteractionLayer(rayObjects[i]);
+         }
+-        else {
+-            this.applyInteractionLayer(object);
+-        }
+-        this.syncPrimitiveDebugMaterial(object);
+         this.invalidateRaycastCaches(`register:${hydrated.id}`);
+         return hydrated;
+     }
+@@ -379,6 +447,7 @@
+         // event boundary so a returning MP3 player does not require toggling the
+         // developer switch off and on again.
+         this.syncPrimitiveDebugMaterial(object ?? null);
++        this.applyInteractionLayer(object ?? null);
+         this.invalidateRaycastCaches(`state:${reason}`);
+     }
+     hydrateFromRoots(roots) {
+@@ -418,8 +487,10 @@
+         this.debugPrimitiveProxyVisible = !!visible;
+         const groups = groupId ? [String(groupId)] : Array.from(this.objectsByGroupId.keys());
+         for (const group of groups) {
+-            for (const object of this.objectsByGroupId.get(group) ?? [])
++            for (const object of this.objectsByGroupId.get(group) ?? []) {
+                 this.syncPrimitiveDebugMaterial(object);
++                this.applyInteractionLayer(object);
++            }
+         }
+     }
+     rebuildRootlessCache() {
+@@ -720,6 +791,13 @@
+             groups: Array.from(this.objectsByGroupId.entries()).map(([groupId, objects]) => ({ groupId, count: objects.size })),
+             primitiveProxyDebugVisible: this.debugPrimitiveProxyVisible,
+             interactionLayer: XR_INTERACTION_LAYER,
++            interactionOnlyRenderSeparation: {
++                policy: 'certified-input-only-no-color-depth-stencil-writes',
++                separationTransitions: this.interactionOnlyRenderSeparationTransitions,
++                restorationTransitions: this.interactionOnlyRenderRestorationTransitions,
++                policyErrors: this.interactionOnlyRenderPolicyErrors,
++                lastSeparatedId: this.interactionOnlyRenderLastSeparatedId,
++            },
+             revision: this.revision,
+             cacheRevision: this.cacheRevision,
+             mutationDepth: this.mutationDepth,

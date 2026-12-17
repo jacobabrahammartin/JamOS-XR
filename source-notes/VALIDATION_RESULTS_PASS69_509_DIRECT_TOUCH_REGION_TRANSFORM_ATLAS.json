@@ -1,0 +1,96 @@
+{
+  "pass": "PASS69.509 ZENITH PERFORMANCE FOUNDATION",
+  "workstream": "Shared Direct-Touch Region Transform Atlas",
+  "status": "PASS_STATIC_VALIDATION",
+  "physical_headset_testing_performed": false,
+  "production_delta_from_previous_509": [
+    "src/xr/hands/XRDirectTouchRegionTransformAtlas.js",
+    "src/xr/hands/XRImmersiveHandRuntimeAuthority.js",
+    "src/xr/hands/XRPhysicalPokeSystem.js"
+  ],
+  "production_delta_count_from_previous_509": 3,
+  "production_delta_from_pass69_508": [
+    "src/XRInputRaycaster.js",
+    "src/main.js",
+    "src/xr/assets/JamOSXRAssetManifest.js",
+    "src/xr/assets/JamOSXRAssetRegistry.js",
+    "src/xr/assets/JamOSXRBakedUILuminanceAuthority.js",
+    "src/xr/contact/XRWebSnapshotDocumentSession.js",
+    "src/xr/contact/XRWebSnapshotSurface.js",
+    "src/xr/controllers/XRControllerGrabDragSystem.js",
+    "src/xr/hands/XRDirectTouchRegionTransformAtlas.js",
+    "src/xr/hands/XRImmersiveHandRuntimeAuthority.js",
+    "src/xr/hands/XRPerSideLimbMotionAuthority.js",
+    "src/xr/hands/XRPhysicalPokeSystem.js",
+    "src/xr/input/XRInputPoseFrame.js",
+    "src/xr/input/XRInteractionTargetRegistry.js"
+  ],
+  "production_delta_count_from_pass69_508": 14,
+  "source_deploy_src_parity_mismatches": [],
+  "atlas_harness": {
+    "same_frame_second_sample_reuses_transform": true,
+    "root_local_transform_mutation_forces_refresh": true,
+    "ancestor_transform_mutation_forces_refresh": true,
+    "new_frame_forces_refresh": true,
+    "visibility_checked_live_per_hand": true,
+    "invalid_spatial_sample_fails_conservative": true,
+    "randomized_legacy_broad_phase_formula_equivalence_5000_samples": true
+  },
+  "asset_integrity": {
+    "source_glb_count": 31,
+    "source_glbs_byte_identical_to_previous_509": true,
+    "deploy_glb_count": 425,
+    "deploy_glbs_byte_identical_to_previous_509": true,
+    "contact_snapshot_png_count": 9,
+    "contact_snapshot_pngs_byte_identical_to_previous_509": true,
+    "contact_snapshot_dimensions": {
+      "assets/xr/contact/snapshots/github-page-2.png": [
+        3360,
+        2000
+      ],
+      "assets/xr/contact/snapshots/linkedin-page-2.png": [
+        3360,
+        2000
+      ],
+      "assets/xr/contact/snapshots/linkedin-page-1.png": [
+        3360,
+        2000
+      ],
+      "assets/xr/contact/snapshots/github-page-3.png": [
+        3360,
+        2000
+      ],
+      "assets/xr/contact/snapshots/portfolio-v15-page-1.png": [
+        3360,
+        2000
+      ],
+      "assets/xr/contact/snapshots/github-page-1.png": [
+        3360,
+        2000
+      ],
+      "assets/xr/contact/snapshots/portfolio-v15-page-3.png": [
+        3360,
+        2000
+      ],
+      "assets/xr/contact/snapshots/linkedin-page-3.png": [
+        3360,
+        2000
+      ],
+      "assets/xr/contact/snapshots/portfolio-v15-page-2.png": [
+        3360,
+        2000
+      ]
+    },
+    "all_contact_snapshots_3360x2000": true
+  },
+  "protected_semantics": [
+    "left/right direct-poke ownership remains independent",
+    "contact/press/release hysteresis unchanged",
+    "front-side acquisition unchanged",
+    "approach-speed press gate unchanged",
+    "target priority and targetOwners arbitration unchanged",
+    "direct-surface scroll ownership unchanged",
+    "controller/hand source ownership unchanged",
+    "XR-browser-web navigation untouched"
+  ]
+}

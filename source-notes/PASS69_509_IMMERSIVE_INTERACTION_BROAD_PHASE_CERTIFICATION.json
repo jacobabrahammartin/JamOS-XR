@@ -1,0 +1,51 @@
+{
+  "pass": "PASS69.509",
+  "workstream": "immersive-interaction-broad-phase",
+  "baseline": "immediately-previous PASS69.509 Contact GPU Page Ring checkpoint",
+  "productionFilesChanged": [
+    "src/xr/input/XRInteractionTargetRegistry.js"
+  ],
+  "authorityInvariant": "XRInteractionTargetRegistry exact registered-target resolver remains final authority; broad phase only rejects geometrically impossible stock Mesh candidates.",
+  "eligibleModalities": [
+    "controller",
+    "hand"
+  ],
+  "eligibleObjectContract": {
+    "requires": [
+      "object.isMesh",
+      "object.raycast === THREE.Mesh.prototype.raycast",
+      "finite geometry.boundingSphere"
+    ],
+    "excludes": [
+      "SkinnedMesh",
+      "InstancedMesh",
+      "custom raycast",
+      "missing/invalid bounds",
+      "non-finite ray/world sphere"
+    ],
+    "uncertainBehavior": "pass-through to exact resolver"
+  },
+  "broadPhaseTest": "geometry.boundingSphere transformed by current object.matrixWorld, tested with ray.intersectsSphere using reusable THREE.Sphere scratch",
+  "falsePositivePolicy": "allowed; exact raycast resolves them",
+  "falseNegativePolicy": "forbidden; uncertain objects are never rejected",
+  "shadowEquivalence": {
+    "enabledByDefault": true,
+    "cadence": "once per interaction registry revision, and only when candidate count is actually reduced",
+    "comparison": [
+      "target id",
+      "exact intersected object identity",
+      "distance within 0.0005 m"
+    ],
+    "mismatchBehavior": "legacy full-object result replaces optimized result for the sampled interaction and broad phase disables itself for the session"
+  },
+  "noNewFrameLoop": true,
+  "noSceneTraversalBroadPhase": true,
+  "noTargetPriorityChange": true,
+  "noOcclusionChange": true,
+  "noInteractionTypeChange": true,
+  "noModalityOwnershipChange": true,
+  "hashes": {
+    "previousRegistrySha256": "8e24d28f46b99f468dbf99ee9b76589a8e02d4d29ec9669019d71624b2043226",
+    "currentRegistrySha256": "8d73adb7ba00e5f6f4815e832c44d5d5dc1c038378116616e924c2045ac10352"
+  }
+}

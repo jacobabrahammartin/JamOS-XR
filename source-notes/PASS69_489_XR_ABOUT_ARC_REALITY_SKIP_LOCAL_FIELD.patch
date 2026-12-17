@@ -1,0 +1,1039 @@
+diff -ruN /mnt/data/jamos488_orig/src/ArcSpineSpatial3D.js /mnt/data/jamos488_src/src/ArcSpineSpatial3D.js
+--- /mnt/data/jamos488_orig/src/ArcSpineSpatial3D.js	2026-08-21 21:10:14.000000000 +0000
++++ /mnt/data/jamos488_src/src/ArcSpineSpatial3D.js	2026-08-21 22:48:25.006423066 +0000
+@@ -1,6 +1,8 @@
+ import * as THREE from "three";
+ import { attachXRInteractionTarget, detachXRInteractionTarget, notifyXRInteractionTargetStateChanged } from "./XRInteractionTargets.js";
+ import { registerAuthoredXRUIRoot, unregisterXRBakedUILuminanceRoot } from "./xr/assets/JamOSXRBakedUILuminanceAuthority.js";
++import { XRRealityBendLocalField } from "./xr/about/XRRealityBendLocalField.js";
++import { XRAboutArcOrbRippleTransition } from "./xr/about/XRAboutArcOrbRippleTransition.js";
+ // #endregion
+ const UP_AXIS = new THREE.Vector3(0, 1, 0);
+ // PASS69.173 — year pills are small, exact semantic controls and must not be
+@@ -14,6 +16,15 @@
+ const ARCSPINE_ADVANCED_ENTRY_INITIAL_PROGRESS = 0.05;
+ const ARCSPINE_ADVANCED_ENTRY_DURATION_SECONDS = 0.72;
+ const ARCSPINE_ADVANCED_EXIT_DURATION_SECONDS = 0.60;
++// PASS69.489 — the About Arc write-head is a medium-size interaction orb.
++// During Advanced entry it rides slightly ahead of the line reveal, then uses a
++// local reality-bend field for the curved apex skip or a calmer flat return.
++const ARCSPINE_REALITY_SKIP_WRITE_HEAD_LEAD_PROGRESS = 0.032;
++const ARCSPINE_REALITY_SKIP_ORB_RADIUS = 0.138;
++const ARCSPINE_REALITY_SKIP_ORB_Z_BIAS = 0.058;
++const ARCSPINE_REALITY_SKIP_APEX_LIFT = 0.46;
++const ARCSPINE_REALITY_SKIP_HEADER_LIFT = 0.18;
++const ARCSPINE_REALITY_SKIP_CURVED_THRESHOLD = 0.35;
+ // PASS69.448 — About-only card-side presentation. This does not own Arc
+ // construction, route lifecycle, curvature, year expansion, or interaction
+ // registration. It only determines whether existing timeline cards use their
+@@ -112,6 +123,17 @@
+     lastXRRenderProfileAt = null;
+     lastXRRenderProfileMaterialCount = 0;
+     domCleanup = [];
++    realityBendLocalField = null;
++    orbRippleTransition = null;
++    writeHeadOrbRoot = null;
++    writeHeadOrbCore = null;
++    writeHeadOrbGlow = null;
++    writeHeadOrbRim = null;
++    tmpWriteHeadFrom = new THREE.Vector3();
++    tmpWriteHeadTo = new THREE.Vector3();
++    tmpWriteHeadApex = new THREE.Vector3();
++    tmpWriteHeadHeader = new THREE.Vector3();
++    tmpRealityBendDisplacement = new THREE.Vector3();
+     tuning = {
+         activeLerpSpeed: 8,
+         curveLerpSpeed: 8,
+@@ -314,6 +336,9 @@
+         this.hideA11yImitationOutline();
+         this._a11yLeave();
+         this.emitFakeHover({ clear: true, surface: "arcspine3d" });
++        this.orbRippleTransition?.cancel?.("arc-hide");
++        this.realityBendLocalField?.clear?.("arc-hide");
++        this.setWriteHeadOrbVisible(false);
+         if (instant)
+             this.group.traverse((o) => { o.frustumCulled = true; });
+     }
+@@ -528,6 +553,10 @@
+             return true;
+         if (this.cardSideTransitionActive)
+             return true;
++        if (this.orbRippleTransition?.isActive?.())
++            return true;
++        if (this.realityBendLocalField?.hasActiveWork?.())
++            return true;
+         if (this.interactionLayoutSettlePending)
+             return true;
+         if (Math.abs(this.curvatureCurrent - this.curvatureTarget) > ARCSPINE_SETTLE_EPSILON)
+@@ -610,6 +639,9 @@
+         this.presentationInputBlocked = false;
+         this.setLineRevealProgress(1);
+         this.setArcPresentationContentVisible(true);
++        this.orbRippleTransition?.cancel?.(`basic-visible-state:${reason}`);
++        this.realityBendLocalField?.clear?.(`basic-visible-state:${reason}`);
++        this.setWriteHeadOrbVisible(false);
+         try {
+             this.group.userData.jamosXRAboutArcPresentation = {
+                 mode: "basic",
+@@ -634,6 +666,8 @@
+             this.presentationInputBlocked = true;
+             this.setArcPresentationContentVisible(false);
+             this.setLineRevealProgress(ARCSPINE_ADVANCED_ENTRY_INITIAL_PROGRESS);
++            this.syncWriteHeadOrbToLineProgress(ARCSPINE_ADVANCED_ENTRY_INITIAL_PROGRESS);
++            this.setWriteHeadOrbVisible(true);
+             this.lineRevealElapsed = 0;
+             this.lineRevealActive = true;
+             try {
+@@ -743,6 +777,10 @@
+         this.setArcPresentationContentVisible(true);
+         this.presentationInputBlocked = false;
+         this.presentationMode = "advanced";
++        if (this.writeHeadOrbRoot) {
++            this.writeHeadOrbRoot.scale.setScalar(1);
++            this.writeHeadOrbRoot.userData.jamosXRAboutArcOrbRole = "post-reseal-visual-anchor";
++        }
+         this.syncXRInteractionTargetState("advanced-entry-complete", true);
+         try {
+             this.group.userData.jamosXRAboutArcPresentation = {
+@@ -763,8 +801,22 @@
+                 const eased = 1 - Math.pow(1 - raw, 3);
+                 const progress = THREE.MathUtils.lerp(ARCSPINE_ADVANCED_ENTRY_INITIAL_PROGRESS, 1, eased);
+                 this.setLineRevealProgress(progress);
+-                if (raw >= 1)
++                this.syncWriteHeadOrbToLineProgress(progress);
++                if (raw >= 1) {
++                    this.lineRevealActive = false;
++                    this.lineRevealElapsed = 0;
++                    this.setLineRevealProgress(1);
++                    if (!this.beginRealitySkipAfterLineReveal())
++                        this.completeAdvancedEntry();
++                }
++                return;
++            }
++            if (this.orbRippleTransition?.isActive?.()) {
++                const completed = this.orbRippleTransition.update(this.getCurrentRuntimeSeconds());
++                if (completed)
+                     this.completeAdvancedEntry();
++                else
++                    this.requestXRFrameWork("PASS69.489:arc-orb-reality-skip-active");
+                 return;
+             }
+             if (this.lineUndrawActive) {
+@@ -916,11 +968,12 @@
+         for (const state of this.yearMap.values())
+             state.marker.update(dt);
+         this.updateLayout(dt);
++        this.updateAdvancedPresentation(dt);
++        this.updateRealitySkipSystems(dt);
+         this.updateSpineGeometry();
+         this.updateCardSidePresentationTransition(dt);
+         this.updateEntries(dt);
+         this.updateActiveOutlinePulse();
+-        this.updateAdvancedPresentation(dt);
+         // Fail-open invariant: an active, visible Arc may never remain partially drawn
+         // unless an Advanced transition explicitly owns that partial drawRange.
+         if (!this.lineRevealActive
+@@ -1042,6 +1095,194 @@
+             lastRenderProfileMode: this.lastXRRenderProfileMode,
+             lastRenderProfileTimestamp: this.lastXRRenderProfileAt,
+             materialsProfiled: this.lastXRRenderProfileMaterialCount,
++            realitySkip: this.collectRealitySkipDiagnostics?.() ?? null,
++        };
++    }
++    // #endregion
++    // #region PASS69.489 — Arc write-head reality-skip field
++    getCurrentRuntimeSeconds() {
++        try { return performance.now() * 0.001; }
++        catch { return Date.now() * 0.001; }
++    }
++    ensureRealitySkipPresentation() {
++        if (this.realityBendLocalField && this.writeHeadOrbRoot && this.orbRippleTransition)
++            return;
++        this.disposeRealitySkipPresentation();
++        this.realityBendLocalField = new XRRealityBendLocalField({
++            maxSources: 3,
++            duration: 0.92,
++            maxRadius: 0.86,
++            softness: 0.105,
++            strength: 1.0,
++            anisotropy: 0.46,
++            fieldDisplacementMeters: 0.036,
++            prismA: 0xffefd0,
++            prismB: 0xb8d7ff,
++            clearCore: 0xffffff,
++        });
++        this.realityBendLocalField.install(this.contentRoot);
++        this.writeHeadOrbRoot = this.createWriteHeadOrb();
++        this.contentRoot.add(this.writeHeadOrbRoot);
++        this.orbRippleTransition = new XRAboutArcOrbRippleTransition({
++            field: this.realityBendLocalField,
++            orbRoot: this.writeHeadOrbRoot,
++            curvedDuration: 0.82,
++            flatDuration: 0.48,
++            apexImpactAt: 0.66,
++            orbLift: 0.16,
++            curvedMaxRadius: 0.88,
++            flatMaxRadius: 0.42,
++        });
++        this.setWriteHeadOrbVisible(false);
++    }
++    createWriteHeadOrb() {
++        const root = new THREE.Group();
++        root.name = 'ArcSpine_WriteHeadOrb_MediumWhiteInteractionSphere';
++        root.userData.jamosXRAboutArcWriteHeadOrb = true;
++        root.userData.jamosXRAboutArcOrbRole = 'write-head-presentation-only-until-reseal';
++        root.userData.jamosXRRealityRippleProtected = true;
++        root.userData.jamosXRInputActive = false;
++        const coreGeo = new THREE.SphereGeometry(ARCSPINE_REALITY_SKIP_ORB_RADIUS, 32, 18);
++        const glowGeo = new THREE.SphereGeometry(ARCSPINE_REALITY_SKIP_ORB_RADIUS * 1.42, 32, 18);
++        const rimGeo = new THREE.TorusGeometry(ARCSPINE_REALITY_SKIP_ORB_RADIUS * 1.18, 0.0065, 10, 64);
++        const core = new THREE.Mesh(coreGeo, new THREE.MeshBasicMaterial({
++            color: 0xffffff,
++            transparent: true,
++            opacity: 0.96,
++            depthTest: true,
++            depthWrite: true,
++            toneMapped: false,
++            fog: false,
++        }));
++        core.name = 'ArcSpine_WriteHeadOrb_Core';
++        const glow = new THREE.Mesh(glowGeo, new THREE.MeshBasicMaterial({
++            color: 0xf5fbff,
++            transparent: true,
++            opacity: 0.18,
++            blending: THREE.AdditiveBlending,
++            depthTest: true,
++            depthWrite: false,
++            toneMapped: false,
++            fog: false,
++        }));
++        glow.name = 'ArcSpine_WriteHeadOrb_Glow';
++        const rim = new THREE.Mesh(rimGeo, new THREE.MeshBasicMaterial({
++            color: 0xfff1cf,
++            transparent: true,
++            opacity: 0.20,
++            blending: THREE.AdditiveBlending,
++            depthTest: true,
++            depthWrite: false,
++            toneMapped: false,
++            fog: false,
++        }));
++        rim.name = 'ArcSpine_WriteHeadOrb_PrismRim';
++        rim.rotation.x = Math.PI * 0.5;
++        core.renderOrder = 4732;
++        glow.renderOrder = 4731;
++        rim.renderOrder = 4733;
++        root.add(glow, core, rim);
++        this.writeHeadOrbCore = core;
++        this.writeHeadOrbGlow = glow;
++        this.writeHeadOrbRim = rim;
++        return root;
++    }
++    disposeRealitySkipPresentation() {
++        this.orbRippleTransition?.cancel?.('dispose-reality-skip-presentation');
++        this.orbRippleTransition = null;
++        this.realityBendLocalField?.dispose?.();
++        this.realityBendLocalField = null;
++        if (this.writeHeadOrbRoot) {
++            this.writeHeadOrbRoot.parent?.remove(this.writeHeadOrbRoot);
++            this.disposeObject3D(this.writeHeadOrbRoot);
++        }
++        this.writeHeadOrbRoot = null;
++        this.writeHeadOrbCore = null;
++        this.writeHeadOrbGlow = null;
++        this.writeHeadOrbRim = null;
++    }
++    setWriteHeadOrbVisible(visible) {
++        if (!this.writeHeadOrbRoot)
++            return false;
++        this.writeHeadOrbRoot.visible = visible === true;
++        return this.writeHeadOrbRoot.visible;
++    }
++    resolveSpinePositionAtProgress(progress, zBias, out) {
++        const p = THREE.MathUtils.clamp(Number.isFinite(progress) ? progress : 0, 0, 1);
++        const centerX = this.totalStreamLength * 0.5;
++        const linearX = (this.totalStreamLength * p) - centerX;
++        return this.resolveCurvePosition(linearX, this.curvatureCurrent, zBias, out);
++    }
++    syncWriteHeadOrbToLineProgress(progress) {
++        if (!this.writeHeadOrbRoot)
++            return false;
++        const lead = THREE.MathUtils.clamp(
++            (Number.isFinite(progress) ? progress : this.lineRevealProgress) + ARCSPINE_REALITY_SKIP_WRITE_HEAD_LEAD_PROGRESS,
++            0,
++            1,
++        );
++        this.resolveSpinePositionAtProgress(lead, ARCSPINE_REALITY_SKIP_ORB_Z_BIAS, this.tmpWriteHeadFrom);
++        this.writeHeadOrbRoot.position.copy(this.tmpWriteHeadFrom);
++        this.writeHeadOrbRoot.scale.setScalar(1);
++        this.writeHeadOrbRoot.visible = true;
++        return true;
++    }
++    resolveRealitySkipApexPosition(out) {
++        this.resolveSpinePositionAtProgress(0.5, ARCSPINE_REALITY_SKIP_ORB_Z_BIAS, out);
++        out.y += ARCSPINE_REALITY_SKIP_APEX_LIFT;
++        return out;
++    }
++    resolveRealitySkipHeaderPosition(out) {
++        this.resolveSpinePositionAtProgress(0.5, ARCSPINE_REALITY_SKIP_ORB_Z_BIAS, out);
++        out.y += ARCSPINE_REALITY_SKIP_HEADER_LIFT;
++        out.z += 0.018;
++        return out;
++    }
++    beginRealitySkipAfterLineReveal() {
++        this.ensureRealitySkipPresentation();
++        if (!this.orbRippleTransition || !this.writeHeadOrbRoot)
++            return false;
++        this.tmpWriteHeadFrom.copy(this.writeHeadOrbRoot.position);
++        const now = this.getCurrentRuntimeSeconds();
++        const curved = Math.max(this.curvatureCurrent, this.curvatureTarget) >= ARCSPINE_REALITY_SKIP_CURVED_THRESHOLD;
++        const started = curved
++            ? this.orbRippleTransition.beginCurvedSkip({
++                from: this.tmpWriteHeadFrom,
++                to: this.resolveRealitySkipApexPosition(this.tmpWriteHeadApex),
++                now,
++                reason: 'advanced-entry-curved-apex',
++            })
++            : this.orbRippleTransition.beginFlatReturn({
++                from: this.tmpWriteHeadFrom,
++                to: this.resolveRealitySkipHeaderPosition(this.tmpWriteHeadHeader),
++                now,
++                reason: 'advanced-entry-flat-header',
++            });
++        if (started) {
++            this.presentationInputBlocked = true;
++            this.syncXRInteractionTargetState('reality-skip-input-blocked', true);
++            this.requestXRFrameWork(curved
++                ? 'PASS69.489:arc-orb-curved-reality-skip-begin'
++                : 'PASS69.489:arc-orb-flat-return-begin');
++        }
++        return started;
++    }
++    updateRealitySkipSystems(dt = 0.016) {
++        if (!this.realityBendLocalField)
++            return;
++        this.realityBendLocalField.setRuntimeEnabled(!!this.enabled && !!this.group.visible, 'arcspine-update-runtime');
++        this.realityBendLocalField.update(dt, this.getCurrentRuntimeSeconds());
++        if (this.realityBendLocalField.hasActiveWork?.())
++            this.requestXRFrameWork('PASS69.489:reality-bend-local-field-active');
++        if (this.writeHeadOrbRim?.visible)
++            this.writeHeadOrbRim.rotation.z += THREE.MathUtils.clamp(dt, 0, 0.05) * 1.4;
++    }
++    collectRealitySkipDiagnostics() {
++        return {
++            field: this.realityBendLocalField?.getDiagnostics?.() ?? null,
++            transition: this.orbRippleTransition?.getDiagnostics?.() ?? null,
++            orbVisible: !!this.writeHeadOrbRoot?.visible,
++            orbRole: this.writeHeadOrbRoot?.userData?.jamosXRAboutArcOrbRole ?? null,
+         };
+     }
+     // #endregion
+@@ -1565,6 +1806,7 @@
+         this.contentRoot.add(this.spineMesh);
+         this.contentRoot.add(this.spineStrokeMesh);
+         this.contentRoot.add(this.spineGlowMesh);
++        this.ensureRealitySkipPresentation();
+         this.ensureActiveOutline();
+         const initialActiveIndex = this.entries.findIndex((entry) => entry.yearState?.expanded !== false);
+         this.activeIndex = -1;
+@@ -1670,6 +1912,7 @@
+         }
+     }
+     clearBuilt() {
++        this.disposeRealitySkipPresentation();
+         this.unregisterXRInteractionTargets();
+         const children = [...this.contentRoot.children];
+         for (const child of children) {
+@@ -1736,6 +1979,8 @@
+     }
+     resolveXRRenderOrder(child, baseRenderOrder) {
+         const name = String(child.name ?? "");
++        if (name.includes("RealityBend") || name.includes("WriteHeadOrb"))
++            return baseRenderOrder + 165;
+         if (name.includes("A11yImitation"))
+             return baseRenderOrder + 150;
+         if (name.includes("ActiveOutline"))
+@@ -1802,6 +2047,14 @@
+             const t = segs <= 1 ? 0 : s / (segs - 1);
+             const linearX = (this.totalStreamLength * t) - centerX;
+             this.resolveCurvePosition(linearX, this.curvatureCurrent, 0, this.tmpCurveVec);
++            if (this.realityBendLocalField?.hasActiveWork?.()) {
++                this.realityBendLocalField.sampleDisplacement(
++                    this.tmpCurveVec,
++                    this.tmpRealityBendDisplacement,
++                    { maxDisplacement: 0.032 },
++                );
++                this.tmpCurveVec.add(this.tmpRealityBendDisplacement);
++            }
+             const i3 = s * 3;
+             this.spinePositions[i3 + 0] = this.tmpCurveVec.x;
+             this.spinePositions[i3 + 1] = this.tmpCurveVec.y;
+diff -ruN /mnt/data/jamos488_orig/src/main.js /mnt/data/jamos488_src/src/main.js
+--- /mnt/data/jamos488_orig/src/main.js	2026-08-20 18:27:22.000000000 +0000
++++ /mnt/data/jamos488_src/src/main.js	2026-08-21 22:48:48.514244115 +0000
+@@ -6471,7 +6471,7 @@
+     ADVANCED: 'advanced',
+ });
+ const PASS69412_ABOUT_ARC_DEFAULT_PRESENTATION_MODE = PASS69412_ABOUT_ARC_PRESENTATION_MODE.ADVANCED;
+-const PASS69412_ADVANCED_ENTRY_WATCHDOG_MS = 1250;
++const PASS69412_ADVANCED_ENTRY_WATCHDOG_MS = 2450;
+ const PASS69412_ADVANCED_EXIT_WATCHDOG_MS = 1250;
+ let pass69412AdvancedEntryWatchdogToken = 0;
+ let pass69412AdvancedExitWatchdogToken = 0;
+diff -ruN /mnt/data/jamos488_orig/src/xr/about/XRAboutArcOrbRippleTransition.js /mnt/data/jamos488_src/src/xr/about/XRAboutArcOrbRippleTransition.js
+--- /mnt/data/jamos488_orig/src/xr/about/XRAboutArcOrbRippleTransition.js	1970-01-01 00:00:00.000000000 +0000
++++ /mnt/data/jamos488_src/src/xr/about/XRAboutArcOrbRippleTransition.js	2026-08-21 22:47:30.783733139 +0000
+@@ -0,0 +1,170 @@
++import * as THREE from 'three';
++
++const DEFAULTS = Object.freeze({
++    curvedDuration: 0.82,
++    flatDuration: 0.48,
++    apexImpactAt: 0.66,
++    orbLift: 0.16,
++    curvedMaxRadius: 0.90,
++    flatMaxRadius: 0.46,
++});
++
++function clamp01(value) {
++    return THREE.MathUtils.clamp(Number(value) || 0, 0, 1);
++}
++
++function smooth01(value) {
++    const t = clamp01(value);
++    return t * t * (3 - (2 * t));
++}
++
++function nowSeconds() {
++    try { return performance.now() * 0.001; }
++    catch { return Date.now() * 0.001; }
++}
++
++export class XRAboutArcOrbRippleTransition {
++    options;
++    field;
++    orbRoot;
++    active = false;
++    mode = 'idle';
++    startedAt = 0;
++    duration = 0;
++    apexImpactEmitted = false;
++    from = new THREE.Vector3();
++    to = new THREE.Vector3();
++    direction = new THREE.Vector3(0, 1, 0);
++    tmp = new THREE.Vector3();
++    tmpLift = new THREE.Vector3(0, 1, 0);
++    constructor(options = {}) {
++        this.options = { ...DEFAULTS, ...(options || {}) };
++        this.field = options.field ?? null;
++        this.orbRoot = options.orbRoot ?? null;
++    }
++    beginCurvedSkip({ from, to, now = nowSeconds(), reason = 'curved-skip' } = {}) {
++        if (!from || !to || !this.orbRoot)
++            return false;
++        this.mode = 'curved-skip';
++        this.startedAt = now;
++        this.duration = Math.max(0.18, Number(this.options.curvedDuration) || DEFAULTS.curvedDuration);
++        this.apexImpactEmitted = false;
++        this.from.copy(from);
++        this.to.copy(to);
++        this.direction.subVectors(this.to, this.from);
++        if (this.direction.lengthSq() <= 0.000001)
++            this.direction.set(0, 1, 0);
++        else
++            this.direction.normalize();
++        this.active = true;
++        this.orbRoot.visible = true;
++        this.orbRoot.position.copy(this.from);
++        this.field?.emit?.({
++            origin: this.from,
++            direction: this.direction,
++            startedAt: now,
++            duration: this.duration,
++            maxRadius: this.options.curvedMaxRadius,
++            softness: 0.105,
++            strength: 0.86,
++            anisotropy: 0.55,
++            phase: `arc-orb:${reason}:pre-pull-dimple-flight`,
++        });
++        return true;
++    }
++    beginFlatReturn({ from, to, now = nowSeconds(), reason = 'flat-return' } = {}) {
++        if (!from || !to || !this.orbRoot)
++            return false;
++        this.mode = 'flat-return';
++        this.startedAt = now;
++        this.duration = Math.max(0.16, Number(this.options.flatDuration) || DEFAULTS.flatDuration);
++        this.apexImpactEmitted = true;
++        this.from.copy(from);
++        this.to.copy(to);
++        this.direction.subVectors(this.to, this.from);
++        if (this.direction.lengthSq() <= 0.000001)
++            this.direction.set(0, 1, 0);
++        else
++            this.direction.normalize();
++        this.active = true;
++        this.orbRoot.visible = true;
++        this.orbRoot.position.copy(this.from);
++        this.field?.emit?.({
++            origin: this.from,
++            direction: this.direction,
++            startedAt: now,
++            duration: this.duration,
++            maxRadius: this.options.flatMaxRadius,
++            softness: 0.08,
++            strength: 0.42,
++            anisotropy: 0.28,
++            phase: `arc-orb:${reason}:linear-reseal`,
++        });
++        return true;
++    }
++    cancel(reason = 'cancel') {
++        if (!this.active)
++            return false;
++        this.active = false;
++        this.mode = 'idle';
++        this.apexImpactEmitted = false;
++        this.field?.clear?.(`arc-orb-transition:${reason}`);
++        return true;
++    }
++    isActive() { return this.active; }
++    update(now = nowSeconds()) {
++        if (!this.active || !this.orbRoot)
++            return false;
++        const age = now - this.startedAt;
++        const raw = clamp01(age / Math.max(0.0001, this.duration));
++        if (this.mode === 'curved-skip')
++            this.updateCurvedSkip(raw, now);
++        else
++            this.updateFlatReturn(raw);
++        if (raw >= 1) {
++            this.active = false;
++            this.mode = 'idle';
++            this.orbRoot.position.copy(this.to);
++            return true;
++        }
++        return false;
++    }
++    updateCurvedSkip(raw, now) {
++        const travel = smooth01(raw);
++        this.tmp.lerpVectors(this.from, this.to, travel);
++        const arcLift = Math.sin(Math.PI * travel) * (Number(this.options.orbLift) || DEFAULTS.orbLift);
++        this.tmp.addScaledVector(this.tmpLift, arcLift);
++        this.orbRoot.position.copy(this.tmp);
++        const pulse = 1 + Math.sin(Math.PI * raw) * 0.10;
++        this.orbRoot.scale.setScalar(pulse);
++        if (!this.apexImpactEmitted && raw >= this.options.apexImpactAt) {
++            this.apexImpactEmitted = true;
++            this.field?.emit?.({
++                origin: this.to,
++                direction: this.direction,
++                startedAt: now,
++                duration: 0.58,
++                maxRadius: 0.52,
++                softness: 0.075,
++                strength: 0.52,
++                anisotropy: 0.22,
++                phase: 'arc-orb:apex-impact-echo-reseal',
++            });
++        }
++    }
++    updateFlatReturn(raw) {
++        const travel = smooth01(raw);
++        this.orbRoot.position.lerpVectors(this.from, this.to, travel);
++        const settle = 1 + (1 - raw) * 0.045;
++        this.orbRoot.scale.setScalar(settle);
++    }
++    getDiagnostics() {
++        return {
++            active: this.active,
++            mode: this.mode,
++            startedAt: this.startedAt,
++            duration: this.duration,
++            apexImpactEmitted: this.apexImpactEmitted,
++        };
++    }
++}
+diff -ruN /mnt/data/jamos488_orig/src/xr/about/XRRealityBendLocalField.js /mnt/data/jamos488_src/src/xr/about/XRRealityBendLocalField.js
+--- /mnt/data/jamos488_orig/src/xr/about/XRRealityBendLocalField.js	1970-01-01 00:00:00.000000000 +0000
++++ /mnt/data/jamos488_src/src/xr/about/XRRealityBendLocalField.js	2026-08-21 22:47:30.783061434 +0000
+@@ -0,0 +1,479 @@
++import * as THREE from 'three';
++
++const DEFAULT_MAX_SOURCES = 3;
++const DEFAULT_CONFIG = Object.freeze({
++    enabled: true,
++    visible: true,
++    maxSources: DEFAULT_MAX_SOURCES,
++    duration: 0.92,
++    maxRadius: 0.88,
++    softness: 0.105,
++    strength: 1.0,
++    anisotropy: 0.42,
++    prePressure: 0.085,
++    dimpleRadius: 0.18,
++    dimpleDecay: 4.8,
++    crestSpeedBias: 1.0,
++    fieldDisplacementMeters: 0.038,
++    prismA: 0xfff0c8,
++    prismB: 0xb8d7ff,
++    clearCore: 0xf9fbff,
++});
++
++const UP = new THREE.Vector3(0, 1, 0);
++
++function clamp01(value) {
++    return THREE.MathUtils.clamp(Number(value) || 0, 0, 1);
++}
++
++function smooth01(value) {
++    const t = clamp01(value);
++    return t * t * (3 - (2 * t));
++}
++
++function gaussian(value, width) {
++    const w = Math.max(0.0001, Math.abs(width));
++    const x = value / w;
++    return Math.exp(-(x * x));
++}
++
++function nowSeconds() {
++    try { return performance.now() * 0.001; }
++    catch { return Date.now() * 0.001; }
++}
++
++const REALITY_BEND_SHELL_VERTEX = /* glsl */ `
++varying vec3 vLocalNormal;
++varying vec3 vWorldNormal;
++varying vec3 vViewDir;
++varying float vPhaseNoise;
++
++uniform float uAge;
++uniform float uDuration;
++uniform float uStrength;
++uniform float uShellKind;
++uniform float uShellPulse;
++
++float jamosHash31(vec3 p) {
++  p = fract(p * 0.1031);
++  p += dot(p, p.yzx + 33.33);
++  return fract((p.x + p.y) * p.z);
++}
++
++void main() {
++  vec3 normalLocal = normalize(position);
++  float phase = clamp(uAge / max(0.0001, uDuration), 0.0, 1.0);
++  float ripple = sin((normalLocal.x * 8.0) + (normalLocal.y * 5.0) - (phase * 17.0));
++  float cross = sin((normalLocal.z * 11.0) - (normalLocal.x * 3.0) + (phase * 13.0));
++  float shellBias = mix(0.008, 0.026, clamp(uShellKind, 0.0, 1.0));
++  vec3 displaced = position + normalLocal * (ripple * cross * shellBias * uStrength * uShellPulse);
++
++  vec4 world = modelMatrix * vec4(displaced, 1.0);
++  vec4 mv = modelViewMatrix * vec4(displaced, 1.0);
++  vLocalNormal = normalLocal;
++  vWorldNormal = normalize(mat3(modelMatrix) * normalLocal);
++  vViewDir = normalize(cameraPosition - world.xyz);
++  vPhaseNoise = jamosHash31(normalLocal * 17.0 + vec3(phase * 3.0));
++  gl_Position = projectionMatrix * mv;
++}
++`;
++
++const REALITY_BEND_SHELL_FRAGMENT = /* glsl */ `
++varying vec3 vLocalNormal;
++varying vec3 vWorldNormal;
++varying vec3 vViewDir;
++varying float vPhaseNoise;
++
++uniform float uAge;
++uniform float uDuration;
++uniform float uStrength;
++uniform float uShellKind;
++uniform float uShellPulse;
++uniform vec3 uPrismA;
++uniform vec3 uPrismB;
++uniform vec3 uClearCore;
++
++void main() {
++  float phase = clamp(uAge / max(0.0001, uDuration), 0.0, 1.0);
++  float fade = pow(1.0 - phase, 1.55);
++  float fresnel = pow(1.0 - abs(dot(normalize(vWorldNormal), normalize(vViewDir))), 2.25);
++  float contour = smoothstep(0.18, 0.82, fresnel);
++  float scan = sin((vLocalNormal.x * 13.0) + (vLocalNormal.y * 7.0) + (uAge * 18.0));
++  float microShear = smoothstep(0.78, 1.0, vPhaseNoise + abs(scan) * 0.18);
++  vec3 prism = mix(uPrismA, uPrismB, clamp((vLocalNormal.x + 1.0) * 0.5, 0.0, 1.0));
++  vec3 color = mix(uClearCore, prism, 0.28 + (microShear * 0.28));
++  color += prism * contour * 0.42;
++  float kindAlpha = mix(0.095, 0.048, clamp(uShellKind, 0.0, 1.0));
++  float alpha = (contour * kindAlpha + microShear * 0.025) * fade * uStrength * uShellPulse;
++  if (alpha <= 0.001) discard;
++  gl_FragColor = vec4(color, alpha);
++}
++`;
++
++function createShellMaterial(kind, config) {
++    const material = new THREE.ShaderMaterial({
++        vertexShader: REALITY_BEND_SHELL_VERTEX,
++        fragmentShader: REALITY_BEND_SHELL_FRAGMENT,
++        transparent: true,
++        depthTest: true,
++        depthWrite: false,
++        blending: THREE.AdditiveBlending,
++        toneMapped: false,
++        fog: false,
++        uniforms: {
++            uAge: { value: 0 },
++            uDuration: { value: config.duration },
++            uStrength: { value: 0 },
++            uShellKind: { value: kind },
++            uShellPulse: { value: 0 },
++            uPrismA: { value: new THREE.Color(config.prismA) },
++            uPrismB: { value: new THREE.Color(config.prismB) },
++            uClearCore: { value: new THREE.Color(config.clearCore) },
++        },
++    });
++    material.name = `XRRealityBendLocalField_ShellMaterial_${kind}`;
++    return material;
++}
++
++function normalizeConfig(options = {}) {
++    const merged = { ...DEFAULT_CONFIG, ...(options || {}) };
++    return {
++        ...merged,
++        maxSources: Math.max(1, Math.min(8, Math.floor(merged.maxSources ?? DEFAULT_MAX_SOURCES))),
++        duration: Math.max(0.12, Number(merged.duration) || DEFAULT_CONFIG.duration),
++        maxRadius: Math.max(0.08, Number(merged.maxRadius) || DEFAULT_CONFIG.maxRadius),
++        softness: Math.max(0.012, Number(merged.softness) || DEFAULT_CONFIG.softness),
++        strength: Math.max(0, Number(merged.strength) || DEFAULT_CONFIG.strength),
++        anisotropy: THREE.MathUtils.clamp(Number(merged.anisotropy) || DEFAULT_CONFIG.anisotropy, 0, 1.5),
++        prePressure: THREE.MathUtils.clamp(Number(merged.prePressure) || DEFAULT_CONFIG.prePressure, 0, 0.35),
++        dimpleRadius: Math.max(0.025, Number(merged.dimpleRadius) || DEFAULT_CONFIG.dimpleRadius),
++        dimpleDecay: Math.max(0.1, Number(merged.dimpleDecay) || DEFAULT_CONFIG.dimpleDecay),
++        fieldDisplacementMeters: Math.max(0, Number(merged.fieldDisplacementMeters) || DEFAULT_CONFIG.fieldDisplacementMeters),
++    };
++}
++
++export class XRRealityBendLocalField {
++    group = new THREE.Group();
++    config;
++    disposed = false;
++    userEnabled = true;
++    runtimeEnabled = true;
++    visible = true;
++    writeIndex = 0;
++    activeCount = 0;
++    currentTime = 0;
++    sources = [];
++    shellGeometry;
++    tmpVec = new THREE.Vector3();
++    tmpRadial = new THREE.Vector3();
++    tmpDir = new THREE.Vector3();
++    tmpQuat = new THREE.Quaternion();
++    tmpScale = new THREE.Vector3();
++    tmpSnapshot = [];
++    constructor(options = {}) {
++        this.config = normalizeConfig(options);
++        this.userEnabled = this.config.enabled !== false;
++        this.visible = this.config.visible !== false;
++        this.currentTime = nowSeconds();
++        this.group.name = 'XRRealityBendLocalField';
++        this.group.visible = false;
++        this.group.userData.jamosXRRealityBendLocalField = true;
++        this.group.userData.jamosXRNoRenderedPixels = false;
++        this.shellGeometry = new THREE.SphereGeometry(1, 32, 16);
++        for (let i = 0; i < this.config.maxSources; i++) {
++            this.sources.push(this.createSourceSlot(i));
++        }
++        this.reconcileVisibility('constructor');
++    }
++    createSourceSlot(index) {
++        const root = new THREE.Group();
++        root.name = `XRRealityBendLocalField_Source_${index}`;
++        root.visible = false;
++        const dimple = new THREE.Mesh(this.shellGeometry, createShellMaterial(0.0, this.config));
++        dimple.name = `XRRealityBendLocalField_Dimple_${index}`;
++        const crest = new THREE.Mesh(this.shellGeometry, createShellMaterial(0.45, this.config));
++        crest.name = `XRRealityBendLocalField_Crest_${index}`;
++        const echo = new THREE.Mesh(this.shellGeometry, createShellMaterial(0.82, this.config));
++        echo.name = `XRRealityBendLocalField_Echo_${index}`;
++        for (const mesh of [dimple, crest, echo]) {
++            mesh.frustumCulled = true;
++            mesh.renderOrder = 4740 + index;
++            root.add(mesh);
++        }
++        this.group.add(root);
++        return {
++            id: index,
++            active: false,
++            root,
++            dimple,
++            crest,
++            echo,
++            origin: new THREE.Vector3(),
++            direction: new THREE.Vector3(0, 1, 0),
++            startedAt: -Infinity,
++            duration: this.config.duration,
++            maxRadius: this.config.maxRadius,
++            softness: this.config.softness,
++            strength: 0,
++            anisotropy: this.config.anisotropy,
++            phase: 'idle',
++            emittedApex: false,
++        };
++    }
++    install(parent) {
++        if (this.disposed || !parent)
++            return false;
++        if (this.group.parent !== parent)
++            parent.add(this.group);
++        this.reconcileVisibility('install');
++        return true;
++    }
++    setUserEnabled(enabled, reason = 'user-enabled') {
++        if (this.disposed)
++            return false;
++        const next = enabled === true;
++        if (this.userEnabled === next)
++            return this.userEnabled;
++        this.userEnabled = next;
++        if (!next)
++            this.clear(`${reason}:disabled`);
++        this.reconcileVisibility(reason);
++        return this.userEnabled;
++    }
++    setRuntimeEnabled(enabled, reason = 'runtime-enabled') {
++        if (this.disposed)
++            return false;
++        const next = enabled === true;
++        if (this.runtimeEnabled === next)
++            return this.runtimeEnabled;
++        this.runtimeEnabled = next;
++        if (!next)
++            this.clear(`${reason}:disabled`);
++        this.reconcileVisibility(reason);
++        return this.runtimeEnabled;
++    }
++    setVisible(visible, reason = 'visible') {
++        if (this.disposed)
++            return false;
++        this.visible = visible === true;
++        this.reconcileVisibility(reason);
++        return this.visible;
++    }
++    isEffectivelyEnabled() {
++        return !this.disposed && this.userEnabled && this.runtimeEnabled;
++    }
++    emit(source = {}) {
++        if (!this.isEffectivelyEnabled())
++            return false;
++        const slot = this.sources[this.writeIndex % this.sources.length];
++        this.writeIndex = (this.writeIndex + 1) % this.sources.length;
++        const origin = source.origin;
++        if (!origin || !Number.isFinite(origin.x) || !Number.isFinite(origin.y) || !Number.isFinite(origin.z))
++            return false;
++        slot.origin.copy(origin);
++        const direction = source.direction;
++        if (direction && Number.isFinite(direction.x) && Number.isFinite(direction.y) && Number.isFinite(direction.z) && direction.lengthSq() > 0.000001)
++            slot.direction.copy(direction).normalize();
++        else
++            slot.direction.set(0, 1, 0);
++        slot.startedAt = Number.isFinite(source.startedAt) ? source.startedAt : (Number.isFinite(source.now) ? source.now : nowSeconds());
++        slot.duration = Math.max(0.12, Number(source.duration) || this.config.duration);
++        slot.maxRadius = Math.max(0.08, Number(source.maxRadius ?? source.radius) || this.config.maxRadius);
++        slot.softness = Math.max(0.012, Number(source.softness) || this.config.softness);
++        slot.strength = Math.max(0, Number(source.strength) || this.config.strength);
++        slot.anisotropy = THREE.MathUtils.clamp(Number(source.anisotropy) || this.config.anisotropy, 0, 1.5);
++        slot.phase = String(source.phase || 'skip');
++        slot.active = true;
++        slot.root.visible = true;
++        slot.root.position.copy(slot.origin);
++        slot.root.quaternion.setFromUnitVectors(UP, slot.direction);
++        slot.root.userData.jamosXRRealityBendLocalFieldSource = {
++            phase: slot.phase,
++            startedAt: slot.startedAt,
++            duration: slot.duration,
++        };
++        this.activeCount = this.sources.reduce((count, item) => count + (item.active ? 1 : 0), 0);
++        this.reconcileVisibility('emit');
++        return true;
++    }
++    clear(reason = 'clear') {
++        for (const source of this.sources) {
++            source.active = false;
++            source.root.visible = false;
++            source.strength = 0;
++            for (const mesh of [source.dimple, source.crest, source.echo]) {
++                mesh.visible = false;
++                const uniforms = mesh.material?.uniforms;
++                if (uniforms) {
++                    uniforms.uStrength.value = 0;
++                    uniforms.uShellPulse.value = 0;
++                }
++            }
++        }
++        this.activeCount = 0;
++        this.reconcileVisibility(reason);
++    }
++    hasActiveWork() {
++        return this.isEffectivelyEnabled() && this.activeCount > 0;
++    }
++    update(deltaSeconds = 0, absoluteTime = nowSeconds()) {
++        if (this.disposed)
++            return;
++        this.currentTime = Number.isFinite(absoluteTime) ? absoluteTime : nowSeconds();
++        if (!this.isEffectivelyEnabled()) {
++            this.clear('update-disabled');
++            return;
++        }
++        let active = 0;
++        for (const source of this.sources) {
++            if (!source.active)
++                continue;
++            const age = this.currentTime - source.startedAt;
++            if (!Number.isFinite(age) || age < 0 || age >= source.duration) {
++                source.active = false;
++                source.root.visible = false;
++                continue;
++            }
++            active += 1;
++            this.updateSourceVisual(source, age);
++        }
++        this.activeCount = active;
++        this.reconcileVisibility('update');
++    }
++    updateSourceVisual(source, age) {
++        const phase = clamp01(age / source.duration);
++        const eased = smooth01(phase);
++        const fade = Math.pow(1 - phase, 1.35);
++        const radius = THREE.MathUtils.clamp(source.maxRadius * (0.08 + eased * 0.92), 0.02, source.maxRadius);
++        const echoRadius = THREE.MathUtils.clamp(radius * 0.68, 0.02, source.maxRadius);
++        const dimplePulse = Math.exp(-age * this.config.dimpleDecay) * source.strength;
++        const crestPulse = Math.sin(Math.min(1, phase * 1.2) * Math.PI) * fade * source.strength;
++        const echoPulse = Math.sin(Math.min(1, Math.max(0, phase - 0.16) / 0.84) * Math.PI) * fade * source.strength * 0.46;
++        this.applyShell(source.dimple, source, age, source.duration, this.config.dimpleRadius * (1 + phase * 0.48), dimplePulse);
++        this.applyShell(source.crest, source, age, source.duration, radius, crestPulse);
++        this.applyShell(source.echo, source, age, source.duration, echoRadius, echoPulse);
++    }
++    applyShell(mesh, source, age, duration, radius, pulse) {
++        const show = pulse > 0.002 && radius > 0.002;
++        mesh.visible = show;
++        if (!show)
++            return;
++        const axial = radius * (1 + source.anisotropy);
++        mesh.scale.set(radius, axial, radius);
++        const uniforms = mesh.material.uniforms;
++        uniforms.uAge.value = age;
++        uniforms.uDuration.value = duration;
++        uniforms.uStrength.value = source.strength;
++        uniforms.uShellPulse.value = THREE.MathUtils.clamp(pulse, 0, 1.35);
++    }
++    sampleDisplacement(localPoint, out, options = {}) {
++        out.set(0, 0, 0);
++        if (!this.hasActiveWork() || !localPoint)
++            return out;
++        const maxDisplacement = Math.max(0, Number(options.maxDisplacement ?? this.config.fieldDisplacementMeters) || 0);
++        if (maxDisplacement <= 0)
++            return out;
++        for (const source of this.sources) {
++            if (!source.active)
++                continue;
++            const age = this.currentTime - source.startedAt;
++            if (!Number.isFinite(age) || age < 0 || age >= source.duration)
++                continue;
++            const pressure = this.evaluateSourcePressure(source, localPoint, age, this.tmpDir, this.tmpRadial);
++            if (Math.abs(pressure) <= 0.00001)
++                continue;
++            out.addScaledVector(this.tmpDir, pressure.directional * maxDisplacement);
++            out.addScaledVector(this.tmpRadial, pressure.radial * maxDisplacement);
++        }
++        return out;
++    }
++    evaluateSourcePressure(source, localPoint, age, outDirection, outRadial) {
++        const delta = this.tmpVec.subVectors(localPoint, source.origin);
++        const forward = delta.dot(source.direction);
++        outDirection.copy(source.direction);
++        outRadial.copy(delta).addScaledVector(source.direction, -forward);
++        const radialLength = outRadial.length();
++        if (radialLength > 0.000001)
++            outRadial.multiplyScalar(1 / radialLength);
++        else
++            outRadial.copy(source.direction);
++        const stretchedForward = forward / Math.max(0.1, 1 + source.anisotropy);
++        const d = Math.sqrt((radialLength * radialLength) + (stretchedForward * stretchedForward));
++        const phase = clamp01(age / source.duration);
++        const fade = Math.pow(1 - phase, 1.4) * source.strength;
++        const boundary = 1 - smooth01((d - (source.maxRadius - source.softness * 2.0)) / Math.max(0.0001, source.softness * 2.0));
++        if (boundary <= 0.0001 || fade <= 0.0001)
++            return { directional: 0, radial: 0 };
++        const waveRadius = source.maxRadius * (0.08 + smooth01(phase) * 0.92);
++        const dimple = gaussian(d, this.config.dimpleRadius) * Math.exp(-age * this.config.dimpleDecay);
++        const crest = gaussian(d - waveRadius, source.softness);
++        const echo = gaussian(d - waveRadius * 0.68, source.softness * 1.42) * 0.34;
++        const pre = gaussian(d - waveRadius * 1.08, source.softness * 1.65) * this.config.prePressure;
++        const slopeBias = (crest - (dimple * 0.36) + echo - pre) * fade * boundary;
++        const directionalPull = ((pre * -0.32) + (dimple * 0.22) + (crest * 0.18)) * fade * boundary;
++        return {
++            directional: directionalPull,
++            radial: slopeBias,
++        };
++    }
++    getActiveSourcesSnapshot() {
++        this.tmpSnapshot.length = 0;
++        for (const source of this.sources) {
++            if (!source.active)
++                continue;
++            const age = this.currentTime - source.startedAt;
++            if (!Number.isFinite(age) || age < 0 || age >= source.duration)
++                continue;
++            this.tmpSnapshot.push(Object.freeze({
++                id: source.id,
++                origin: source.origin,
++                direction: source.direction,
++                age,
++                duration: source.duration,
++                maxRadius: source.maxRadius,
++                softness: source.softness,
++                strength: source.strength,
++                anisotropy: source.anisotropy,
++                phase: source.phase,
++            }));
++        }
++        return this.tmpSnapshot;
++    }
++    reconcileVisibility(reason = 'reconcile') {
++        const show = this.isEffectivelyEnabled() && this.visible && this.activeCount > 0;
++        this.group.visible = show;
++        this.group.userData.jamosXRRealityBendLocalFieldState = {
++            reason,
++            userEnabled: this.userEnabled,
++            runtimeEnabled: this.runtimeEnabled,
++            visible: this.visible,
++            activeCount: this.activeCount,
++            disposed: this.disposed,
++        };
++    }
++    getDiagnostics() {
++        return {
++            userEnabled: this.userEnabled,
++            runtimeEnabled: this.runtimeEnabled,
++            visible: this.visible,
++            activeCount: this.activeCount,
++            maxSources: this.sources.length,
++            disposed: this.disposed,
++        };
++    }
++    dispose() {
++        if (this.disposed)
++            return;
++        this.clear('dispose');
++        this.disposed = true;
++        this.group.parent?.remove(this.group);
++        for (const source of this.sources) {
++            for (const mesh of [source.dimple, source.crest, source.echo]) {
++                try { mesh.material?.dispose?.(); } catch { }
++            }
++        }
++        try { this.shellGeometry.dispose(); } catch { }
++        this.sources.length = 0;
++        this.group.clear();
++    }
++}

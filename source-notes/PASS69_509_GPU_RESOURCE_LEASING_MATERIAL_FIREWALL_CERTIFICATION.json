@@ -1,0 +1,54 @@
+{
+  "checkpoint": "PASS69.509 / GPU Resource Leasing + Material Invalidation Firewall",
+  "scope": {
+    "resource_leasing_file": "src/xr/text/XRCardSpotlightTextExtrusionPresenter.js",
+    "material_firewall_file": "src/xr/badge/XRBadgeScaleAnimationController.js"
+  },
+  "immutable_resource_contract": {
+    "prototype_cache_owns": [
+      "BufferGeometry",
+      "Texture"
+    ],
+    "presentation_private": [
+      "Material",
+      "extrusion progress uniform",
+      "route opacity state"
+    ],
+    "presentation_shared": [
+      "prototype BufferGeometry",
+      "prototype Texture objects"
+    ],
+    "presentation_release": "release geometry/texture leases; dispose private materials only",
+    "prototype_eviction": "request shared resource disposal; defer until final presentation lease releases",
+    "texture_needs_update_on_presentation_clone": false,
+    "geometry_clone_per_presentation": false
+  },
+  "material_invalidation_contract": {
+    "badge_blur_per_frame_values": [
+      "opacity",
+      "transparent",
+      "depthWrite",
+      "echo opacity"
+    ],
+    "per_frame_material_needs_update": false,
+    "shader_topology_changes_per_frame": false,
+    "existing_ps2_blur_echo_count_and_style_changed": false
+  },
+  "spotlight_asset_inventory": {
+    "glb_count": 43,
+    "mesh_count": 43,
+    "primitive_count": 43,
+    "image_count": 86,
+    "texture_count": 86,
+    "material_count": 43
+  },
+  "protected_semantics": [
+    "spotlight extrusion timing/depth/front-face alignment",
+    "route opacity choreography",
+    "badge scale choreography",
+    "badge blur visibility/strength/echo layout",
+    "CardRail and input ownership",
+    "XR-browser-web committed-slot navigation",
+    "immersive hand/controller ownership and gestures"
+  ]
+}

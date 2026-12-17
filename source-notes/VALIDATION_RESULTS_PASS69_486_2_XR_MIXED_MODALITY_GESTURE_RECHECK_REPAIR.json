@@ -1,0 +1,68 @@
+{
+  "pass": "69.486.2",
+  "title": "XR Mixed-Modality + Gesture Recheck Repair",
+  "supersedes": [
+    "69.486",
+    "69.486.1"
+  ],
+  "source_runtime_js_parse": {
+    "passed": 361,
+    "total": 361
+  },
+  "deploy_runtime_js_parse": {
+    "passed": 361,
+    "total": 361
+  },
+  "relative_esm_imports": {
+    "resolved": 588,
+    "missing": 0
+  },
+  "runtime_source_deploy_parity": {
+    "passed": true,
+    "mismatches": []
+  },
+  "change_fence_vs_486_1": {
+    "modified": [
+      "xr/hands/XRHandConfirmGestureResolver.js",
+      "xr/hands/XRHandPointerLifecycleAuthority.js",
+      "xr/hands/XRImmersiveCardRailGestureSystem.js",
+      "xr/hands/XRImmersiveHandRuntimeAuthority.js"
+    ],
+    "added": [],
+    "removed": []
+  },
+  "protected_hashes_vs_486": {
+    "xr/hands/XRStructuralPointerFrameResolver.js": true,
+    "xr/hands/XRIndexAimResolver.js": true,
+    "xr/hands/XRPhysicalPokeSystem.js": true,
+    "xr/hands/XRImmersiveCardRailHandInteraction.js": true,
+    "xr/input/XRInputSourceRegistry.js": true,
+    "XRInputRaycaster.js": true,
+    "XRInputArbiter.js": true,
+    "xr/controllers/XRControllerGrabDragSystem.js": true,
+    "xr/hands/XRHolographicHandRenderer.js": true,
+    "xr/spatial-keyboard/SpatialCardRailKeyboardXR.js": true,
+    "xr/spatial-keyboard/XRSpatialWorkspaceHeightAdjuster.js": true,
+    "xr/spatial-keyboard/XRSpatialLevelerIndicatorMaterial.js": true,
+    "ArcSpineSpatial3D.js": true,
+    "main.js": true,
+    "JamOSXRAdapter.js": true
+  },
+  "audit_repairs": {
+    "rail_only_wake_sentinel_bug_fixed": true,
+    "hand_source_object_rebind_teardown_fixed": true,
+    "pointer_ring_source_reentry_requires_separation": true,
+    "thumb_middle_source_reentry_requires_separation": true,
+    "normal_485_ark_aim_unchanged": true,
+    "486_mixed_registry_controller_path_unchanged": true
+  },
+  "functional_tests": [
+    "mixed registry/arbiter: opposite-side coexistence, same-side controller priority, hand restoration, source-object rebind detection, source-local lock release",
+    "gesture eligibility: general Rail aim request qualifies without fake card index; focused card still required for actual telekinesis target",
+    "pointer lifecycle source reentry preserves phase and clears toggle armed/latch",
+    "thumb-middle source reentry latches until separation"
+  ],
+  "headset_acceptance_required": true,
+  "inherited_pass486_1_hand_ray_implementation_unchanged_vs_486_1": true,
+  "gesture_grammar_note": "XRImmersiveCardRailGestureSystem changed only to expose pre-target canRequestTelekinesisAim qualification; focused-card telekinesis eligibility/capture thresholds and bilateral Back grammar remain semantically unchanged."
+}

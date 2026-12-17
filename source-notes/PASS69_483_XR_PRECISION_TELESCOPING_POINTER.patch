@@ -1,0 +1,1924 @@
+diff -ruN base/dist/jamos-deploy-version.json work/dist/jamos-deploy-version.json
+--- base/dist/jamos-deploy-version.json	2026-08-20 21:25:40.000000000 +0000
++++ work/dist/jamos-deploy-version.json	2026-08-20 22:56:04.098132543 +0000
+@@ -1,11 +1,11 @@
+ {
+   "app": "jam-os-xr",
+-  "deployId": "pass69_482_xr_stable_index_ray_aim_authority_20260820",
+-  "pass": "69.482",
+-  "purpose": "PASS69.482 builds directly on PASS69.481 and replaces fingertip-dominant distant hand-ray direction with one reusable XRIndexAimResolver fed only by the canonical XRHandJointSampler snapshot. The resolver derives a stable whole-index-chain axis, confidence/hysteresis phases, and confidence-aware finite filtering once per hand update. XRHandRayPointerSystem consumes the resolved aim for acquisition while established pinch transactions may survive degraded-but-trackable index articulation. PASS69.479 Contact distant scrolling, near direct scrolling, PASS69.480 keyboard input, PASS69.481 native email delivery, physical Immersive Rail interactions, Rail telekinesis, bilateral Back, Projects ownership, Spatial Card Rail interactions, controllers, and Grid behavior remain protected.",
++  "deployId": "pass69_483_xr_precision_telescoping_pointer_index_ring_20260820",
++  "pass": "69.483",
++  "purpose": "PASS69.483 builds directly on PASS69.482. It preserves the weighted index-chain estimator and reinforces it with a fingertip-excluded best-fit proximal/intermediate/distal backbone, bounded distal refinement, hand-frame articulation reasoning, reconstructed stable ray origin, lightweight hover/pinch intent retention, independent per-hand telescoping pointer lifecycle with wearable proximal-index ring and genuine distance-lane dormancy, plus a decoupled thumb-middle precision confirmation gesture. The reusable Contact Email XR keyboard also adopts the proven Spatial keyboard glyph shader, independent light/dark theme state, and the exact same authored sun/moon/pill GLB controls. Existing Contact scrolling/email delivery, direct poke, physical Rail interaction, Rail telekinesis, bilateral Back, Projects, Spatial Card Rail, controllers, and Grid behavior remain protected.",
+   "stableBundleNames": true,
+   "assetUrlRuntimeVersioning": true,
+-  "generatedAt": "2026-08-20T21:25:40Z",
++  "generatedAt": "2026-08-20T22:54:46Z",
+   "nativeEsmCacheRevalidation": true,
+   "xrNativeCursorTrailAuthority": true,
+   "xrNativeCursorTrailAdapterRole": "session-appropriation-only",
+@@ -3081,5 +3081,67 @@
+   "xrImmersiveRailGestureGrammarChanged": false,
+   "xrPhysicalPokeAimAuthorityChanged": false,
+   "xrControllerBehaviorChangedInPass69_482": false,
+-  "xrMixedHandControllerAcceptanceRequired": true
++  "xrMixedHandControllerAcceptanceRequired": true,
++  "xrPrecisionTelescopingPointerPass": "69.483",
++  "xrPrecisionAimRetainsPass69482WeightedEstimator": true,
++  "xrPrecisionAimBackboneJoints": [
++    "index-finger-phalanx-proximal",
++    "index-finger-phalanx-intermediate",
++    "index-finger-phalanx-distal"
++  ],
++  "xrPrecisionAimFingertipExcludedFromBackbonePCA": true,
++  "xrPrecisionAimFingertipRole": "bounded-refinement-only",
++  "xrPrecisionAimMaxCenterlineDeviationDegrees": 2.25,
++  "xrPrecisionAimJointRotationTrajectoryAuthority": false,
++  "xrPrecisionAimStableOriginReconstruction": true,
++  "xrPrecisionAimStableOriginAdvanceAxis": "best-fit-index-backbone",
++  "xrPrecisionAimNewXRFrameSampling": false,
++  "xrPrecisionAimSceneTraversal": false,
++  "xrPrecisionAimHotPathAllocations": false,
++  "xrHandRayHoverRetentionMs": 120,
++  "xrHandRayHoverRetentionMaxAngleDegrees": 1.15,
++  "xrHandRayMagneticTargetSnapping": false,
++  "xrHandRayPrimaryPinchCanBindEstablishedHoverBeforeReacquisition": true,
++  "xrHandPointerLifecycleAuthority": "XRHandPointerLifecycleAuthority",
++  "xrHandPointerLifecyclePerHand": true,
++  "xrHandPointerLifecycleStates": [
++    "retracted",
++    "extending",
++    "extended",
++    "retracting"
++  ],
++  "xrHandPointerDefaultState": "extended",
++  "xrHandPointerWearableRingJoint": "index-finger-phalanx-proximal toward intermediate",
++  "xrHandPointerVisibleRingReusedFromExistingReticle": true,
++  "xrHandPointerToggleGesture": "same-side thumb to proximal index analytic ring",
++  "xrHandPointerToggleRaycastTarget": false,
++  "xrHandPointerActiveCaptureProtectedFromToggle": true,
++  "xrHandPointerRetractedDistanceAimDormant": true,
++  "xrHandPointerRetractedTargetRaycastDormant": true,
++  "xrHandPointerRetractedDirectPokePreserved": true,
++  "xrHandPointerRetractedWholeHandGesturesPreserved": true,
++  "xrHandPrecisionConfirmResolver": "XRHandConfirmGestureResolver",
++  "xrHandPrecisionConfirmGesture": "same-side thumb-middle fingertip contact while index remains aim authority",
++  "xrHandPrecisionConfirmPrimaryIndexPinchPreserved": true,
++  "xrTextInputKeyboardPolishPass": "69.483",
++  "xrTextInputKeyboardGlyphShaderAlignedWithSpatialKeyboard": true,
++  "xrTextInputKeyboardIndependentThemeState": true,
++  "xrTextInputKeyboardThemes": [
++    "light",
++    "dark"
++  ],
++  "xrTextInputKeyboardUsesSpatialKeyboardAuthoredThemeAsset": true,
++  "xrTextInputKeyboardThemeAsset": "/assets/xr/spatial-keyboard/spatial_ui_set_preview.glb",
++  "xrTextInputKeyboardThemeControls": [
++    "moon-dark",
++    "sun-light"
++  ],
++  "xrTextInputKeyboardThemeDirectPokeEnabled": true,
++  "xrSpatialCardRailKeyboardRuntimeStateSharedWithTextInputKeyboard": false,
++  "xrContactEmailDeliveryChangedInPass69_483": false,
++  "xrImmersiveRailGestureGrammarChangedInPass69_483": false,
++  "xrPhysicalPokeBehaviorChangedInPass69_483": false,
++  "xrControllerBehaviorChangedInPass69_483": false,
++  "xrGridBehaviorChangedInPass69_483": false,
++  "xrMixedModalityFullHardeningDeferred": true
+ }
+diff -ruN base/dist/reset-site.html work/dist/reset-site.html
+--- base/dist/reset-site.html	2026-08-20 21:25:40.000000000 +0000
++++ work/dist/reset-site.html	2026-08-20 22:56:04.098542922 +0000
+@@ -20,7 +20,7 @@
+       <h1>jamOS deployment recovery</h1>
+       <p id="status">Starting deep cleanup for deployment 69.472…</p>
+       <p>This recovery endpoint removes stale service workers and browser caches while preserving saved jamOS GUI settings. It will return to the site automatically.</p>
+-      <p><small>Recovery endpoint: <code>PASS69.482</code></small></p>
++      <p><small>Recovery endpoint: <code>PASS69.483</code></small></p>
+       <noscript><p>JavaScript is required. Clear this site’s browser data manually, then reopen it.</p></noscript>
+       <p><a id="continue" href="/" hidden>Continue to jamOS</a></p>
+     </main>
+@@ -44,7 +44,7 @@
+             await Promise.all(cacheNames.map((cacheName) => caches.delete(cacheName)));
+           }
+ 
+-          status.textContent = 'Deep cleanup complete for PASS69.482. Returning to jamOS…';
++          status.textContent = 'Deep cleanup complete for PASS69.483. Returning to jamOS…';
+         } catch (error) {
+           console.warn('[jamOS] automatic device cleanup was incomplete:', error);
+           status.textContent = 'The automatic repair ran, but the browser reported an error. Continue and test the site.';
+diff -ruN base/dist/src/xr/hands/XRHandConfirmGestureResolver.js work/dist/src/xr/hands/XRHandConfirmGestureResolver.js
+--- base/dist/src/xr/hands/XRHandConfirmGestureResolver.js	1970-01-01 00:00:00.000000000 +0000
++++ work/dist/src/xr/hands/XRHandConfirmGestureResolver.js	2026-08-20 22:46:23.986654881 +0000
+@@ -0,0 +1,100 @@
++export const XR_HAND_CONFIRM_PHASE = Object.freeze({
++    READY: "ready",
++    CONTACT: "contact",
++    LATCHED: "latched",
++});
++
++const CONTACT_SURFACE_GAP_METERS = 0.0045;
++const RELEASE_SURFACE_GAP_METERS = 0.015;
++
++function createRecord(handedness) {
++    return {
++        handedness,
++        phase: XR_HAND_CONFIRM_PHASE.READY,
++        surfaceGapMeters: Number.POSITIVE_INFINITY,
++        justConfirmed: false,
++        confirmationCount: 0,
++        lastConfirmedAtMs: 0,
++    };
++}
++
++/**
++ * PASS69.483 alternate precision confirmation.
++ * Index aim remains independent while thumb + middle fingertip contact emits
++ * one semantic confirmation edge. It consumes only canonical sampled joints.
++ */
++export class XRHandConfirmGestureResolver {
++    constructor() {
++        this.left = createRecord("left");
++        this.right = createRecord("right");
++        this.records = [this.left, this.right];
++    }
++
++    getState(handedness) {
++        return handedness === "left" ? this.left : handedness === "right" ? this.right : null;
++    }
++
++    getDiagnostics() {
++        return this.records.map((record) => ({
++            handedness: record.handedness,
++            phase: record.phase,
++            surfaceGapMeters: record.surfaceGapMeters,
++            confirmationCount: record.confirmationCount,
++            lastConfirmedAtMs: record.lastConfirmedAtMs,
++        }));
++    }
++
++    update(handState, pointerState, aimState, nowMs = performance.now()) {
++        const record = this.getState(handState?.handedness);
++        if (!record)
++            return null;
++        record.justConfirmed = false;
++
++        const pointerEligible = pointerState?.phase === "extended";
++        const aimEligible = aimState?.phase === "pointing" || aimState?.phase === "degraded";
++        const thumb = handState?.joints?.get?.("thumb-tip");
++        const middle = handState?.joints?.get?.("middle-finger-tip");
++        if (!handState?.hasPriority || !pointerEligible || !aimEligible || !thumb?.valid || !middle?.valid) {
++            record.phase = XR_HAND_CONFIRM_PHASE.READY;
++            record.surfaceGapMeters = Number.POSITIVE_INFINITY;
++            return record;
++        }
++
++        const centerDistance = thumb.position.distanceTo(middle.position);
++        record.surfaceGapMeters = centerDistance - Math.max(0, Number(thumb.radius) || 0) - Math.max(0, Number(middle.radius) || 0);
++
++        // Existing index-thumb pinch owns its established grammar. A middle-finger
++        // confirm never fires while the primary pinch lane is engaged.
++        if (handState.pinch) {
++            if (record.surfaceGapMeters >= RELEASE_SURFACE_GAP_METERS)
++                record.phase = XR_HAND_CONFIRM_PHASE.READY;
++            return record;
++        }
++
++        if (record.phase === XR_HAND_CONFIRM_PHASE.READY) {
++            if (record.surfaceGapMeters <= CONTACT_SURFACE_GAP_METERS) {
++                record.phase = XR_HAND_CONFIRM_PHASE.CONTACT;
++                record.justConfirmed = true;
++                record.confirmationCount += 1;
++                record.lastConfirmedAtMs = nowMs;
++            }
++            return record;
++        }
++
++        if (record.phase === XR_HAND_CONFIRM_PHASE.CONTACT)
++            record.phase = XR_HAND_CONFIRM_PHASE.LATCHED;
++        if (record.phase === XR_HAND_CONFIRM_PHASE.LATCHED && record.surfaceGapMeters >= RELEASE_SURFACE_GAP_METERS)
++            record.phase = XR_HAND_CONFIRM_PHASE.READY;
++        return record;
++    }
++
++    reset() {
++        for (const record of this.records) {
++            record.phase = XR_HAND_CONFIRM_PHASE.READY;
++            record.surfaceGapMeters = Number.POSITIVE_INFINITY;
++            record.justConfirmed = false;
++            record.confirmationCount = 0;
++            record.lastConfirmedAtMs = 0;
++        }
++    }
++}
+diff -ruN base/dist/src/xr/hands/XRHandPointerLifecycleAuthority.js work/dist/src/xr/hands/XRHandPointerLifecycleAuthority.js
+--- base/dist/src/xr/hands/XRHandPointerLifecycleAuthority.js	1970-01-01 00:00:00.000000000 +0000
++++ work/dist/src/xr/hands/XRHandPointerLifecycleAuthority.js	2026-08-20 22:48:49.981306434 +0000
+@@ -0,0 +1,255 @@
++import * as THREE from "three";
++
++export const XR_HAND_POINTER_PHASE = Object.freeze({
++    RETRACTED: "retracted",
++    EXTENDING: "extending",
++    EXTENDED: "extended",
++    RETRACTING: "retracting",
++});
++
++const RETRACT_DURATION_MS = 210;
++const EXTEND_DURATION_MS = 230;
++const BASE_RETICLE_OUTER_RADIUS_METERS = 0.010;
++const MIN_WEARABLE_RING_OUTER_RADIUS_METERS = 0.0095;
++const RING_RADIUS_SCALE_FROM_JOINT = 1.42;
++const ANCHOR_SEGMENT_FRACTION = 0.18;
++const TOGGLE_TUBE_METERS = 0.0032;
++const THUMB_RADIUS_CONTACT_SCALE = 0.34;
++const EPSILON_SQ = 1e-10;
++
++function clamp01(value) {
++    return THREE.MathUtils.clamp(Number.isFinite(value) ? value : 0, 0, 1);
++}
++
++function easeInOutCubic(value) {
++    const t = clamp01(value);
++    return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) * 0.5;
++}
++
++function createRecord(handedness) {
++    return {
++        handedness,
++        phase: XR_HAND_POINTER_PHASE.EXTENDED,
++        progress: 1,
++        easedProgress: 1,
++        transitionStartedAtMs: 0,
++        transitionDurationMs: 0,
++        anchorValid: false,
++        anchorPosition: new THREE.Vector3(),
++        anchorQuaternion: new THREE.Quaternion(),
++        anchorScale: 1,
++        fingerAxis: new THREE.Vector3(0, 0, -1),
++        toggleContact: false,
++        toggleLatched: false,
++        toggleCount: 0,
++        lastToggleAtMs: 0,
++        lastToggleAccepted: false,
++        lastToggleReason: "none",
++    };
++}
++
++/**
++ * PASS69.483 per-hand pointer lifecycle authority.
++ *
++ * Owns only pointer availability, the wearable index-ring anchor, and the
++ * thumb-to-ring toggle transaction. It does not sample XRFrame, raycast the
++ * scene, resolve pointing direction, or own semantic targets.
++ */
++export class XRHandPointerLifecycleAuthority {
++    constructor() {
++        this.left = createRecord("left");
++        this.right = createRecord("right");
++        this.records = [this.left, this.right];
++        this.baseRingNormal = new THREE.Vector3(0, 0, 1);
++        this.thumbOffset = new THREE.Vector3();
++        this.radialScratch = new THREE.Vector3();
++    }
++
++    getState(handedness) {
++        return handedness === "left" ? this.left : handedness === "right" ? this.right : null;
++    }
++
++    getDiagnostics() {
++        return this.records.map((record) => ({
++            handedness: record.handedness,
++            phase: record.phase,
++            progress: record.progress,
++            anchorValid: record.anchorValid,
++            anchorScale: record.anchorScale,
++            toggleContact: record.toggleContact,
++            toggleLatched: record.toggleLatched,
++            toggleCount: record.toggleCount,
++            lastToggleAccepted: record.lastToggleAccepted,
++            lastToggleReason: record.lastToggleReason,
++            distanceAimAwake: this.requiresDistanceAim(record),
++            targetQueryActive: this.allowsTargetQuery(record),
++        }));
++    }
++
++    requiresDistanceAim(recordOrHandedness) {
++        const record = typeof recordOrHandedness === "string" ? this.getState(recordOrHandedness) : recordOrHandedness;
++        return !!record && record.phase !== XR_HAND_POINTER_PHASE.RETRACTED;
++    }
++
++    allowsTargetQuery(recordOrHandedness) {
++        const record = typeof recordOrHandedness === "string" ? this.getState(recordOrHandedness) : recordOrHandedness;
++        if (!record)
++            return false;
++        if (record.phase === XR_HAND_POINTER_PHASE.EXTENDED)
++            return true;
++        return record.phase === XR_HAND_POINTER_PHASE.EXTENDING && record.easedProgress >= 0.55;
++    }
++
++    isTransitioning(recordOrHandedness) {
++        const record = typeof recordOrHandedness === "string" ? this.getState(recordOrHandedness) : recordOrHandedness;
++        return record?.phase === XR_HAND_POINTER_PHASE.EXTENDING || record?.phase === XR_HAND_POINTER_PHASE.RETRACTING;
++    }
++
++    update(handState, captureActive = false, nowMs = performance.now()) {
++        const record = this.getState(handState?.handedness);
++        if (!record)
++            return null;
++
++        this.updateTransition(record, nowMs);
++        this.updateAnchor(record, handState);
++
++        if (!handState?.hasPriority || !record.anchorValid) {
++            record.toggleContact = false;
++            record.toggleLatched = false;
++            return record;
++        }
++
++        const thumb = handState?.joints?.get?.("thumb-tip");
++        if (!thumb?.valid) {
++            record.toggleContact = false;
++            record.toggleLatched = false;
++            return record;
++        }
++
++        const contact = this.computeToggleContact(record, thumb);
++        record.toggleContact = contact;
++        if (!contact) {
++            record.toggleLatched = false;
++            return record;
++        }
++
++        if (record.toggleLatched)
++            return record;
++        record.toggleLatched = true;
++
++        if (captureActive) {
++            record.lastToggleAccepted = false;
++            record.lastToggleReason = "active-ray-capture-protected";
++            return record;
++        }
++        if (handState.pinch) {
++            record.lastToggleAccepted = false;
++            record.lastToggleReason = "primary-index-pinch-protected";
++            return record;
++        }
++        if (this.isTransitioning(record)) {
++            record.lastToggleAccepted = false;
++            record.lastToggleReason = "transition-locked";
++            return record;
++        }
++
++        if (record.phase === XR_HAND_POINTER_PHASE.EXTENDED)
++            this.beginTransition(record, XR_HAND_POINTER_PHASE.RETRACTING, RETRACT_DURATION_MS, nowMs, "thumb-index-ring-retract");
++        else if (record.phase === XR_HAND_POINTER_PHASE.RETRACTED)
++            this.beginTransition(record, XR_HAND_POINTER_PHASE.EXTENDING, EXTEND_DURATION_MS, nowMs, "thumb-index-ring-extend");
++        return record;
++    }
++
++    updateAnchor(record, handState) {
++        const joints = handState?.joints;
++        const proximal = joints?.get?.("index-finger-phalanx-proximal");
++        const intermediate = joints?.get?.("index-finger-phalanx-intermediate");
++        if (!proximal?.valid || !intermediate?.valid) {
++            record.anchorValid = false;
++            return;
++        }
++        record.fingerAxis.copy(intermediate.position).sub(proximal.position);
++        const length = record.fingerAxis.length();
++        if (length * length < EPSILON_SQ) {
++            record.anchorValid = false;
++            return;
++        }
++        record.fingerAxis.multiplyScalar(1 / length);
++        record.anchorPosition.copy(proximal.position).addScaledVector(record.fingerAxis, length * ANCHOR_SEGMENT_FRACTION);
++        record.anchorQuaternion.setFromUnitVectors(this.baseRingNormal, record.fingerAxis);
++        const jointRadius = Math.max(0.001, Number(proximal.radius) || 0.008);
++        const wearableOuterRadius = Math.max(MIN_WEARABLE_RING_OUTER_RADIUS_METERS, jointRadius * RING_RADIUS_SCALE_FROM_JOINT);
++        record.anchorScale = wearableOuterRadius / BASE_RETICLE_OUTER_RADIUS_METERS;
++        record.anchorValid = true;
++    }
++
++    computeToggleContact(record, thumb) {
++        this.thumbOffset.copy(thumb.position).sub(record.anchorPosition);
++        const axial = this.thumbOffset.dot(record.fingerAxis);
++        this.radialScratch.copy(this.thumbOffset).addScaledVector(record.fingerAxis, -axial);
++        const radial = this.radialScratch.length();
++        const wearableOuterRadius = BASE_RETICLE_OUTER_RADIUS_METERS * record.anchorScale;
++        const ringCenterRadius = wearableOuterRadius * 0.80;
++        const thumbAllowance = Math.max(0.0015, (Number(thumb.radius) || 0.008) * THUMB_RADIUS_CONTACT_SCALE);
++        const torusDistance = Math.hypot(radial - ringCenterRadius, axial);
++        return torusDistance <= TOGGLE_TUBE_METERS + thumbAllowance;
++    }
++
++    beginTransition(record, phase, durationMs, nowMs, reason) {
++        record.phase = phase;
++        record.transitionStartedAtMs = nowMs;
++        record.transitionDurationMs = Math.max(1, durationMs);
++        record.progress = 0;
++        record.easedProgress = 0;
++        record.toggleCount += 1;
++        record.lastToggleAtMs = nowMs;
++        record.lastToggleAccepted = true;
++        record.lastToggleReason = reason;
++    }
++
++    updateTransition(record, nowMs) {
++        if (!this.isTransitioning(record)) {
++            record.progress = record.phase === XR_HAND_POINTER_PHASE.RETRACTED ? 0 : 1;
++            record.easedProgress = record.progress;
++            return;
++        }
++        const progress = clamp01((nowMs - record.transitionStartedAtMs) / Math.max(1, record.transitionDurationMs));
++        record.progress = progress;
++        record.easedProgress = easeInOutCubic(progress);
++        if (progress < 1)
++            return;
++        if (record.phase === XR_HAND_POINTER_PHASE.RETRACTING) {
++            record.phase = XR_HAND_POINTER_PHASE.RETRACTED;
++            record.progress = 0;
++            record.easedProgress = 0;
++        }
++        else {
++            record.phase = XR_HAND_POINTER_PHASE.EXTENDED;
++            record.progress = 1;
++            record.easedProgress = 1;
++        }
++        record.transitionStartedAtMs = 0;
++        record.transitionDurationMs = 0;
++    }
++
++    reset() {
++        for (const record of this.records) {
++            record.phase = XR_HAND_POINTER_PHASE.EXTENDED;
++            record.progress = 1;
++            record.easedProgress = 1;
++            record.transitionStartedAtMs = 0;
++            record.transitionDurationMs = 0;
++            record.anchorValid = false;
++            record.anchorPosition.set(0, 0, 0);
++            record.anchorQuaternion.identity();
++            record.anchorScale = 1;
++            record.fingerAxis.set(0, 0, -1);
++            record.toggleContact = false;
++            record.toggleLatched = false;
++            record.toggleCount = 0;
++            record.lastToggleAtMs = 0;
++            record.lastToggleAccepted = false;
++            record.lastToggleReason = "reset";
++        }
++    }
++}
+diff -ruN base/dist/src/xr/hands/XRHandRayPointerSystem.js work/dist/src/xr/hands/XRHandRayPointerSystem.js
+--- base/dist/src/xr/hands/XRHandRayPointerSystem.js	2026-08-20 21:25:18.000000000 +0000
++++ work/dist/src/xr/hands/XRHandRayPointerSystem.js	2026-08-20 22:52:48.730982089 +0000
+@@ -7,6 +7,10 @@
+ const DEFAULT_SCROLL_STEP_METERS = 0.050;
+ const MIN_SCROLL_STEP_METERS = 0.018;
+ const TELEKINETIC_SWIPE_COMMIT_METERS = 0.085;
++const HOVER_RETENTION_MS = 120;
++const HOVER_RETENTION_MAX_ANGLE_RADIANS = THREE.MathUtils.degToRad(1.15);
++const POINTER_STAGING_DISTANCE_METERS = 0.55;
++const POINTER_LINE_MIN_FORWARD_METERS = 0.010;
+ 
+ function createRecord(handedness) {
+     return {
+@@ -37,6 +41,14 @@
+         aimConfidence: 0,
+         aimExtensionRatio: 0,
+         aimCoherence: 0,
++        hoverAnchorPoint: new THREE.Vector3(),
++        hoverLastGoodAtMs: Number.NEGATIVE_INFINITY,
++        hoverRetained: false,
++        pointerPhase: "extended",
++        previousPointerPhase: "extended",
++        transitionVisualStartPoint: new THREE.Vector3(),
++        transitionVisualStartQuaternion: new THREE.Quaternion(),
++        transitionVisualStartScale: 1,
+     };
+ }
+ 
+@@ -73,6 +85,12 @@
+         this.scaleScratch = new THREE.Vector3(1, 1, 1);
+         this.reticleBaseNormal = new THREE.Vector3(0, 0, 1);
+         this.reticleDirection = new THREE.Vector3();
++        this.retentionVector = new THREE.Vector3();
++        this.visualEnd = new THREE.Vector3();
++        this.visualStart = new THREE.Vector3();
++        this.visualTargetPoint = new THREE.Vector3();
++        this.visualTargetQuaternion = new THREE.Quaternion();
++        this.visualQuaternionScratch = new THREE.Quaternion();
+         this.debugVisible = false;
+         this.visuals = new Map();
+         this.createVisuals();
+@@ -171,24 +189,45 @@
+             aimConfidence: record.aimConfidence,
+             aimExtensionRatio: record.aimExtensionRatio,
+             aimCoherence: record.aimCoherence,
++            hoverRetained: record.hoverRetained,
++            pointerPhase: record.pointerPhase,
+             projectLayer: record.target?.handRayProject?.layer ?? null,
+         }));
+     }
+ 
+-    update(handState, aimState, scopeRoots, registry, arbiter, queue, dt = 1 / 72, nowMs = performance.now(), blocked = false) {
++    update(handState, aimState, pointerState, confirmState, scopeRoots, registry, arbiter, queue, dt = 1 / 72, nowMs = performance.now(), blocked = false) {
+         const record = this.getRecord(handState?.handedness);
+         if (!record)
+             return null;
+ 
++        const pointerPhase = pointerState?.phase ?? "extended";
++        record.previousPointerPhase = record.pointerPhase;
++        record.pointerPhase = pointerPhase;
++
+         if (!handState?.hasPriority) {
+             this.cancelRecord(record, arbiter, queue, nowMs, "hand-ray-unavailable");
+             this.hideVisual(record.handedness);
+             return null;
+         }
+ 
+-        if (!this.applyResolvedAim(record, aimState)) {
+-            this.cancelRecord(record, arbiter, queue, nowMs, "index-aim-unavailable");
+-            this.hideVisual(record.handedness);
++        // PASS69.483 genuine pointer dormancy. The wearable ring remains visible,
++        // while distance aim/raycast/hover work is skipped entirely.
++        if (pointerPhase === "retracted") {
++            if (record.captured)
++                this.cancelCapture(record, arbiter, nowMs, "pointer-retracted-capture-safety");
++            this.cancelPendingAndHover(record, arbiter, queue, nowMs, "pointer-retracted");
++            this.clearAimDiagnostics(record);
++            this.updatePointerVisual(record, pointerState, false, false);
++            return null;
++        }
++
++        const aimAvailable = this.applyResolvedAim(record, aimState);
++        if (!aimAvailable) {
++            this.cancelPendingAndHover(record, arbiter, queue, nowMs, "index-aim-unavailable");
++            if (pointerPhase === "retracting" || pointerPhase === "extending")
++                this.updatePointerVisual(record, pointerState, false, false);
++            else
++                this.hideVisual(record.handedness);
+             return null;
+         }
+ 
+@@ -231,20 +270,54 @@
+                 this.updateCapturedTelekinesis(record, handState, arbiter, queue, nowMs);
+             else
+                 this.updateCapturedScroll(record, handState, arbiter, queue, nowMs);
+-            this.updateVisual(record, true);
++            this.updatePointerVisual(record, pointerState, true, true);
+             return record.target;
+         }
+ 
++        if (pointerPhase === "retracting") {
++            this.cancelPendingAndHover(record, arbiter, queue, nowMs, "pointer-retracting");
++            this.updatePointerVisual(record, pointerState, false, true);
++            return null;
++        }
++
+         if (blocked) {
+             this.cancelPendingAndHover(record, arbiter, queue, nowMs, "near-interaction-wins");
+-            this.hideVisual(record.handedness);
++            if (pointerPhase === "extending")
++                this.updatePointerVisual(record, pointerState, false, true);
++            else
++                this.hideVisual(record.handedness);
+             return null;
+         }
+ 
+-        // PASS69.482: only a coherent pointing phase may acquire a new target.
+-        // A pinch transaction that began while pointing may continue through a
+-        // degraded/candidate pose so natural pinch articulation does not tear
+-        // down PASS69.479 Contact scrolling or PASS69.476 Rail telekinesis.
++        // A precision thumb+middle confirmation uses the already-established hover
++        // before any fresh query, mirroring controller aim + trigger semantics.
++        let confirmConsumed = false;
++        if (confirmState?.justConfirmed === true && this.canConfirmRetainedTarget(record, handState, registry))
++            confirmConsumed = this.confirmActivation(record, queue, nowMs, "thumb-middle-confirm-retained-hover");
++
++        // Existing index-thumb pinch gets the same controller-like intent
++        // protection: if a legitimate hover was already established immediately
++        // before the pinch edge, begin that semantic transaction from the known
++        // target instead of forcing the articulating fingertip to reacquire it.
++        if (handState.pinchJustStarted && this.canStartPinchFromEstablishedHover(record, handState, registry, nowMs)) {
++            const phaseBeforePinch = record.phase;
++            this.beginPinch(record, handState, arbiter, queue, nowMs);
++            if (record.captured || record.phase !== phaseBeforePinch) {
++                this.updatePointerVisual(record, pointerState, true, true);
++                return record.target;
++            }
++        }
++
++        const targetQueryActive = pointerPhase === "extended"
++            || (pointerPhase === "extending" && Number(pointerState?.easedProgress) >= 0.55);
++        if (!targetQueryActive) {
++            this.cancelPendingAndHover(record, arbiter, queue, nowMs, "pointer-extending-preacquire");
++            this.updatePointerVisual(record, pointerState, false, true);
++            return null;
++        }
++
++        // Only a coherent pointing phase may acquire a NEW target. Established
++        // pending/captured work can survive degraded articulation as in PASS69.482.
+         if (aimState?.phase !== "pointing") {
+             if (record.phase === "pending" || record.phase === "selected") {
+                 const registeredTarget = registry?.getTargetById?.(record.targetId) ?? null;
+@@ -256,23 +329,23 @@
+             }
+             if (record.phase === "pending") {
+                 this.updatePending(record, handState, arbiter, queue, nowMs);
+-                if (record.target)
+-                    this.updateVisual(record, true);
+-                else
+-                    this.hideVisual(record.handedness);
++                this.updatePointerVisual(record, pointerState, !!record.target, true);
+                 return record.target;
+             }
+             if (record.phase === "selected") {
+                 if (handState.pinchJustReleased)
+                     this.finishSelectionHold(record, nowMs);
+-                if (record.target)
+-                    this.updateVisual(record, true);
+-                else
+-                    this.hideVisual(record.handedness);
++                this.updatePointerVisual(record, pointerState, !!record.target, true);
++                return record.target;
++            }
++            if (this.retainHoverIfEligible(record, handState, registry, nowMs)) {
++                if (!confirmConsumed && confirmState?.justConfirmed === true)
++                    confirmConsumed = this.confirmActivation(record, queue, nowMs, "thumb-middle-confirm-degraded-retained-hover");
++                this.updatePointerVisual(record, pointerState, true, true);
+                 return record.target;
+             }
+             this.cancelPendingAndHover(record, arbiter, queue, nowMs, "index-aim-not-pointing");
+-            this.hideVisual(record.handedness);
++            this.updatePointerVisual(record, pointerState, false, true);
+             return null;
+         }
+ 
+@@ -287,15 +360,21 @@
+         const target = hit?.target ?? null;
+ 
+         if (!target || !this.targetEligible(target, handState)) {
++            if (this.retainHoverIfEligible(record, handState, registry, nowMs)) {
++                if (!confirmConsumed && confirmState?.justConfirmed === true)
++                    confirmConsumed = this.confirmActivation(record, queue, nowMs, "thumb-middle-confirm-retained-hover");
++                this.updatePointerVisual(record, pointerState, true, true);
++                return record.target;
++            }
+             this.cancelPendingAndHover(record, arbiter, queue, nowMs, "no-hand-ray-target");
+-            if (this.debugVisible)
+-                this.updateVisual(record, false);
+-            else
+-                this.hideVisual(record.handedness);
++            this.updatePointerVisual(record, pointerState, false, true);
+             return null;
+         }
+ 
+         record.hitPoint.copy(hit.point);
++        record.hoverAnchorPoint.copy(hit.point);
++        record.hoverLastGoodAtMs = nowMs;
++        record.hoverRetained = false;
+         if (record.targetId !== target.id) {
+             this.cancelPending(record, arbiter, nowMs, "hand-ray-target-changed");
+             this.endHover(record, queue, nowMs, "hand-ray-target-changed");
+@@ -305,8 +384,10 @@
+             record.object = hit.object;
+         }
+ 
+-        this.updateVisual(record, true);
++        this.updatePointerVisual(record, pointerState, true, true);
+ 
++        if (!confirmConsumed && confirmState?.justConfirmed === true)
++            this.confirmActivation(record, queue, nowMs, "thumb-middle-confirm");
+         if (handState.pinchJustStarted)
+             this.beginPinch(record, handState, arbiter, queue, nowMs);
+         else if (record.phase === "pending")
+@@ -334,6 +415,62 @@
+         return true;
+     }
+ 
++    clearAimDiagnostics(record) {
++        record.aimPhase = "unavailable";
++        record.aimConfidence = 0;
++        record.aimExtensionRatio = 0;
++        record.aimCoherence = 0;
++    }
++
++    canStartPinchFromEstablishedHover(record, handState, registry, nowMs) {
++        if (!record.hoverActive || !record.target)
++            return false;
++        if (nowMs - record.hoverLastGoodAtMs > HOVER_RETENTION_MS)
++            return false;
++        if (registry?.getTargetById?.(record.targetId) !== record.target)
++            return false;
++        return this.targetEligible(record.target, handState);
++    }
++
++    canConfirmRetainedTarget(record, handState, registry) {
++        if (!record.hoverActive || !record.target || typeof record.target.activate !== "function")
++            return false;
++        if (registry?.getTargetById?.(record.targetId) !== record.target)
++            return false;
++        return this.targetEligible(record.target, handState);
++    }
++
++    confirmActivation(record, queue, nowMs, reason) {
++        if (!record.hoverActive || !record.target || typeof record.target.activate !== "function")
++            return false;
++        this.pushEvent(queue, "activate", record, nowMs, reason);
++        record.lastTransitionAtMs = nowMs;
++        return true;
++    }
++
++    retainHoverIfEligible(record, handState, registry, nowMs) {
++        if (!record.hoverActive || !record.target)
++            return false;
++        if (nowMs - record.hoverLastGoodAtMs > HOVER_RETENTION_MS)
++            return false;
++        if (registry?.getTargetById?.(record.targetId) !== record.target || !this.targetEligible(record.target, handState))
++            return false;
++        this.retentionVector.copy(record.hoverAnchorPoint).sub(record.origin);
++        const anchorDistance = this.retentionVector.length();
++        if (anchorDistance < 0.05)
++            return false;
++        const along = this.retentionVector.dot(record.filteredDirection);
++        if (along <= 0)
++            return false;
++        this.retentionVector.multiplyScalar(1 / anchorDistance);
++        const angle = Math.acos(THREE.MathUtils.clamp(this.retentionVector.dot(record.filteredDirection), -1, 1));
++        if (angle > HOVER_RETENTION_MAX_ANGLE_RADIANS)
++            return false;
++        record.hitPoint.copy(record.origin).addScaledVector(record.filteredDirection, along);
++        record.hoverRetained = true;
++        return true;
++    }
++
+     targetEligible(target, handState) {
+         const object = target?.object;
+         if (!target || !object)
+@@ -376,6 +513,7 @@
+         if (record.hoverActive && record.target)
+             this.pushEvent(queue, "hover-end", record, nowMs, reason);
+         record.hoverActive = false;
++        record.hoverRetained = false;
+         if (!record.captured && record.phase !== "pending" && record.phase !== "selected")
+             record.phase = "idle";
+     }
+@@ -737,10 +875,9 @@
+         record.captureKind = null;
+         record.telekinesisCommitted = false;
+         record.telekinesisTension = 0;
+-        record.aimPhase = "unavailable";
+-        record.aimConfidence = 0;
+-        record.aimExtensionRatio = 0;
+-        record.aimCoherence = 0;
++        this.clearAimDiagnostics(record);
++        record.hoverRetained = false;
++        record.hoverLastGoodAtMs = Number.NEGATIVE_INFINITY;
+         record.lastTransitionAtMs = nowMs;
+     }
+ 
+@@ -798,19 +935,124 @@
+         });
+     }
+ 
+-    updateVisual(record, hasTarget) {
++    updatePointerVisual(record, pointerState, hasTarget, aimAvailable) {
+         const visual = this.visuals.get(record.handedness);
+         if (!visual)
+             return;
+-        const distance = hasTarget ? record.origin.distanceTo(record.hitPoint) : 0.75;
+-        const end = this.localScratch.copy(record.origin).addScaledVector(record.filteredDirection, distance);
+-        const p = visual.positions;
+-        p[0] = record.origin.x; p[1] = record.origin.y; p[2] = record.origin.z;
+-        p[3] = end.x; p[4] = end.y; p[5] = end.z;
+-        visual.line.geometry.attributes.position.needsUpdate = true;
+-        visual.reticle.position.copy(record.hitPoint);
+-        this.reticleDirection.copy(record.filteredDirection).negate();
+-        visual.reticle.quaternion.setFromUnitVectors(this.reticleBaseNormal, this.reticleDirection);
++        const phase = pointerState?.phase ?? "extended";
++        const anchorValid = pointerState?.anchorValid === true;
++
++        if (phase === "retracted") {
++            visual.line.visible = false;
++            visual.debugLine.visible = false;
++            if (!anchorValid) {
++                visual.root.visible = false;
++                return;
++            }
++            visual.reticle.position.copy(pointerState.anchorPosition);
++            visual.reticle.quaternion.copy(pointerState.anchorQuaternion);
++            visual.reticle.scale.setScalar(Number(pointerState.anchorScale) || 1);
++            visual.reticle.material.opacity = 0.78;
++            visual.reticle.visible = true;
++            visual.root.visible = true;
++            return;
++        }
++
++        const enteringTransition = record.previousPointerPhase !== phase
++            && (phase === "retracting" || phase === "extending");
++        if (enteringTransition) {
++            if (phase === "retracting") {
++                if (visual.root.visible && visual.reticle.visible) {
++                    record.transitionVisualStartPoint.copy(visual.reticle.position);
++                    record.transitionVisualStartQuaternion.copy(visual.reticle.quaternion);
++                    record.transitionVisualStartScale = Number(visual.reticle.scale.x) || 1;
++                }
++                else if (aimAvailable) {
++                    record.transitionVisualStartPoint.copy(record.origin).addScaledVector(record.filteredDirection, POINTER_STAGING_DISTANCE_METERS);
++                    this.reticleDirection.copy(record.filteredDirection).negate();
++                    record.transitionVisualStartQuaternion.setFromUnitVectors(this.reticleBaseNormal, this.reticleDirection);
++                    record.transitionVisualStartScale = 1;
++                }
++                else if (anchorValid) {
++                    record.transitionVisualStartPoint.copy(pointerState.anchorPosition);
++                    record.transitionVisualStartQuaternion.copy(pointerState.anchorQuaternion);
++                    record.transitionVisualStartScale = Number(pointerState.anchorScale) || 1;
++                }
++            }
++            else if (anchorValid) {
++                record.transitionVisualStartPoint.copy(pointerState.anchorPosition);
++                record.transitionVisualStartQuaternion.copy(pointerState.anchorQuaternion);
++                record.transitionVisualStartScale = Number(pointerState.anchorScale) || 1;
++            }
++        }
++
++        if (phase === "retracting" || phase === "extending") {
++            if (!anchorValid && !aimAvailable) {
++                visual.root.visible = false;
++                return;
++            }
++            const progress = THREE.MathUtils.clamp(Number(pointerState?.easedProgress) || 0, 0, 1);
++            const transitionT = phase === "retracting" ? progress : progress;
++            if (aimAvailable) {
++                this.visualTargetPoint.copy(hasTarget ? record.hitPoint : record.origin)
++                    .addScaledVector(record.filteredDirection, hasTarget ? 0 : POINTER_STAGING_DISTANCE_METERS);
++                if (hasTarget)
++                    this.visualTargetPoint.copy(record.hitPoint);
++                this.reticleDirection.copy(record.filteredDirection).negate();
++                this.visualTargetQuaternion.setFromUnitVectors(this.reticleBaseNormal, this.reticleDirection);
++            }
++            else if (anchorValid) {
++                this.visualTargetPoint.copy(pointerState.anchorPosition);
++                this.visualTargetQuaternion.copy(pointerState.anchorQuaternion);
++            }
++
++            if (phase === "retracting") {
++                this.visualEnd.copy(record.transitionVisualStartPoint).lerp(pointerState.anchorPosition, transitionT);
++                this.visualQuaternionScratch.copy(record.transitionVisualStartQuaternion).slerp(pointerState.anchorQuaternion, transitionT);
++                visual.reticle.scale.setScalar(THREE.MathUtils.lerp(record.transitionVisualStartScale, Number(pointerState.anchorScale) || 1, transitionT));
++            }
++            else {
++                this.visualEnd.copy(record.transitionVisualStartPoint).lerp(this.visualTargetPoint, transitionT);
++                this.visualQuaternionScratch.copy(record.transitionVisualStartQuaternion).slerp(this.visualTargetQuaternion, transitionT);
++                visual.reticle.scale.setScalar(THREE.MathUtils.lerp(record.transitionVisualStartScale, 1, transitionT));
++            }
++            visual.reticle.position.copy(this.visualEnd);
++            visual.reticle.quaternion.copy(this.visualQuaternionScratch);
++            visual.reticle.material.opacity = 0.88;
++            visual.reticle.visible = true;
++            visual.root.visible = true;
++
++            if (aimAvailable) {
++                this.retentionVector.copy(this.visualEnd).sub(record.origin);
++                const forward = this.retentionVector.dot(record.filteredDirection);
++                const lineVisible = forward > POINTER_LINE_MIN_FORWARD_METERS;
++                this.visualStart.copy(record.origin);
++                this.visualTargetPoint.copy(record.origin).addScaledVector(record.filteredDirection, Math.max(0, forward));
++                this.writeLine(visual, this.visualStart, this.visualTargetPoint);
++                visual.line.visible = lineVisible;
++                visual.line.material.opacity = phase === "retracting" ? 0.72 * (1 - progress * 0.45) : 0.72 * Math.min(1, progress * 1.35);
++            }
++            else {
++                visual.line.visible = false;
++            }
++            this.updateDebugVisual(visual, record, aimAvailable);
++            return;
++        }
++
++        // Extended production pointer. A line exists only for a legitimate hit;
++        // there is no infinite visible laser when no semantic target is present.
++        if (!aimAvailable) {
++            visual.root.visible = false;
++            return;
++        }
++        const distance = hasTarget ? record.origin.distanceTo(record.hitPoint) : POINTER_STAGING_DISTANCE_METERS;
++        this.visualEnd.copy(record.origin).addScaledVector(record.filteredDirection, distance);
++        this.writeLine(visual, record.origin, this.visualEnd);
++        if (hasTarget) {
++            visual.reticle.position.copy(record.hitPoint);
++            this.reticleDirection.copy(record.filteredDirection).negate();
++            visual.reticle.quaternion.setFromUnitVectors(this.reticleBaseNormal, this.reticleDirection);
++        }
+         const telekinetic = record.captureKind === "telekinesis";
+         visual.line.material.opacity = telekinetic ? 0.96 : 0.72;
+         visual.reticle.material.opacity = telekinetic ? 1.0 : 0.88;
+@@ -819,13 +1061,27 @@
+         visual.line.visible = hasTarget;
+         visual.reticle.visible = hasTarget;
+         visual.root.visible = hasTarget || this.debugVisible;
++        this.updateDebugVisual(visual, record, aimAvailable);
++    }
++
++    writeLine(visual, start, end) {
++        const p = visual.positions;
++        p[0] = start.x; p[1] = start.y; p[2] = start.z;
++        p[3] = end.x; p[4] = end.y; p[5] = end.z;
++        visual.line.geometry.attributes.position.needsUpdate = true;
++    }
+ 
++    updateDebugVisual(visual, record, aimAvailable) {
++        if (!aimAvailable || !this.debugVisible) {
++            visual.debugLine.visible = false;
++            return;
++        }
+         const d = visual.debugPositions;
+         const debugEnd = this.localScratch.copy(record.origin).addScaledVector(record.rawDirection, 0.75);
+         d[0] = record.origin.x; d[1] = record.origin.y; d[2] = record.origin.z;
+         d[3] = debugEnd.x; d[4] = debugEnd.y; d[5] = debugEnd.z;
+         visual.debugLine.geometry.attributes.position.needsUpdate = true;
+-        visual.debugLine.visible = this.debugVisible;
++        visual.debugLine.visible = true;
+     }
+ 
+     hideVisual(handedness) {
+diff -ruN base/dist/src/xr/hands/XRImmersiveHandRuntimeAuthority.js work/dist/src/xr/hands/XRImmersiveHandRuntimeAuthority.js
+--- base/dist/src/xr/hands/XRImmersiveHandRuntimeAuthority.js	2026-08-20 21:24:14.000000000 +0000
++++ work/dist/src/xr/hands/XRImmersiveHandRuntimeAuthority.js	2026-08-20 22:51:12.473221650 +0000
+@@ -5,6 +5,8 @@
+ import { XRHolographicHandRenderer } from "./XRHolographicHandRenderer.js";
+ import { XRHandRayPointerSystem, XR_HAND_RAY_INTERACTION_TYPE } from "./XRHandRayPointerSystem.js";
+ import { XRIndexAimResolver } from "./XRIndexAimResolver.js";
++import { XRHandPointerLifecycleAuthority } from "./XRHandPointerLifecycleAuthority.js";
++import { XRHandConfirmGestureResolver } from "./XRHandConfirmGestureResolver.js";
+ import { XRImmersiveCardRailGestureSystem } from "./XRImmersiveCardRailGestureSystem.js";
+ 
+ const IMMERSIVE_CARD_HAND_TYPE = "immersive-card-hand";
+@@ -199,6 +201,8 @@
+         this.immersiveCards = new XRImmersiveCardRailHandInteraction();
+         this.holographicHands = new XRHolographicHandRenderer({ scene });
+         this.indexAim = new XRIndexAimResolver();
++        this.pointerLifecycle = new XRHandPointerLifecycleAuthority();
++        this.confirmGesture = new XRHandConfirmGestureResolver();
+         this.handRay = new XRHandRayPointerSystem({ scene });
+         this.gestures = new XRImmersiveCardRailGestureSystem({
+             renderer,
+@@ -223,6 +227,8 @@
+         this.session = session ?? null;
+         this.running = !!session;
+         this.indexAim.reset?.();
++        this.pointerLifecycle.reset?.();
++        this.confirmGesture.reset?.();
+         this.sampler.attachSession?.(session ?? null);
+         this.holographicHands.start();
+         this.lastRegistryRevision = -1;
+@@ -245,6 +251,8 @@
+             immersiveCards: this.immersiveCards.getDiagnostics?.() ?? [],
+             holographicHands: this.holographicHands.getDiagnostics?.() ?? [],
+             indexAim: this.indexAim.getDiagnostics?.() ?? [],
++            pointerLifecycle: this.pointerLifecycle.getDiagnostics?.() ?? [],
++            precisionConfirm: this.confirmGesture.getDiagnostics?.() ?? [],
+             handRay: this.handRay.getDiagnostics?.() ?? [],
+             immersiveRailGestures: this.gestures.getDiagnostics?.() ?? null,
+             augmentedRevision: this.lastRegistryRevision,
+@@ -306,18 +314,23 @@
+         for (let i = 0; i < hands.length; i++) {
+             const hand = hands[i];
+             const handedness = hand?.handedness;
+-            // PASS69.482: resolve the index aim exactly once for this hand/frame.
+-            // Distance consumers receive this shared snapshot; direct poke and
+-            // whole-hand gesture systems continue to consume the sampler directly.
+-            const indexAim = this.indexAim.resolve(hand, dt, nowMs);
+             const rayCaptured = this.handRay.isCaptured?.(handedness) === true;
+ 
++            // PASS69.483: lifecycle is resolved first. A retracted pointer keeps
++            // hand/direct/gesture sampling alive while the expensive distance aim
++            // lane sleeps. Left and right states remain fully independent.
++            const pointerState = this.pointerLifecycle.update(hand, rayCaptured, nowMs);
++            const indexAim = this.pointerLifecycle.requiresDistanceAim(pointerState)
++                ? this.indexAim.resolve(hand, dt, nowMs)
++                : this.indexAim.suspend(handedness, nowMs);
++            const confirmState = this.confirmGesture.update(hand, pointerState, indexAim, nowMs);
++
+             // PASS69.474 source priority: an established pinch-drag capture owns the
+             // hand until release. Otherwise nearby physical contact wins over the
+             // distance ray, preserving the existing direct-poke/card semantics.
+             if (rayCaptured) {
+                 this.immersiveCards.cancelHand?.(handedness, this.events, nowMs, "hand-ray-scroll-capture-wins");
+-                this.handRay.update(hand, indexAim, roots, this.registry, this.arbiter, this.events, dt, nowMs, false);
++                this.handRay.update(hand, indexAim, pointerState, confirmState, roots, this.registry, this.arbiter, this.events, dt, nowMs, false);
+                 continue;
+             }
+ 
+@@ -331,7 +344,7 @@
+                     nowMs,
+                     "direct-poke-control-contact-wins",
+                 );
+-                this.handRay.update(hand, indexAim, roots, this.registry, this.arbiter, this.events, dt, nowMs, true);
++                this.handRay.update(hand, indexAim, pointerState, confirmState, roots, this.registry, this.arbiter, this.events, dt, nowMs, true);
+                 continue;
+             }
+ 
+@@ -339,7 +352,7 @@
+             const cardPhase = this.immersiveCards.getRecord?.(handedness)?.phase ?? "idle";
+             const cardOwns = cardPhase !== "idle";
+             const bilateralSuppressesRay = this.gestures.isBilateralHandRaySuppressed?.(handedness) === true;
+-            this.handRay.update(hand, indexAim, roots, this.registry, this.arbiter, this.events, dt, nowMs, cardOwns || bilateralSuppressesRay);
++            this.handRay.update(hand, indexAim, pointerState, confirmState, roots, this.registry, this.arbiter, this.events, dt, nowMs, cardOwns || bilateralSuppressesRay);
+         }
+         this.gestures.updateBilateralBack(
+             hands,
+@@ -398,7 +411,7 @@
+ 
+         if (kind === "spatial-keyboard-key" || kind === "xr-text-input-keyboard-key")
+             changed = this.enableDirectPoke(target, PROFILE.keyboardKey) || changed;
+-        else if (kind === "spatial-keyboard-theme")
++        else if (kind === "spatial-keyboard-theme" || kind === "xr-text-input-keyboard-theme")
+             changed = this.enableDirectPoke(target, PROFILE.keyboardTheme) || changed;
+         else if (kind === "spatial-keyboard-search-field" || kind === "spatial-keyboard-search-control" || kind === "spatial-keyboard-voice-control")
+             changed = this.enableDirectPoke(target, PROFILE.keyboardSearch) || changed;
+@@ -666,6 +679,8 @@
+         this.sampler.reset?.();
+         this.sampler.detachSession?.();
+         this.indexAim.reset?.();
++        this.pointerLifecycle.reset?.();
++        this.confirmGesture.reset?.();
+         this.handRay.dispose?.(this.arbiter, this.events);
+         this.holographicHands.dispose?.();
+         this.session = null;
+diff -ruN base/dist/src/xr/hands/XRIndexAimResolver.js work/dist/src/xr/hands/XRIndexAimResolver.js
+--- base/dist/src/xr/hands/XRIndexAimResolver.js	2026-08-20 21:25:18.000000000 +0000
++++ work/dist/src/xr/hands/XRIndexAimResolver.js	2026-08-20 22:54:39.947354060 +0000
+@@ -7,16 +7,31 @@
+     DEGRADED: "degraded",
+ });
+ 
++// PASS69.483 — fused index aim. PASS69.482's weighted-chain estimator remains
++// intact as one signal, reinforced by a best-fit centerline and proximal-chain
++// consensus. Joint rotations are deliberately not trajectory authority.
+ const FINGERTIP_FORWARD_OFFSET_METERS = 0.006;
+ const METACARPAL_AXIS_WEIGHT = 0.10;
+ const LONG_AXIS_WEIGHT = 0.50;
+ const MIDDLE_AXIS_WEIGHT = 0.27;
+ const DISTAL_AXIS_WEIGHT = 0.13;
+-const POINT_ACQUIRE_CONFIDENCE = 0.86;
+-const POINT_RELEASE_CONFIDENCE = 0.74;
+-const TRACKABLE_CONFIDENCE = 0.48;
+-const BASE_FILTER_TAU_MS = 18;
+-const LOW_CONFIDENCE_FILTER_EXTRA_MS = 45;
++
++const FUSED_WEIGHTED_SIGNAL_MIN = 0.38;
++const FUSED_WEIGHTED_SIGNAL_MAX = 0.54;
++const FUSED_CENTERLINE_SIGNAL_MAX = 0.50;
++const FUSED_CENTERLINE_SIGNAL_MIN = 0.34;
++const FUSED_PROXIMAL_SIGNAL = 0.12;
++const MAX_DISTAL_REFINEMENT = 0.040;
++const MAX_CENTERLINE_DEVIATION_RADIANS = THREE.MathUtils.degToRad(2.25);
++
++const POINT_ACQUIRE_CONFIDENCE = 0.84;
++const POINT_RELEASE_CONFIDENCE = 0.72;
++const TRACKABLE_CONFIDENCE = 0.46;
++const BASE_FILTER_TAU_MS = 10;
++const LOW_CONFIDENCE_FILTER_EXTRA_MS = 32;
++const DISAGREEMENT_FILTER_EXTRA_MS = 24;
++const ISOLATED_ARTICULATION_FILTER_EXTRA_MS = 18;
++const ORIGIN_FILTER_TAU_MS = 8;
+ const EPSILON_SQ = 1e-10;
+ const EPSILON_LENGTH = 1e-5;
+ 
+@@ -24,6 +39,12 @@
+     return THREE.MathUtils.clamp(Number.isFinite(value) ? value : 0, 0, 1);
+ }
+ 
++function safeAngle(a, b) {
++    if (a.lengthSq() < EPSILON_SQ || b.lengthSq() < EPSILON_SQ)
++        return 0;
++    return Math.acos(THREE.MathUtils.clamp(a.dot(b), -1, 1));
++}
++
+ function createAimRecord(handedness) {
+     return {
+         handedness,
+@@ -32,22 +53,35 @@
+         extensionRatio: 0,
+         segmentCoherence: 0,
+         axisCoherence: 0,
++        estimatorAgreement: 0,
++        distalAuthority: 0,
++        weightedAuthority: FUSED_WEIGHTED_SIGNAL_MAX,
++        centerlineAuthority: FUSED_CENTERLINE_SIGNAL_MIN,
++        isolatedArticulation: 0,
++        wristSpeedMetersPerSecond: 0,
+         origin: new THREE.Vector3(),
++        rawOrigin: new THREE.Vector3(),
+         rawDirection: new THREE.Vector3(0, 0, -1),
+         resolvedDirection: new THREE.Vector3(0, 0, -1),
++        weightedDirection: new THREE.Vector3(0, 0, -1),
++        centerlineDirection: new THREE.Vector3(0, 0, -1),
+         directionInitialized: false,
++        originInitialized: false,
++        previousRawDirection: new THREE.Vector3(0, 0, -1),
++        previousBaseAxis: new THREE.Vector3(0, 0, -1),
++        previousWristPosition: new THREE.Vector3(),
++        temporalReferenceInitialized: false,
+         transitionAtMs: 0,
+         lastUpdateAtMs: 0,
+     };
+ }
+ 
+ /**
+- * PASS69.482 stable index-ray aim authority.
++ * PASS69.483 precision index-ray aim authority.
+  *
+- * Consumes the canonical XRHandJointSampler snapshot only. It never samples an
+- * XRFrame, traverses the scene, or performs target queries. The pointing axis
+- * is derived from the index chain so distal-tip articulation refines the ray
+- * instead of dominating it.
++ * Consumes only the canonical XRHandJointSampler snapshot. No XRFrame sampling,
++ * scene traversal, target lookup, or raycast occurs here. The resolver publishes
++ * one stable origin + one stable direction for all distance-pointer consumers.
+  */
+ export class XRIndexAimResolver {
+     constructor() {
+@@ -59,9 +93,17 @@
+         this.longAxis = new THREE.Vector3();
+         this.middleAxis = new THREE.Vector3();
+         this.distalAxis = new THREE.Vector3();
++        this.proximalAxis = new THREE.Vector3();
++        this.baseAxis = new THREE.Vector3();
+         this.segmentA = new THREE.Vector3();
+         this.segmentB = new THREE.Vector3();
+         this.segmentC = new THREE.Vector3();
++        this.centroid = new THREE.Vector3();
++        this.centerline = new THREE.Vector3();
++        this.powerScratch = new THREE.Vector3();
++        this.projectScratch = new THREE.Vector3();
++        this.projectedDistal = new THREE.Vector3();
++        this.wristDelta = new THREE.Vector3();
+     }
+ 
+     getState(handedness) {
+@@ -76,9 +118,26 @@
+             extensionRatio: record.extensionRatio,
+             segmentCoherence: record.segmentCoherence,
+             axisCoherence: record.axisCoherence,
++            estimatorAgreement: record.estimatorAgreement,
++            distalAuthority: record.distalAuthority,
++            weightedAuthority: record.weightedAuthority,
++            centerlineAuthority: record.centerlineAuthority,
++            maxCenterlineDeviationDegrees: THREE.MathUtils.radToDeg(MAX_CENTERLINE_DEVIATION_RADIANS),
++            isolatedArticulation: record.isolatedArticulation,
++            wristSpeedMetersPerSecond: record.wristSpeedMetersPerSecond,
++            stableOriginReconstruction: true,
++            centerlineFusion: true,
+         }));
+     }
+ 
++    suspend(handedness, nowMs = performance.now()) {
++        const record = this.getState(handedness);
++        if (!record)
++            return null;
++        this.markUnavailable(record, nowMs, false);
++        return record;
++    }
++
+     resolve(handState, dt = 1 / 72, nowMs = performance.now()) {
+         const record = this.getState(handState?.handedness);
+         if (!record)
+@@ -95,6 +154,7 @@
+         const intermediate = joints?.get?.("index-finger-phalanx-intermediate");
+         const distal = joints?.get?.("index-finger-phalanx-distal");
+         const tip = joints?.get?.("index-finger-tip");
++        const wrist = joints?.get?.("wrist");
+         if (!proximal?.valid || !intermediate?.valid || !distal?.valid || !tip?.valid) {
+             this.markUnavailable(record, nowMs, true);
+             return record;
+@@ -106,23 +166,32 @@
+         this.longAxis.copy(tip.position).sub(proximal.position);
+         this.middleAxis.copy(tip.position).sub(intermediate.position);
+         this.distalAxis.copy(tip.position).sub(distal.position);
++        this.proximalAxis.copy(distal.position).sub(proximal.position);
+         this.segmentA.copy(intermediate.position).sub(proximal.position);
+         this.segmentB.copy(distal.position).sub(intermediate.position);
+         this.segmentC.copy(tip.position).sub(distal.position);
++        if (metacarpalAxisAvailable)
++            this.baseAxis.copy(proximal.position).sub(metacarpal.position);
++        else
++            this.baseAxis.copy(this.segmentA);
+ 
+         const longLength = this.longAxis.length();
+         const middleLength = this.middleAxis.length();
+         const distalLength = this.distalAxis.length();
++        const proximalLength = this.proximalAxis.length();
+         const segmentALength = this.segmentA.length();
+         const segmentBLength = this.segmentB.length();
+         const segmentCLength = this.segmentC.length();
++        const baseLength = this.baseAxis.length();
+         const chainLength = segmentALength + segmentBLength + segmentCLength;
+         if (longLength < EPSILON_LENGTH
+             || middleLength < EPSILON_LENGTH
+             || distalLength < EPSILON_LENGTH
++            || proximalLength < EPSILON_LENGTH
+             || segmentALength < EPSILON_LENGTH
+             || segmentBLength < EPSILON_LENGTH
+             || segmentCLength < EPSILON_LENGTH
++            || baseLength < EPSILON_LENGTH
+             || chainLength < EPSILON_LENGTH) {
+             this.markUnavailable(record, nowMs, true);
+             return record;
+@@ -131,23 +200,69 @@
+         this.longAxis.multiplyScalar(1 / longLength);
+         this.middleAxis.multiplyScalar(1 / middleLength);
+         this.distalAxis.multiplyScalar(1 / distalLength);
++        this.proximalAxis.multiplyScalar(1 / proximalLength);
+         this.segmentA.multiplyScalar(1 / segmentALength);
+         this.segmentB.multiplyScalar(1 / segmentBLength);
+         this.segmentC.multiplyScalar(1 / segmentCLength);
++        this.baseAxis.multiplyScalar(1 / baseLength);
+ 
+-        record.rawDirection.copy(this.longAxis)
++        // PASS69.482 weighted chain is preserved verbatim as the first estimator.
++        record.weightedDirection.copy(this.longAxis)
+             .multiplyScalar(LONG_AXIS_WEIGHT)
+             .addScaledVector(this.middleAxis, MIDDLE_AXIS_WEIGHT)
+             .addScaledVector(this.distalAxis, DISTAL_AXIS_WEIGHT);
+         if (metacarpalAxisAvailable && this.metacarpalAxis.lengthSq() >= EPSILON_SQ) {
+             this.metacarpalAxis.normalize();
+-            record.rawDirection.addScaledVector(this.metacarpalAxis, METACARPAL_AXIS_WEIGHT);
++            record.weightedDirection.addScaledVector(this.metacarpalAxis, METACARPAL_AXIS_WEIGHT);
+         }
+-        if (record.rawDirection.lengthSq() < EPSILON_SQ) {
++        if (record.weightedDirection.lengthSq() < EPSILON_SQ) {
+             this.markUnavailable(record, nowMs, true);
+             return record;
+         }
+-        record.rawDirection.normalize();
++        record.weightedDirection.normalize();
++
++        // Best-fit backbone intentionally excludes the fingertip. Proximal,
++        // intermediate, and distal positions define the stable pointing spine;
++        // the tip remains a bounded refinement signal through the preserved 482
++        // weighted estimator and distal tangent. This prevents pinch articulation
++        // from dragging the backbone itself. PCA/power iteration uses scalar
++        // covariance only; no allocations or matrix objects.
++        this.centroid.copy(proximal.position)
++            .add(intermediate.position)
++            .add(distal.position)
++            .multiplyScalar(1 / 3);
++        const px = proximal.position.x - this.centroid.x;
++        const py = proximal.position.y - this.centroid.y;
++        const pz = proximal.position.z - this.centroid.z;
++        const ix = intermediate.position.x - this.centroid.x;
++        const iy = intermediate.position.y - this.centroid.y;
++        const iz = intermediate.position.z - this.centroid.z;
++        const dx = distal.position.x - this.centroid.x;
++        const dy = distal.position.y - this.centroid.y;
++        const dz = distal.position.z - this.centroid.z;
++        const cxx = px * px + ix * ix + dx * dx;
++        const cxy = px * py + ix * iy + dx * dy;
++        const cxz = px * pz + ix * iz + dx * dz;
++        const cyy = py * py + iy * iy + dy * dy;
++        const cyz = py * pz + iy * iz + dy * dz;
++        const czz = pz * pz + iz * iz + dz * dz;
++        this.centerline.copy(this.proximalAxis);
++        for (let iteration = 0; iteration < 4; iteration += 1) {
++            const vx = this.centerline.x;
++            const vy = this.centerline.y;
++            const vz = this.centerline.z;
++            this.powerScratch.set(
++                cxx * vx + cxy * vy + cxz * vz,
++                cxy * vx + cyy * vy + cyz * vz,
++                cxz * vx + cyz * vy + czz * vz,
++            );
++            if (this.powerScratch.lengthSq() < EPSILON_SQ)
++                break;
++            this.centerline.copy(this.powerScratch).normalize();
++        }
++        if (this.centerline.dot(this.longAxis) < 0)
++            this.centerline.negate();
++        record.centerlineDirection.copy(this.centerline);
+ 
+         record.extensionRatio = clamp01(longLength / chainLength);
+         record.segmentCoherence = clamp01(
+@@ -158,10 +273,78 @@
+                 + this.middleAxis.dot(this.distalAxis)
+                 + this.longAxis.dot(this.distalAxis)) / 3,
+         );
++        record.estimatorAgreement = clamp01(
++            (record.weightedDirection.dot(this.centerline)
++                + this.centerline.dot(this.proximalAxis)
++                + record.weightedDirection.dot(this.proximalAxis)) / 3,
++        );
++        const distalAlignment = clamp01((this.distalAxis.dot(this.centerline) - 0.66) / 0.34);
++        record.distalAuthority = distalAlignment * record.segmentCoherence;
++
++        // One authoritative fused direction. When estimators agree, preserve the
++        // responsive 482 weighted signal. As disagreement rises, authority shifts
++        // toward the stable backbone instead of increasing temporal smoothing.
++        const agreementGate = clamp01((record.estimatorAgreement - 0.88) / 0.12);
++        record.weightedAuthority = THREE.MathUtils.lerp(
++            FUSED_WEIGHTED_SIGNAL_MIN,
++            FUSED_WEIGHTED_SIGNAL_MAX,
++            agreementGate,
++        );
++        record.centerlineAuthority = THREE.MathUtils.lerp(
++            FUSED_CENTERLINE_SIGNAL_MAX,
++            FUSED_CENTERLINE_SIGNAL_MIN,
++            agreementGate,
++        );
++        record.rawDirection.copy(record.weightedDirection).multiplyScalar(record.weightedAuthority)
++            .addScaledVector(this.centerline, record.centerlineAuthority)
++            .addScaledVector(this.proximalAxis, FUSED_PROXIMAL_SIGNAL)
++            .addScaledVector(this.distalAxis, MAX_DISTAL_REFINEMENT * record.distalAuthority);
++        if (record.rawDirection.lengthSq() < EPSILON_SQ) {
++            this.markUnavailable(record, nowMs, true);
++            return record;
++        }
++        record.rawDirection.normalize();
++
++        // Distal/tip evidence may refine the pointing spine, never re-aim it by a
++        // large angle. Clamp only the disagreement component; deliberate whole
++        // hand/chain motion moves the centerline itself and remains immediate.
++        const centerDot = THREE.MathUtils.clamp(record.rawDirection.dot(this.centerline), -1, 1);
++        const centerAngle = Math.acos(centerDot);
++        if (centerAngle > MAX_CENTERLINE_DEVIATION_RADIANS) {
++            this.powerScratch.copy(record.rawDirection).addScaledVector(this.centerline, -centerDot);
++            if (this.powerScratch.lengthSq() >= EPSILON_SQ) {
++                this.powerScratch.normalize();
++                record.rawDirection.copy(this.centerline)
++                    .multiplyScalar(Math.cos(MAX_CENTERLINE_DEVIATION_RADIANS))
++                    .addScaledVector(this.powerScratch, Math.sin(MAX_CENTERLINE_DEVIATION_RADIANS))
++                    .normalize();
++            }
++            else {
++                record.rawDirection.copy(this.centerline);
++            }
++        }
++
++        const clampedDt = Math.max(1 / 240, Math.min(0.1, Number.isFinite(dt) ? dt : 1 / 72));
++        record.wristSpeedMetersPerSecond = 0;
++        let isolatedArticulation = 0;
++        if (record.temporalReferenceInitialized) {
++            const rawDelta = safeAngle(record.previousRawDirection, record.rawDirection);
++            const baseDelta = safeAngle(record.previousBaseAxis, this.baseAxis);
++            if (wrist?.valid) {
++                this.wristDelta.copy(wrist.position).sub(record.previousWristPosition);
++                record.wristSpeedMetersPerSecond = this.wristDelta.length() / clampedDt;
++            }
++            const unexplainedAngularDelta = Math.max(0, rawDelta - baseDelta - THREE.MathUtils.degToRad(0.35));
++            const quietHand = 1 - clamp01(record.wristSpeedMetersPerSecond / 0.18);
++            isolatedArticulation = clamp01(unexplainedAngularDelta / THREE.MathUtils.degToRad(5.0)) * quietHand;
++        }
++        record.isolatedArticulation = isolatedArticulation;
++
+         record.confidence = clamp01(
+-            record.extensionRatio * 0.58
+-                + record.segmentCoherence * 0.27
+-                + record.axisCoherence * 0.15,
++            record.extensionRatio * 0.46
++                + record.segmentCoherence * 0.22
++                + record.axisCoherence * 0.14
++                + record.estimatorAgreement * 0.18,
+         );
+ 
+         const previousPhase = record.phase;
+@@ -173,6 +356,8 @@
+ 
+         if (record.phase === XR_INDEX_AIM_PHASE.UNAVAILABLE) {
+             record.directionInitialized = false;
++            record.originInitialized = false;
++            this.storeTemporalReference(record, wrist);
+             record.lastUpdateAtMs = nowMs;
+             return record;
+         }
+@@ -182,8 +367,11 @@
+             record.directionInitialized = true;
+         }
+         else {
+-            const clampedDt = Math.max(1 / 240, Math.min(0.1, Number.isFinite(dt) ? dt : 1 / 72));
+-            const filterTauMs = BASE_FILTER_TAU_MS + (1 - record.confidence) * LOW_CONFIDENCE_FILTER_EXTRA_MS;
++            const disagreement = 1 - record.estimatorAgreement;
++            const filterTauMs = BASE_FILTER_TAU_MS
++                + (1 - record.confidence) * LOW_CONFIDENCE_FILTER_EXTRA_MS
++                + disagreement * DISAGREEMENT_FILTER_EXTRA_MS
++                + isolatedArticulation * ISOLATED_ARTICULATION_FILTER_EXTRA_MS;
+             const alpha = 1 - Math.exp(-(clampedDt * 1000) / filterTauMs);
+             record.resolvedDirection.lerp(record.rawDirection, alpha);
+             if (record.resolvedDirection.lengthSq() < EPSILON_SQ) {
+@@ -193,12 +381,36 @@
+             record.resolvedDirection.normalize();
+         }
+ 
+-        record.origin.copy(handState.filteredIndexTipPosition ?? tip.position)
+-            .addScaledVector(record.resolvedDirection, FINGERTIP_FORWARD_OFFSET_METERS);
++        // Reconstruct the emitter from the fitted centerline near the distal/tip
++        // region instead of copying raw fingertip translation. This removes the
++        // perpendicular origin hop produced by a natural pinch articulation.
++        this.projectScratch.copy(distal.position).sub(this.centroid);
++        const distalProjection = this.projectScratch.dot(this.centerline);
++        this.projectedDistal.copy(this.centroid).addScaledVector(this.centerline, distalProjection);
++        record.rawOrigin.copy(this.projectedDistal)
++            .addScaledVector(this.centerline, segmentCLength + FINGERTIP_FORWARD_OFFSET_METERS);
++        if (!record.originInitialized) {
++            record.origin.copy(record.rawOrigin);
++            record.originInitialized = true;
++        }
++        else {
++            const originAlpha = 1 - Math.exp(-(clampedDt * 1000) / ORIGIN_FILTER_TAU_MS);
++            record.origin.lerp(record.rawOrigin, originAlpha);
++        }
++
++        this.storeTemporalReference(record, wrist);
+         record.lastUpdateAtMs = nowMs;
+         return record;
+     }
+ 
++    storeTemporalReference(record, wrist) {
++        record.previousRawDirection.copy(record.rawDirection);
++        record.previousBaseAxis.copy(this.baseAxis);
++        if (wrist?.valid)
++            record.previousWristPosition.copy(wrist.position);
++        record.temporalReferenceInitialized = true;
++    }
++
+     resolvePhase(previousPhase, confidence) {
+         if (confidence < TRACKABLE_CONFIDENCE)
+             return XR_INDEX_AIM_PHASE.UNAVAILABLE;
+@@ -221,8 +433,16 @@
+             record.extensionRatio = 0;
+             record.segmentCoherence = 0;
+             record.axisCoherence = 0;
++            record.estimatorAgreement = 0;
++            record.distalAuthority = 0;
++            record.weightedAuthority = FUSED_WEIGHTED_SIGNAL_MAX;
++            record.centerlineAuthority = FUSED_CENTERLINE_SIGNAL_MIN;
++            record.isolatedArticulation = 0;
++            record.wristSpeedMetersPerSecond = 0;
++            record.temporalReferenceInitialized = false;
+         }
+         record.directionInitialized = false;
++        record.originInitialized = false;
+         record.lastUpdateAtMs = nowMs;
+     }
+ 
+@@ -233,10 +453,24 @@
+             record.extensionRatio = 0;
+             record.segmentCoherence = 0;
+             record.axisCoherence = 0;
++            record.estimatorAgreement = 0;
++            record.distalAuthority = 0;
++            record.weightedAuthority = FUSED_WEIGHTED_SIGNAL_MAX;
++            record.centerlineAuthority = FUSED_CENTERLINE_SIGNAL_MIN;
++            record.isolatedArticulation = 0;
++            record.wristSpeedMetersPerSecond = 0;
+             record.origin.set(0, 0, 0);
++            record.rawOrigin.set(0, 0, 0);
+             record.rawDirection.set(0, 0, -1);
+             record.resolvedDirection.set(0, 0, -1);
++            record.weightedDirection.set(0, 0, -1);
++            record.centerlineDirection.set(0, 0, -1);
++            record.previousRawDirection.set(0, 0, -1);
++            record.previousBaseAxis.set(0, 0, -1);
++            record.previousWristPosition.set(0, 0, 0);
+             record.directionInitialized = false;
++            record.originInitialized = false;
++            record.temporalReferenceInitialized = false;
+             record.transitionAtMs = 0;
+             record.lastUpdateAtMs = 0;
+         }
+diff -ruN base/dist/src/xr/keyboard/XRTextInputKeyboard.js work/dist/src/xr/keyboard/XRTextInputKeyboard.js
+--- base/dist/src/xr/keyboard/XRTextInputKeyboard.js	2026-08-20 17:46:02.000000000 +0000
++++ work/dist/src/xr/keyboard/XRTextInputKeyboard.js	2026-08-20 22:52:49.339302907 +0000
+@@ -20,6 +20,9 @@
+     SPATIAL_KEYBOARD_THEME,
+     SPATIAL_KEYBOARD_THEMES,
+ } from '../spatial-keyboard/SpatialCardRailKeyboardTheme.js';
++import {
++    loadSpatialCardRailKeyboardThemeAuthoredSet,
++} from '../spatial-keyboard/SpatialCardRailKeyboardThemeAuthoredGLB.js';
+ import { sharedXRAccessibilitySessionAuthority } from '../XRAccessibilitySessionAuthority.js';
+ 
+ export const XR_TEXT_INPUT_KEYBOARD_LIFECYCLE = Object.freeze({
+@@ -30,6 +33,7 @@
+ });
+ 
+ const KEY_STATE = Object.freeze({ IDLE: 0, HOVER: 1, PRESSED: 2 });
++const THEME_CONTROL_STATE = Object.freeze({ IDLE: 0, HOVER: 1, PRESSED: 2 });
+ const LABEL_ATLAS_COLUMNS = 8;
+ const LABEL_ATLAS_ROWS = 8;
+ const DEFAULT_EMERGE_MS = 220;
+@@ -115,8 +119,9 @@
+  * PASS69.480 reusable JamOS XR text-entry keyboard.
+  *
+  * This intentionally reuses the proven Spatial Card Rail key geometry/layout/
+- * palette language without importing Search, voice, theme-toggle, rail scaling,
+- * or workspace-height ownership. Each instance owns its own value/focus/layer/
++ * palette language without importing Search, voice, rail scaling, or workspace-height
++ * ownership. PASS69.483 restores the proven authored Spatial keyboard sun/moon
++ * theme controls while keeping this keyboard's theme state independent. Each instance owns its own value/focus/layer/
+  * shift/hover/press/lifecycle state and edits only the active target contract.
+  */
+ export class XRTextInputKeyboard extends THREE.Group {
+@@ -149,6 +154,11 @@
+         this.multiline = false;
+         this.keyCount = 0;
+         this.keyStates = new Uint8Array(SPATIAL_KEYBOARD_MAX_KEYS);
++        this.themeControlStates = new Uint8Array(2);
++        this.themeAuthoredLoadState = 'idle';
++        this.themeAuthoredLoadPromise = null;
++        this.authoredThemeSet = null;
++        this.authoredThemeBaseScales = null;
+         this.interactionGroupId = `xr-text-input-keyboard:${this.instanceId}:targets`;
+         this.positionHelper = new THREE.Vector3();
+         this.quaternionHelper = new THREE.Quaternion();
+@@ -176,14 +186,32 @@
+         this.keyboardVisualRoot.rotation.x = SPATIAL_KEYBOARD_METRICS.keyboardPitchRadians;
+         this.keyboardHitsRoot.rotation.x = SPATIAL_KEYBOARD_METRICS.keyboardPitchRadians;
+         this.keyboardRoot.add(this.keyboardVisualRoot, this.keyboardHitsRoot);
++
++        // PASS69.483: reuse the exact authored Spatial Card Rail keyboard
++        // sun/moon/pill asset set, but keep theme state local to this reusable
++        // keyboard instance. Theme controls are not children of the pitched deck.
++        this.themeRoot = new THREE.Group();
++        this.themeRoot.name = `XRTextInputKeyboardThemeRoot:${this.instanceId}`;
++        this.themeRoot.position.set(
++            0,
++            SPATIAL_KEYBOARD_METRICS.themeY - SPATIAL_KEYBOARD_METRICS.keyboardFinalY,
++            SPATIAL_KEYBOARD_METRICS.themeZ - SPATIAL_KEYBOARD_METRICS.keyboardFinalZ,
++        );
++        this.themeHitsRoot = new THREE.Group();
++        this.themeHitsRoot.name = `XRTextInputKeyboardThemeHitsRoot:${this.instanceId}`;
++        this.themeRoot.add(this.themeHitsRoot);
++        this.keyboardRoot.add(this.themeRoot);
+         this.add(this.keyboardRoot);
+ 
+         this.createKeyboardDeck();
+         this.createKeyMeshes();
++        this.createThemeToggle();
+         this.createHitTargets();
+         this.createForegroundBlocker();
+         this.registerInteractionTargets();
+         this.rebuildLayout();
++        this.applyThemePalette();
++        this.updateThemeToggleVisuals();
+         this.setPresentationScale(EPSILON_SCALE);
+         this.setInteractionVisibility(false);
+         this.visible = false;
+@@ -191,6 +219,7 @@
+         this.userData.jamosXRLogicOwner = 'XRTextInputKeyboard';
+         this.userData.jamosXRSemanticRole = 'reusable-xr-text-input-keyboard';
+         this.userData.jamosXRKeyboardInstanceId = this.instanceId;
++        this.userData.jamosXRTheme = this.themeName;
+     }
+ 
+     mount(anchor) {
+@@ -537,6 +566,8 @@
+                 interactionTextColor: { value: new THREE.Color(theme.interactionTextColor) },
+                 accessibilityInteractionColor: { value: new THREE.Color(0xff8a00) },
+                 accessibilityActive: { value: this.accessibilityActive ? 1.0 : 0.0 },
++                labelTexel: { value: new THREE.Vector2(1 / this.labelCanvas.width, 1 / this.labelCanvas.height) },
++                opacity: { value: 1.0 },
+             },
+             vertexShader: `
+                 attribute vec2 instanceUvOffset;
+@@ -560,14 +591,46 @@
+                 uniform vec3 interactionTextColor;
+                 uniform vec3 accessibilityInteractionColor;
+                 uniform float accessibilityActive;
++                uniform vec2 labelTexel;
++                uniform float opacity;
+                 varying vec2 vLabelUv;
+                 varying float vKeyState;
++
++                float alphaAt(vec2 offset) {
++                    return texture2D(labelMap, vLabelUv + offset).a;
++                }
++
+                 void main() {
+-                    float a = texture2D(labelMap, vLabelUv).a;
+-                    if (a < 0.02) discard;
+-                    float active = vKeyState > 0.5 ? 1.0 : 0.0;
++                    float centerAlpha = alphaAt(vec2(0.0));
++                    float interaction = vKeyState > 1.5 ? 1.0 : (vKeyState > 0.5 ? 0.64 : 0.0);
++                    float haloAlpha = 0.0;
++                    if (interaction > 0.0) {
++                        vec2 a = labelTexel * 3.0;
++                        vec2 b = labelTexel * 6.0;
++                        haloAlpha = max(haloAlpha, alphaAt(vec2( a.x, 0.0)));
++                        haloAlpha = max(haloAlpha, alphaAt(vec2(-a.x, 0.0)));
++                        haloAlpha = max(haloAlpha, alphaAt(vec2(0.0,  a.y)));
++                        haloAlpha = max(haloAlpha, alphaAt(vec2(0.0, -a.y)));
++                        haloAlpha = max(haloAlpha, alphaAt(vec2( a.x,  a.y)));
++                        haloAlpha = max(haloAlpha, alphaAt(vec2(-a.x,  a.y)));
++                        haloAlpha = max(haloAlpha, alphaAt(vec2( a.x, -a.y)));
++                        haloAlpha = max(haloAlpha, alphaAt(vec2(-a.x, -a.y)));
++                        float wide = 0.0;
++                        wide = max(wide, alphaAt(vec2( b.x, 0.0)));
++                        wide = max(wide, alphaAt(vec2(-b.x, 0.0)));
++                        wide = max(wide, alphaAt(vec2(0.0,  b.y)));
++                        wide = max(wide, alphaAt(vec2(0.0, -b.y)));
++                        haloAlpha = max(haloAlpha, wide * 0.58);
++                    }
++                    float haloOnly = max(0.0, haloAlpha - centerAlpha * 0.72);
++                    float stateGlow = interaction * (vKeyState > 1.5 ? 0.74 : 0.48);
++                    float outAlpha = max(centerAlpha, haloOnly * stateGlow) * opacity;
++                    if (outAlpha < 0.018) discard;
+                     vec3 activeColor = mix(interactionTextColor, accessibilityInteractionColor, accessibilityActive);
+-                    gl_FragColor = vec4(mix(textColor, activeColor, active), a);
++                    vec3 glyphColor = mix(textColor, activeColor, interaction);
++                    float glyphWeight = smoothstep(0.035, 0.22, centerAlpha);
++                    vec3 finalColor = mix(activeColor, glyphColor, glyphWeight);
++                    gl_FragColor = vec4(finalColor, outAlpha);
+                 }
+             `,
+         });
+@@ -579,6 +642,157 @@
+         this.keyboardVisualRoot.add(this.keyLabels);
+     }
+ 
++    createThemeToggle() {
++        const spacing = SPATIAL_KEYBOARD_METRICS.themeControlSpacing;
++        const hitSize = SPATIAL_KEYBOARD_METRICS.themePlateHeight * 0.92;
++        this.moonHit = makeTransparentHit(
++            hitSize,
++            hitSize,
++            `XRTextInputKeyboardMoonHit:${this.instanceId}`,
++            this.interactionGroupId,
++        );
++        this.moonHit.position.set(-spacing, 0, 0.012);
++        this.sunHit = makeTransparentHit(
++            hitSize,
++            hitSize,
++            `XRTextInputKeyboardSunHit:${this.instanceId}`,
++            this.interactionGroupId,
++        );
++        this.sunHit.position.set(spacing, 0, 0.012);
++        this.moonHit.visible = false;
++        this.sunHit.visible = false;
++        this.themeHitsRoot.add(this.moonHit, this.sunHit);
++        this.loadAuthoredThemeToggle();
++    }
++
++    loadAuthoredThemeToggle() {
++        if (this.themeAuthoredLoadState === 'loading' || this.themeAuthoredLoadState === 'ready')
++            return this.themeAuthoredLoadPromise;
++        this.themeAuthoredLoadState = 'loading';
++        this.themeAuthoredLoadPromise = loadSpatialCardRailKeyboardThemeAuthoredSet()
++            .then((set) => {
++                if (this.disposed) {
++                    try { disposeObjectTree(set?.root); } catch { }
++                    return null;
++                }
++                this.installAuthoredThemeToggle(set);
++                this.themeAuthoredLoadState = 'ready';
++                return set;
++            })
++            .catch((error) => {
++                this.themeAuthoredLoadState = 'unavailable';
++                this.userData.jamosXRThemeAuthoredLoadError = String(error?.message ?? error ?? 'unknown-error');
++                return null;
++            });
++        return this.themeAuthoredLoadPromise;
++    }
++
++    installAuthoredThemeToggle(set) {
++        if (!set?.root)
++            return false;
++        const fitScale = (size, targetWidth, targetHeight) => {
++            const sx = targetWidth / Math.max(0.0001, Number(size?.x) || 1);
++            const sy = targetHeight / Math.max(0.0001, Number(size?.y) || 1);
++            return Math.min(sx, sy);
++        };
++        const pillScale = fitScale(
++            set.pill.size,
++            SPATIAL_KEYBOARD_METRICS.themePlateWidth,
++            SPATIAL_KEYBOARD_METRICS.themePlateHeight * 0.88,
++        );
++        const iconTarget = SPATIAL_KEYBOARD_METRICS.themePlateHeight * 0.70;
++        const moonScale = fitScale(set.moon.size, iconTarget, iconTarget);
++        const sunScale = fitScale(set.sun.size, iconTarget, iconTarget);
++        const spacing = SPATIAL_KEYBOARD_METRICS.themeControlSpacing;
++        set.pill.root.position.set(0, 0, -0.004);
++        set.moon.root.position.set(-spacing, 0, 0.002);
++        set.sun.root.position.set(spacing, 0, 0.002);
++        set.pill.root.scale.setScalar(pillScale);
++        set.moon.root.scale.setScalar(moonScale);
++        set.sun.root.scale.setScalar(sunScale);
++        this.authoredThemeBaseScales = Object.freeze({ pill: pillScale, moon: moonScale, sun: sunScale });
++        this.authoredThemeSet = set;
++        this.themeRoot.add(set.root);
++        this.updateThemeToggleVisuals();
++        return true;
++    }
++
++    setTheme(theme) {
++        const next = theme === SPATIAL_KEYBOARD_THEME.DARK
++            ? SPATIAL_KEYBOARD_THEME.DARK
++            : SPATIAL_KEYBOARD_THEME.LIGHT;
++        if (next === this.themeName)
++            return false;
++        this.themeName = next;
++        this.applyThemePalette();
++        this.updateThemeToggleVisuals();
++        this.userData.jamosXRTheme = next;
++        notifyXRInteractionTargetStateChanged(null, `xr-text-input-keyboard:${this.instanceId}:theme:${next}`);
++        return true;
++    }
++
++    applyThemePalette() {
++        const theme = SPATIAL_KEYBOARD_THEMES[this.themeName];
++        if (!theme)
++            return;
++        if (this.keyboardDeck?.material) {
++            this.keyboardDeck.material.color.setHex(theme.deckFill);
++            this.keyboardDeck.material.opacity = theme.deckOpacity;
++        }
++        if (this.keyboardDeckBorder?.material)
++            this.keyboardDeckBorder.material.color.setHex(theme.deckEdge);
++        const keyUniforms = this.keycaps?.material?.uniforms;
++        if (keyUniforms) {
++            keyUniforms.idleFill.value.setHex(theme.keyFill);
++            keyUniforms.hoverFill.value.setHex(theme.keyHover);
++            keyUniforms.pressedFill.value.setHex(theme.keyPressed);
++        }
++        if (this.keyGlows?.material)
++            this.keyGlows.material.opacity = theme.glowOpacity;
++        this.applyLabelPaletteUniforms();
++        this.applyAllKeyVisuals();
++    }
++
++    applyLabelPaletteUniforms() {
++        const theme = SPATIAL_KEYBOARD_THEMES[this.themeName];
++        const uniforms = this.keyLabels?.material?.uniforms;
++        if (!theme || !uniforms)
++            return;
++        uniforms.textColor.value.setHex(theme.textColor);
++        uniforms.interactionTextColor.value.setHex(theme.interactionTextColor);
++        uniforms.accessibilityInteractionColor.value.setHex(0xff8a00);
++        uniforms.accessibilityActive.value = this.accessibilityActive ? 1.0 : 0.0;
++        if (uniforms.opacity)
++            uniforms.opacity.value = 1.0;
++    }
++
++    setThemeControlState(index, state) {
++        if (this.themeControlStates[index] === state)
++            return;
++        this.themeControlStates[index] = state;
++        this.updateThemeToggleVisuals();
++    }
++
++    updateThemeToggleVisuals() {
++        if (!this.authoredThemeSet || !this.authoredThemeBaseScales)
++            return;
++        const palette = SPATIAL_KEYBOARD_THEMES[this.themeName];
++        const moonState = this.themeControlStates[0];
++        const sunState = this.themeControlStates[1];
++        const moonBoost = moonState === THEME_CONTROL_STATE.PRESSED ? 1.22 : moonState === THEME_CONTROL_STATE.HOVER ? 1.10 : 1;
++        const sunBoost = sunState === THEME_CONTROL_STATE.PRESSED ? 1.22 : sunState === THEME_CONTROL_STATE.HOVER ? 1.10 : 1;
++        const moonEmphasis = clamp01(palette.moonEmphasis * moonBoost);
++        const sunEmphasis = clamp01(palette.sunEmphasis * sunBoost);
++        const moonStateScale = moonState === THEME_CONTROL_STATE.PRESSED ? 0.93 : moonState === THEME_CONTROL_STATE.HOVER ? 1.07 : 1;
++        const sunStateScale = sunState === THEME_CONTROL_STATE.PRESSED ? 0.93 : sunState === THEME_CONTROL_STATE.HOVER ? 1.07 : 1;
++        this.authoredThemeSet.moon.root.scale.setScalar(this.authoredThemeBaseScales.moon * moonStateScale);
++        this.authoredThemeSet.sun.root.scale.setScalar(this.authoredThemeBaseScales.sun * sunStateScale);
++        this.authoredThemeSet.pill.root.scale.setScalar(this.authoredThemeBaseScales.pill);
++        this.authoredThemeSet.setOpacity('pill', 1);
++        this.authoredThemeSet.setOpacity('moon', 0.20 + moonEmphasis * 0.80);
++        this.authoredThemeSet.setOpacity('sun', 0.20 + sunEmphasis * 0.80);
++    }
++
+     createHitTargets() {
+         for (let index = 0; index < SPATIAL_KEYBOARD_MAX_KEYS; index += 1) {
+             const target = makeTransparentHit(1, 1, `XRTextInputKeyboardKeyHit_${this.instanceId}_${index}`, this.interactionGroupId);
+@@ -617,6 +831,54 @@
+                 && this.foregroundBlocker.visible,
+             activate: () => false,
+         });
++        attachXRInteractionTarget(this.moonHit, {
++            id: `${this.instanceId}-xr-text-input-keyboard-theme-dark`,
++            kind: 'xr-text-input-keyboard-theme',
++            object: this.moonHit,
++            root: this.themeHitsRoot,
++            layer: this.interactionGroupId,
++            priority: 212,
++            blocksRaycastBehind: true,
++            acceptedModalities: ['controller'],
++            acceptedInteractionTypes: ['ray-hover', 'trigger-press'],
++            hoverTarget: { id: `${this.instanceId}-theme-dark`, type: 'xr-text-input-keyboard-theme', source: 'XRTextInputKeyboard', payload: { theme: 'dark', instanceId: this.instanceId } },
++            isEnabled: () => this.lifecycle === XR_TEXT_INPUT_KEYBOARD_LIFECYCLE.OPEN
++                && this.enabled
++                && !!this.activeTarget
++                && this.moonHit.visible,
++            onHoverChange: (hovered) => this.setThemeControlState(0, hovered ? THEME_CONTROL_STATE.HOVER : THEME_CONTROL_STATE.IDLE),
++            onPressChange: (pressed) => this.setThemeControlState(0, pressed ? THEME_CONTROL_STATE.PRESSED : THEME_CONTROL_STATE.HOVER),
++            activate: (context) => {
++                const changed = this.setTheme(SPATIAL_KEYBOARD_THEME.DARK);
++                if (changed)
++                    this.pulse(context, SPATIAL_KEYBOARD_METRICS.themeHapticIntensity, SPATIAL_KEYBOARD_METRICS.themeHapticDurationMs);
++                return changed;
++            },
++        });
++        attachXRInteractionTarget(this.sunHit, {
++            id: `${this.instanceId}-xr-text-input-keyboard-theme-light`,
++            kind: 'xr-text-input-keyboard-theme',
++            object: this.sunHit,
++            root: this.themeHitsRoot,
++            layer: this.interactionGroupId,
++            priority: 212,
++            blocksRaycastBehind: true,
++            acceptedModalities: ['controller'],
++            acceptedInteractionTypes: ['ray-hover', 'trigger-press'],
++            hoverTarget: { id: `${this.instanceId}-theme-light`, type: 'xr-text-input-keyboard-theme', source: 'XRTextInputKeyboard', payload: { theme: 'light', instanceId: this.instanceId } },
++            isEnabled: () => this.lifecycle === XR_TEXT_INPUT_KEYBOARD_LIFECYCLE.OPEN
++                && this.enabled
++                && !!this.activeTarget
++                && this.sunHit.visible,
++            onHoverChange: (hovered) => this.setThemeControlState(1, hovered ? THEME_CONTROL_STATE.HOVER : THEME_CONTROL_STATE.IDLE),
++            onPressChange: (pressed) => this.setThemeControlState(1, pressed ? THEME_CONTROL_STATE.PRESSED : THEME_CONTROL_STATE.HOVER),
++            activate: (context) => {
++                const changed = this.setTheme(SPATIAL_KEYBOARD_THEME.LIGHT);
++                if (changed)
++                    this.pulse(context, SPATIAL_KEYBOARD_METRICS.themeHapticIntensity, SPATIAL_KEYBOARD_METRICS.themeHapticDurationMs);
++                return changed;
++            },
++        });
+         for (let index = 0; index < SPATIAL_KEYBOARD_MAX_KEYS; index += 1) {
+             const runtime = this.keyRuntimes[index];
+             attachXRInteractionTarget(runtime.hitTarget, {
+@@ -662,10 +924,15 @@
+         for (let index = 0; index < this.keyCount; index += 1)
+             this.keyRuntimes[index].hitTarget.visible = enabled && this.keyRuntimes[index].enabled;
+         this.foregroundBlocker.visible = enabled;
++        this.moonHit.visible = enabled;
++        this.sunHit.visible = enabled;
+         this.foregroundBlocker.userData.jamosXRInputActive = enabled;
+         this.foregroundBlocker.userData.ignoreXRRaycast = !enabled;
+-        if (!enabled)
++        if (!enabled) {
+             this.resetKeyStates();
++            this.themeControlStates.fill(THEME_CONTROL_STATE.IDLE);
++            this.updateThemeToggleVisuals();
++        }
+         notifyXRInteractionTargetStateChanged(null, `xr-text-input-keyboard:${this.instanceId}:${enabled ? 'enabled' : 'disabled'}`);
+     }
+ 
+@@ -676,6 +943,10 @@
+             .slice(0, this.keyCount)
+             .filter((runtime) => runtime.enabled && runtime.hitTarget.visible)
+             .map((runtime) => runtime.hitTarget);
++        if (this.moonHit.visible)
++            roots.push(this.moonHit);
++        if (this.sunHit.visible)
++            roots.push(this.sunHit);
+         if (this.foregroundBlocker.visible)
+             roots.push(this.foregroundBlocker);
+         return roots;
+@@ -736,6 +1007,8 @@
+         ctx.clearRect(0, 0, this.labelCanvas.width, this.labelCanvas.height);
+         ctx.textAlign = 'center';
+         ctx.textBaseline = 'middle';
++        ctx.shadowColor = 'rgba(0,0,0,0)';
++        ctx.shadowBlur = 0;
+         ctx.fillStyle = '#ffffff';
+         const maxTextWidth = cellW * 0.80;
+         const maxFontSize = Math.floor(cellH * 0.60);
+@@ -942,9 +1215,7 @@
+ 
+     setAccessibilityActive(enabled) {
+         this.accessibilityActive = enabled === true;
+-        const uniforms = this.keyLabels?.material?.uniforms;
+-        if (uniforms?.accessibilityActive)
+-            uniforms.accessibilityActive.value = this.accessibilityActive ? 1 : 0;
++        this.applyLabelPaletteUniforms();
+     }
+ 
+     getDiagnostics() {
+@@ -961,6 +1232,9 @@
+             layer: this.layer,
+             shiftState: this.shiftState,
+             curveMode: this.curveMode,
++            theme: this.themeName,
++            themeAuthoredLoadState: this.themeAuthoredLoadState,
++            themeAssetSharedWithSpatialKeyboard: true,
+             keyCount: this.keyCount,
+             activeFrameWork: this.hasActiveFrameWork(),
+             keyboardPitchDegrees: THREE.MathUtils.radToDeg(SPATIAL_KEYBOARD_METRICS.keyboardPitchRadians),
+@@ -968,7 +1242,7 @@
+             usesSpatialSearchResolver: false,
+             usesSpatialVoiceInput: false,
+             usesWorkspaceHeightAdjuster: false,
+-            interactionKinds: ['controller-ray-trigger', 'hand-ray-pinch', 'direct-poke'],
++            interactionKinds: ['controller-ray-trigger', 'hand-ray-pinch', 'direct-poke', 'sun-moon-theme-switch'],
+         };
+     }
+ 
+@@ -983,6 +1257,8 @@
+             try { detachXRInteractionTarget(runtime.hitTarget); } catch { }
+         }
+         try { detachXRInteractionTarget(this.foregroundBlocker); } catch { }
++        try { detachXRInteractionTarget(this.moonHit); } catch { }
++        try { detachXRInteractionTarget(this.sunHit); } catch { }
+         disposeObjectTree(this);
+         try { this.removeFromParent(); } catch { }
+         try { this.clear(); } catch { }

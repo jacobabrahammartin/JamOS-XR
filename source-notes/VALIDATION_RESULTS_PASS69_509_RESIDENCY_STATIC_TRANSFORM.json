@@ -1,0 +1,24 @@
+{
+  "syntax": {
+    "asset_registry_node_check": "pass",
+    "asset_manifest_node_check": "pass",
+    "deploy_asset_registry_node_check": "pass",
+    "deploy_asset_manifest_node_check": "pass"
+  },
+  "manifest_import": "pass",
+  "parking_opt_in_count": 3,
+  "static_transform_opt_in_count": 11,
+  "previous_509_production_delta_exact": [
+    "src/xr/assets/JamOSXRAssetManifest.js",
+    "src/xr/assets/JamOSXRAssetRegistry.js"
+  ],
+  "pass508_to_current509_production_delta_exact": [
+    "main.js",
+    "xr/assets/JamOSXRAssetManifest.js",
+    "xr/assets/JamOSXRAssetRegistry.js",
+    "xr/assets/JamOSXRBakedUILuminanceAuthority.js"
+  ],
+  "source_glb_integrity": "31/31 byte-identical to previous 509",
+  "deploy_glb_integrity": "425/425 byte-identical to previous 509",
+  "physical_headset_test": "not run; user manual validation required"
+}

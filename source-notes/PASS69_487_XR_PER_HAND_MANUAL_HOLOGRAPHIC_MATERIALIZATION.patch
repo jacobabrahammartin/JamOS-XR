@@ -1,0 +1,739 @@
+diff -ruN pass487_baseline/src/xr/hands/XRHandDematerializationEffect.js pass487_source/src/xr/hands/XRHandDematerializationEffect.js
+--- pass487_baseline/src/xr/hands/XRHandDematerializationEffect.js	1970-01-01 00:00:00.000000000 +0000
++++ pass487_source/src/xr/hands/XRHandDematerializationEffect.js	2026-08-21 14:17:33.734493893 +0000
+@@ -0,0 +1,23 @@
++import { XR_HOLOGRAPHIC_HAND_VISUALS } from "./XRHolographicHandMaterial.js";
++
++const clamp01 = (value) => Math.max(0, Math.min(1, Number(value) || 0));
++
++// PASS69.487 — dematerialization is intentionally independent from the
++// materialization implementation. It is also an absolute-time sample and owns
++// no animation loop, frame delta, timer, renderer state, or materialize command.
++export class XRHandDematerializationEffect {
++    constructor({ durationMs = XR_HOLOGRAPHIC_HAND_VISUALS.dematerializeSeconds * 1000 } = {}) {
++        this.durationMs = Math.max(1, Number(durationMs) || 1);
++    }
++
++    getDurationMs() {
++        return this.durationMs;
++    }
++
++    sample(startMaterialization, startedAtMs, nowMs) {
++        const start = clamp01(startMaterialization);
++        const elapsed = Math.max(0, (Number(nowMs) || 0) - (Number(startedAtMs) || 0));
++        const progress = clamp01(elapsed / this.durationMs);
++        return start * (1 - progress);
++    }
++}
+diff -ruN pass487_baseline/src/xr/hands/XRHandMaterializationEffect.js pass487_source/src/xr/hands/XRHandMaterializationEffect.js
+--- pass487_baseline/src/xr/hands/XRHandMaterializationEffect.js	1970-01-01 00:00:00.000000000 +0000
++++ pass487_source/src/xr/hands/XRHandMaterializationEffect.js	2026-08-21 14:17:33.726493893 +0000
+@@ -0,0 +1,22 @@
++import { XR_HOLOGRAPHIC_HAND_VISUALS } from "./XRHolographicHandMaterial.js";
++
++const clamp01 = (value) => Math.max(0, Math.min(1, Number(value) || 0));
++
++// PASS69.487 — materialization is a pure absolute-time sample. This object owns
++// no animation loop, frame delta, timer, renderer state, or dematerialization path.
++export class XRHandMaterializationEffect {
++    constructor({ durationMs = XR_HOLOGRAPHIC_HAND_VISUALS.materializeSeconds * 1000 } = {}) {
++        this.durationMs = Math.max(1, Number(durationMs) || 1);
++    }
++
++    getDurationMs() {
++        return this.durationMs;
++    }
++
++    sample(startMaterialization, startedAtMs, nowMs) {
++        const start = clamp01(startMaterialization);
++        const elapsed = Math.max(0, (Number(nowMs) || 0) - (Number(startedAtMs) || 0));
++        const progress = clamp01(elapsed / this.durationMs);
++        return start + (1 - start) * progress;
++    }
++}
+diff -ruN pass487_baseline/src/xr/hands/XRHandPresentationAuthority.js pass487_source/src/xr/hands/XRHandPresentationAuthority.js
+--- pass487_baseline/src/xr/hands/XRHandPresentationAuthority.js	1970-01-01 00:00:00.000000000 +0000
++++ pass487_source/src/xr/hands/XRHandPresentationAuthority.js	2026-08-21 14:22:24.888733628 +0000
+@@ -0,0 +1,242 @@
++export const XR_HAND_PRESENTATION_PHASE = Object.freeze({
++    DEMATERIALIZED: "dematerialized",
++    MATERIALIZING: "materializing",
++    MATERIALIZED: "materialized",
++    DEMATERIALIZING: "dematerializing",
++});
++
++export const XR_HAND_PRESENTATION_OWNER = Object.freeze({
++    AUTOMATIC: "automatic",
++    MANUAL: "manual",
++});
++
++const AUTOMATIC_HISTORY = Object.freeze({
++    COLD: "cold",
++    WARM: "warm",
++});
++
++const ACTIVE_VISUAL_PHASES = new Set(["acquiring", "tracked", "degraded"]);
++const STABLE_PHASE_BY_TRANSITION = new Map([
++    [XR_HAND_PRESENTATION_PHASE.MATERIALIZING, XR_HAND_PRESENTATION_PHASE.MATERIALIZED],
++    [XR_HAND_PRESENTATION_PHASE.DEMATERIALIZING, XR_HAND_PRESENTATION_PHASE.DEMATERIALIZED],
++]);
++const MATERIALIZE_ACCEPTED_PHASES = new Set([
++    XR_HAND_PRESENTATION_PHASE.DEMATERIALIZED,
++    XR_HAND_PRESENTATION_PHASE.DEMATERIALIZING,
++]);
++const DEMATERIALIZE_ACCEPTED_PHASES = new Set([
++    XR_HAND_PRESENTATION_PHASE.MATERIALIZED,
++    XR_HAND_PRESENTATION_PHASE.MATERIALIZING,
++]);
++const MANUAL_COMMAND_BY_PHASE = new Map([
++    [XR_HAND_PRESENTATION_PHASE.DEMATERIALIZED, "materialize"],
++    [XR_HAND_PRESENTATION_PHASE.MATERIALIZED, "dematerialize"],
++]);
++const OWNER_BY_CAUSE = new Map([
++    ["automatic-visual-ready", XR_HAND_PRESENTATION_OWNER.AUTOMATIC],
++    ["automatic-visual-retain", XR_HAND_PRESENTATION_OWNER.AUTOMATIC],
++    ["automatic-source-release", XR_HAND_PRESENTATION_OWNER.AUTOMATIC],
++    ["manual-sprawl", XR_HAND_PRESENTATION_OWNER.MANUAL],
++]);
++
++function createRecord(handedness) {
++    return {
++        handedness,
++        phase: XR_HAND_PRESENTATION_PHASE.DEMATERIALIZED,
++        owner: XR_HAND_PRESENTATION_OWNER.AUTOMATIC,
++        automaticHistory: AUTOMATIC_HISTORY.COLD,
++        automaticObservation: "init",
++        transitionStartedAtMs: 0,
++        transitionEndsAtMs: 0,
++        transitionFromMaterialization: 0,
++        sourceEpoch: 0,
++        commandCount: 0,
++        lastCause: "init",
++        lastCommandAtMs: 0,
++    };
++}
++
++export class XRHandPresentationAuthority {
++    constructor({ materializationEffect, dematerializationEffect }) {
++        this.materializationEffect = materializationEffect;
++        this.dematerializationEffect = dematerializationEffect;
++        this.records = new Map([
++            ["left", createRecord("left")],
++            ["right", createRecord("right")],
++        ]);
++        this.manualCommands = new Map([
++            ["materialize", (handedness, nowMs) => this.materializeHand(handedness, "manual-sprawl", nowMs)],
++            ["dematerialize", (handedness, nowMs) => this.dematerializeHand(handedness, "manual-sprawl", nowMs)],
++        ]);
++        this.automaticCommands = new Map([
++            ["automatic:materialize-ready", (handedness, nowMs) => this.materializeHand(handedness, "automatic-visual-ready", nowMs)],
++            ["automatic:materialize-retain", (handedness, nowMs) => this.materializeHand(handedness, "automatic-visual-retain", nowMs)],
++            ["automatic:release", (handedness, nowMs) => this.dematerializeHand(handedness, "automatic-source-release", nowMs)],
++        ]);
++        this.sampleResolvers = new Map([
++            [XR_HAND_PRESENTATION_PHASE.DEMATERIALIZED, () => 0],
++            [XR_HAND_PRESENTATION_PHASE.MATERIALIZED, () => 1],
++            [XR_HAND_PRESENTATION_PHASE.MATERIALIZING, (record, nowMs) => this.materializationEffect.sample(record.transitionFromMaterialization, record.transitionStartedAtMs, nowMs)],
++            [XR_HAND_PRESENTATION_PHASE.DEMATERIALIZING, (record, nowMs) => this.dematerializationEffect.sample(record.transitionFromMaterialization, record.transitionStartedAtMs, nowMs)],
++        ]);
++    }
++
++    getRecord(handedness) {
++        return this.records.get(handedness) ?? null;
++    }
++
++    reset(nowMs = 0) {
++        for (const side of ["left", "right"])
++            this.records.set(side, createRecord(side));
++        const time = Number(nowMs) || 0;
++        for (const record of this.records.values()) {
++            record.lastCommandAtMs = time;
++            record.lastCause = "reset";
++        }
++    }
++
++    settleRecord(record, nowMs) {
++        const stablePhase = STABLE_PHASE_BY_TRANSITION.get(record?.phase);
++        const completionCode = Number(stablePhase !== undefined && (Number(nowMs) || 0) >= (record?.transitionEndsAtMs ?? Number.POSITIVE_INFINITY));
++        const completion = completionCode === 1 ? stablePhase : null;
++        completion && (record.phase = completion);
++        completion && (record.transitionFromMaterialization = completion === XR_HAND_PRESENTATION_PHASE.MATERIALIZED ? 1 : 0);
++        return record;
++    }
++
++    sampleMaterialization(record, nowMs) {
++        const phase = record?.phase ?? XR_HAND_PRESENTATION_PHASE.DEMATERIALIZED;
++        return this.sampleResolvers.get(phase)?.(record, nowMs) ?? 0;
++    }
++
++    materializeHand(handedness, cause, nowMs) {
++        const record = this.settleRecord(this.getRecord(handedness), nowMs);
++        const fromPhase = record?.phase;
++        const accepted = MATERIALIZE_ACCEPTED_PHASES.has(fromPhase);
++        const current = this.sampleMaterialization(record, nowMs);
++        const duration = this.materializationEffect.getDurationMs();
++        const owner = OWNER_BY_CAUSE.get(cause) ?? record?.owner ?? XR_HAND_PRESENTATION_OWNER.AUTOMATIC;
++        const transition = accepted ? {
++            phase: XR_HAND_PRESENTATION_PHASE.MATERIALIZING,
++            owner,
++            transitionStartedAtMs: Number(nowMs) || 0,
++            transitionEndsAtMs: (Number(nowMs) || 0) + duration * (1 - current),
++            transitionFromMaterialization: current,
++            commandCount: (record?.commandCount ?? 0) + 1,
++            lastCause: cause,
++            lastCommandAtMs: Number(nowMs) || 0,
++        } : null;
++        transition && Object.assign(record, transition);
++        return transition?.phase ?? record?.phase ?? XR_HAND_PRESENTATION_PHASE.DEMATERIALIZED;
++    }
++
++    dematerializeHand(handedness, cause, nowMs) {
++        const record = this.settleRecord(this.getRecord(handedness), nowMs);
++        const fromPhase = record?.phase;
++        const accepted = DEMATERIALIZE_ACCEPTED_PHASES.has(fromPhase);
++        const current = this.sampleMaterialization(record, nowMs);
++        const duration = this.dematerializationEffect.getDurationMs();
++        const owner = OWNER_BY_CAUSE.get(cause) ?? record?.owner ?? XR_HAND_PRESENTATION_OWNER.AUTOMATIC;
++        const transition = accepted ? {
++            phase: XR_HAND_PRESENTATION_PHASE.DEMATERIALIZING,
++            owner,
++            transitionStartedAtMs: Number(nowMs) || 0,
++            transitionEndsAtMs: (Number(nowMs) || 0) + duration * current,
++            transitionFromMaterialization: current,
++            commandCount: (record?.commandCount ?? 0) + 1,
++            lastCause: cause,
++            lastCommandAtMs: Number(nowMs) || 0,
++        } : null;
++        transition && Object.assign(record, transition);
++        return transition?.phase ?? record?.phase ?? XR_HAND_PRESENTATION_PHASE.DEMATERIALIZED;
++    }
++
++    consumeSprawlCommit(event, nowMs) {
++        const record = this.settleRecord(this.getRecord(event?.handedness), nowMs);
++        const command = event?.type === "manual-sprawl-commit"
++            ? MANUAL_COMMAND_BY_PHASE.get(record?.phase)
++            : null;
++        this.manualCommands.get(command)?.(event?.handedness, nowMs);
++        return command ?? "none";
++    }
++
++    observeAutomatic(handState, sourcePhase, nowMs) {
++        const record = this.settleRecord(this.getRecord(handState?.handedness), nowMs);
++        const fullRigCode = Number(handState?.capabilities?.fullVisualRigValid === true);
++        record && fullRigCode === 1 && (record.automaticHistory = AUTOMATIC_HISTORY.WARM);
++        const sourceActiveCode = Number(sourcePhase === "active" && handState?.sourcePresent === true);
++        const lifecycleCode = Number(ACTIVE_VISUAL_PHASES.has(handState?.phase));
++        const warmCode = Number(record?.automaticHistory === AUTOMATIC_HISTORY.WARM);
++        const observation = sourceActiveCode === 0
++            ? "release"
++            : fullRigCode === 1
++                ? "materialize-ready"
++                : warmCode === 1 && lifecycleCode === 1
++                    ? "materialize-retain"
++                    : "await";
++        const observationChanged = Number(record?.automaticObservation !== observation);
++        observationChanged === 1 && record && (record.automaticObservation = observation);
++        observationChanged === 1 && this.automaticCommands.get(`${record?.owner}:${observation}`)?.(handState?.handedness, nowMs);
++        return observation;
++    }
++
++    sourceReady(handedness, nowMs) {
++        const record = this.settleRecord(this.getRecord(handedness), nowMs);
++        record && Object.assign(record, {
++            owner: XR_HAND_PRESENTATION_OWNER.AUTOMATIC,
++            sourceEpoch: (record.sourceEpoch ?? 0) + 1,
++            automaticObservation: "source-ready",
++            lastCause: "source-ready",
++            lastCommandAtMs: Number(nowMs) || 0,
++        });
++        return record?.phase ?? XR_HAND_PRESENTATION_PHASE.DEMATERIALIZED;
++    }
++
++    sourceRebound(handedness, nowMs) {
++        const record = this.settleRecord(this.getRecord(handedness), nowMs);
++        record && Object.assign(record, {
++            sourceEpoch: (record.sourceEpoch ?? 0) + 1,
++            lastCause: "source-object-rebind",
++            lastCommandAtMs: Number(nowMs) || 0,
++        });
++        return record?.phase ?? XR_HAND_PRESENTATION_PHASE.DEMATERIALIZED;
++    }
++
++    sourceReleased(handedness, nowMs) {
++        const record = this.settleRecord(this.getRecord(handedness), nowMs);
++        record && Object.assign(record, {
++            owner: XR_HAND_PRESENTATION_OWNER.AUTOMATIC,
++            automaticObservation: "release",
++        });
++        return this.dematerializeHand(handedness, "automatic-source-release", nowMs);
++    }
++
++    writeRenderSample(handedness, nowMs, out) {
++        const record = this.getRecord(handedness);
++        const materialization = this.sampleMaterialization(record, nowMs);
++        out.handedness = handedness;
++        out.phase = record?.phase ?? XR_HAND_PRESENTATION_PHASE.DEMATERIALIZED;
++        out.owner = record?.owner ?? XR_HAND_PRESENTATION_OWNER.AUTOMATIC;
++        out.materialization = materialization;
++        out.visibility = materialization > 0.002 ? "visible" : "hidden";
++        return out;
++    }
++
++    getDiagnostics(nowMs = 0) {
++        return ["left", "right"].map((handedness) => {
++            const record = this.settleRecord(this.getRecord(handedness), nowMs);
++            return {
++                handedness,
++                phase: record?.phase,
++                owner: record?.owner,
++                automaticHistory: record?.automaticHistory,
++                automaticObservation: record?.automaticObservation,
++                materialization: this.sampleMaterialization(record, nowMs),
++                sourceEpoch: record?.sourceEpoch ?? 0,
++                commandCount: record?.commandCount ?? 0,
++                lastCause: record?.lastCause,
++                lastCommandAtMs: record?.lastCommandAtMs ?? 0,
++            };
++        });
++    }
++}
+diff -ruN pass487_baseline/src/xr/hands/XRHandSprawlGestureResolver.js pass487_source/src/xr/hands/XRHandSprawlGestureResolver.js
+--- pass487_baseline/src/xr/hands/XRHandSprawlGestureResolver.js	1970-01-01 00:00:00.000000000 +0000
++++ pass487_source/src/xr/hands/XRHandSprawlGestureResolver.js	2026-08-21 14:23:25.167641687 +0000
+@@ -0,0 +1,198 @@
++const FINGER_CHAINS = Object.freeze([
++    Object.freeze(["index-finger-metacarpal", "index-finger-phalanx-proximal", "index-finger-phalanx-intermediate", "index-finger-phalanx-distal", "index-finger-tip"]),
++    Object.freeze(["middle-finger-metacarpal", "middle-finger-phalanx-proximal", "middle-finger-phalanx-intermediate", "middle-finger-phalanx-distal", "middle-finger-tip"]),
++    Object.freeze(["ring-finger-metacarpal", "ring-finger-phalanx-proximal", "ring-finger-phalanx-intermediate", "ring-finger-phalanx-distal", "ring-finger-tip"]),
++    Object.freeze(["pinky-finger-metacarpal", "pinky-finger-phalanx-proximal", "pinky-finger-phalanx-intermediate", "pinky-finger-phalanx-distal", "pinky-finger-tip"]),
++]);
++
++const REQUIRED_GESTURE_JOINTS = Object.freeze([...FINGER_CHAINS.flat(), "thumb-tip"]);
++
++const PHASE = Object.freeze({
++    NEUTRAL: "neutral",
++    FIST_ARMED: "fist-armed",
++    RELEASE_REQUIRED: "release-required",
++});
++
++const SHAPE = Object.freeze({
++    NEUTRAL: "neutral",
++    FIST: "fist",
++    SPLAY: "splay",
++});
++const SHAPE_BY_CODE = Object.freeze([SHAPE.NEUTRAL, SHAPE.FIST, SHAPE.SPLAY]);
++
++const PROFILE = Object.freeze({
++    fistMaxExtensionRatio: 0.72,
++    splayMinExtensionRatio: 0.88,
++    splayMinTipSpanPalmWidths: 1.34,
++    splayMinFingerGapPalmWidths: 0.31,
++    splayMinThumbGapPalmWidths: 0.50,
++    minSprawlMs: 45,
++    maxSprawlMs: 420,
++});
++
++const clamp01 = (value) => Math.max(0, Math.min(1, Number(value) || 0));
++const validJoint = (state, name) => {
++    const joint = state?.joints?.get?.(name);
++    return joint?.valid === true ? joint : null;
++};
++const distance = (a, b) => a?.position?.distanceTo?.(b?.position) ?? Number.POSITIVE_INFINITY;
++
++function chainExtensionRatio(state, chain) {
++    const j0 = validJoint(state, chain[0]);
++    const j1 = validJoint(state, chain[1]);
++    const j2 = validJoint(state, chain[2]);
++    const j3 = validJoint(state, chain[3]);
++    const j4 = validJoint(state, chain[4]);
++    const validity = Number(j0 !== null) + Number(j1 !== null) + Number(j2 !== null) + Number(j3 !== null) + Number(j4 !== null);
++    const segmentLength = distance(j0, j1) + distance(j1, j2) + distance(j2, j3) + distance(j3, j4);
++    const chord = distance(j0, j4);
++    return validity === 5 && Number.isFinite(chord) && segmentLength > 0.001
++        ? clamp01(chord / segmentLength)
++        : 1;
++}
++
++function createRecord(handedness) {
++    return {
++        handedness,
++        phase: PHASE.NEUTRAL,
++        armedAtMs: 0,
++        commitCount: 0,
++        lastShape: SHAPE.NEUTRAL,
++        lastObservation: "init",
++        lastCommitAtMs: 0,
++    };
++}
++
++export class XRHandSprawlGestureResolver {
++    constructor() {
++        this.records = new Map([
++            ["left", createRecord("left")],
++            ["right", createRecord("right")],
++        ]);
++        this.transitionsByPhase = new Map([
++            [PHASE.NEUTRAL, new Map([
++                [SHAPE.FIST, { phase: PHASE.FIST_ARMED, action: "arm" }],
++            ])],
++            [PHASE.FIST_ARMED, new Map([
++                ["fist", { phase: PHASE.FIST_ARMED, action: "hold" }],
++                ["opening", { phase: PHASE.FIST_ARMED, action: "hold" }],
++                ["splay-fast", { phase: PHASE.RELEASE_REQUIRED, action: "commit" }],
++                ["expired", { phase: PHASE.NEUTRAL, action: "reset" }],
++            ])],
++            [PHASE.RELEASE_REQUIRED, new Map([
++                [SHAPE.SPLAY, { phase: PHASE.RELEASE_REQUIRED, action: "hold" }],
++                [SHAPE.FIST, { phase: PHASE.FIST_ARMED, action: "arm" }],
++                [SHAPE.NEUTRAL, { phase: PHASE.NEUTRAL, action: "reset" }],
++            ])],
++        ]);
++        this.observationResolvers = new Map([
++            [PHASE.NEUTRAL, (_record, shape) => shape],
++            [PHASE.FIST_ARMED, (record, shape, nowMs) => {
++                const elapsed = Math.max(0, (Number(nowMs) || 0) - (record?.armedAtMs ?? 0));
++                return elapsed > PROFILE.maxSprawlMs
++                    ? "expired"
++                    : shape === SHAPE.SPLAY && elapsed >= PROFILE.minSprawlMs
++                        ? "splay-fast"
++                        : shape === SHAPE.FIST
++                            ? "fist"
++                            : "opening";
++            }],
++            [PHASE.RELEASE_REQUIRED, (_record, shape) => shape],
++        ]);
++    }
++
++    getRecord(handedness) {
++        return this.records.get(handedness) ?? null;
++    }
++
++    reset() {
++        for (const side of ["left", "right"])
++            this.records.set(side, createRecord(side));
++    }
++
++    prepareSourceReentry(handedness) {
++        const record = this.getRecord(handedness);
++        record && Object.assign(record, createRecord(handedness), { lastObservation: "source-reentry" });
++    }
++
++    releaseSource(handedness) {
++        const record = this.getRecord(handedness);
++        record && Object.assign(record, createRecord(handedness), { lastObservation: "source-release" });
++    }
++
++    resolveShape(state) {
++        let validGestureJoints = 0;
++        for (let i = 0; i < REQUIRED_GESTURE_JOINTS.length; i++)
++            validGestureJoints += Number(validJoint(state, REQUIRED_GESTURE_JOINTS[i]) !== null);
++        const geometryCode = Number(validGestureJoints === REQUIRED_GESTURE_JOINTS.length);
++        const r0 = chainExtensionRatio(state, FINGER_CHAINS[0]);
++        const r1 = chainExtensionRatio(state, FINGER_CHAINS[1]);
++        const r2 = chainExtensionRatio(state, FINGER_CHAINS[2]);
++        const r3 = chainExtensionRatio(state, FINGER_CHAINS[3]);
++        const meanExtension = (r0 + r1 + r2 + r3) * 0.25;
++        const indexMeta = validJoint(state, "index-finger-metacarpal");
++        const pinkyMeta = validJoint(state, "pinky-finger-metacarpal");
++        const indexTip = validJoint(state, "index-finger-tip");
++        const middleTip = validJoint(state, "middle-finger-tip");
++        const ringTip = validJoint(state, "ring-finger-tip");
++        const pinkyTip = validJoint(state, "pinky-finger-tip");
++        const thumbTip = validJoint(state, "thumb-tip");
++        const palmWidth = Math.max(0.035, distance(indexMeta, pinkyMeta));
++        const tipSpan = distance(indexTip, pinkyTip) / palmWidth;
++        const fingerGap = Math.min(
++            distance(indexTip, middleTip),
++            distance(middleTip, ringTip),
++            distance(ringTip, pinkyTip),
++        ) / palmWidth;
++        const thumbGap = distance(thumbTip, indexTip) / palmWidth;
++        const fistScore = clamp01((PROFILE.fistMaxExtensionRatio - meanExtension) / 0.20 + 0.5);
++        const extensionScore = clamp01((meanExtension - PROFILE.splayMinExtensionRatio) / 0.10 + 0.5);
++        const spanScore = clamp01((tipSpan - PROFILE.splayMinTipSpanPalmWidths) / 0.30 + 0.5);
++        const gapScore = clamp01((fingerGap - PROFILE.splayMinFingerGapPalmWidths) / 0.18 + 0.5);
++        const thumbScore = clamp01((thumbGap - PROFILE.splayMinThumbGapPalmWidths) / 0.28 + 0.5);
++        const splayScore = Math.min(extensionScore, spanScore, gapScore, thumbScore);
++        const splayCode = geometryCode * Number(splayScore >= 0.68);
++        const fistCode = geometryCode * Number(fistScore >= 0.72) * (1 - splayCode);
++        return SHAPE_BY_CODE[fistCode + splayCode * 2];
++    }
++
++    resolveObservation(record, shape, nowMs) {
++        return this.observationResolvers.get(record?.phase)?.(record, shape, nowMs) ?? SHAPE.NEUTRAL;
++    }
++
++    observe(handState, nowMs) {
++        const record = this.getRecord(handState?.handedness);
++        const shape = this.resolveShape(handState);
++        const observation = this.resolveObservation(record, shape, nowMs);
++        const transition = this.transitionsByPhase.get(record?.phase)?.get(observation);
++        const nextPhase = transition?.phase ?? record?.phase ?? PHASE.NEUTRAL;
++        const action = transition?.action ?? "hold";
++        const nextArmedAt = action === "arm" ? Number(nowMs) || 0 : record?.armedAtMs ?? 0;
++        const nextCommitCount = action === "commit" ? (record?.commitCount ?? 0) + 1 : record?.commitCount ?? 0;
++        const nextCommitAt = action === "commit" ? Number(nowMs) || 0 : record?.lastCommitAtMs ?? 0;
++        record && (record.phase = nextPhase);
++        record && (record.armedAtMs = nextArmedAt);
++        record && (record.commitCount = nextCommitCount);
++        record && (record.lastShape = shape);
++        record && (record.lastObservation = observation);
++        record && (record.lastCommitAtMs = nextCommitAt);
++        return action === "commit"
++            ? Object.freeze({ type: "manual-sprawl-commit", handedness: handState?.handedness, atMs: Number(nowMs) || 0 })
++            : null;
++    }
++
++    getDiagnostics() {
++        return ["left", "right"].map((handedness) => {
++            const record = this.getRecord(handedness);
++            return {
++                handedness,
++                phase: record?.phase,
++                armedAtMs: record?.armedAtMs ?? 0,
++                commitCount: record?.commitCount ?? 0,
++                lastShape: record?.lastShape,
++                lastObservation: record?.lastObservation,
++                lastCommitAtMs: record?.lastCommitAtMs ?? 0,
++            };
++        });
++    }
++}
+diff -ruN pass487_baseline/src/xr/hands/XRHolographicHandRenderer.js pass487_source/src/xr/hands/XRHolographicHandRenderer.js
+--- pass487_baseline/src/xr/hands/XRHolographicHandRenderer.js	2026-08-21 12:05:30.000000000 +0000
++++ pass487_source/src/xr/hands/XRHolographicHandRenderer.js	2026-08-21 14:28:27.441976044 +0000
+@@ -1,7 +1,7 @@
+ import * as THREE from "three";
+ import { createGLTFLoader } from "../../gltf/createGLTFLoader.js";
+ import { XR_HAND_JOINTS } from "./XRHandJointSampler.js";
+-import { createXRHolographicHandMaterial, XR_HOLOGRAPHIC_HAND_VISUALS } from "./XRHolographicHandMaterial.js";
++import { createXRHolographicHandMaterial } from "./XRHolographicHandMaterial.js";
+ 
+ const HAND_ASSETS = Object.freeze({
+     left: "/assets/xr/hands/holographic/left.glb",
+@@ -11,14 +11,6 @@
+ const ONE = new THREE.Vector3(1, 1, 1);
+ const FAR_TIP = new THREE.Vector3(999, 999, 999);
+ 
+-function moveToward(current, target, maxDelta) {
+-    if (current < target)
+-        return Math.min(target, current + maxDelta);
+-    if (current > target)
+-        return Math.max(target, current - maxDelta);
+-    return current;
+-}
+-
+ function disposeMaterial(material) {
+     if (Array.isArray(material)) {
+         for (const item of material)
+@@ -28,10 +20,15 @@
+     material?.dispose?.();
+ }
+ 
++// PASS69.487 — presentation renderer only. Automatic/manual presentation truth
++// lives in XRHandPresentationAuthority. The renderer samples absolute transition
++// time; it owns no visibility state machine, no frame-delta integration, and no
++// materialize/dematerialize command routing.
+ export class XRHolographicHandRenderer {
+     suppressedHandedness = new Set();
+-    constructor({ scene }) {
++    constructor({ scene, presentationAuthority }) {
+         this.scene = scene;
++        this.presentationAuthority = presentationAuthority;
+         this.entries = new Map();
+         this.loadRevision = 0;
+         this.started = false;
+@@ -122,9 +119,13 @@
+             material,
+             boneByJointName,
+             jointParent,
+-            materialization: 0,
+-            targetMaterialization: 0,
+-            everPresented: false,
++            presentationSample: {
++                handedness: side,
++                phase: "dematerialized",
++                owner: "automatic",
++                materialization: 0,
++                visibility: "hidden",
++            },
+         };
+     }
+ 
+@@ -137,40 +138,33 @@
+             this.suppressedHandedness.delete(handedness);
+     }
+ 
+-    update(handStates, dt = 1 / 72, nowMs = performance.now()) {
++    update(handStates, nowMs = performance.now()) {
+         if (this.disposed || !this.started)
+             return;
+-        const clampedDt = Math.max(1 / 240, Math.min(0.1, Number.isFinite(dt) ? dt : 1 / 72));
+         const timeSeconds = (Number(nowMs) || 0) / 1000;
+         for (let i = 0; i < handStates.length; i++) {
+             const state = handStates[i];
+             const entry = this.entries.get(state?.handedness);
+             if (!entry)
+                 continue;
+-            this.updateEntry(entry, state, clampedDt, timeSeconds);
++            this.updateEntry(entry, state, timeSeconds, nowMs);
+         }
+     }
+ 
+-    updateEntry(entry, state, dt, timeSeconds) {
+-        const fullRig = state?.capabilities?.fullVisualRigValid === true;
+-        const sourceSuppressed = this.suppressedHandedness.has(state?.handedness);
+-        const lifecycleLive = !sourceSuppressed && (state?.phase === "acquiring" || state?.phase === "tracked" || state?.phase === "degraded");
+-        if (fullRig)
+-            entry.everPresented = true;
+-        entry.targetMaterialization = !sourceSuppressed && (fullRig || (entry.everPresented && lifecycleLive)) ? 1 : 0;
+-
++    updateEntry(entry, state, timeSeconds, nowMs) {
+         if (state?.validJoints > 0)
+             this.applyJointPose(entry, state);
+ 
+-        const duration = entry.targetMaterialization > entry.materialization
+-            ? XR_HOLOGRAPHIC_HAND_VISUALS.materializeSeconds
+-            : XR_HOLOGRAPHIC_HAND_VISUALS.dematerializeSeconds;
+-        const maxDelta = duration > 0 ? dt / duration : 1;
+-        entry.materialization = moveToward(entry.materialization, entry.targetMaterialization, maxDelta);
+-        entry.root.visible = entry.materialization > 0.002 || entry.targetMaterialization > 0;
++        const sample = this.presentationAuthority?.writeRenderSample?.(
++            state?.handedness,
++            nowMs,
++            entry.presentationSample,
++        ) ?? entry.presentationSample;
++        const sourceSuppressed = this.suppressedHandedness.has(state?.handedness);
++        entry.root.visible = !sourceSuppressed && sample.visibility === "visible";
+ 
+         const uniforms = entry.material.uniforms;
+-        uniforms.uMaterialization.value = entry.materialization;
++        uniforms.uMaterialization.value = sample.materialization;
+         if (entry.root.visible)
+             uniforms.uTime.value = timeSeconds;
+ 
+@@ -203,15 +197,21 @@
+         }
+     }
+ 
+-    getDiagnostics() {
++    getDiagnostics(nowMs = performance.now()) {
++        const presentation = new Map(
++            (this.presentationAuthority?.getDiagnostics?.(nowMs) ?? []).map((record) => [record.handedness, record]),
++        );
+         const out = [];
+         for (const side of ["left", "right"]) {
+             const entry = this.entries.get(side);
++            const state = presentation.get(side);
+             out.push({
+                 side,
+                 loaded: !!entry,
+                 visible: entry?.root?.visible === true,
+-                materialization: Number(entry?.materialization ?? 0),
++                materialization: Number(state?.materialization ?? 0),
++                presentationPhase: state?.phase ?? "dematerialized",
++                presentationOwner: state?.owner ?? "automatic",
+                 mappedJoints: Number(entry?.boneByJointName?.size ?? 0),
+             });
+         }
+diff -ruN pass487_baseline/src/xr/hands/XRImmersiveHandRuntimeAuthority.js pass487_source/src/xr/hands/XRImmersiveHandRuntimeAuthority.js
+--- pass487_baseline/src/xr/hands/XRImmersiveHandRuntimeAuthority.js	2026-08-21 12:54:28.000000000 +0000
++++ pass487_source/src/xr/hands/XRImmersiveHandRuntimeAuthority.js	2026-08-21 14:28:27.442561576 +0000
+@@ -3,6 +3,10 @@
+ import { XRPhysicalPokeSystem } from "./XRPhysicalPokeSystem.js";
+ import { XRImmersiveCardRailHandInteraction } from "./XRImmersiveCardRailHandInteraction.js";
+ import { XRHolographicHandRenderer } from "./XRHolographicHandRenderer.js";
++import { XRHandSprawlGestureResolver } from "./XRHandSprawlGestureResolver.js";
++import { XRHandPresentationAuthority } from "./XRHandPresentationAuthority.js";
++import { XRHandMaterializationEffect } from "./XRHandMaterializationEffect.js";
++import { XRHandDematerializationEffect } from "./XRHandDematerializationEffect.js";
+ import { XRHandRayPointerSystem, XR_HAND_RAY_INTERACTION_TYPE, XR_HAND_RAIL_GESTURE_INTERACTION_TYPE, XR_HAND_RAY_PARTICIPATION } from "./XRHandRayPointerSystem.js";
+ import { XRIndexAimResolver } from "./XRIndexAimResolver.js";
+ import { XRStructuralPointerFrameResolver } from "./XRStructuralPointerFrameResolver.js";
+@@ -213,7 +217,17 @@
+         this.sampler = new XRHandJointSampler();
+         this.poke = new XRPhysicalPokeSystem();
+         this.immersiveCards = new XRImmersiveCardRailHandInteraction();
+-        this.holographicHands = new XRHolographicHandRenderer({ scene });
++        this.handMaterializationEffect = new XRHandMaterializationEffect();
++        this.handDematerializationEffect = new XRHandDematerializationEffect();
++        this.handPresentation = new XRHandPresentationAuthority({
++            materializationEffect: this.handMaterializationEffect,
++            dematerializationEffect: this.handDematerializationEffect,
++        });
++        this.handSprawlGesture = new XRHandSprawlGestureResolver();
++        this.holographicHands = new XRHolographicHandRenderer({
++            scene,
++            presentationAuthority: this.handPresentation,
++        });
+         this.indexAim = new XRIndexAimResolver();
+         this.structuralPointerFrame = new XRStructuralPointerFrameResolver({ scene });
+         this.pointerLifecycle = new XRHandPointerLifecycleAuthority();
+@@ -250,6 +264,8 @@
+         this.structuralPointerFrame.reset?.();
+         this.pointerLifecycle.reset?.();
+         this.confirmGesture.reset?.();
++        this.handSprawlGesture.reset?.();
++        this.handPresentation.reset?.(performance.now());
+         this.sampler.attachSession?.(session ?? null);
+         this.holographicHands.start();
+         for (const lane of this.handLaneBySide.values()) {
+@@ -284,6 +300,8 @@
+             structuralPointerFrame: this.structuralPointerFrame.getDiagnostics?.() ?? [],
+             pointerLifecycle: this.pointerLifecycle.getDiagnostics?.() ?? [],
+             precisionConfirm: this.confirmGesture.getDiagnostics?.() ?? [],
++            manualSprawlGesture: this.handSprawlGesture.getDiagnostics?.() ?? [],
++            handPresentation: this.handPresentation.getDiagnostics?.(performance.now()) ?? [],
+             handRay: this.handRay.getDiagnostics?.() ?? [],
+             immersiveRailGestures: this.gestures.getDiagnostics?.() ?? null,
+             sourceLanes: Array.from(this.handLaneBySide.values()).map((lane) => ({
+@@ -378,6 +396,9 @@
+             lane.interactionArmed = false;
+             this.pointerLifecycle.prepareSourceReentry?.(handedness);
+             this.confirmGesture.prepareSourceReentry?.(handedness);
++            this.handSprawlGesture.prepareSourceReentry?.(handedness);
++            const presentationSourceCommand = sourceChanged ? "sourceRebound" : "sourceReady";
++            this.handPresentation?.[presentationSourceCommand]?.(handedness, nowMs);
+         }
+         if (!lane.interactionArmed) {
+             const primaryNeutral = handState?.pinch !== true && handState?.runtimeSelect !== true;
+@@ -397,6 +418,9 @@
+         this.arbiter?.releaseSource?.(sourceId, reason);
+         this.indexAim.suspend?.(handedness, nowMs);
+         this.structuralPointerFrame.suspend?.(handedness, nowMs);
++        this.handSprawlGesture.releaseSource?.(handedness);
++        const presentationReleaseCommand = reason === "hand-source-object-rebind" ? null : "sourceReleased";
++        this.handPresentation?.[presentationReleaseCommand]?.(handedness, nowMs);
+         // Pointer lifecycle preference is intentionally preserved across temporary
+         // same-side controller ownership; no pointerLifecycle.reset() occurs here.
+     }
+@@ -416,10 +440,18 @@
+         gestureHands.length = 0;
+         for (let i = 0; i < hands.length; i++) {
+             const hand = hands[i];
+-            if (this.reconcileHandLane(hand, nowMs))
++            const interactionReady = this.reconcileHandLane(hand, nowMs);
++            const sourcePhase = this.getHandLane(hand?.handedness)?.active === true ? "active" : "inactive";
++            this.handPresentation.observeAutomatic?.(hand, sourcePhase, nowMs);
++            if (interactionReady) {
+                 gestureHands.push(hand);
++                this.handPresentation.consumeSprawlCommit?.(
++                    this.handSprawlGesture.observe?.(hand, nowMs),
++                    nowMs,
++                );
++            }
+         }
+-        this.holographicHands.update(hands, dt, nowMs);
++        this.holographicHands.update(hands, nowMs);
+         this.gestures.reconcileAuthoritativeMode(gestureHands, nowMs);
+         if (this.gestures.consumeModeDeactivated()) {
+             this.handRay.cancelTelekinesisCaptures?.(
+@@ -830,6 +862,8 @@
+         this.structuralPointerFrame.dispose?.();
+         this.pointerLifecycle.reset?.();
+         this.confirmGesture.reset?.();
++        this.handSprawlGesture.reset?.();
++        this.handPresentation.reset?.(performance.now());
+         this.handRay.dispose?.(this.arbiter, this.events);
+         this.holographicHands.dispose?.();
+         this.session = null;

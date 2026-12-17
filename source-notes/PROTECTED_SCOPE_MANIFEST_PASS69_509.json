@@ -1,0 +1,145 @@
+{
+  "pass": "PASS69.509",
+  "baseline": "PASS69.508",
+  "umbrella": "ZENITH PERFORMANCE FOUNDATION",
+  "checkpoint": "XRWB + indexed compiler + residency/static transforms + Contact GPU page ring",
+  "production_files_changed": [
+    "src/main.js",
+    "src/xr/assets/JamOSXRBakedUILuminanceAuthority.js",
+    "src/xr/assets/JamOSXRAssetManifest.js",
+    "src/xr/assets/JamOSXRAssetRegistry.js",
+    "src/xr/contact/XRWebSnapshotDocumentSession.js",
+    "src/xr/contact/XRWebSnapshotSurface.js"
+  ],
+  "xrwb_navigation_semantics_changed": false,
+  "immersive_input_semantics_changed": false,
+  "visual_assets_changed": false,
+  "protected_files": [
+    {
+      "path": "src/input/XRBrowserWebRailNavigation.js",
+      "bytes": 1791,
+      "sha256": "8090fdc73dee31e972cae0954fc3f2a847423628696c1bb8cba55b2393290c90",
+      "changed_in_pass69_509": false
+    },
+    {
+      "path": "src/CardRail.js",
+      "bytes": 304479,
+      "sha256": "4c1caeaa373f2859c6eb9327e726c17b9dbc0f5d02a1c43cff7affb35882f833",
+      "changed_in_pass69_509": false
+    },
+    {
+      "path": "src/JamOSBrowserSurfaceAuthority.js",
+      "bytes": 20325,
+      "sha256": "f34712fbd2539ceee84f520bc4b6d3d02464fb755c6d737f4c247b130e63fe9e",
+      "changed_in_pass69_509": false
+    },
+    {
+      "path": "src/JamOSWebAdapter.js",
+      "bytes": 3428,
+      "sha256": "6d27c6d9bfea09c5c19e6c506b3d79659ac07c77f32726d10337efc2640a0d3d",
+      "changed_in_pass69_509": false
+    },
+    {
+      "path": "src/BrowserAnimationOwnershipGate.js",
+      "bytes": 7083,
+      "sha256": "a6e890613bbec5ada6c118df3b3d3de369336fcd70d50209f60a2fe477b20a23",
+      "changed_in_pass69_509": false
+    },
+    {
+      "path": "src/DOMPresenterEventGuard.js",
+      "bytes": 2004,
+      "sha256": "04903bf7af126cca9ab788fcdcb54034b19334e76b88f0284eeb99aa4d7357b2",
+      "changed_in_pass69_509": false
+    },
+    {
+      "path": "src/XRInputRaycaster.js",
+      "bytes": 105028,
+      "sha256": "56f3ddbc25bbb9ef98edf70d4ec114bb5e8672f62ebab6d5c070a0b39c2b44c8",
+      "changed_in_pass69_509": false
+    },
+    {
+      "path": "src/xr/input/XRInputSourceRegistry.js",
+      "bytes": 16630,
+      "sha256": "34b1c6bec45843f29534ae7d8cf5af504c68aeaf2cb12bd3c5e59b40ef433131",
+      "changed_in_pass69_509": false
+    },
+    {
+      "path": "src/xr/hands/XRHandJointSampler.js",
+      "bytes": 23736,
+      "sha256": "59ab8a733acd386b6906d18fb657c8fb8067a08f7c56a2303e9320192fcb675c",
+      "changed_in_pass69_509": false
+    },
+    {
+      "path": "src/xr/hands/XRControllerHandGraspSolver.js",
+      "bytes": 100370,
+      "sha256": "a3c46d348f6693df18fc3084b25c33dd8c651b4d8edb1587c9ca32abf7c32cbf",
+      "changed_in_pass69_509": false
+    },
+    {
+      "path": "src/xr/hands/XRImmersiveHandRuntimeAuthority.js",
+      "bytes": 75915,
+      "sha256": "139e676ccd6e53a433acec64ea14fbcb2ddcff5bcf5f70d46dfacf80bf26dbcf",
+      "changed_in_pass69_509": false
+    },
+    {
+      "path": "src/xr/hands/XRPerSideLimbMotionAuthority.js",
+      "bytes": 6149,
+      "sha256": "3e6242e45461b5c89b4f9297106d6f559349b69008e901488d9636302a8f5068",
+      "changed_in_pass69_509": false
+    },
+    {
+      "path": "src/xr/hands/XRPhysicalPokeSystem.js",
+      "bytes": 35110,
+      "sha256": "7a40c2d8b7e89f1fac66c1fa0a59ade23c2584a8dce552366e4c5ee883ecd693",
+      "changed_in_pass69_509": false
+    },
+    {
+      "path": "src/xr/hands/XRHandGrabDragSystem.js",
+      "bytes": 9039,
+      "sha256": "0515144d2d012ea940b1839db7f7b48688f97fd20a608f846b7c6d1273a888a3",
+      "changed_in_pass69_509": false
+    },
+    {
+      "path": "src/xr/hands/XRHandRayPointerSystem.js",
+      "bytes": 61625,
+      "sha256": "d1e5bd20817c3ce71a642a333fbacbd12cb0451fd7c279f6d5e08e1505e765b1",
+      "changed_in_pass69_509": false
+    }
+  ],
+  "implemented_workstreams": [
+    "XR-browser-web zero-semantic-difference hot-path cleanup",
+    "indexed-preserving XR presentation compiler foundation",
+    "dormant scene-graph parking + static-transform certification",
+    "Contact XR GPU page ring / bounded direct-page texture residency"
+  ],
+  "runtime_geometry_compilation_changed": true,
+  "authored_visual_output_intended_changed": false,
+  "semantic_batch_merging_enabled": false,
+  "presentation_compiler_change": {
+    "path": "src/xr/assets/JamOSXRBakedUILuminanceAuthority.js",
+    "previous_checkpoint_sha256": "9380b3e266d48da75a9a5c142adc3d96a7de3e215087e5b3bb0c95b3a350ccca",
+    "current_sha256": "e83bf10b9b891e6d1fb70cafaf800d408f4744cd2329c117443544fe9978a470",
+    "legacy_forced_deindex_removed": true,
+    "source_index_preservation_enabled": true,
+    "minimal_rgba_boundary_split_enabled": true
+  },
+  "contact_input_semantics_changed": false,
+  "contact_snapshot_assets_changed": false,
+  "contact_gpu_page_ring": {
+    "changed_files": [
+      "src/xr/contact/XRWebSnapshotDocumentSession.js",
+      "src/xr/contact/XRWebSnapshotSurface.js"
+    ],
+    "slot_count": 3,
+    "ordinary_ready_scroll_canvas_reupload": false,
+    "source_page_resolution": [
+      3360,
+      2000
+    ],
+    "source_page_count": 9,
+    "page_cache_hard_bounded": true,
+    "controller_scroll_semantics_changed": false,
+    "hand_scroll_semantics_changed": false,
+    "panel_lifecycle_changed": false
+  }
+}

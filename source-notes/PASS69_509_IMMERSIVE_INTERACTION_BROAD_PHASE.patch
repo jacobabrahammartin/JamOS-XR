@@ -1,0 +1,216 @@
+--- /mnt/data/pass69_509_broadphase_prevsrc/src/xr/input/XRInteractionTargetRegistry.js	2026-08-18 19:06:58.000000000 +0000
++++ /mnt/data/pass69_509_broadphase_work/srcpkg/src/xr/input/XRInteractionTargetRegistry.js	2026-08-27 01:00:47.505485262 +0000
+@@ -39,7 +39,23 @@
+     cacheRevision = -1;
+     cachedAllTargets = [];
+     filteredTargetScratch = [];
++    broadPhaseCandidateScratch = [];
+     intersectionScratch = [];
++    broadPhaseShadowIntersectionScratch = [];
++    broadPhaseShadowHitScratch = [];
++    broadPhaseSphereScratch = new THREE.Sphere();
++    broadPhaseEnabled = true;
++    broadPhaseDisabledReason = null;
++    broadPhaseShadowValidationEnabled = true;
++    broadPhaseShadowValidatedRevision = -1;
++    broadPhaseRaycasts = 0;
++    broadPhaseInputObjects = 0;
++    broadPhaseCandidateObjects = 0;
++    broadPhaseRejectedObjects = 0;
++    broadPhaseBypassedObjects = 0;
++    broadPhaseShadowSamples = 0;
++    broadPhaseShadowMismatches = 0;
++    broadPhaseLastShadowMismatch = null;
+     laneCache = new Map();
+     laneCacheHits = 0;
+     laneCacheMisses = 0;
+@@ -520,14 +536,87 @@
+         }
+         return result;
+     }
+-    raycastRegisteredTargets(raycaster, roots, out, modality, interactionType) {
++    setBroadPhaseEnabled(enabled) {
++        this.broadPhaseEnabled = enabled !== false;
++        this.broadPhaseDisabledReason = this.broadPhaseEnabled ? null : 'manual-disable';
++    }
++    setBroadPhaseShadowValidationEnabled(enabled) {
++        this.broadPhaseShadowValidationEnabled = enabled === true;
++        this.broadPhaseShadowValidatedRevision = -1;
++    }
++    isBroadPhaseEligibleObject(object) {
++        if (!object?.isMesh)
++            return false;
++        if (object.isSkinnedMesh || object.isInstancedMesh)
++            return false;
++        if (object.raycast !== THREE.Mesh.prototype.raycast)
++            return false;
++        const sphere = object.geometry?.boundingSphere ?? null;
++        if (!sphere)
++            return false;
++        if (!Number.isFinite(sphere.radius) || sphere.radius < 0)
++            return false;
++        return true;
++    }
++    getBroadPhaseCandidates(raycaster, objects, modality) {
++        // PASS69.509 ZENITH: this broad phase is deliberately limited to the
++        // immersive controller/hand lanes. It never owns target selection; it can
++        // only reject stock Mesh objects whose existing geometry bounding sphere
++        // provably does not intersect the same ray used by Three.js Mesh.raycast.
++        // Any uncertainty (custom raycaster, skinning, instancing, missing bounds)
++        // passes straight through to the exact resolver.
++        if (!this.broadPhaseEnabled || (modality !== 'controller' && modality !== 'hand'))
++            return objects;
++        const result = this.broadPhaseCandidateScratch;
++        result.length = 0;
++        this.broadPhaseRaycasts += 1;
++        this.broadPhaseInputObjects += objects.length;
++        const ray = raycaster?.ray ?? null;
++        const finiteRay = ray
++            && Number.isFinite(ray.origin?.x)
++            && Number.isFinite(ray.origin?.y)
++            && Number.isFinite(ray.origin?.z)
++            && Number.isFinite(ray.direction?.x)
++            && Number.isFinite(ray.direction?.y)
++            && Number.isFinite(ray.direction?.z);
++        if (!finiteRay) {
++            for (let i = 0; i < objects.length; i++)
++                result.push(objects[i]);
++            this.broadPhaseBypassedObjects += objects.length;
++            this.broadPhaseCandidateObjects += result.length;
++            return result;
++        }
++        for (let i = 0; i < objects.length; i++) {
++            const object = objects[i];
++            if (!this.isBroadPhaseEligibleObject(object)) {
++                result.push(object);
++                this.broadPhaseBypassedObjects += 1;
++                continue;
++            }
++            this.broadPhaseSphereScratch.copy(object.geometry.boundingSphere).applyMatrix4(object.matrixWorld);
++            const worldSphere = this.broadPhaseSphereScratch;
++            const finiteWorldSphere = Number.isFinite(worldSphere.center.x)
++                && Number.isFinite(worldSphere.center.y)
++                && Number.isFinite(worldSphere.center.z)
++                && Number.isFinite(worldSphere.radius)
++                && worldSphere.radius >= 0;
++            if (!finiteWorldSphere) {
++                result.push(object);
++                this.broadPhaseBypassedObjects += 1;
++                continue;
++            }
++            if (ray.intersectsSphere(worldSphere)) {
++                result.push(object);
++            }
++            else {
++                this.broadPhaseRejectedObjects += 1;
++            }
++        }
++        this.broadPhaseCandidateObjects += result.length;
++        return result;
++    }
++    resolveRegisteredIntersections(intersections, out) {
+         out.length = 0;
+-        const objects = this.getRaycastObjectsForRoots(roots ?? [], modality, interactionType);
+-        const previousLayerMask = raycaster.layers.mask;
+-        raycaster.layers.set(XR_INTERACTION_LAYER);
+-        this.intersectionScratch.length = 0;
+-        const intersections = raycaster.intersectObjects(objects, false, this.intersectionScratch);
+-        raycaster.layers.mask = previousLayerMask;
+         let nearestOccluderDistance = Number.POSITIVE_INFINITY;
+         for (let i = 0; i < intersections.length; i++) {
+             const intersection = intersections[i];
+@@ -562,6 +651,69 @@
+         }
+         return out;
+     }
++    shouldRunBroadPhaseShadowSample(sourceCount, candidateCount) {
++        if (!this.broadPhaseShadowValidationEnabled)
++            return false;
++        if (candidateCount >= sourceCount)
++            return false;
++        return this.broadPhaseShadowValidatedRevision !== this.revision;
++    }
++    compareBroadPhaseShadowResult(optimizedOut, shadowOut, modality, interactionType, sourceCount, candidateCount) {
++        this.broadPhaseShadowSamples += 1;
++        const optimized = optimizedOut[0] ?? null;
++        const shadow = shadowOut[0] ?? null;
++        const optimizedId = optimized?.target?.id ?? null;
++        const shadowId = shadow?.target?.id ?? null;
++        const distanceDelta = optimized && shadow
++            ? Math.abs(Number(optimized.distance ?? 0) - Number(shadow.distance ?? 0))
++            : 0;
++        const sameObject = (optimized?.object ?? null) === (shadow?.object ?? null);
++        const equivalent = optimizedId === shadowId && sameObject && distanceDelta <= 0.0005;
++        this.broadPhaseShadowValidatedRevision = this.revision;
++        if (equivalent)
++            return true;
++        this.broadPhaseShadowMismatches += 1;
++        this.broadPhaseLastShadowMismatch = {
++            modality: modality ?? null,
++            interactionType: interactionType ?? null,
++            optimizedTargetId: optimizedId,
++            shadowTargetId: shadowId,
++            optimizedDistance: optimized?.distance ?? null,
++            shadowDistance: shadow?.distance ?? null,
++            distanceDelta,
++            sourceCount,
++            candidateCount,
++            revision: this.revision,
++        };
++        // Fail closed: the exact legacy/full-object result owns this sampled
++        // interaction and the broad phase retires itself for the session.
++        optimizedOut.length = 0;
++        if (shadow)
++            optimizedOut.push(shadow);
++        this.broadPhaseEnabled = false;
++        this.broadPhaseDisabledReason = 'shadow-mismatch';
++        return false;
++    }
++    raycastRegisteredTargets(raycaster, roots, out, modality, interactionType) {
++        out.length = 0;
++        const objects = this.getRaycastObjectsForRoots(roots ?? [], modality, interactionType);
++        const candidates = this.getBroadPhaseCandidates(raycaster, objects, modality);
++        const runShadowSample = candidates !== objects
++            && this.shouldRunBroadPhaseShadowSample(objects.length, candidates.length);
++        const previousLayerMask = raycaster.layers.mask;
++        raycaster.layers.set(XR_INTERACTION_LAYER);
++        this.intersectionScratch.length = 0;
++        const intersections = raycaster.intersectObjects(candidates, false, this.intersectionScratch);
++        this.resolveRegisteredIntersections(intersections, out);
++        if (runShadowSample) {
++            this.broadPhaseShadowIntersectionScratch.length = 0;
++            const shadowIntersections = raycaster.intersectObjects(objects, false, this.broadPhaseShadowIntersectionScratch);
++            this.resolveRegisteredIntersections(shadowIntersections, this.broadPhaseShadowHitScratch);
++            this.compareBroadPhaseShadowResult(out, this.broadPhaseShadowHitScratch, modality, interactionType, objects.length, candidates.length);
++        }
++        raycaster.layers.mask = previousLayerMask;
++        return out;
++    }
+     getDiagnostics() {
+         return {
+             count: this.targetsById.size,
+@@ -580,6 +732,24 @@
+             laneCacheHits: this.laneCacheHits,
+             laneCacheMisses: this.laneCacheMisses,
+             laneCache: Array.from(this.laneCache.entries()).map(([lane, entry]) => ({ lane, revision: entry.revision, objects: entry.objects.length })),
++            broadPhase: {
++                enabled: this.broadPhaseEnabled,
++                disabledReason: this.broadPhaseDisabledReason,
++                eligibleModalities: ['controller', 'hand'],
++                raycasts: this.broadPhaseRaycasts,
++                inputObjects: this.broadPhaseInputObjects,
++                candidateObjects: this.broadPhaseCandidateObjects,
++                rejectedObjects: this.broadPhaseRejectedObjects,
++                bypassedObjects: this.broadPhaseBypassedObjects,
++                rejectionRatio: this.broadPhaseInputObjects > 0
++                    ? this.broadPhaseRejectedObjects / this.broadPhaseInputObjects
++                    : 0,
++                shadowValidationEnabled: this.broadPhaseShadowValidationEnabled,
++                shadowValidatedRevision: this.broadPhaseShadowValidatedRevision,
++                shadowSamples: this.broadPhaseShadowSamples,
++                shadowMismatches: this.broadPhaseShadowMismatches,
++                lastShadowMismatch: this.broadPhaseLastShadowMismatch,
++            },
+             targets: Array.from(this.targetsById.values()).map((target) => ({
+                 id: target.id,
+                 kind: target.kind,

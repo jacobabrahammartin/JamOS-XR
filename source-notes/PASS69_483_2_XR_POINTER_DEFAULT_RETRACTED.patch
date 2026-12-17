@@ -1,0 +1,86 @@
+--- /mnt/data/pass483_2_work/baseline/src/xr/hands/XRHandPointerLifecycleAuthority.js	2026-08-20 23:51:12.000000000 +0000
++++ /mnt/data/pass483_2_work/source/src/xr/hands/XRHandPointerLifecycleAuthority.js	2026-08-21 00:23:02.044110014 +0000
+@@ -31,9 +31,9 @@
+ function createRecord(handedness) {
+     return {
+         handedness,
+-        phase: XR_HAND_POINTER_PHASE.EXTENDED,
+-        progress: 1,
+-        easedProgress: 1,
++        phase: XR_HAND_POINTER_PHASE.RETRACTED,
++        progress: 0,
++        easedProgress: 0,
+         transitionStartedAtMs: 0,
+         transitionDurationMs: 0,
+         anchorValid: false,
+@@ -45,6 +45,7 @@
+         fingerAxis: new THREE.Vector3(0, 0, -1),
+         toggleContact: false,
+         toggleLatched: false,
++        toggleArmed: false,
+         toggleCount: 0,
+         lastToggleAtMs: 0,
+         lastToggleAccepted: false,
+@@ -84,6 +85,7 @@
+             anchorSegmentLength: record.anchorSegmentLength,
+             toggleContact: record.toggleContact,
+             toggleLatched: record.toggleLatched,
++            toggleArmed: record.toggleArmed,
+             toggleCount: record.toggleCount,
+             lastToggleAccepted: record.lastToggleAccepted,
+             lastToggleReason: record.lastToggleReason,
+@@ -122,6 +124,7 @@
+         if (!handState?.hasPriority || !record.anchorValid) {
+             record.toggleContact = false;
+             record.toggleLatched = false;
++            record.toggleArmed = false;
+             return record;
+         }
+ 
+@@ -129,6 +132,7 @@
+         if (!thumb?.valid) {
+             record.toggleContact = false;
+             record.toggleLatched = false;
++            record.toggleArmed = false;
+             return record;
+         }
+ 
+@@ -136,11 +140,16 @@
+         record.toggleContact = contact;
+         if (!contact) {
+             record.toggleLatched = false;
++            record.toggleArmed = true;
+             return record;
+         }
+ 
+-        if (record.toggleLatched)
++        // Startup safety: a newly tracked hand defaults to retracted and does not
++        // interpret an already-resting thumb/index contact as an extend command.
++        // One observed separation arms the next deliberate same-side touch.
++        if (!record.toggleArmed || record.toggleLatched)
+             return record;
++        record.toggleArmed = false;
+         record.toggleLatched = true;
+ 
+         if (captureActive) {
+@@ -247,9 +256,9 @@
+ 
+     reset() {
+         for (const record of this.records) {
+-            record.phase = XR_HAND_POINTER_PHASE.EXTENDED;
+-            record.progress = 1;
+-            record.easedProgress = 1;
++            record.phase = XR_HAND_POINTER_PHASE.RETRACTED;
++            record.progress = 0;
++            record.easedProgress = 0;
+             record.transitionStartedAtMs = 0;
+             record.transitionDurationMs = 0;
+             record.anchorValid = false;
+@@ -261,6 +270,7 @@
+             record.fingerAxis.set(0, 0, -1);
+             record.toggleContact = false;
+             record.toggleLatched = false;
++            record.toggleArmed = false;
+             record.toggleCount = 0;
+             record.lastToggleAtMs = 0;
+             record.lastToggleAccepted = false;

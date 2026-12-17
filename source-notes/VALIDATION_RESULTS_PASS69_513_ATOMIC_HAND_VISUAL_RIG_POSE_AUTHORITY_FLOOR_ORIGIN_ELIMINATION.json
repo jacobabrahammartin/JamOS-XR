@@ -1,0 +1,43 @@
+{
+  "pass": "PASS69.513",
+  "title": "Atomic Hand Visual-Rig Pose Authority / Floor-Origin Elimination",
+  "baseline": "PASS69.512",
+  "physical_quest_testing_performed": false,
+  "production_files_changed": [
+    "src/xr/hands/XRHandJointSampler.js",
+    "src/xr/hands/XRHolographicHandRenderer.js",
+    "src/xr/hands/XRControllerHandGraspSolver.js",
+    "src/xr/hands/XRHandVoxelCertificationPresenter.js"
+  ],
+  "production_file_count": 4,
+  "source_js_parse": {
+    "passed": 385,
+    "total": 385
+  },
+  "deploy_js_parse": {
+    "passed": 385,
+    "total": 385
+  },
+  "relative_esm_imports": {
+    "source": 625,
+    "deploy": 625,
+    "missing_source": 0,
+    "missing_deploy": 0
+  },
+  "source_deploy_changed_file_parity": true,
+  "source_glb_count": 31,
+  "deploy_glb_count": 425,
+  "node_modules_present": false,
+  "protected_files_unchanged": [
+    "src/xr/hands/XRHandPresentationAuthority.js",
+    "src/xr/hands/XRHandSprawlGestureResolver.js",
+    "src/xr/hands/XRImmersiveHandRuntimeAuthority.js"
+  ],
+  "architectural_invariants": [
+    "Only COMPLETE_CURRENT may attempt a complete hand visual commit.",
+    "A complete hand root is visible only when the current source/pose epoch successfully committed.",
+    "Partial current joint evidence remains available to interaction/relationship consumers but performs zero complete-hand bone writes.",
+    "Voxel skeleton synchronization is withheld unless it shares the same committed complete-rig authorization.",
+    "No bind pose, stale pose, or origin transform is a visual fallback."
+  ]
+}

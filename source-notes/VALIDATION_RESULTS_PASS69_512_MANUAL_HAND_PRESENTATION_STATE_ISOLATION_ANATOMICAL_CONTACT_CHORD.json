@@ -1,0 +1,59 @@
+{
+  "pass": "PASS69.512",
+  "title": "Manual Hand Presentation State Isolation + Anatomical Contact-Chord Sprawl Arming",
+  "physical_quest_testing_performed": false,
+  "production_delta": {
+    "modified": [
+      "src/xr/hands/XRHandPresentationAuthority.js",
+      "src/xr/hands/XRHandSprawlGestureResolver.js",
+      "src/xr/hands/XRImmersiveHandRuntimeAuthority.js"
+    ],
+    "modified_count": 3,
+    "removed_count": 0,
+    "new_runtime_modules": 0
+  },
+  "static_validation": {
+    "source_javascript_parse": "386/386",
+    "deploy_javascript_parse": "388/388",
+    "source_relative_esm_imports": {
+      "resolved": 624,
+      "missing": 0
+    },
+    "deploy_relative_esm_imports": {
+      "resolved": 624,
+      "missing": 0
+    },
+    "source_glb_count": 31,
+    "deploy_glb_count": 425,
+    "node_modules_present": false,
+    "changed_source_deploy_parity": true
+  },
+  "changed_file_hashes": {
+    "src/xr/hands/XRHandPresentationAuthority.js": {
+      "source_sha256": "0b436d9912e93cf3d0d5e0af1d3da2636f6a4411b6244f0131c675040b2f061f",
+      "deploy_sha256": "0b436d9912e93cf3d0d5e0af1d3da2636f6a4411b6244f0131c675040b2f061f",
+      "byte_identical": true
+    },
+    "src/xr/hands/XRHandSprawlGestureResolver.js": {
+      "source_sha256": "9290ca65fd3a5b8a678a681326db72197c952717a555f9561009e486afb8b199",
+      "deploy_sha256": "9290ca65fd3a5b8a678a681326db72197c952717a555f9561009e486afb8b199",
+      "byte_identical": true
+    },
+    "src/xr/hands/XRImmersiveHandRuntimeAuthority.js": {
+      "source_sha256": "67035f22dac4bcd0d81d1754c7cc0d6dee29c0d50d866232a16343d2b7461c43",
+      "deploy_sha256": "67035f22dac4bcd0d81d1754c7cc0d6dee29c0d50d866232a16343d2b7461c43",
+      "byte_identical": true
+    }
+  },
+  "architectural_assertions": [
+    "Manual visibility target is typed per hand: automatic/manual-materialized/manual-dematerialized.",
+    "Manual toggle direction is derived from semantic policy/phase target, never sampled alpha threshold.",
+    "Automatic modality/controller observations cannot overwrite an explicit manual visibility policy.",
+    "XR session suspend/resume no longer forces both hand visibility targets.",
+    "Thenar and index-proximal-side contacts are helper qualification only; they never emit a presentation command.",
+    "Only the existing qualifying fast sprawl after SPRAWL_PRIMED emits manual-sprawl-commit.",
+    "Intra-hand contact helpers are not registered with XRInteractionTargetRegistry.",
+    "Developer contact meshes are raycast/input inactive.",
+    "No controller/locator/ray/wireframe production file changed."
+  ]
+}

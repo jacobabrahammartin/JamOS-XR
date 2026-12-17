@@ -1,0 +1,556 @@
+--- a/src/main.js
++++ b/src/main.js
+@@ -48101,7 +48101,7 @@
+         getImmersiveRailGesturePresenterOwner: () => getXRActiveRailPresenterOwner(),
+         getImmersiveRailGestureLayout: () => layout === 'grid' ? 'grid' : 'rail',
+         getImmersiveRailGestureFrontStageRoot: () => ensureXRFrontStageRoot(),
+-        getImmersiveRailGestureRail: () => immersiveCardRailXR,
++        getImmersiveRailGestureRail: () => getActiveImmersiveRailPresenter(),
+         isImmersiveRailGestureBackAvailable: () => shouldPrepareXRBackButton(),
+         performImmersiveRailGestureBack: (reason) => navigateImmersiveBackToXRHome(reason),
+         // PASS69.397 — Projects retain their existing semantic fallback policy.
+--- a/src/xr/hands/XRHandSprawlGestureResolver.js
++++ b/src/xr/hands/XRHandSprawlGestureResolver.js
+@@ -223,6 +223,12 @@
+         return this.getRecord(handedness)?.phase !== XR_HAND_SPRAWL_GESTURE_PHASE.NEUTRAL;
+     }
+ 
++    ownsNavigationLane(handedness) {
++        const phase = this.getRecord(handedness)?.phase ?? XR_HAND_SPRAWL_GESTURE_PHASE.NEUTRAL;
++        return phase === XR_HAND_SPRAWL_GESTURE_PHASE.FIST_SEALED
++            || phase === XR_HAND_SPRAWL_GESTURE_PHASE.SPRAWL_ARMED;
++    }
++
+     observe(handState, nowMs = performance.now()) {
+         const record = this.getRecord(handState?.handedness);
+         if (!record)
+--- a/src/xr/hands/XRImmersiveHandRuntimeAuthority.js
++++ b/src/xr/hands/XRImmersiveHandRuntimeAuthority.js
+@@ -406,7 +406,7 @@
+         this.handSessionPresentationPhase = XR_HAND_SESSION_PRESENTATION_PHASE.INACTIVE;
+         this.handSessionPresentationReason = "created";
+         this.isLimbBusyForNavigationBound = (handedness, modality) => this.isLimbBusyForNavigation(handedness, modality);
+-        this.isVisibilityGestureActiveBound = (handedness) => this.handSprawlGesture.isActive?.(handedness) === true;
++        this.isVisibilityGestureActiveBound = (handedness) => this.handSprawlGesture.ownsNavigationLane?.(handedness) === true;
+         this.cancelLimbGestureHandRayBound = (handedness, reason) => this.handRay.cancelHand?.(handedness, this.arbiter, this.events, this.currentFrameNowMs, reason);
+         this.running = false;
+     }
+--- a/src/xr/hands/XRImmersiveLimbNavigationGestureResolver.js
++++ b/src/xr/hands/XRImmersiveLimbNavigationGestureResolver.js
+@@ -4,13 +4,24 @@
+ export const XR_IMMERSIVE_LIMB_NAVIGATION_GESTURE_TYPE = "immersive-limb-navigation-gesture";
+ 
+ const OWNER_IMMERSIVE = "immersive-default";
++const OWNER_SPATIAL = "spatial-alternate";
+ const LAYOUT_RAIL = "rail";
+ const LAYOUT_GRID = "grid";
++
++export const XR_RAIL_GESTURE_PRESENTER_PHASE = Object.freeze({
++    DORMANT: "dormant",
++    IMMERSIVE_RAIL: "immersive-rail",
++    SPATIAL_RAIL: "spatial-rail",
++});
++
++const PRESENTER_PHASE_BY_OWNER = Object.freeze({
++    [OWNER_IMMERSIVE]: XR_RAIL_GESTURE_PRESENTER_PHASE.IMMERSIVE_RAIL,
++    [OWNER_SPATIAL]: XR_RAIL_GESTURE_PRESENTER_PHASE.SPATIAL_RAIL,
++});
+ const SIDES = Object.freeze(["left", "right"]);
+ 
+ // Deliberate smack/swish profile. These thresholds intentionally reject slow
+ // hello-style waving and ordinary hand repositioning.
+-const NEUTRAL_HOLD_MS = 80;
+ const SINGLE_START_METERS = 0.034;
+ const SINGLE_COMMIT_METERS = 0.102;
+ const SINGLE_STRONG_COMMIT_METERS = 0.150;
+@@ -57,15 +68,11 @@
+         bilateralStartLocal: new THREE.Vector3(),
+         velocityLocal: new THREE.Vector3(),
+         initialized: false,
+-        neutralSinceMs: Number.NEGATIVE_INFINITY,
+         phase: "idle",
+         movementStartedAtMs: Number.NEGATIVE_INFINITY,
+         bilateralStartedAtMs: Number.NEGATIVE_INFINITY,
+         committedAtMs: Number.NEGATIVE_INFINITY,
+         committedDirection: "none",
+-        pendingSingleDirection: "none",
+-        pendingSingleAtMs: Number.NEGATIVE_INFINITY,
+-        pendingSingleStrong: false,
+         lastReason: "init",
+         pushPhase: "idle",
+         pushStartWorld: new THREE.Vector3(),
+@@ -102,6 +109,7 @@
+         this.modeActive = false;
+         this.layout = null;
+         this.owner = null;
++        this.presenterPhase = XR_RAIL_GESTURE_PRESENTER_PHASE.DORMANT;
+         this.modeRevision = 0;
+         this.lastModeReason = "initial";
+         this.bilateralPhase = "idle";
+@@ -130,15 +138,18 @@
+         let layout = "";
+         try { owner = String(this.getPresenterOwner?.() ?? ""); } catch { owner = ""; }
+         try { layout = String(this.getLayout?.() ?? ""); } catch { layout = ""; }
+-        const active = owner === OWNER_IMMERSIVE && (layout === LAYOUT_RAIL || layout === LAYOUT_GRID);
+-        const changed = owner !== this.owner || layout !== this.layout || active !== this.modeActive;
++        const ownerPhase = PRESENTER_PHASE_BY_OWNER[owner] ?? XR_RAIL_GESTURE_PRESENTER_PHASE.DORMANT;
++        const presenterPhase = layout === LAYOUT_RAIL ? ownerPhase : XR_RAIL_GESTURE_PRESENTER_PHASE.DORMANT;
++        const active = presenterPhase !== XR_RAIL_GESTURE_PRESENTER_PHASE.DORMANT;
++        const changed = owner !== this.owner || layout !== this.layout || presenterPhase !== this.presenterPhase;
+         this.owner = owner;
+         this.layout = layout;
++        this.presenterPhase = presenterPhase;
+         this.modeActive = active;
+         if (changed) {
+             this.modeRevision++;
+-            this.lastModeReason = `owner:${owner || "none"}|layout:${layout || "none"}`;
+-            this.reset(nowMs, "mode-change");
++            this.lastModeReason = `presenter:${presenterPhase}|owner:${owner || "none"}|layout:${layout || "none"}`;
++            this.reset(nowMs, "active-rail-presenter-change");
+         }
+         return active;
+     }
+@@ -175,15 +186,16 @@
+         if (!rail || !this.modeActive)
+             return false;
+         try {
+-            if (rail.isInteractionRegistrationActive?.() === false || rail.isInteractionSuspended?.() === true)
++            if (rail.isInteractionRegistrationActive?.() === false || rail.isInteractionSuspended?.() === true || rail.isOwnershipActive?.() === false)
+                 return false;
+-            const requested = String(rail.getRequestedLayout?.() ?? rail.getLayout?.() ?? "");
+-            const settled = String(rail.getSettledLayout?.() ?? requested);
+-            if (requested !== this.layout || settled !== this.layout)
++            const requested = String(rail.getRequestedLayout?.() ?? rail.getLayout?.() ?? rail.getLayoutMode?.() ?? "");
++            const settled = String(rail.getSettledLayout?.() ?? rail.getLayoutMode?.() ?? requested);
++            if (requested !== LAYOUT_RAIL || settled !== LAYOUT_RAIL)
+                 return false;
+-            if (rail.isLayoutTransitioning?.() === true)
++            const spatialTransitionActive = rail.layoutTransitionVisual != null;
++            if (rail.isLayoutTransitioning?.() === true || spatialTransitionActive)
+                 return false;
+-            if (this.layout === LAYOUT_RAIL && typeof rail.isRailGestureInteractionSettled === "function")
++            if (typeof rail.isRailGestureInteractionSettled === "function")
+                 return rail.isRailGestureInteractionSettled() === true;
+         }
+         catch {
+@@ -216,14 +228,10 @@
+         if (!valid || !record.qualified) {
+             record.initialized = false;
+             record.velocityLocal.set(0, 0, 0);
+-            record.neutralSinceMs = Number.NEGATIVE_INFINITY;
+             if (record.phase !== "committed")
+                 record.phase = "idle";
+             record.movementStartedAtMs = Number.NEGATIVE_INFINITY;
+             record.bilateralStartedAtMs = Number.NEGATIVE_INFINITY;
+-            record.pendingSingleDirection = "none";
+-            record.pendingSingleAtMs = Number.NEGATIVE_INFINITY;
+-            record.pendingSingleStrong = false;
+             if (record.pushPhase !== "release-required")
+                 record.pushPhase = "idle";
+             record.lastReason = !valid ? "limb-unavailable" : visibilityGestureActive ? "visibility-gesture-owns" : isBusy ? "limb-busy" : "hand-not-open";
+@@ -236,7 +244,6 @@
+         if (!inGate) {
+             record.initialized = false;
+             record.velocityLocal.set(0, 0, 0);
+-            record.neutralSinceMs = Number.NEGATIVE_INFINITY;
+             record.phase = "idle";
+             record.movementStartedAtMs = Number.NEGATIVE_INFINITY;
+             record.pushPhase = "idle";
+@@ -249,7 +256,6 @@
+             record.bilateralStartLocal.copy(record.local);
+             record.velocityLocal.set(0, 0, 0);
+             record.initialized = true;
+-            record.neutralSinceMs = nowMs;
+             record.phase = "idle";
+             record.movementStartedAtMs = Number.NEGATIVE_INFINITY;
+             record.pushPhase = "idle";
+@@ -258,14 +264,6 @@
+         }
+         record.velocityLocal.copy(record.local).sub(record.previousLocal).multiplyScalar(1 / finiteDt(dt));
+         record.previousLocal.copy(record.local);
+-        const neutral = record.velocityLocal.length() <= SINGLE_REARM_MAX_SPEED_MPS;
+-        if (neutral) {
+-            if (!Number.isFinite(record.neutralSinceMs))
+-                record.neutralSinceMs = nowMs;
+-        }
+-        else {
+-            record.neutralSinceMs = Number.NEGATIVE_INFINITY;
+-        }
+     }
+ 
+     axisForLayout() {
+@@ -300,18 +298,12 @@
+         for (const record of this.records) {
+             if (!record.valid || !record.qualified || !record.initialized || record.phase !== "idle")
+                 continue;
+-            const ready = Number.isFinite(record.neutralSinceMs) && nowMs - record.neutralSinceMs >= NEUTRAL_HOLD_MS;
+-            if (!ready)
+-                continue;
+             record.phase = "armed";
+             record.startLocal.copy(record.local);
+             record.bilateralStartLocal.copy(record.local);
+             record.movementStartedAtMs = Number.NEGATIVE_INFINITY;
+             record.bilateralStartedAtMs = Number.NEGATIVE_INFINITY;
+-            record.pendingSingleDirection = "none";
+-            record.pendingSingleAtMs = Number.NEGATIVE_INFINITY;
+-            record.pendingSingleStrong = false;
+-            record.lastReason = "neutral-armed";
++            record.lastReason = "baseline-ready-armed";
+         }
+     }
+ 
+@@ -338,8 +330,7 @@
+                 this.bilateralReason = "bilateral-returned-neutral-rearmed";
+                 for (const record of this.records) {
+                     record.phase = "idle";
+-                    record.neutralSinceMs = nowMs;
+-                    record.movementStartedAtMs = Number.NEGATIVE_INFINITY;
++                            record.movementStartedAtMs = Number.NEGATIVE_INFINITY;
+                     record.bilateralStartedAtMs = Number.NEGATIVE_INFINITY;
+                     record.committedDirection = "none";
+                     record.startLocal.copy(record.local);
+@@ -376,15 +367,14 @@
+         if (leftStarted !== rightStarted) {
+             const first = leftStarted ? left.bilateralStartedAtMs : right.bilateralStartedAtMs;
+             if (nowMs - first <= BILATERAL_SYNC_WINDOW_MS) {
+-                this.bilateralPhase = "candidate";
+-                this.bilateralReason = "awaiting-second-left-swish";
+-                if (leftStarted && left.modality === "hand") try { cancelHandRay?.("left", "bilateral-back-candidate"); } catch { }
+-                if (rightStarted && right.modality === "hand") try { cancelHandRay?.("right", "bilateral-back-candidate"); } catch { }
+-                return true;
++                this.bilateralPhase = "awaiting-pair";
++                this.bilateralReason = "single-left-evidence-awaiting-second-limb-without-ownership";
++                return false;
+             }
+             if (leftStarted && !rightStarted) left.bilateralStartedAtMs = Number.NEGATIVE_INFINITY;
+             if (rightStarted && !leftStarted) right.bilateralStartedAtMs = Number.NEGATIVE_INFINITY;
+             this.bilateralPhase = "idle";
++            this.bilateralReason = "single-left-evidence-expired";
+             return false;
+         }
+         if (!leftStarted || !rightStarted)
+@@ -398,6 +388,14 @@
+ 
+         this.bilateralPhase = "tracking";
+         this.bilateralReason = "mixed-modality-synchronized-left-swish";
++        const pairStartedAtMs = Math.max(left.bilateralStartedAtMs, right.bilateralStartedAtMs);
++        if (nowMs - pairStartedAtMs > SINGLE_MAX_COMMIT_MS) {
++            left.bilateralStartedAtMs = Number.NEGATIVE_INFINITY;
++            right.bilateralStartedAtMs = Number.NEGATIVE_INFINITY;
++            this.bilateralPhase = "idle";
++            this.bilateralReason = "bilateral-tracking-expired";
++            return false;
++        }
+         if (left.modality === "hand") try { cancelHandRay?.("left", "bilateral-back-swish"); } catch { }
+         if (right.modality === "hand") try { cancelHandRay?.("right", "bilateral-back-swish"); } catch { }
+         const dominant = leftDominant && rightDominant;
+@@ -414,9 +412,6 @@
+             record.phase = "committed";
+             record.committedAtMs = nowMs;
+             record.committedDirection = "back";
+-            record.pendingSingleDirection = "none";
+-            record.pendingSingleAtMs = Number.NEGATIVE_INFINITY;
+-            record.pendingSingleStrong = false;
+             record.lastReason = "bilateral-back-commit";
+         }
+         try { this.performBack?.("pass69.499-mixed-limb-bilateral-left-back"); } catch { }
+@@ -428,10 +423,22 @@
+         let accepted = false;
+         try {
+             if (this.layout === LAYOUT_RAIL) {
+-                if (direction === "next") rail?.next?.(1);
+-                else if (direction === "previous") rail?.previous?.(1);
+-                else return false;
+-                accepted = true;
++                const railDirection = direction === "next" ? "right" : direction === "previous" ? "left" : "none";
++                if (railDirection === "none")
++                    return false;
++                if (typeof rail?.requestRailDirection === "function") {
++                    const outcome = rail.requestRailDirection(railDirection, {
++                        sourceId: `limb:${record.handedness}:pass69.508`,
++                        handedness: record.handedness,
++                        modality: record.modality,
++                    });
++                    accepted = outcome?.kind === "accepted" || outcome?.kind === "rejected-boundary";
++                }
++                else {
++                    if (direction === "next") rail?.next?.(1);
++                    else rail?.previous?.(1);
++                    accepted = true;
++                }
+             }
+             else if (this.layout === LAYOUT_GRID) {
+                 const outcome = rail?.requestGridDirection?.(direction, {
+@@ -451,18 +458,15 @@
+         record.phase = "committed";
+         record.committedAtMs = nowMs;
+         record.committedDirection = direction;
+-        record.pendingSingleDirection = "none";
+-        record.pendingSingleAtMs = Number.NEGATIVE_INFINITY;
+-        record.pendingSingleStrong = false;
+         record.lastReason = strongCommit ? "strong-swish-commit" : "impulse-swish-commit";
++        this.bilateralPhase = "idle";
++        this.bilateralReason = `single-${record.handedness}-commit-won`;
++        for (const limb of this.records)
++            limb.bilateralStartedAtMs = Number.NEGATIVE_INFINITY;
+         const other = record.handedness === "left" ? this.right : this.left;
+         if (other && other.phase !== "committed") {
+             other.phase = "idle";
+-            other.neutralSinceMs = Number.NEGATIVE_INFINITY;
+             other.movementStartedAtMs = Number.NEGATIVE_INFINITY;
+-            other.pendingSingleDirection = "none";
+-            other.pendingSingleAtMs = Number.NEGATIVE_INFINITY;
+-            other.pendingSingleStrong = false;
+             other.startLocal.copy(other.local);
+             other.bilateralStartLocal.copy(other.local);
+             other.lastReason = `opposite-single-cancelled-by-${record.handedness}-commit`;
+@@ -473,18 +477,12 @@
+     updateSingle(record, nowMs, cancelHandRay) {
+         if (!record.valid || !record.qualified || !record.initialized)
+             return false;
+-        if (record.pendingSingleDirection !== "none" && Number.isFinite(record.pendingSingleAtMs)) {
+-            const pendingElapsed = nowMs - record.pendingSingleAtMs;
+-            if (pendingElapsed >= BILATERAL_SYNC_WINDOW_MS && this.bilateralPhase !== "tracking" && this.bilateralPhase !== "committed")
+-                return this.commitSingle(record, record.pendingSingleDirection, record.pendingSingleStrong, nowMs);
+-        }
+         if (record.phase === "committed") {
+             const returned = Math.abs(this.axisValue(record.local) - this.axisValue(record.startLocal)) <= SINGLE_REARM_RETURN_METERS;
+             const neutral = record.velocityLocal.length() <= SINGLE_REARM_MAX_SPEED_MPS;
+             if (returned && neutral) {
+                 record.phase = "idle";
+-                record.neutralSinceMs = nowMs;
+-                record.movementStartedAtMs = Number.NEGATIVE_INFINITY;
++                    record.movementStartedAtMs = Number.NEGATIVE_INFINITY;
+                 record.committedDirection = "none";
+                 record.lastReason = "returned-neutral-rearmed";
+             }
+@@ -510,7 +508,6 @@
+         const elapsed = nowMs - record.movementStartedAtMs;
+         if (elapsed > SINGLE_MAX_COMMIT_MS) {
+             record.phase = "idle";
+-            record.neutralSinceMs = Number.NEGATIVE_INFINITY;
+             record.movementStartedAtMs = Number.NEGATIVE_INFINITY;
+             record.lastReason = "swish-too-slow-reset";
+             return false;
+@@ -521,23 +518,9 @@
+         if (!normalCommit && !strongCommit)
+             return true;
+ 
+-        // A leftward Rail swipe can become bilateral Back. Hold that one semantic
+-        // commit for the short synchronization window; rightward Rail and Grid
+-        // vertical swipes remain immediate.
+-        const possibleBack = this.layout === LAYOUT_RAIL && deltaAxis < 0;
+-        let backAvailable = false;
+-        try { backAvailable = this.isBackAvailable?.() === true; } catch { backAvailable = false; }
+-        const other = record.handedness === "left" ? this.right : this.left;
+-        if (possibleBack && backAvailable && other?.valid === true && other?.qualified === true && elapsed <= BILATERAL_SYNC_WINDOW_MS) {
+-            if (record.pendingSingleDirection === "none") {
+-                record.pendingSingleDirection = this.directionFromDelta(deltaAxis);
+-                record.pendingSingleAtMs = nowMs;
+-                record.pendingSingleStrong = strongCommit;
+-                record.lastReason = "single-left-held-for-bilateral-window";
+-            }
+-            return true;
+-        }
+-
++        // PASS69.508 — a single Rail swipe commits as soon as it qualifies.
++        // Bilateral Back promotes only after both limbs have independently crossed
++        // the left-start threshold before either single reaches commit distance.
+         const direction = this.directionFromDelta(deltaAxis);
+         return this.commitSingle(record, direction, strongCommit, nowMs) || true;
+     }
+@@ -583,8 +566,11 @@
+         try { cancelHandRay?.(record.handedness, "spotlight-forward-push"); } catch { }
+         const rail = this.getRailObject();
+         try {
+-            rail?.selectFocused?.("pass69.499-open-hand-forward-spotlight-press");
+-            rail?.requestFiniteFrameWork?.("pass69.499-open-hand-forward-spotlight-press");
++            if (typeof rail?.selectFocused === "function")
++                rail.selectFocused("pass69.508-open-hand-forward-spotlight-press");
++            else if (typeof rail?.selectByIndex === "function")
++                rail.selectByIndex(Number(rail.getFocusedIndex?.() ?? 0));
++            rail?.requestFiniteFrameWork?.("pass69.508-open-hand-forward-spotlight-press");
+         }
+         catch { }
+         record.pushPhase = "release-required";
+@@ -629,9 +615,9 @@
+             }
+         }
+         const bilateralOwns = this.updateBilateral(nowMs, cancelHandRay);
+-        if (this.bilateralPhase === "committed")
++        if (this.bilateralPhase === "committed" || bilateralOwns)
+             return true;
+-        let active = bilateralOwns;
++        let active = false;
+         const leftStartedAt = Number.isFinite(this.left.movementStartedAtMs) ? this.left.movementStartedAtMs : Number.POSITIVE_INFINITY;
+         const rightStartedAt = Number.isFinite(this.right.movementStartedAtMs) ? this.right.movementStartedAtMs : Number.POSITIVE_INFINITY;
+         const first = leftStartedAt <= rightStartedAt ? this.left : this.right;
+@@ -655,8 +641,7 @@
+         const record = this.getRecord(handedness);
+         if (!record || record.modality !== "hand")
+             return false;
+-        return this.bilateralPhase === "candidate"
+-            || this.bilateralPhase === "tracking"
++        return this.bilateralPhase === "tracking"
+             || record.phase === "tracking"
+             || record.phase === "committed"
+             || record.pushPhase === "release-required";
+@@ -670,13 +655,9 @@
+             record.qualified = false;
+             record.initialized = false;
+             record.velocityLocal.set(0, 0, 0);
+-            record.neutralSinceMs = nowMs;
+             record.phase = "idle";
+             record.movementStartedAtMs = Number.NEGATIVE_INFINITY;
+             record.bilateralStartedAtMs = Number.NEGATIVE_INFINITY;
+-            record.pendingSingleDirection = "none";
+-            record.pendingSingleAtMs = Number.NEGATIVE_INFINITY;
+-            record.pendingSingleStrong = false;
+             record.committedDirection = "none";
+             record.pushPhase = "idle";
+             record.pushStartedAtMs = Number.NEGATIVE_INFINITY;
+@@ -689,6 +670,7 @@
+             modeActive: this.modeActive,
+             owner: this.owner,
+             layout: this.layout,
++            presenterPhase: this.presenterPhase,
+             modeRevision: this.modeRevision,
+             modeReason: this.lastModeReason,
+             bilateral: {
+@@ -706,14 +688,14 @@
+                 pushPhase: record.pushPhase,
+                 speedMetersPerSecond: record.velocityLocal.length(),
+                 committedDirection: record.committedDirection,
+-                pendingSingleDirection: record.pendingSingleDirection,
+                 lastReason: record.lastReason,
+             })),
+             profile: {
+                 semantic: "decisive-smack-swish-not-hello-wave",
++                presenterRouting: "effective-immersive-or-spatial-rail-only",
+                 railAxis: "x",
+-                gridAxis: "y",
+-                bilateralBack: "mixed-modality-left-swish",
++                gridAxis: "protected-dormant-in-pass69.508",
++                bilateralBack: "mixed-modality-paired-left-start-no-single-stall",
+                 forwardPress: "open-hand-spotlight-only",
+             },
+         };
+--- a/src/xr/input/XRInputSourceRegistry.js
++++ b/src/xr/input/XRInputSourceRegistry.js
+@@ -13,16 +13,16 @@
+     RELEASE_CANDIDATE: "release-candidate",
+ });
+ 
+-// PASS69.506 — same-side handoff follows the proven physical relationship,
+-// not controller stillness. Controller motion/button/stick intent can still
+-// reclaim a released/hand-owned lane immediately.
+-const CONTROLLER_TAKEOVER_TRANSLATION_METERS = 0.004;
+-const CONTROLLER_TAKEOVER_ANGULAR_RADIANS = THREE_DEGREES_IN_RADIANS(2.0);
+-const CONTROLLER_TAKEOVER_STICK_MAGNITUDE = 0.18;
+-
+-function THREE_DEGREES_IN_RADIANS(degrees) {
+-    return degrees * Math.PI / 180;
+-}
++// PASS69.508 — same-side interaction ownership follows the already-proven
++// physical controller relationship. Motion/pinch observations remain activity
++// evidence only; they no longer create a second competing handoff policy.
++const OWNER_TARGET_BY_CONTROLLER_PHYSICAL_STATE = Object.freeze({
++    [CONTROLLER_PHYSICAL_STATE.UNKNOWN]: null,
++    [CONTROLLER_PHYSICAL_STATE.RELEASED]: KIND_HAND,
++    [CONTROLLER_PHYSICAL_STATE.PICKUP_CANDIDATE]: KIND_CONTROLLER,
++    [CONTROLLER_PHYSICAL_STATE.HELD]: KIND_CONTROLLER,
++    [CONTROLLER_PHYSICAL_STATE.RELEASE_CANDIDATE]: KIND_CONTROLLER,
++});
+ 
+ function normalizedSide(value) {
+     return value === SIDE_LEFT || value === SIDE_RIGHT ? value : null;
+@@ -82,11 +82,10 @@
+  * Left and right remain fully independent. Presence is observation only: a
+  * same-side controller can remain connected while the hand owns interaction,
+  * and a tracked hand can remain present while the controller owns interaction.
+- * Ownership changes only on source loss or meaningful same-side intent, with
+- * the existing controller/hand grasp relationship deciding whether hand intent
+- * is even eligible. A physically held controller cannot be displaced by optical
+- * finger motion; a released controller can yield to meaningful free-hand intent.
+- * Meaningful controller motion/button/stick intent can reclaim immediately.
++ * Ownership changes only on source loss or the existing physical controller/hand
++ * relationship. A held/acquiring controller owns that side; a released controller
++ * yields immediately to an already-present optical hand. Motion/pinch observations
++ * are activity telemetry only and cannot create a competing ownership policy.
+  */
+ export class XRInputSourceRegistry {
+     constructor() {
+@@ -299,19 +298,14 @@
+         lane.lastControllerAngularRadians = angularRadians;
+         lane.lastControllerStickMagnitude = stickMagnitude;
+ 
+-        const controllerIntent = buttonsActive
+-            || stickMagnitude >= CONTROLLER_TAKEOVER_STICK_MAGNITUDE
+-            || translationMeters >= CONTROLLER_TAKEOVER_TRANSLATION_METERS
+-            || angularRadians >= CONTROLLER_TAKEOVER_ANGULAR_RADIANS;
+-
+-        if (controllerIntent) {
++        const controllerActivity = buttonsActive
++            || stickMagnitude > 0
++            || translationMeters > 0
++            || angularRadians > 0;
++        if (controllerActivity) {
+             lane.lastControllerIntentAtMs = nowMs;
+             this.noteActivity(handedness, KIND_CONTROLLER, nowMs);
+-            if (lane.ownerKind !== KIND_CONTROLLER)
+-                return this.commitOwnership(lane, KIND_CONTROLLER, "controller-intent-takeover", nowMs);
+-            return false;
+         }
+-
+         return false;
+     }
+ 
+@@ -326,15 +320,14 @@
+             lane.controllerPhysicalStateAtMs = nowMs;
+         }
+ 
+-        // PASS69.506 — an actually held same-side controller is authoritative.
+-        // Optical hand articulation remains sampled, but cannot confiscate the
+-        // controller interaction lane while the physical relationship is held.
+-        if (lane.controllerPresent
+-            && (normalized === CONTROLLER_PHYSICAL_STATE.HELD
+-                || normalized === CONTROLLER_PHYSICAL_STATE.RELEASE_CANDIDATE)
+-            && lane.ownerKind !== KIND_CONTROLLER) {
+-            return this.commitOwnership(lane, KIND_CONTROLLER, `physical-${normalized}-controller-lock`, nowMs);
+-        }
++        const targetOwner = OWNER_TARGET_BY_CONTROLLER_PHYSICAL_STATE[normalized] ?? null;
++        const targetPresent = targetOwner === KIND_HAND
++            ? lane.handPresent
++            : targetOwner === KIND_CONTROLLER
++                ? lane.controllerPresent
++                : false;
++        if (targetOwner && targetPresent && lane.ownerKind !== targetOwner)
++            return this.commitOwnership(lane, targetOwner, `physical-${normalized}-${targetOwner}-owner`, nowMs);
+         if (changed)
+             this.revision += 1;
+         return false;
+@@ -353,24 +346,8 @@
+             || observation.grabIntent === true;
+         if (!meaningfulIntent)
+             return false;
+-
+         lane.lastHandIntentAtMs = nowMs;
+         this.noteActivity(handedness, KIND_HAND, nowMs);
+-        if (lane.ownerKind === KIND_CONTROLLER) {
+-            switch (lane.controllerPhysicalState) {
+-                case CONTROLLER_PHYSICAL_STATE.HELD:
+-                case CONTROLLER_PHYSICAL_STATE.RELEASE_CANDIDATE:
+-                case CONTROLLER_PHYSICAL_STATE.PICKUP_CANDIDATE:
+-                case CONTROLLER_PHYSICAL_STATE.UNKNOWN:
+-                    return false;
+-                case CONTROLLER_PHYSICAL_STATE.RELEASED:
+-                    break;
+-                default:
+-                    return false;
+-            }
+-        }
+-        if (lane.ownerKind !== KIND_HAND)
+-            return this.commitOwnership(lane, KIND_HAND, "released-controller-hand-intent-takeover", nowMs);
+         return false;
+     }
+ 

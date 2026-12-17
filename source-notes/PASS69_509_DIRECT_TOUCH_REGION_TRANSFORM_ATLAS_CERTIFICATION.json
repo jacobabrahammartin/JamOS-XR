@@ -1,0 +1,52 @@
+{
+  "pass": "PASS69.509 ZENITH PERFORMANCE FOUNDATION",
+  "workstream": "Shared Direct-Touch Region Transform Atlas",
+  "architecture": {
+    "producer": "XRDirectTouchRegionTransformAtlas",
+    "consumer": "XRPhysicalPokeSystem",
+    "frame_source": "XRImmersiveHandRuntimeAuthority -> input.getPoseFrameId() with nowMs fallback",
+    "authority_boundary": "atlas owns spatial reuse only; XRPhysicalPokeSystem retains all per-hand semantic contact decisions"
+  },
+  "reuse_contract": {
+    "shared_across_hands": true,
+    "cache_scope": "same XR transform frame",
+    "cached_data": [
+      "region/target world position",
+      "world scale axes",
+      "max scale",
+      "world-matrix signature",
+      "ancestor local-transform lineage signature"
+    ],
+    "refresh_conditions": [
+      "new XR transform frame",
+      "root/ancestor parent-chain change",
+      "root/ancestor local transform change",
+      "direct matrixWorld mutation",
+      "missing/invalid cached sample"
+    ],
+    "invalid_sample_policy": "pass broad phase / legacy exact path"
+  },
+  "exact_contact_contract": {
+    "fingertip_world_to_local_transform_per_hand": true,
+    "bounding_box_distance_per_hand": true,
+    "front_back_test_per_hand": true,
+    "approach_speed_per_hand": true,
+    "contact_press_release_hysteresis_per_hand": true,
+    "priority_selection_per_hand": true,
+    "target_owner_lock_per_hand": true
+  },
+  "production_files": [
+    "src/xr/hands/XRDirectTouchRegionTransformAtlas.js",
+    "src/xr/hands/XRImmersiveHandRuntimeAuthority.js",
+    "src/xr/hands/XRPhysicalPokeSystem.js"
+  ],
+  "explicit_non_changes": [
+    "XRHandJointSampler",
+    "XRHandGrabDragSystem",
+    "XRHandRayPointerSystem",
+    "XRInputArbiter",
+    "XRInteractionTargetRegistry semantics",
+    "controller-hand grasp classification",
+    "Rail/Back gesture authorities"
+  ]
+}

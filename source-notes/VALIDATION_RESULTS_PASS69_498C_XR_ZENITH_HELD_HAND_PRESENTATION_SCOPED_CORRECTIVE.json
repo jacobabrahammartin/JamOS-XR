@@ -1,0 +1,53 @@
+{
+  "pass": "69.498C",
+  "baseline": "69.497B",
+  "rejectedPass": "69.498",
+  "sourceRuntimeJsCount": 378,
+  "deployRuntimeJsCount": 378,
+  "sourceChangedRuntimeJs": [
+    "src/xr/hands/XRControllerHandGraspSolver.js",
+    "src/xr/hands/XRHolographicHandRenderer.js"
+  ],
+  "deployChangedRuntimeJs": [
+    "src/xr/hands/XRHolographicHandRenderer.js",
+    "src/xr/hands/XRControllerHandGraspSolver.js"
+  ],
+  "deployChangedAllBaselineFiles": [
+    "src/xr/hands/XRHolographicHandRenderer.js",
+    "src/xr/hands/XRControllerHandGraspSolver.js",
+    "jamos-deploy-version.json"
+  ],
+  "deployAddedFiles": [],
+  "checks": {
+    "source_runtime_changed_exactly_two_hand_presentation_files": true,
+    "deploy_runtime_changed_exactly_two_hand_presentation_files": true,
+    "deploy_nonruntime_change_only_version_metadata": true,
+    "deploy_has_no_added_or_removed_files": true,
+    "source_deploy_changed_js_byte_identical": true,
+    "all_protected_boundary_files_match_pass69_497b": true,
+    "controller_ray_untouched": true,
+    "jamos_xr_adapter_untouched": true,
+    "main_js_untouched": true,
+    "source_registry_untouched": true,
+    "hand_runtime_authority_untouched": true,
+    "hand_presentation_authority_untouched": true,
+    "hand_sampler_untouched": true,
+    "hand_shader_untouched": true,
+    "controller_vfx_untouched": true,
+    "stable_20_sample_calibration_present": true,
+    "controller_grasp_frame_reused": true,
+    "real_palm_local_articulation_present": true,
+    "held_whole_hand_not_spring_following": true,
+    "contact_uses_controller_mesh_triangles": true,
+    "contact_is_presentation_only": true,
+    "real_hand_not_replaced_by_synthetic_fallback": true,
+    "shader_tip_uniforms_follow_final_visible_bones_while_held": true,
+    "no_new_timers_in_changed_runtime": true,
+    "no_node_modules_source": true,
+    "no_node_modules_deploy": true,
+    "deploy_root_has_index_headers": true
+  },
+  "allChecksPass": true,
+  "httpSmokeTest": "PASS",
+  "physicalQuestValidationRequired": true
+}

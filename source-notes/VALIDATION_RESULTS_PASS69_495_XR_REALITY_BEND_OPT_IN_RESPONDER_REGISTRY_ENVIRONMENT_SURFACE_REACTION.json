@@ -1,0 +1,27 @@
+{
+  "pass": "69.495",
+  "name": "XR Reality Bend Opt-In Responder Registry + Environment Surface Reaction",
+  "syntaxChecks": [
+    "src/main.js",
+    "src/JamOSXRAdapter.js",
+    "src/ArcSpineSpatial3D.js",
+    "src/xr/about/XRRealityBendLocalField.js",
+    "src/xr/about/XRAboutArcOrbRippleTransition.js",
+    "src/xr/reality-bend/XRRealityBendRippleEffect.js",
+    "src/xr/reality-bend/XRControllerRealityBendEmitter.js",
+    "src/xr/reality-bend/XRRealityBendProtectionRegistry.js",
+    "src/xr/reality-bend/XRRealityBendResponderRegistry.js"
+  ],
+  "syntaxStatus": "passed",
+  "zipIntegrityStatus": "pending-at-package-time",
+  "fullNpmBuildStatus": "not-run-no-package-json-in-runtime-snapshot",
+  "scope": {
+    "controllerCursorOnly": true,
+    "handRippleEmitter": false,
+    "pinchRippleEmitter": false,
+    "gazeHeadEmitter": false,
+    "ambientEmitter": false,
+    "fullScenePostprocess": false,
+    "sceneWideTraversal": false
+  }
+}

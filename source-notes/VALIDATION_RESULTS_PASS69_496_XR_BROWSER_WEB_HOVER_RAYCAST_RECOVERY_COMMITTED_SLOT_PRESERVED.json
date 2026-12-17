@@ -1,0 +1,26 @@
+{
+  "pass": "69.496",
+  "name": "XR Browser Web Hover/Raycast Recovery + Committed Slot Preservation",
+  "syntaxChecks": [
+    "node --check src/main.js",
+    "node --check src/input/XRBrowserWebRailNavigation.js",
+    "node --check src/CardRail.js",
+    "node --check src/JamOSXRAdapter.js",
+    "node --check src/ArcSpineSpatial3D.js",
+    "node --check src/xr/reality-bend/XRRealityBendRippleEffect.js",
+    "node --check src/xr/reality-bend/XRControllerRealityBendEmitter.js",
+    "node --check src/xr/reality-bend/XRRealityBendProtectionRegistry.js",
+    "node --check src/xr/reality-bend/XRRealityBendResponderRegistry.js"
+  ],
+  "syntaxStatus": "passed",
+  "zipIntegrity": "passed-unzip-tq-runtime-and-netlify-bundles",
+  "fullBuild": "not-run-no-package-json-build-chain-in-runtime-snapshot",
+  "protectedScope": {
+    "joystickNavigationPreserved": true,
+    "triggerSelectionCommittedSlot": true,
+    "hoverDoesNotOwnJoystickTruth": true,
+    "handRaycastingRestored": false,
+    "realityBendChanged": false,
+    "cardRailRewrite": false
+  }
+}

@@ -1,0 +1,110 @@
+PASS69.501 AUTOMATED VERIFICATION: 109/109 PASSED
+PASS | production changed-file set is exactly three files | ['JamOSXRAdapter.js', 'xr/hands/XRHolographicHandRenderer.js', 'xr/hands/XRControllerHandGraspSolver.js']
+PASS | no production src files added | []
+PASS | no production src files removed | []
+PASS | node syntax check all 379 JS modules | []
+PASS | all relative JS imports resolve | []
+PASS | currentSessionPoseEstablished retired
+PASS | spatial phase retained: awaiting-current-pose
+PASS | spatial phase retained: tracked
+PASS | spatial phase retained: degraded
+PASS | spatial phase retained: pose-lost
+PASS | spatial event defined: current-full-pose
+PASS | spatial event defined: current-partial-pose
+PASS | spatial event defined: current-pose-lost
+PASS | spatial transition table present
+PASS | partial current pose can drive renderer
+PASS | zero current pose is withheld
+PASS | renderer no longer calls old usable-grasp visibility predicate
+PASS | Lab relationship evidence includes wrist
+PASS | Lab relationship evidence includes thumb-tip
+PASS | Lab relationship evidence includes index-finger-tip
+PASS | Lab relationship evidence includes middle-finger-tip
+PASS | Lab relationship evidence includes ring-finger-tip
+PASS | Lab relationship evidence includes pinky-finger-tip
+PASS | Lab relationship evidence includes index-finger-metacarpal
+PASS | Lab relationship evidence includes middle-finger-metacarpal
+PASS | Lab relationship evidence includes pinky-finger-metacarpal
+PASS | relationship evidence has dedicated method
+PASS | relationship classifier checks dedicated evidence
+PASS | applyTracked accepts any current articulated joint evidence
+PASS | old 8-joint threshold removed
+PASS | old 3-fingertip threshold removed
+PASS | Hand Lab visual uses visibleJointCount > 0
+PASS | Hand Lab physical snapshot contains wrist
+PASS | Hand Lab physical snapshot contains thumb-tip
+PASS | Hand Lab physical snapshot contains index-finger-tip
+PASS | Hand Lab physical snapshot contains middle-finger-tip
+PASS | Hand Lab physical snapshot contains ring-finger-tip
+PASS | Hand Lab physical snapshot contains pinky-finger-tip
+PASS | Hand Lab physical snapshot contains index-finger-metacarpal
+PASS | Hand Lab physical snapshot contains middle-finger-metacarpal
+PASS | Hand Lab physical snapshot contains pinky-finger-metacarpal
+PASS | Lab-derived held score preserved
+PASS | Lab-derived release score preserved
+PASS | Lab-derived pickup seconds preserved
+PASS | Lab-derived release seconds preserved
+PASS | Lab-derived pose loss grace preserved
+PASS | 20-sample held calibration preserved
+PASS | adapter no longer imports XRHandPresenceMeshes
+PASS | adapter no handPresence field/reference
+PASS | no runtime module references legacy hand presenter | []
+PASS | protected byte identity: main.js
+PASS | protected byte identity: xr/hands/XRHandJointSampler.js
+PASS | protected byte identity: xr/hands/XRHandPresentationAuthority.js
+PASS | protected byte identity: xr/hands/XRImmersiveHandRuntimeAuthority.js
+PASS | protected byte identity: xr/hands/XRImmersiveCardRailGestureSystem.js
+PASS | protected byte identity: xr/hands/XRIndexAimResolver.js
+PASS | protected byte identity: xr/input/XRInputSourceRegistry.js
+PASS | protected byte identity: XRInputRaycaster.js
+PASS | protected byte identity: xr/controllers/XRControllerEntryPresentationAuthority.js
+PASS | protected byte identity: xr/controllers/XRControllerWireframeVFXAuthority.js
+PASS | protected byte identity: ImmersiveCardRailXR.js
+PASS | protected byte identity: CardRail.js
+PASS | protected byte identity: BrowserAnimationOwnershipGate.js
+PASS | protected byte identity: DOMPresenterEventGuard.js
+PASS | protected byte identity: JamOSBrowserSurfaceAuthority.js
+PASS | protected byte identity: JamOSWebAdapter.js
+PASS | protected byte identity: WebEnvironmentalModePanel.js
+PASS | protected byte identity: input/XRBrowserWebRailNavigation.js
+PASS | protected byte identity: input/JamOSInputOwnershipDirector.js
+PASS | protected byte identity: search/JamOSSearchController.js
+PASS | protected byte identity: search/JamOSSearchResolver.js
+PASS | protected byte identity: search/JamOSSearchTransaction.js
+PASS | protected byte identity: search/JamOSSearchIndex.js
+PASS | protected byte identity: web/search-card-rail/JamOSWebSearchCardRail.js
+PASS | no new setTimeout in JamOSXRAdapter.js | 0->0
+PASS | no new setInterval in JamOSXRAdapter.js | 0->0
+PASS | no new requestAnimationFrame in JamOSXRAdapter.js | 0->0
+PASS | no new setTimeout in xr/hands/XRControllerHandGraspSolver.js | 0->0
+PASS | no new setInterval in xr/hands/XRControllerHandGraspSolver.js | 0->0
+PASS | no new requestAnimationFrame in xr/hands/XRControllerHandGraspSolver.js | 0->0
+PASS | no new setTimeout in xr/hands/XRHolographicHandRenderer.js | 0->0
+PASS | no new setInterval in xr/hands/XRHolographicHandRenderer.js | 0->0
+PASS | no new requestAnimationFrame in xr/hands/XRHolographicHandRenderer.js | 0->0
+PASS | deploy contains all 419 current src files | []
+PASS | deploy src is byte-identical to PASS69.501 source | []
+PASS | deploy root contains index.html
+PASS | deploy root contains _headers
+PASS | deploy root contains _redirects
+PASS | deploy root contains jamos-deploy-version.json
+PASS | deploy metadata pass is 69.501 | 69.501
+PASS | deploy metadata current-session pose bool retired
+PASS | no node_modules in deploy
+PASS | Hand Lab build is not copied into Jam deploy
+PASS | full recovered deploy static file population preserved | []
+PASS | all 425 baseline GLB files preserved byte-identically | []
+PASS | deploy GLB population remains 425 | 425
+PASS | all 323 known-good 497C GLB paths retained | []
+PASS | all 148 concrete current runtime asset URLs resolve | []
+PASS | all 107 concrete current runtime GLB URLs resolve | []
+PASS | all 39 XR asset-manifest GLBs resolve | []
+PASS | critical authored asset present: assets/xr/hands/holographic/left.glb
+PASS | critical authored asset present: assets/xr/hands/holographic/right.glb
+PASS | critical authored asset present: assets/xr/layout/xr_top_layout_preassembled.glb
+PASS | critical authored asset present: assets/xr/layout/xr_main_layout_preassembled.glb
+PASS | critical authored asset present: assets/xr/cursor/XR_Native_Mesh_Cursor.glb
+PASS | critical authored asset present: assets/xr/settings/XR_settings_panel_scroll_ready.glb
+PASS | critical authored asset present: assets/xr/settings/Accessibility_settings_panel_scroll_ready.glb
+PASS | critical authored asset present: assets/xr/contact/XR_contact_section_web_front_stage_overlay.glb
+PASS | critical authored asset present: assets/xr/guidance/XR_Operating_Instructions_3dPanel.glb

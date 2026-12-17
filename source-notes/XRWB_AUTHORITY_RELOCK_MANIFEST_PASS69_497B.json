@@ -1,0 +1,166 @@
+{
+  "pass": "69.497B",
+  "authority": "PASS69.496 XRWB committed-slot side pass",
+  "files": [
+    {
+      "file": "src/main.js",
+      "authority_sha256": "7ab9db5ddfb3e849b560d497ce8d8b3973f4a110b2e3038ff8ad247a4c4f9644",
+      "runtime_sha256": "7ab9db5ddfb3e849b560d497ce8d8b3973f4a110b2e3038ff8ad247a4c4f9644",
+      "runtime_matches_authority": true,
+      "deploy_root_src_matches_authority": true,
+      "deploy_dist_src_matches_authority": true
+    },
+    {
+      "file": "src/input/XRBrowserWebRailNavigation.js",
+      "authority_sha256": "8090fdc73dee31e972cae0954fc3f2a847423628696c1bb8cba55b2393290c90",
+      "runtime_sha256": "8090fdc73dee31e972cae0954fc3f2a847423628696c1bb8cba55b2393290c90",
+      "runtime_matches_authority": true,
+      "deploy_root_src_matches_authority": "not_present_in_deploy_root",
+      "deploy_dist_src_matches_authority": true
+    },
+    {
+      "file": "src/input/JamOSInputOwnershipDirector.js",
+      "authority_sha256": "6c09c41a2283408a13cc90244a4c796fdbc40f851d1554841052bdf620981e72",
+      "runtime_sha256": "6c09c41a2283408a13cc90244a4c796fdbc40f851d1554841052bdf620981e72",
+      "runtime_matches_authority": true,
+      "deploy_root_src_matches_authority": "not_present_in_deploy_root",
+      "deploy_dist_src_matches_authority": true
+    },
+    {
+      "file": "src/CardRail.js",
+      "authority_sha256": "4c1caeaa373f2859c6eb9327e726c17b9dbc0f5d02a1c43cff7affb35882f833",
+      "runtime_sha256": "4c1caeaa373f2859c6eb9327e726c17b9dbc0f5d02a1c43cff7affb35882f833",
+      "runtime_matches_authority": true,
+      "deploy_root_src_matches_authority": "not_present_in_deploy_root",
+      "deploy_dist_src_matches_authority": true
+    },
+    {
+      "file": "src/CardRailFocusOverlay.js",
+      "authority_sha256": "70c5229fa2d529f622d09bcba74b88e75eb7bd84ea21c504abfa42f70e216275",
+      "runtime_sha256": "70c5229fa2d529f622d09bcba74b88e75eb7bd84ea21c504abfa42f70e216275",
+      "runtime_matches_authority": true,
+      "deploy_root_src_matches_authority": "not_present_in_deploy_root",
+      "deploy_dist_src_matches_authority": true
+    },
+    {
+      "file": "src/CardRailGlassWrapper.js",
+      "authority_sha256": "f3ecaa9d07b29a1098a56574d2a6a3f976324cba9ffaf1bf0f43cfd64c3ba9cc",
+      "runtime_sha256": "f3ecaa9d07b29a1098a56574d2a6a3f976324cba9ffaf1bf0f43cfd64c3ba9cc",
+      "runtime_matches_authority": true,
+      "deploy_root_src_matches_authority": "not_present_in_deploy_root",
+      "deploy_dist_src_matches_authority": true
+    },
+    {
+      "file": "src/BrowserAnimationOwnershipGate.js",
+      "authority_sha256": "a6e890613bbec5ada6c118df3b3d3de369336fcd70d50209f60a2fe477b20a23",
+      "runtime_sha256": "a6e890613bbec5ada6c118df3b3d3de369336fcd70d50209f60a2fe477b20a23",
+      "runtime_matches_authority": true,
+      "deploy_root_src_matches_authority": "not_present_in_deploy_root",
+      "deploy_dist_src_matches_authority": true
+    },
+    {
+      "file": "src/DOMPresenterEventGuard.js",
+      "authority_sha256": "04903bf7af126cca9ab788fcdcb54034b19334e76b88f0284eeb99aa4d7357b2",
+      "runtime_sha256": "04903bf7af126cca9ab788fcdcb54034b19334e76b88f0284eeb99aa4d7357b2",
+      "runtime_matches_authority": true,
+      "deploy_root_src_matches_authority": "not_present_in_deploy_root",
+      "deploy_dist_src_matches_authority": true
+    },
+    {
+      "file": "src/JamOSBrowserSurfaceAuthority.js",
+      "authority_sha256": "f34712fbd2539ceee84f520bc4b6d3d02464fb755c6d737f4c247b130e63fe9e",
+      "runtime_sha256": "f34712fbd2539ceee84f520bc4b6d3d02464fb755c6d737f4c247b130e63fe9e",
+      "runtime_matches_authority": true,
+      "deploy_root_src_matches_authority": "not_present_in_deploy_root",
+      "deploy_dist_src_matches_authority": true
+    },
+    {
+      "file": "src/JamOSWebAdapter.js",
+      "authority_sha256": "6d27c6d9bfea09c5c19e6c506b3d79659ac07c77f32726d10337efc2640a0d3d",
+      "runtime_sha256": "6d27c6d9bfea09c5c19e6c506b3d79659ac07c77f32726d10337efc2640a0d3d",
+      "runtime_matches_authority": true,
+      "deploy_root_src_matches_authority": "not_present_in_deploy_root",
+      "deploy_dist_src_matches_authority": true
+    },
+    {
+      "file": "src/CursorSystem.js",
+      "authority_sha256": "25af5e24cb9e5fbd639df7af0cf8e96f5a997db1f853681387c42e54b29c2cc9",
+      "runtime_sha256": "25af5e24cb9e5fbd639df7af0cf8e96f5a997db1f853681387c42e54b29c2cc9",
+      "runtime_matches_authority": true,
+      "deploy_root_src_matches_authority": "not_present_in_deploy_root",
+      "deploy_dist_src_matches_authority": true
+    },
+    {
+      "file": "src/ModeGate.js",
+      "authority_sha256": "10aa020e4c8042dc85b46aad51794c786bdad1a8cc04a4845f3df3426fe0b47f",
+      "runtime_sha256": "10aa020e4c8042dc85b46aad51794c786bdad1a8cc04a4845f3df3426fe0b47f",
+      "runtime_matches_authority": true,
+      "deploy_root_src_matches_authority": "not_present_in_deploy_root",
+      "deploy_dist_src_matches_authority": true
+    },
+    {
+      "file": "src/ExperienceModeEvents.js",
+      "authority_sha256": "15ed8b71b25202ad423b2a3b3faee9e9f63f3cabf5962db46907c35116ed50f2",
+      "runtime_sha256": "15ed8b71b25202ad423b2a3b3faee9e9f63f3cabf5962db46907c35116ed50f2",
+      "runtime_matches_authority": true,
+      "deploy_root_src_matches_authority": "not_present_in_deploy_root",
+      "deploy_dist_src_matches_authority": true
+    },
+    {
+      "file": "src/WebEnvironmentalModePanel.js",
+      "authority_sha256": "b22d1bd6c0ee9701336d27b80efe77862ddcc4e995ac78f30b3802a5b12d3f7d",
+      "runtime_sha256": "b22d1bd6c0ee9701336d27b80efe77862ddcc4e995ac78f30b3802a5b12d3f7d",
+      "runtime_matches_authority": true,
+      "deploy_root_src_matches_authority": "not_present_in_deploy_root",
+      "deploy_dist_src_matches_authority": true
+    },
+    {
+      "file": "src/JamOSExperienceChooserGate.js",
+      "authority_sha256": "a7ae0e6e3a30486a691e61e8651b66878271f3459bb75dcfe8031d33cabae1e8",
+      "runtime_sha256": "a7ae0e6e3a30486a691e61e8651b66878271f3459bb75dcfe8031d33cabae1e8",
+      "runtime_matches_authority": true,
+      "deploy_root_src_matches_authority": "not_present_in_deploy_root",
+      "deploy_dist_src_matches_authority": true
+    },
+    {
+      "file": "src/JamOSPresenterOwnershipRegistry.js",
+      "authority_sha256": "968659fc982a9976420601f7dd815eea39fe77ba15d1e2c51edb0b9193b541b4",
+      "runtime_sha256": "968659fc982a9976420601f7dd815eea39fe77ba15d1e2c51edb0b9193b541b4",
+      "runtime_matches_authority": true,
+      "deploy_root_src_matches_authority": "not_present_in_deploy_root",
+      "deploy_dist_src_matches_authority": true
+    },
+    {
+      "file": "src/JamOSRuntimeDormancyAuthority.js",
+      "authority_sha256": "372b5b3edf1ef3155bd0e0ff6b4988ed59d63205b746d880a262884c973e9e2c",
+      "runtime_sha256": "372b5b3edf1ef3155bd0e0ff6b4988ed59d63205b746d880a262884c973e9e2c",
+      "runtime_matches_authority": true,
+      "deploy_root_src_matches_authority": "not_present_in_deploy_root",
+      "deploy_dist_src_matches_authority": true
+    },
+    {
+      "file": "src/JamOSDomOwnershipReclaimer.js",
+      "authority_sha256": "e59b856edcbdf7b07973de64ad934b243b501f85ebbb659ef246cb74e65f4338",
+      "runtime_sha256": "e59b856edcbdf7b07973de64ad934b243b501f85ebbb659ef246cb74e65f4338",
+      "runtime_matches_authority": true,
+      "deploy_root_src_matches_authority": "not_present_in_deploy_root",
+      "deploy_dist_src_matches_authority": true
+    },
+    {
+      "file": "src/sections.js",
+      "authority_sha256": "9e9e3d045e36a0326e7a475eb7f270168e852fd562e1173b14adece076c0e762",
+      "runtime_sha256": "9e9e3d045e36a0326e7a475eb7f270168e852fd562e1173b14adece076c0e762",
+      "runtime_matches_authority": true,
+      "deploy_root_src_matches_authority": "not_present_in_deploy_root",
+      "deploy_dist_src_matches_authority": true
+    },
+    {
+      "file": "src/router.js",
+      "authority_sha256": "12d60f9d6ee8d14b5126b2674a285466abc5bb0e6c108d357137327f06d5f59c",
+      "runtime_sha256": "12d60f9d6ee8d14b5126b2674a285466abc5bb0e6c108d357137327f06d5f59c",
+      "runtime_matches_authority": true,
+      "deploy_root_src_matches_authority": "not_present_in_deploy_root",
+      "deploy_dist_src_matches_authority": true
+    }
+  ]
+}

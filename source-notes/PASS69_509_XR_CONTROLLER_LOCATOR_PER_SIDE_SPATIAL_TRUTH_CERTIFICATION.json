@@ -1,0 +1,45 @@
+{
+  "pass": "PASS69.509",
+  "checkpoint": "XR Controller Locator Per-Side Spatial Truth Repair",
+  "production_files": [
+    {
+      "path": "src/xr/controllers/XRControllerLocatorAuthority.js",
+      "sha256": "f7908fbcd7f107b74dd3202787a792dbdf3257a491072c264701a7f6cfbee98b"
+    },
+    {
+      "path": "src/xr/controllers/XRControllerWireframeVFXAuthority.js",
+      "sha256": "e327ed459bc128308b497338a76e937961f67b7f4f1a079947897eef70741d89"
+    },
+    {
+      "path": "src/xr/controllers/XRControllerEntryPresentationAuthority.js",
+      "sha256": "e684ddbce8afbeab411cce279b98f4022f35aae835c88c58567c8a8e0e01d226"
+    },
+    {
+      "path": "src/XRInputRaycaster.js",
+      "sha256": "3607a0033aaa7ce65b0c0ecaac261e99670b4f453fe5db73bed7561c9111b65c"
+    }
+  ],
+  "contracts": {
+    "per_side_search": true,
+    "left_hand_targets_left_controller_only": true,
+    "right_hand_targets_right_controller_only": true,
+    "dual_hand_concurrent_search_supported": true,
+    "current_controller_pose_required_to_start_locator_visual": true,
+    "pose_loss_alone_cannot_make_held_controller_locatable": true,
+    "found_does_not_dispatch_pickup": true,
+    "located_body_wireframe_only": true,
+    "found_wireframe_dim_handoff_progress": 0.5,
+    "found_wireframe_uses_existing_wireframe_material": true,
+    "ripple_pool_size_changed": false,
+    "new_input_authority_created": false,
+    "new_gesture_manager_created": false
+  },
+  "protected": [
+    "XRControllerHandGraspSolver",
+    "XRHandSprawlGestureResolver",
+    "XRHandPresentationAuthority",
+    "XRInputSourceRegistry",
+    "XRImmersiveLimbNavigationGestureResolver thresholds except prior pass repair",
+    "XRWB navigation/ownership"
+  ]
+}

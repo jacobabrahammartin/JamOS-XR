@@ -1,0 +1,1573 @@
+diff -ruN /mnt/data/pass69_490_base_src/DEPLOY_THIS_BUNDLE_PASS69_491.md /mnt/data/pass69_491_work/DEPLOY_THIS_BUNDLE_PASS69_491.md
+--- /mnt/data/pass69_490_base_src/DEPLOY_THIS_BUNDLE_PASS69_491.md	1970-01-01 00:00:00.000000000 +0000
++++ /mnt/data/pass69_491_work/DEPLOY_THIS_BUNDLE_PASS69_491.md	2026-08-22 02:57:19.880674750 +0000
+@@ -0,0 +1,7 @@
++# DEPLOY THIS BUNDLE — PASS69.491
++
++Deploy root: use the contents of this Netlify bundle as the Netlify Drop root.
++
++Pass: `PASS69.491 — XR About Arc Reality-Skip Choreography Calibration + Reseal Lock`
++
++This bundle updates the PASS69.490 local Arc reality-skip field with headset-readable choreography calibration and a reseal lock. It does not add the future controller/cursor reality-bend system yet and does not add hand-ripple behavior.
+diff -ruN /mnt/data/pass69_490_base_src/HEADSET_TEST_GUIDE_PASS69_491_XR_ABOUT_ARC_REALITY_SKIP_CHOREOGRAPHY_CALIBRATION_RESEAL_LOCK.md /mnt/data/pass69_491_work/HEADSET_TEST_GUIDE_PASS69_491_XR_ABOUT_ARC_REALITY_SKIP_CHOREOGRAPHY_CALIBRATION_RESEAL_LOCK.md
+--- /mnt/data/pass69_490_base_src/HEADSET_TEST_GUIDE_PASS69_491_XR_ABOUT_ARC_REALITY_SKIP_CHOREOGRAPHY_CALIBRATION_RESEAL_LOCK.md	1970-01-01 00:00:00.000000000 +0000
++++ /mnt/data/pass69_491_work/HEADSET_TEST_GUIDE_PASS69_491_XR_ABOUT_ARC_REALITY_SKIP_CHOREOGRAPHY_CALIBRATION_RESEAL_LOCK.md	2026-08-22 02:57:19.879871599 +0000
+@@ -0,0 +1,65 @@
++# PASS69.491 Headset Test Guide
++
++## Goal
++
++Confirm that the XR About Me Arc Timeline reality-skip is visually clearer and that the orb does not become interaction-ready until the local field has resealed.
++
++## Test path
++
++1. Deploy the PASS69.491 Netlify bundle.
++2. Open Jam OS XR on Quest Browser.
++3. Enter immersive XR using the existing Web-side AR/VR buttons.
++4. Navigate to the XR About Me section.
++5. Trigger the Advanced Arc Timeline entry path.
++
++## Expected results
++
++### Curved Arc state
++
++- The medium white orb rides slightly in front of the Arc line during reveal.
++- The orb reads as a write-head sphere, not a tiny particle.
++- After reveal, the orb reality-skips upward to a raised center-apex point.
++- The skip has a readable pre-pull/dimple/flight/apex/reseal sequence.
++- The apex position should feel higher and clearer than PASS69.490.
++- The effect remains local to the Arc and nearby opted-in responders.
++
++### Reseal behavior
++
++- The Arc should not become active/unblocked at the exact instant the orb reaches the apex if the field is still visible.
++- Input should resume only after the field/visual response has settled.
++- The orb role should be post-reseal only after the reseal completes.
++
++### Flat/reverse behavior
++
++- Flat or reversing states should not use the dramatic upward apex skip.
++- The orb should return linearly toward the center/header target.
++- The disturbance should be calmer and narrower than the curved skip.
++
++## Debug helpers
++
++The existing code-level toggle remains available:
++
++```js
++window.__JAMOS_ARCSPINE3D__?.setRealitySkipEnabled(false, 'debug-test');
++window.__JAMOS_ARCSPINE3D__?.setRealitySkipEnabled(true, 'debug-test');
++```
++
++New tuning/diagnostic entry point:
++
++```js
++window.__JAMOS_ARCSPINE3D__?.setRealitySkipChoreographyTuning({
++  curvedDuration: 1.0,
++  apexImpactAt: 0.72,
++  orbLift: 0.22
++}, 'headset-tune');
++
++window.__JAMOS_ARCSPINE3D__?.collectRealitySkipDiagnostics?.();
++```
++
++## Regression checks
++
++- No hand ripple behavior should appear.
++- No controller/cursor empty-space ripple behavior should appear yet.
++- No UI panels, controllers, hands, or unrelated GLBs should distort.
++- Browser/XRWB CardRail behavior should be unchanged.
++- The effect should sleep after reseal.
+diff -ruN /mnt/data/pass69_490_base_src/IMPLEMENTATION_REPORT_PASS69_491_XR_ABOUT_ARC_REALITY_SKIP_CHOREOGRAPHY_CALIBRATION_RESEAL_LOCK.md /mnt/data/pass69_491_work/IMPLEMENTATION_REPORT_PASS69_491_XR_ABOUT_ARC_REALITY_SKIP_CHOREOGRAPHY_CALIBRATION_RESEAL_LOCK.md
+--- /mnt/data/pass69_490_base_src/IMPLEMENTATION_REPORT_PASS69_491_XR_ABOUT_ARC_REALITY_SKIP_CHOREOGRAPHY_CALIBRATION_RESEAL_LOCK.md	1970-01-01 00:00:00.000000000 +0000
++++ /mnt/data/pass69_491_work/IMPLEMENTATION_REPORT_PASS69_491_XR_ABOUT_ARC_REALITY_SKIP_CHOREOGRAPHY_CALIBRATION_RESEAL_LOCK.md	2026-08-22 02:57:19.879151831 +0000
+@@ -0,0 +1,78 @@
++# PASS69.491 Implementation Report
++
++## Title
++
++`XR About Arc Reality-Skip Choreography Calibration + Reseal Lock`
++
++## Baseline
++
++Implemented on top of `PASS69.490 — XR About Arc Reality-Skip Zero-Allocation Responder Field`.
++
++## Files changed
++
++- `src/ArcSpineSpatial3D.js`
++- `src/xr/about/XRAboutArcOrbRippleTransition.js`
++
++## What changed
++
++### 1. Choreography calibration authority
++
++`ArcSpineSpatial3D.js` now contains `ARCSPINE_REALITY_SKIP_CHOREOGRAPHY`, a local code-level tuning authority for this Arc-only testbed. It captures:
++
++- write-head lead progress,
++- medium orb radius / Z bias,
++- raised apex lift and forward offset,
++- flat/header return offset,
++- local field radius/softness/strength/anisotropy,
++- transition timing,
++- apex impact timing,
++- reseal visual threshold.
++
++This is intentionally not an XR Settings UI and not a global reality-bend system.
++
++### 2. More readable curved skip
++
++The curved state now uses a higher and slightly forward-biased apex target. The transition duration and orb lift were tuned so the medium white write-head orb should read more clearly as moving through a raised virtual-matter skip instead of completing too quickly.
++
++### 3. Explicit transition stages
++
++`XRAboutArcOrbRippleTransition.js` now tracks explicit stages:
++
++- `pre_pull`
++- `dimple`
++- `flight_crest`
++- `apex_impact`
++- `reseal`
++- `flat_linear_return`
++- `flat_calm_reseal`
++- `reseal_lock`
++
++These stages are stored in orb `userData` diagnostics so headset debugging can verify which phase owns the orb at a given time.
++
++### 4. Reseal lock
++
++PASS69.490 could complete Advanced entry as soon as the orb movement finished, even while the apex-impact/echo field could still be visually active. PASS69.491 adds `realitySkipResealLockActive` so the Arc remains input-blocked until:
++
++- the local reality-bend field has no active sources, and
++- the material-response fade is below the calibrated reseal threshold.
++
++Only then does `completeAdvancedEntry()` unblock the Arc and mark the orb as a post-reseal visual anchor.
++
++### 5. Preserved boundaries
++
++The pass does not implement the future reusable controller/cursor reality-bend system. It also does not add hand/pinch ripple behavior. Those remain future passes after this Arc test is headset-validated.
++
++## Validation
++
++The following syntax checks passed:
++
++```text
++node --check src/main.js
++node --check src/ArcSpineSpatial3D.js
++node --check src/xr/about/XRRealityBendLocalField.js
++node --check src/xr/about/XRAboutArcOrbRippleTransition.js
++```
++
++## Known limitation
++
++The runtime snapshot/bundle layout still does not include a complete Vite/package build chain, so this pass was validated with direct syntax checks and deploy-bundle source mirroring rather than a full `npm run build`.
+diff -ruN /mnt/data/pass69_490_base_src/PASS69_491_XR_ABOUT_ARC_REALITY_SKIP_CHOREOGRAPHY_CALIBRATION_RESEAL_LOCK.patch /mnt/data/pass69_491_work/PASS69_491_XR_ABOUT_ARC_REALITY_SKIP_CHOREOGRAPHY_CALIBRATION_RESEAL_LOCK.patch
+--- /mnt/data/pass69_490_base_src/PASS69_491_XR_ABOUT_ARC_REALITY_SKIP_CHOREOGRAPHY_CALIBRATION_RESEAL_LOCK.patch	1970-01-01 00:00:00.000000000 +0000
++++ /mnt/data/pass69_491_work/PASS69_491_XR_ABOUT_ARC_REALITY_SKIP_CHOREOGRAPHY_CALIBRATION_RESEAL_LOCK.patch	2026-08-22 02:57:26.393378357 +0000
+@@ -0,0 +1,684 @@
++diff -ruN /mnt/data/pass69_490_base_src/src/ArcSpineSpatial3D.js /mnt/data/pass69_491_work/src/ArcSpineSpatial3D.js
++--- /mnt/data/pass69_490_base_src/src/ArcSpineSpatial3D.js	2026-08-21 22:53:32.000000000 +0000
+++++ /mnt/data/pass69_491_work/src/ArcSpineSpatial3D.js	2026-08-22 02:56:02.856256888 +0000
++@@ -16,15 +16,61 @@
++ const ARCSPINE_ADVANCED_ENTRY_INITIAL_PROGRESS = 0.05;
++ const ARCSPINE_ADVANCED_ENTRY_DURATION_SECONDS = 0.72;
++ const ARCSPINE_ADVANCED_EXIT_DURATION_SECONDS = 0.60;
++-// PASS69.489 — the About Arc write-head is a medium-size interaction orb.
++-// During Advanced entry it rides slightly ahead of the line reveal, then uses a
++-// local reality-bend field for the curved apex skip or a calmer flat return.
++-const ARCSPINE_REALITY_SKIP_WRITE_HEAD_LEAD_PROGRESS = 0.032;
++-const ARCSPINE_REALITY_SKIP_ORB_RADIUS = 0.138;
++-const ARCSPINE_REALITY_SKIP_ORB_Z_BIAS = 0.058;
++-const ARCSPINE_REALITY_SKIP_APEX_LIFT = 0.46;
++-const ARCSPINE_REALITY_SKIP_HEADER_LIFT = 0.18;
++-const ARCSPINE_REALITY_SKIP_CURVED_THRESHOLD = 0.35;
+++// PASS69.491 — headset-readable Arc reality-skip calibration. The medium
+++// white interaction orb keeps the write-head illusion first, then uses a
+++// reseal-locked transition before it can become a later interaction anchor.
+++// These are code-level tuning hooks only; no XR Settings UI or input emitter is
+++// introduced in this pass.
+++const ARCSPINE_REALITY_SKIP_CHOREOGRAPHY = Object.freeze({
+++    writeHeadLeadProgress: 0.036,
+++    orbRadius: 0.138,
+++    orbZBias: 0.060,
+++    apexLift: 0.54,
+++    apexForwardOffset: 0.032,
+++    headerLift: 0.18,
+++    headerForwardOffset: 0.020,
+++    curvedThreshold: 0.35,
+++    field: Object.freeze({
+++        duration: 0.98,
+++        maxRadius: 0.94,
+++        softness: 0.100,
+++        strength: 1.0,
+++        anisotropy: 0.52,
+++        displacementMeters: 0.038,
+++    }),
+++    transition: Object.freeze({
+++        curvedDuration: 0.94,
+++        flatDuration: 0.56,
+++        apexImpactAt: 0.72,
+++        orbLift: 0.205,
+++        curvedMaxRadius: 0.98,
+++        flatMaxRadius: 0.42,
+++        curvedSoftness: 0.102,
+++        flatSoftness: 0.078,
+++        curvedStrength: 0.92,
+++        flatStrength: 0.36,
+++        curvedAnisotropy: 0.58,
+++        flatAnisotropy: 0.24,
+++        apexImpactDuration: 0.66,
+++        apexImpactRadius: 0.56,
+++        apexImpactSoftness: 0.074,
+++        apexImpactStrength: 0.62,
+++        apexImpactAnisotropy: 0.18,
+++    }),
+++    response: Object.freeze({
+++        resealVisualThreshold: 0.012,
+++        strokeBaseOpacity: 0.56,
+++        glowBaseOpacity: 0.20,
+++        orbGlowBaseOpacity: 0.18,
+++        orbRimBaseOpacity: 0.20,
+++    }),
+++});
+++const ARCSPINE_REALITY_SKIP_WRITE_HEAD_LEAD_PROGRESS = ARCSPINE_REALITY_SKIP_CHOREOGRAPHY.writeHeadLeadProgress;
+++const ARCSPINE_REALITY_SKIP_ORB_RADIUS = ARCSPINE_REALITY_SKIP_CHOREOGRAPHY.orbRadius;
+++const ARCSPINE_REALITY_SKIP_ORB_Z_BIAS = ARCSPINE_REALITY_SKIP_CHOREOGRAPHY.orbZBias;
+++const ARCSPINE_REALITY_SKIP_APEX_LIFT = ARCSPINE_REALITY_SKIP_CHOREOGRAPHY.apexLift;
+++const ARCSPINE_REALITY_SKIP_HEADER_LIFT = ARCSPINE_REALITY_SKIP_CHOREOGRAPHY.headerLift;
+++const ARCSPINE_REALITY_SKIP_CURVED_THRESHOLD = ARCSPINE_REALITY_SKIP_CHOREOGRAPHY.curvedThreshold;
++ // PASS69.448 — About-only card-side presentation. This does not own Arc
++ // construction, route lifecycle, curvature, year expansion, or interaction
++ // registration. It only determines whether existing timeline cards use their
++@@ -137,6 +183,9 @@
++     tmpRealityBendSample = { displacement: new THREE.Vector3(), energy: 0, dimple: 0, crest: 0, echo: 0, pre: 0, boundary: 0, directional: 0, radial: 0 };
++     realitySkipUserEnabled = true;
++     realitySkipVisualResponse = 0;
+++    realitySkipResealLockActive = false;
+++    realitySkipResealLockReason = null;
+++    realitySkipResealLockStartedAt = 0;
++     tuning = {
++         activeLerpSpeed: 8,
++         curveLerpSpeed: 8,
++@@ -558,6 +607,8 @@
++             return true;
++         if (this.orbRippleTransition?.isActive?.())
++             return true;
+++        if (this.realitySkipResealLockActive)
+++            return true;
++         if (this.realityBendLocalField?.hasActiveWork?.())
++             return true;
++         if (this.interactionLayoutSettlePending)
++@@ -640,6 +691,9 @@
++         this.lineUndrawElapsed = 0;
++         this.advancedExitReadyToHide = false;
++         this.presentationInputBlocked = false;
+++        this.realitySkipResealLockActive = false;
+++        this.realitySkipResealLockReason = null;
+++        this.realitySkipResealLockStartedAt = 0;
++         this.setLineRevealProgress(1);
++         this.setArcPresentationContentVisible(true);
++         this.orbRippleTransition?.cancel?.(`basic-visible-state:${reason}`);
++@@ -667,6 +721,7 @@
++             this.applyBasicVisibleState("advanced-entry-prime");
++             this.presentationMode = "advanced";
++             this.presentationInputBlocked = true;
+++            this.setRealitySkipInteractionLocked(true, 'advanced-entry-line-reveal');
++             this.setArcPresentationContentVisible(false);
++             this.setLineRevealProgress(ARCSPINE_ADVANCED_ENTRY_INITIAL_PROGRESS);
++             this.syncWriteHeadOrbToLineProgress(ARCSPINE_ADVANCED_ENTRY_INITIAL_PROGRESS);
++@@ -780,9 +835,12 @@
++         this.setArcPresentationContentVisible(true);
++         this.presentationInputBlocked = false;
++         this.presentationMode = "advanced";
+++        this.realitySkipResealLockActive = false;
+++        this.realitySkipResealLockReason = null;
+++        this.realitySkipResealLockStartedAt = 0;
++         if (this.writeHeadOrbRoot) {
++             this.writeHeadOrbRoot.scale.setScalar(1);
++-            this.writeHeadOrbRoot.userData.jamosXRAboutArcOrbRole = "post-reseal-visual-anchor";
+++            this.setRealitySkipInteractionLocked(false, 'advanced-entry-complete');
++         }
++         this.syncXRInteractionTargetState("advanced-entry-complete", true);
++         try {
++@@ -817,9 +875,13 @@
++             if (this.orbRippleTransition?.isActive?.()) {
++                 const completed = this.orbRippleTransition.update(this.getCurrentRuntimeSeconds());
++                 if (completed)
++-                    this.completeAdvancedEntry();
+++                    this.beginRealitySkipResealLock('transition-complete');
++                 else
++-                    this.requestXRFrameWork("PASS69.489:arc-orb-reality-skip-active");
+++                    this.requestXRFrameWork("PASS69.491:arc-orb-reality-skip-active");
+++                return;
+++            }
+++            if (this.realitySkipResealLockActive) {
+++                this.updateRealitySkipResealLock(delta);
++                 return;
++             }
++             if (this.lineUndrawActive) {
++@@ -1111,14 +1173,15 @@
++         if (this.realityBendLocalField && this.writeHeadOrbRoot && this.orbRippleTransition)
++             return;
++         this.disposeRealitySkipPresentation();
+++        const fieldConfig = ARCSPINE_REALITY_SKIP_CHOREOGRAPHY.field;
++         this.realityBendLocalField = new XRRealityBendLocalField({
++             maxSources: 3,
++-            duration: 0.92,
++-            maxRadius: 0.86,
++-            softness: 0.105,
++-            strength: 1.0,
++-            anisotropy: 0.46,
++-            fieldDisplacementMeters: 0.036,
+++            duration: fieldConfig.duration,
+++            maxRadius: fieldConfig.maxRadius,
+++            softness: fieldConfig.softness,
+++            strength: fieldConfig.strength,
+++            anisotropy: fieldConfig.anisotropy,
+++            fieldDisplacementMeters: fieldConfig.displacementMeters,
++             prismA: 0xffefd0,
++             prismB: 0xb8d7ff,
++             clearCore: 0xffffff,
++@@ -1130,12 +1193,7 @@
++         this.orbRippleTransition = new XRAboutArcOrbRippleTransition({
++             field: this.realityBendLocalField,
++             orbRoot: this.writeHeadOrbRoot,
++-            curvedDuration: 0.82,
++-            flatDuration: 0.48,
++-            apexImpactAt: 0.66,
++-            orbLift: 0.16,
++-            curvedMaxRadius: 0.88,
++-            flatMaxRadius: 0.42,
+++            ...ARCSPINE_REALITY_SKIP_CHOREOGRAPHY.transition,
++         });
++         this.setWriteHeadOrbVisible(false);
++     }
++@@ -1143,9 +1201,11 @@
++         const root = new THREE.Group();
++         root.name = 'ArcSpine_WriteHeadOrb_MediumWhiteInteractionSphere';
++         root.userData.jamosXRAboutArcWriteHeadOrb = true;
++-        root.userData.jamosXRAboutArcOrbRole = 'write-head-presentation-only-until-reseal';
+++        root.userData.jamosXRAboutArcOrbRole = 'write-head-line-lead-presentation-only-until-reseal';
++         root.userData.jamosXRRealityRippleProtected = true;
++         root.userData.jamosXRInputActive = false;
+++        root.userData.jamosXRInteractionBlocked = true;
+++        root.userData.jamosXRRealitySkipResealLocked = true;
++         const coreGeo = new THREE.SphereGeometry(ARCSPINE_REALITY_SKIP_ORB_RADIUS, 32, 18);
++         const glowGeo = new THREE.SphereGeometry(ARCSPINE_REALITY_SKIP_ORB_RADIUS * 1.42, 32, 18);
++         const rimGeo = new THREE.TorusGeometry(ARCSPINE_REALITY_SKIP_ORB_RADIUS * 1.18, 0.0065, 10, 64);
++@@ -1204,6 +1264,9 @@
++         this.writeHeadOrbCore = null;
++         this.writeHeadOrbGlow = null;
++         this.writeHeadOrbRim = null;
+++        this.realitySkipResealLockActive = false;
+++        this.realitySkipResealLockReason = null;
+++        this.realitySkipResealLockStartedAt = 0;
++     }
++     setWriteHeadOrbVisible(visible) {
++         if (!this.writeHeadOrbRoot)
++@@ -1211,6 +1274,56 @@
++         this.writeHeadOrbRoot.visible = visible === true;
++         return this.writeHeadOrbRoot.visible;
++     }
+++    setRealitySkipInteractionLocked(locked, reason = 'reality-skip-lock') {
+++        if (!this.writeHeadOrbRoot)
+++            return false;
+++        const shouldLock = locked === true;
+++        const data = this.writeHeadOrbRoot.userData ??= {};
+++        data.jamosXRInputActive = !shouldLock;
+++        data.jamosXRInteractionBlocked = shouldLock;
+++        data.jamosXRRealitySkipResealLocked = shouldLock;
+++        data.jamosXRAboutArcOrbRole = shouldLock
+++            ? `write-head-${reason}-presentation-only`
+++            : 'post-reseal-visual-anchor-awaiting-interaction-registration';
+++        return shouldLock;
+++    }
+++    beginRealitySkipResealLock(reason = 'transition-complete') {
+++        this.realitySkipResealLockActive = true;
+++        this.realitySkipResealLockReason = reason;
+++        this.realitySkipResealLockStartedAt = this.getCurrentRuntimeSeconds();
+++        this.presentationInputBlocked = true;
+++        this.setRealitySkipInteractionLocked(true, `reseal-lock:${reason}`);
+++        this.syncXRInteractionTargetState('reality-skip-reseal-lock-active', true);
+++        this.requestXRFrameWork(`PASS69.491:arc-orb-reseal-lock:${reason}`);
+++        return true;
+++    }
+++    updateRealitySkipResealLock(dt = 0.016) {
+++        if (!this.realitySkipResealLockActive)
+++            return false;
+++        this.presentationInputBlocked = true;
+++        this.setRealitySkipInteractionLocked(true, 'reseal-lock-active');
+++        const fieldActive = !!this.realityBendLocalField?.hasActiveWork?.();
+++        const visualActive = this.realitySkipVisualResponse > ARCSPINE_REALITY_SKIP_CHOREOGRAPHY.response.resealVisualThreshold;
+++        if (fieldActive || visualActive) {
+++            this.requestXRFrameWork(fieldActive
+++                ? 'PASS69.491:reality-skip-field-reseal-active'
+++                : 'PASS69.491:reality-skip-visual-reseal-active');
+++            return false;
+++        }
+++        this.realitySkipResealLockActive = false;
+++        this.realitySkipResealLockReason = null;
+++        this.realitySkipResealLockStartedAt = 0;
+++        this.setRealitySkipInteractionLocked(false, 'reseal-complete');
+++        this.syncXRInteractionTargetState('reality-skip-reseal-complete', true);
+++        this.completeAdvancedEntry();
+++        return true;
+++    }
+++    setRealitySkipChoreographyTuning(patch = {}, reason = 'external-tune') {
+++        if (!patch || typeof patch !== 'object')
+++            return this.collectRealitySkipDiagnostics();
+++        this.orbRippleTransition?.configure?.(patch.transition ?? patch, reason);
+++        return this.collectRealitySkipDiagnostics();
+++    }
++     setRealitySkipEnabled(enabled, reason = 'external-toggle') {
++         const next = enabled === true;
++         if (this.realitySkipUserEnabled === next) {
++@@ -1223,8 +1336,12 @@
++             this.orbRippleTransition?.cancel?.(`reality-skip-disabled:${reason}`);
++             this.realityBendLocalField?.clear?.(`reality-skip-disabled:${reason}`);
++             this.realitySkipVisualResponse = 0;
+++            this.realitySkipResealLockActive = false;
+++            this.realitySkipResealLockReason = null;
+++            this.realitySkipResealLockStartedAt = 0;
++             this.applyRealitySkipMaterialResponse(0);
++             this.presentationInputBlocked = false;
+++            this.setRealitySkipInteractionLocked(false, `reality-skip-disabled:${reason}`);
++             this.syncXRInteractionTargetState('reality-skip-disabled', true);
++         }
++         return next;
++@@ -1247,17 +1364,19 @@
++         this.writeHeadOrbRoot.position.copy(this.tmpWriteHeadFrom);
++         this.writeHeadOrbRoot.scale.setScalar(1);
++         this.writeHeadOrbRoot.visible = true;
+++        this.setRealitySkipInteractionLocked(true, 'line-lead-writing-illusion');
++         return true;
++     }
++     resolveRealitySkipApexPosition(out) {
++         this.resolveSpinePositionAtProgress(0.5, ARCSPINE_REALITY_SKIP_ORB_Z_BIAS, out);
++         out.y += ARCSPINE_REALITY_SKIP_APEX_LIFT;
+++        out.z += ARCSPINE_REALITY_SKIP_CHOREOGRAPHY.apexForwardOffset;
++         return out;
++     }
++     resolveRealitySkipHeaderPosition(out) {
++         this.resolveSpinePositionAtProgress(0.5, ARCSPINE_REALITY_SKIP_ORB_Z_BIAS, out);
++         out.y += ARCSPINE_REALITY_SKIP_HEADER_LIFT;
++-        out.z += 0.018;
+++        out.z += ARCSPINE_REALITY_SKIP_CHOREOGRAPHY.headerForwardOffset;
++         return out;
++     }
++     beginRealitySkipAfterLineReveal() {
++@@ -1287,10 +1406,12 @@
++             });
++         if (started) {
++             this.presentationInputBlocked = true;
+++            this.realitySkipResealLockActive = false;
+++            this.setRealitySkipInteractionLocked(true, curved ? 'curved-skip-active' : 'flat-return-active');
++             this.syncXRInteractionTargetState('reality-skip-input-blocked', true);
++             this.requestXRFrameWork(curved
++-                ? 'PASS69.489:arc-orb-curved-reality-skip-begin'
++-                : 'PASS69.489:arc-orb-flat-return-begin');
+++                ? 'PASS69.491:arc-orb-curved-reality-skip-begin'
+++                : 'PASS69.491:arc-orb-flat-return-begin');
++         }
++         return started;
++     }
++@@ -1301,7 +1422,7 @@
++         this.realityBendLocalField.update(dt, this.getCurrentRuntimeSeconds());
++         this.updateRealitySkipMaterialResponse(dt);
++         if (this.realityBendLocalField.hasActiveWork?.())
++-            this.requestXRFrameWork('PASS69.489:reality-bend-local-field-active');
+++            this.requestXRFrameWork('PASS69.491:reality-bend-local-field-active');
++         if (this.writeHeadOrbRim?.visible)
++             this.writeHeadOrbRim.rotation.z += THREE.MathUtils.clamp(dt, 0, 0.05) * 1.4;
++     }
++@@ -1323,10 +1444,11 @@
++     }
++     applyRealitySkipMaterialResponse(level = 0) {
++         const amount = THREE.MathUtils.clamp(Number(level) || 0, 0, 1.25);
++-        this.applyMaterialOpacityBias(this.spineStrokeMesh?.material, 0.56, amount * 0.12);
++-        this.applyMaterialOpacityBias(this.spineGlowMesh?.material, 0.20, amount * 0.22);
++-        this.applyMaterialOpacityBias(this.writeHeadOrbGlow?.material, 0.18, amount * 0.18);
++-        this.applyMaterialOpacityBias(this.writeHeadOrbRim?.material, 0.20, amount * 0.16);
+++        const response = ARCSPINE_REALITY_SKIP_CHOREOGRAPHY.response;
+++        this.applyMaterialOpacityBias(this.spineStrokeMesh?.material, response.strokeBaseOpacity, amount * 0.12);
+++        this.applyMaterialOpacityBias(this.spineGlowMesh?.material, response.glowBaseOpacity, amount * 0.22);
+++        this.applyMaterialOpacityBias(this.writeHeadOrbGlow?.material, response.orbGlowBaseOpacity, amount * 0.18);
+++        this.applyMaterialOpacityBias(this.writeHeadOrbRim?.material, response.orbRimBaseOpacity, amount * 0.16);
++         if (this.writeHeadOrbCore)
++             this.writeHeadOrbCore.scale.setScalar(1 + amount * 0.035);
++     }
++@@ -1353,6 +1475,13 @@
++             orbRole: this.writeHeadOrbRoot?.userData?.jamosXRAboutArcOrbRole ?? null,
++             userEnabled: this.realitySkipUserEnabled,
++             visualResponse: this.realitySkipVisualResponse,
+++            resealLock: {
+++                active: this.realitySkipResealLockActive,
+++                reason: this.realitySkipResealLockReason,
+++                startedAt: this.realitySkipResealLockStartedAt,
+++                threshold: ARCSPINE_REALITY_SKIP_CHOREOGRAPHY.response.resealVisualThreshold,
+++            },
+++            choreography: ARCSPINE_REALITY_SKIP_CHOREOGRAPHY,
++         };
++     }
++     // #endregion
++diff -ruN /mnt/data/pass69_490_base_src/src/xr/about/XRAboutArcOrbRippleTransition.js /mnt/data/pass69_491_work/src/xr/about/XRAboutArcOrbRippleTransition.js
++--- /mnt/data/pass69_490_base_src/src/xr/about/XRAboutArcOrbRippleTransition.js	2026-08-21 22:47:30.000000000 +0000
+++++ /mnt/data/pass69_491_work/src/xr/about/XRAboutArcOrbRippleTransition.js	2026-08-22 02:54:50.023885483 +0000
++@@ -1,12 +1,23 @@
++ import * as THREE from 'three';
++ 
++ const DEFAULTS = Object.freeze({
++-    curvedDuration: 0.82,
++-    flatDuration: 0.48,
++-    apexImpactAt: 0.66,
++-    orbLift: 0.16,
++-    curvedMaxRadius: 0.90,
++-    flatMaxRadius: 0.46,
+++    curvedDuration: 0.94,
+++    flatDuration: 0.56,
+++    apexImpactAt: 0.72,
+++    orbLift: 0.205,
+++    curvedMaxRadius: 0.98,
+++    flatMaxRadius: 0.42,
+++    curvedSoftness: 0.102,
+++    flatSoftness: 0.078,
+++    curvedStrength: 0.92,
+++    flatStrength: 0.36,
+++    curvedAnisotropy: 0.58,
+++    flatAnisotropy: 0.24,
+++    apexImpactDuration: 0.66,
+++    apexImpactRadius: 0.56,
+++    apexImpactSoftness: 0.074,
+++    apexImpactStrength: 0.62,
+++    apexImpactAnisotropy: 0.18,
++ });
++ 
++ function clamp01(value) {
++@@ -18,153 +29,273 @@
++     return t * t * (3 - (2 * t));
++ }
++ 
+++function easeOutCubic(value) {
+++    const t = clamp01(value);
+++    return 1 - Math.pow(1 - t, 3);
+++}
+++
+++function gaussianWindow(value, center, width) {
+++    const safeWidth = Math.max(0.0001, Math.abs(width));
+++    const x = (value - center) / safeWidth;
+++    return Math.exp(-(x * x));
+++}
+++
++ function nowSeconds() {
++     try { return performance.now() * 0.001; }
++     catch { return Date.now() * 0.001; }
++ }
++ 
+++function normalizeOptions(options = {}) {
+++    const merged = { ...DEFAULTS, ...(options || {}) };
+++    return {
+++        ...merged,
+++        curvedDuration: Math.max(0.28, Number(merged.curvedDuration) || DEFAULTS.curvedDuration),
+++        flatDuration: Math.max(0.18, Number(merged.flatDuration) || DEFAULTS.flatDuration),
+++        apexImpactAt: THREE.MathUtils.clamp(Number(merged.apexImpactAt) || DEFAULTS.apexImpactAt, 0.36, 0.92),
+++        orbLift: Math.max(0, Number(merged.orbLift) || DEFAULTS.orbLift),
+++        curvedMaxRadius: Math.max(0.12, Number(merged.curvedMaxRadius) || DEFAULTS.curvedMaxRadius),
+++        flatMaxRadius: Math.max(0.08, Number(merged.flatMaxRadius) || DEFAULTS.flatMaxRadius),
+++        curvedSoftness: Math.max(0.02, Number(merged.curvedSoftness) || DEFAULTS.curvedSoftness),
+++        flatSoftness: Math.max(0.02, Number(merged.flatSoftness) || DEFAULTS.flatSoftness),
+++        curvedStrength: Math.max(0, Number(merged.curvedStrength) || DEFAULTS.curvedStrength),
+++        flatStrength: Math.max(0, Number(merged.flatStrength) || DEFAULTS.flatStrength),
+++        curvedAnisotropy: THREE.MathUtils.clamp(Number(merged.curvedAnisotropy) || DEFAULTS.curvedAnisotropy, 0, 1.5),
+++        flatAnisotropy: THREE.MathUtils.clamp(Number(merged.flatAnisotropy) || DEFAULTS.flatAnisotropy, 0, 1.5),
+++        apexImpactDuration: Math.max(0.16, Number(merged.apexImpactDuration) || DEFAULTS.apexImpactDuration),
+++        apexImpactRadius: Math.max(0.08, Number(merged.apexImpactRadius) || DEFAULTS.apexImpactRadius),
+++        apexImpactSoftness: Math.max(0.02, Number(merged.apexImpactSoftness) || DEFAULTS.apexImpactSoftness),
+++        apexImpactStrength: Math.max(0, Number(merged.apexImpactStrength) || DEFAULTS.apexImpactStrength),
+++        apexImpactAnisotropy: THREE.MathUtils.clamp(Number(merged.apexImpactAnisotropy) || DEFAULTS.apexImpactAnisotropy, 0, 1.5),
+++    };
+++}
+++
++ export class XRAboutArcOrbRippleTransition {
++     options;
++     field;
++     orbRoot;
++     active = false;
++     mode = 'idle';
+++    stage = 'idle';
++     startedAt = 0;
+++    completedAt = 0;
++     duration = 0;
+++    progress = 0;
++     apexImpactEmitted = false;
++     from = new THREE.Vector3();
++     to = new THREE.Vector3();
++     direction = new THREE.Vector3(0, 1, 0);
++     tmp = new THREE.Vector3();
++     tmpLift = new THREE.Vector3(0, 1, 0);
+++
++     constructor(options = {}) {
++-        this.options = { ...DEFAULTS, ...(options || {}) };
+++        this.options = normalizeOptions(options);
++         this.field = options.field ?? null;
++         this.orbRoot = options.orbRoot ?? null;
++     }
+++
+++    configure(patch = {}, reason = 'configure') {
+++        if (!patch || typeof patch !== 'object')
+++            return this.options;
+++        const next = normalizeOptions({ ...this.options, ...patch });
+++        this.options = next;
+++        this.markOrbPresentationOnly(`configured:${reason}`);
+++        return this.options;
+++    }
+++
++     beginCurvedSkip({ from, to, now = nowSeconds(), reason = 'curved-skip' } = {}) {
++         if (!from || !to || !this.orbRoot)
++             return false;
++         this.mode = 'curved-skip';
+++        this.stage = 'pre_pull';
++         this.startedAt = now;
++-        this.duration = Math.max(0.18, Number(this.options.curvedDuration) || DEFAULTS.curvedDuration);
+++        this.completedAt = 0;
+++        this.duration = this.options.curvedDuration;
+++        this.progress = 0;
++         this.apexImpactEmitted = false;
++         this.from.copy(from);
++         this.to.copy(to);
++-        this.direction.subVectors(this.to, this.from);
++-        if (this.direction.lengthSq() <= 0.000001)
++-            this.direction.set(0, 1, 0);
++-        else
++-            this.direction.normalize();
+++        this.resolveDirection();
++         this.active = true;
++         this.orbRoot.visible = true;
++         this.orbRoot.position.copy(this.from);
+++        this.orbRoot.scale.setScalar(1);
+++        this.markOrbPresentationOnly(`curved-skip-begin:${reason}`);
++         this.field?.emit?.({
++             origin: this.from,
++             direction: this.direction,
++             startedAt: now,
++             duration: this.duration,
++             maxRadius: this.options.curvedMaxRadius,
++-            softness: 0.105,
++-            strength: 0.86,
++-            anisotropy: 0.55,
++-            phase: `arc-orb:${reason}:pre-pull-dimple-flight`,
+++            softness: this.options.curvedSoftness,
+++            strength: this.options.curvedStrength,
+++            anisotropy: this.options.curvedAnisotropy,
+++            phase: `arc-orb:${reason}:pre_pull-dimple-flight_crest`,
++         });
++         return true;
++     }
+++
++     beginFlatReturn({ from, to, now = nowSeconds(), reason = 'flat-return' } = {}) {
++         if (!from || !to || !this.orbRoot)
++             return false;
++         this.mode = 'flat-return';
+++        this.stage = 'flat_linear_return';
++         this.startedAt = now;
++-        this.duration = Math.max(0.16, Number(this.options.flatDuration) || DEFAULTS.flatDuration);
+++        this.completedAt = 0;
+++        this.duration = this.options.flatDuration;
+++        this.progress = 0;
++         this.apexImpactEmitted = true;
++         this.from.copy(from);
++         this.to.copy(to);
++-        this.direction.subVectors(this.to, this.from);
++-        if (this.direction.lengthSq() <= 0.000001)
++-            this.direction.set(0, 1, 0);
++-        else
++-            this.direction.normalize();
+++        this.resolveDirection();
++         this.active = true;
++         this.orbRoot.visible = true;
++         this.orbRoot.position.copy(this.from);
+++        this.orbRoot.scale.setScalar(1);
+++        this.markOrbPresentationOnly(`flat-return-begin:${reason}`);
++         this.field?.emit?.({
++             origin: this.from,
++             direction: this.direction,
++             startedAt: now,
++             duration: this.duration,
++             maxRadius: this.options.flatMaxRadius,
++-            softness: 0.08,
++-            strength: 0.42,
++-            anisotropy: 0.28,
++-            phase: `arc-orb:${reason}:linear-reseal`,
+++            softness: this.options.flatSoftness,
+++            strength: this.options.flatStrength,
+++            anisotropy: this.options.flatAnisotropy,
+++            phase: `arc-orb:${reason}:linear_reseal`,
++         });
++         return true;
++     }
+++
+++    resolveDirection() {
+++        this.direction.subVectors(this.to, this.from);
+++        if (this.direction.lengthSq() <= 0.000001)
+++            this.direction.set(0, 1, 0);
+++        else
+++            this.direction.normalize();
+++        return this.direction;
+++    }
+++
++     cancel(reason = 'cancel') {
++-        if (!this.active)
+++        if (!this.active && this.mode === 'idle')
++             return false;
++         this.active = false;
++         this.mode = 'idle';
+++        this.stage = 'idle';
+++        this.progress = 0;
++         this.apexImpactEmitted = false;
++         this.field?.clear?.(`arc-orb-transition:${reason}`);
+++        this.markOrbPresentationOnly(`cancel:${reason}`);
++         return true;
++     }
+++
++     isActive() { return this.active; }
+++    isResealing() { return this.stage === 'reseal' || this.stage === 'reseal_lock'; }
+++
++     update(now = nowSeconds()) {
++         if (!this.active || !this.orbRoot)
++             return false;
++         const age = now - this.startedAt;
++         const raw = clamp01(age / Math.max(0.0001, this.duration));
+++        this.progress = raw;
++         if (this.mode === 'curved-skip')
++             this.updateCurvedSkip(raw, now);
++         else
++             this.updateFlatReturn(raw);
++         if (raw >= 1) {
++             this.active = false;
+++            this.completedAt = now;
+++            this.stage = 'reseal_lock';
++             this.mode = 'idle';
++             this.orbRoot.position.copy(this.to);
+++            this.orbRoot.scale.setScalar(1);
+++            this.markOrbPresentationOnly('transition-complete-awaiting-reseal');
++             return true;
++         }
++         return false;
++     }
+++
++     updateCurvedSkip(raw, now) {
++         const travel = smooth01(raw);
+++        this.stage = this.resolveCurvedStage(raw);
++         this.tmp.lerpVectors(this.from, this.to, travel);
++-        const arcLift = Math.sin(Math.PI * travel) * (Number(this.options.orbLift) || DEFAULTS.orbLift);
+++        const liftWindow = Math.sin(Math.PI * travel);
+++        const arcLift = liftWindow * this.options.orbLift;
++         this.tmp.addScaledVector(this.tmpLift, arcLift);
++         this.orbRoot.position.copy(this.tmp);
++-        const pulse = 1 + Math.sin(Math.PI * raw) * 0.10;
+++        const pre = gaussianWindow(raw, 0.14, 0.12);
+++        const dimple = gaussianWindow(raw, 0.28, 0.14);
+++        const flight = Math.sin(Math.min(1, raw / Math.max(0.0001, this.options.apexImpactAt)) * Math.PI);
+++        const apex = gaussianWindow(raw, this.options.apexImpactAt, 0.12);
+++        const pulse = 1 + (pre * 0.018) + (dimple * 0.052) + (flight * 0.026) + (apex * 0.072);
++         this.orbRoot.scale.setScalar(pulse);
+++        this.markOrbPresentationOnly(`curved:${this.stage}`);
++         if (!this.apexImpactEmitted && raw >= this.options.apexImpactAt) {
++             this.apexImpactEmitted = true;
++             this.field?.emit?.({
++                 origin: this.to,
++                 direction: this.direction,
++                 startedAt: now,
++-                duration: 0.58,
++-                maxRadius: 0.52,
++-                softness: 0.075,
++-                strength: 0.52,
++-                anisotropy: 0.22,
++-                phase: 'arc-orb:apex-impact-echo-reseal',
+++                duration: this.options.apexImpactDuration,
+++                maxRadius: this.options.apexImpactRadius,
+++                softness: this.options.apexImpactSoftness,
+++                strength: this.options.apexImpactStrength,
+++                anisotropy: this.options.apexImpactAnisotropy,
+++                phase: 'arc-orb:apex_impact-echo-reseal',
++             });
++         }
++     }
+++
++     updateFlatReturn(raw) {
++-        const travel = smooth01(raw);
+++        const travel = easeOutCubic(raw);
+++        this.stage = raw < 0.42 ? 'flat_linear_return' : (raw < 0.82 ? 'flat_calm_reseal' : 'reseal');
++         this.orbRoot.position.lerpVectors(this.from, this.to, travel);
++-        const settle = 1 + (1 - raw) * 0.045;
+++        const settle = 1 + ((1 - raw) * 0.038);
++         this.orbRoot.scale.setScalar(settle);
+++        this.markOrbPresentationOnly(`flat:${this.stage}`);
++     }
+++
+++    resolveCurvedStage(raw) {
+++        if (raw < 0.18)
+++            return 'pre_pull';
+++        if (raw < 0.36)
+++            return 'dimple';
+++        if (raw < this.options.apexImpactAt)
+++            return 'flight_crest';
+++        if (raw < 0.88)
+++            return 'apex_impact';
+++        return 'reseal';
+++    }
+++
+++    markOrbPresentationOnly(reason = 'presentation-only') {
+++        if (!this.orbRoot)
+++            return;
+++        const data = this.orbRoot.userData ??= {};
+++        data.jamosXRAboutArcOrbRole = `write-head-${reason}-presentation-only`;
+++        data.jamosXRInputActive = false;
+++        data.jamosXRInteractionBlocked = true;
+++        data.jamosXRRealitySkipStage = this.stage;
+++        data.jamosXRRealitySkipMode = this.mode;
+++        data.jamosXRRealitySkipProgress = this.progress;
+++    }
+++
++     getDiagnostics() {
++         return {
++             active: this.active,
++             mode: this.mode,
+++            stage: this.stage,
+++            progress: this.progress,
++             startedAt: this.startedAt,
+++            completedAt: this.completedAt,
++             duration: this.duration,
++             apexImpactEmitted: this.apexImpactEmitted,
+++            options: {
+++                curvedDuration: this.options.curvedDuration,
+++                flatDuration: this.options.flatDuration,
+++                apexImpactAt: this.options.apexImpactAt,
+++                orbLift: this.options.orbLift,
+++                curvedMaxRadius: this.options.curvedMaxRadius,
+++                flatMaxRadius: this.options.flatMaxRadius,
+++            },
++         };
++     }
++ }
+diff -ruN /mnt/data/pass69_490_base_src/README_PASS69_491_RUNTIME_SOURCE_SNAPSHOT.md /mnt/data/pass69_491_work/README_PASS69_491_RUNTIME_SOURCE_SNAPSHOT.md
+--- /mnt/data/pass69_490_base_src/README_PASS69_491_RUNTIME_SOURCE_SNAPSHOT.md	1970-01-01 00:00:00.000000000 +0000
++++ /mnt/data/pass69_491_work/README_PASS69_491_RUNTIME_SOURCE_SNAPSHOT.md	2026-08-22 02:57:19.878416421 +0000
+@@ -0,0 +1,26 @@
++# JAM OS XR — PASS69.491 Runtime Source Snapshot
++
++Pass: `PASS69.491 — XR About Arc Reality-Skip Choreography Calibration + Reseal Lock`
++
++Baseline: `PASS69.490 — XR About Arc Reality-Skip Zero-Allocation Responder Field`
++
++## Scope
++
++This pass keeps the Arc Timeline reality-skip local to the XR About Me Arc system and focuses on headset-readable choreography calibration rather than expanding into the future global controller/cursor reality-bend system.
++
++## Key changes
++
++- Added one code-level choreography config authority inside `ArcSpineSpatial3D.js` for the medium white write-head orb skip.
++- Raised and slightly forward-biased the curved center-apex target so the skip reads more clearly in headset.
++- Tuned the curved skip duration, apex-impact timing, orb lift, field radius, softness, strength, and anisotropy.
++- Reworked `XRAboutArcOrbRippleTransition.js` to expose explicit stages: `pre_pull`, `dimple`, `flight_crest`, `apex_impact`, and `reseal`.
++- Added a reseal lock so the Arc does not complete/unblock immediately when the orb finishes moving if the local field or material-response fade is still active.
++- Preserved the rule that the orb is presentation-only while writing/skipping/resealing, then becomes a post-reseal visual anchor only after the field has settled.
++
++## Protected boundaries
++
++- No hand ripple emitter was added.
++- No controller/cursor empty-space emitter was added yet.
++- No full-scene framebuffer refraction or global postprocess was added.
++- No broad Arc rewrite was performed.
++- No browser/XRWB/CardRail route behavior was changed.
+diff -ruN /mnt/data/pass69_490_base_src/src/ArcSpineSpatial3D.js /mnt/data/pass69_491_work/src/ArcSpineSpatial3D.js
+--- /mnt/data/pass69_490_base_src/src/ArcSpineSpatial3D.js	2026-08-21 22:53:32.000000000 +0000
++++ /mnt/data/pass69_491_work/src/ArcSpineSpatial3D.js	2026-08-22 02:56:58.352002087 +0000
+@@ -16,15 +16,61 @@
+ const ARCSPINE_ADVANCED_ENTRY_INITIAL_PROGRESS = 0.05;
+ const ARCSPINE_ADVANCED_ENTRY_DURATION_SECONDS = 0.72;
+ const ARCSPINE_ADVANCED_EXIT_DURATION_SECONDS = 0.60;
+-// PASS69.489 — the About Arc write-head is a medium-size interaction orb.
+-// During Advanced entry it rides slightly ahead of the line reveal, then uses a
+-// local reality-bend field for the curved apex skip or a calmer flat return.
+-const ARCSPINE_REALITY_SKIP_WRITE_HEAD_LEAD_PROGRESS = 0.032;
+-const ARCSPINE_REALITY_SKIP_ORB_RADIUS = 0.138;
+-const ARCSPINE_REALITY_SKIP_ORB_Z_BIAS = 0.058;
+-const ARCSPINE_REALITY_SKIP_APEX_LIFT = 0.46;
+-const ARCSPINE_REALITY_SKIP_HEADER_LIFT = 0.18;
+-const ARCSPINE_REALITY_SKIP_CURVED_THRESHOLD = 0.35;
++// PASS69.491 — headset-readable Arc reality-skip calibration. The medium
++// white interaction orb keeps the write-head illusion first, then uses a
++// reseal-locked transition before it can become a later interaction anchor.
++// These are code-level tuning hooks only; no XR Settings UI or input emitter is
++// introduced in this pass.
++const ARCSPINE_REALITY_SKIP_CHOREOGRAPHY = Object.freeze({
++    writeHeadLeadProgress: 0.036,
++    orbRadius: 0.138,
++    orbZBias: 0.060,
++    apexLift: 0.54,
++    apexForwardOffset: 0.032,
++    headerLift: 0.18,
++    headerForwardOffset: 0.020,
++    curvedThreshold: 0.35,
++    field: Object.freeze({
++        duration: 0.98,
++        maxRadius: 0.94,
++        softness: 0.100,
++        strength: 1.0,
++        anisotropy: 0.52,
++        displacementMeters: 0.038,
++    }),
++    transition: Object.freeze({
++        curvedDuration: 0.94,
++        flatDuration: 0.56,
++        apexImpactAt: 0.72,
++        orbLift: 0.205,
++        curvedMaxRadius: 0.98,
++        flatMaxRadius: 0.42,
++        curvedSoftness: 0.102,
++        flatSoftness: 0.078,
++        curvedStrength: 0.92,
++        flatStrength: 0.36,
++        curvedAnisotropy: 0.58,
++        flatAnisotropy: 0.24,
++        apexImpactDuration: 0.66,
++        apexImpactRadius: 0.56,
++        apexImpactSoftness: 0.074,
++        apexImpactStrength: 0.62,
++        apexImpactAnisotropy: 0.18,
++    }),
++    response: Object.freeze({
++        resealVisualThreshold: 0.012,
++        strokeBaseOpacity: 0.56,
++        glowBaseOpacity: 0.20,
++        orbGlowBaseOpacity: 0.18,
++        orbRimBaseOpacity: 0.20,
++    }),
++});
++const ARCSPINE_REALITY_SKIP_WRITE_HEAD_LEAD_PROGRESS = ARCSPINE_REALITY_SKIP_CHOREOGRAPHY.writeHeadLeadProgress;
++const ARCSPINE_REALITY_SKIP_ORB_RADIUS = ARCSPINE_REALITY_SKIP_CHOREOGRAPHY.orbRadius;
++const ARCSPINE_REALITY_SKIP_ORB_Z_BIAS = ARCSPINE_REALITY_SKIP_CHOREOGRAPHY.orbZBias;
++const ARCSPINE_REALITY_SKIP_APEX_LIFT = ARCSPINE_REALITY_SKIP_CHOREOGRAPHY.apexLift;
++const ARCSPINE_REALITY_SKIP_HEADER_LIFT = ARCSPINE_REALITY_SKIP_CHOREOGRAPHY.headerLift;
++const ARCSPINE_REALITY_SKIP_CURVED_THRESHOLD = ARCSPINE_REALITY_SKIP_CHOREOGRAPHY.curvedThreshold;
+ // PASS69.448 — About-only card-side presentation. This does not own Arc
+ // construction, route lifecycle, curvature, year expansion, or interaction
+ // registration. It only determines whether existing timeline cards use their
+@@ -137,6 +183,9 @@
+     tmpRealityBendSample = { displacement: new THREE.Vector3(), energy: 0, dimple: 0, crest: 0, echo: 0, pre: 0, boundary: 0, directional: 0, radial: 0 };
+     realitySkipUserEnabled = true;
+     realitySkipVisualResponse = 0;
++    realitySkipResealLockActive = false;
++    realitySkipResealLockReason = null;
++    realitySkipResealLockStartedAt = 0;
+     tuning = {
+         activeLerpSpeed: 8,
+         curveLerpSpeed: 8,
+@@ -558,6 +607,8 @@
+             return true;
+         if (this.orbRippleTransition?.isActive?.())
+             return true;
++        if (this.realitySkipResealLockActive)
++            return true;
+         if (this.realityBendLocalField?.hasActiveWork?.())
+             return true;
+         if (this.interactionLayoutSettlePending)
+@@ -640,6 +691,9 @@
+         this.lineUndrawElapsed = 0;
+         this.advancedExitReadyToHide = false;
+         this.presentationInputBlocked = false;
++        this.realitySkipResealLockActive = false;
++        this.realitySkipResealLockReason = null;
++        this.realitySkipResealLockStartedAt = 0;
+         this.setLineRevealProgress(1);
+         this.setArcPresentationContentVisible(true);
+         this.orbRippleTransition?.cancel?.(`basic-visible-state:${reason}`);
+@@ -667,6 +721,7 @@
+             this.applyBasicVisibleState("advanced-entry-prime");
+             this.presentationMode = "advanced";
+             this.presentationInputBlocked = true;
++            this.setRealitySkipInteractionLocked(true, 'advanced-entry-line-reveal');
+             this.setArcPresentationContentVisible(false);
+             this.setLineRevealProgress(ARCSPINE_ADVANCED_ENTRY_INITIAL_PROGRESS);
+             this.syncWriteHeadOrbToLineProgress(ARCSPINE_ADVANCED_ENTRY_INITIAL_PROGRESS);
+@@ -780,9 +835,12 @@
+         this.setArcPresentationContentVisible(true);
+         this.presentationInputBlocked = false;
+         this.presentationMode = "advanced";
++        this.realitySkipResealLockActive = false;
++        this.realitySkipResealLockReason = null;
++        this.realitySkipResealLockStartedAt = 0;
+         if (this.writeHeadOrbRoot) {
+             this.writeHeadOrbRoot.scale.setScalar(1);
+-            this.writeHeadOrbRoot.userData.jamosXRAboutArcOrbRole = "post-reseal-visual-anchor";
++            this.setRealitySkipInteractionLocked(false, 'advanced-entry-complete');
+         }
+         this.syncXRInteractionTargetState("advanced-entry-complete", true);
+         try {
+@@ -817,9 +875,13 @@
+             if (this.orbRippleTransition?.isActive?.()) {
+                 const completed = this.orbRippleTransition.update(this.getCurrentRuntimeSeconds());
+                 if (completed)
+-                    this.completeAdvancedEntry();
++                    this.beginRealitySkipResealLock('transition-complete');
+                 else
+-                    this.requestXRFrameWork("PASS69.489:arc-orb-reality-skip-active");
++                    this.requestXRFrameWork("PASS69.491:arc-orb-reality-skip-active");
++                return;
++            }
++            if (this.realitySkipResealLockActive) {
++                this.updateRealitySkipResealLock(delta);
+                 return;
+             }
+             if (this.lineUndrawActive) {
+@@ -1102,7 +1164,7 @@
+         };
+     }
+     // #endregion
+-    // #region PASS69.489 — Arc write-head reality-skip field
++    // #region PASS69.491 — Arc write-head reality-skip choreography calibration + reseal lock
+     getCurrentRuntimeSeconds() {
+         try { return performance.now() * 0.001; }
+         catch { return Date.now() * 0.001; }
+@@ -1111,14 +1173,15 @@
+         if (this.realityBendLocalField && this.writeHeadOrbRoot && this.orbRippleTransition)
+             return;
+         this.disposeRealitySkipPresentation();
++        const fieldConfig = ARCSPINE_REALITY_SKIP_CHOREOGRAPHY.field;
+         this.realityBendLocalField = new XRRealityBendLocalField({
+             maxSources: 3,
+-            duration: 0.92,
+-            maxRadius: 0.86,
+-            softness: 0.105,
+-            strength: 1.0,
+-            anisotropy: 0.46,
+-            fieldDisplacementMeters: 0.036,
++            duration: fieldConfig.duration,
++            maxRadius: fieldConfig.maxRadius,
++            softness: fieldConfig.softness,
++            strength: fieldConfig.strength,
++            anisotropy: fieldConfig.anisotropy,
++            fieldDisplacementMeters: fieldConfig.displacementMeters,
+             prismA: 0xffefd0,
+             prismB: 0xb8d7ff,
+             clearCore: 0xffffff,
+@@ -1130,12 +1193,7 @@
+         this.orbRippleTransition = new XRAboutArcOrbRippleTransition({
+             field: this.realityBendLocalField,
+             orbRoot: this.writeHeadOrbRoot,
+-            curvedDuration: 0.82,
+-            flatDuration: 0.48,
+-            apexImpactAt: 0.66,
+-            orbLift: 0.16,
+-            curvedMaxRadius: 0.88,
+-            flatMaxRadius: 0.42,
++            ...ARCSPINE_REALITY_SKIP_CHOREOGRAPHY.transition,
+         });
+         this.setWriteHeadOrbVisible(false);
+     }
+@@ -1143,9 +1201,11 @@
+         const root = new THREE.Group();
+         root.name = 'ArcSpine_WriteHeadOrb_MediumWhiteInteractionSphere';
+         root.userData.jamosXRAboutArcWriteHeadOrb = true;
+-        root.userData.jamosXRAboutArcOrbRole = 'write-head-presentation-only-until-reseal';
++        root.userData.jamosXRAboutArcOrbRole = 'write-head-line-lead-presentation-only-until-reseal';
+         root.userData.jamosXRRealityRippleProtected = true;
+         root.userData.jamosXRInputActive = false;
++        root.userData.jamosXRInteractionBlocked = true;
++        root.userData.jamosXRRealitySkipResealLocked = true;
+         const coreGeo = new THREE.SphereGeometry(ARCSPINE_REALITY_SKIP_ORB_RADIUS, 32, 18);
+         const glowGeo = new THREE.SphereGeometry(ARCSPINE_REALITY_SKIP_ORB_RADIUS * 1.42, 32, 18);
+         const rimGeo = new THREE.TorusGeometry(ARCSPINE_REALITY_SKIP_ORB_RADIUS * 1.18, 0.0065, 10, 64);
+@@ -1204,6 +1264,9 @@
+         this.writeHeadOrbCore = null;
+         this.writeHeadOrbGlow = null;
+         this.writeHeadOrbRim = null;
++        this.realitySkipResealLockActive = false;
++        this.realitySkipResealLockReason = null;
++        this.realitySkipResealLockStartedAt = 0;
+     }
+     setWriteHeadOrbVisible(visible) {
+         if (!this.writeHeadOrbRoot)
+@@ -1211,6 +1274,56 @@
+         this.writeHeadOrbRoot.visible = visible === true;
+         return this.writeHeadOrbRoot.visible;
+     }
++    setRealitySkipInteractionLocked(locked, reason = 'reality-skip-lock') {
++        if (!this.writeHeadOrbRoot)
++            return false;
++        const shouldLock = locked === true;
++        const data = this.writeHeadOrbRoot.userData ??= {};
++        data.jamosXRInputActive = !shouldLock;
++        data.jamosXRInteractionBlocked = shouldLock;
++        data.jamosXRRealitySkipResealLocked = shouldLock;
++        data.jamosXRAboutArcOrbRole = shouldLock
++            ? `write-head-${reason}-presentation-only`
++            : 'post-reseal-visual-anchor-awaiting-interaction-registration';
++        return shouldLock;
++    }
++    beginRealitySkipResealLock(reason = 'transition-complete') {
++        this.realitySkipResealLockActive = true;
++        this.realitySkipResealLockReason = reason;
++        this.realitySkipResealLockStartedAt = this.getCurrentRuntimeSeconds();
++        this.presentationInputBlocked = true;
++        this.setRealitySkipInteractionLocked(true, `reseal-lock:${reason}`);
++        this.syncXRInteractionTargetState('reality-skip-reseal-lock-active', true);
++        this.requestXRFrameWork(`PASS69.491:arc-orb-reseal-lock:${reason}`);
++        return true;
++    }
++    updateRealitySkipResealLock(dt = 0.016) {
++        if (!this.realitySkipResealLockActive)
++            return false;
++        this.presentationInputBlocked = true;
++        this.setRealitySkipInteractionLocked(true, 'reseal-lock-active');
++        const fieldActive = !!this.realityBendLocalField?.hasActiveWork?.();
++        const visualActive = this.realitySkipVisualResponse > ARCSPINE_REALITY_SKIP_CHOREOGRAPHY.response.resealVisualThreshold;
++        if (fieldActive || visualActive) {
++            this.requestXRFrameWork(fieldActive
++                ? 'PASS69.491:reality-skip-field-reseal-active'
++                : 'PASS69.491:reality-skip-visual-reseal-active');
++            return false;
++        }
++        this.realitySkipResealLockActive = false;
++        this.realitySkipResealLockReason = null;
++        this.realitySkipResealLockStartedAt = 0;
++        this.setRealitySkipInteractionLocked(false, 'reseal-complete');
++        this.syncXRInteractionTargetState('reality-skip-reseal-complete', true);
++        this.completeAdvancedEntry();
++        return true;
++    }
++    setRealitySkipChoreographyTuning(patch = {}, reason = 'external-tune') {
++        if (!patch || typeof patch !== 'object')
++            return this.collectRealitySkipDiagnostics();
++        this.orbRippleTransition?.configure?.(patch.transition ?? patch, reason);
++        return this.collectRealitySkipDiagnostics();
++    }
+     setRealitySkipEnabled(enabled, reason = 'external-toggle') {
+         const next = enabled === true;
+         if (this.realitySkipUserEnabled === next) {
+@@ -1223,8 +1336,12 @@
+             this.orbRippleTransition?.cancel?.(`reality-skip-disabled:${reason}`);
+             this.realityBendLocalField?.clear?.(`reality-skip-disabled:${reason}`);
+             this.realitySkipVisualResponse = 0;
++            this.realitySkipResealLockActive = false;
++            this.realitySkipResealLockReason = null;
++            this.realitySkipResealLockStartedAt = 0;
+             this.applyRealitySkipMaterialResponse(0);
+             this.presentationInputBlocked = false;
++            this.setRealitySkipInteractionLocked(false, `reality-skip-disabled:${reason}`);
+             this.syncXRInteractionTargetState('reality-skip-disabled', true);
+         }
+         return next;
+@@ -1247,17 +1364,19 @@
+         this.writeHeadOrbRoot.position.copy(this.tmpWriteHeadFrom);
+         this.writeHeadOrbRoot.scale.setScalar(1);
+         this.writeHeadOrbRoot.visible = true;
++        this.setRealitySkipInteractionLocked(true, 'line-lead-writing-illusion');
+         return true;
+     }
+     resolveRealitySkipApexPosition(out) {
+         this.resolveSpinePositionAtProgress(0.5, ARCSPINE_REALITY_SKIP_ORB_Z_BIAS, out);
+         out.y += ARCSPINE_REALITY_SKIP_APEX_LIFT;
++        out.z += ARCSPINE_REALITY_SKIP_CHOREOGRAPHY.apexForwardOffset;
+         return out;
+     }
+     resolveRealitySkipHeaderPosition(out) {
+         this.resolveSpinePositionAtProgress(0.5, ARCSPINE_REALITY_SKIP_ORB_Z_BIAS, out);
+         out.y += ARCSPINE_REALITY_SKIP_HEADER_LIFT;
+-        out.z += 0.018;
++        out.z += ARCSPINE_REALITY_SKIP_CHOREOGRAPHY.headerForwardOffset;
+         return out;
+     }
+     beginRealitySkipAfterLineReveal() {
+@@ -1287,10 +1406,12 @@
+             });
+         if (started) {
+             this.presentationInputBlocked = true;
++            this.realitySkipResealLockActive = false;
++            this.setRealitySkipInteractionLocked(true, curved ? 'curved-skip-active' : 'flat-return-active');
+             this.syncXRInteractionTargetState('reality-skip-input-blocked', true);
+             this.requestXRFrameWork(curved
+-                ? 'PASS69.489:arc-orb-curved-reality-skip-begin'
+-                : 'PASS69.489:arc-orb-flat-return-begin');
++                ? 'PASS69.491:arc-orb-curved-reality-skip-begin'
++                : 'PASS69.491:arc-orb-flat-return-begin');
+         }
+         return started;
+     }
+@@ -1301,7 +1422,7 @@
+         this.realityBendLocalField.update(dt, this.getCurrentRuntimeSeconds());
+         this.updateRealitySkipMaterialResponse(dt);
+         if (this.realityBendLocalField.hasActiveWork?.())
+-            this.requestXRFrameWork('PASS69.489:reality-bend-local-field-active');
++            this.requestXRFrameWork('PASS69.491:reality-bend-local-field-active');
+         if (this.writeHeadOrbRim?.visible)
+             this.writeHeadOrbRim.rotation.z += THREE.MathUtils.clamp(dt, 0, 0.05) * 1.4;
+     }
+@@ -1323,10 +1444,11 @@
+     }
+     applyRealitySkipMaterialResponse(level = 0) {
+         const amount = THREE.MathUtils.clamp(Number(level) || 0, 0, 1.25);
+-        this.applyMaterialOpacityBias(this.spineStrokeMesh?.material, 0.56, amount * 0.12);
+-        this.applyMaterialOpacityBias(this.spineGlowMesh?.material, 0.20, amount * 0.22);
+-        this.applyMaterialOpacityBias(this.writeHeadOrbGlow?.material, 0.18, amount * 0.18);
+-        this.applyMaterialOpacityBias(this.writeHeadOrbRim?.material, 0.20, amount * 0.16);
++        const response = ARCSPINE_REALITY_SKIP_CHOREOGRAPHY.response;
++        this.applyMaterialOpacityBias(this.spineStrokeMesh?.material, response.strokeBaseOpacity, amount * 0.12);
++        this.applyMaterialOpacityBias(this.spineGlowMesh?.material, response.glowBaseOpacity, amount * 0.22);
++        this.applyMaterialOpacityBias(this.writeHeadOrbGlow?.material, response.orbGlowBaseOpacity, amount * 0.18);
++        this.applyMaterialOpacityBias(this.writeHeadOrbRim?.material, response.orbRimBaseOpacity, amount * 0.16);
+         if (this.writeHeadOrbCore)
+             this.writeHeadOrbCore.scale.setScalar(1 + amount * 0.035);
+     }
+@@ -1353,6 +1475,13 @@
+             orbRole: this.writeHeadOrbRoot?.userData?.jamosXRAboutArcOrbRole ?? null,
+             userEnabled: this.realitySkipUserEnabled,
+             visualResponse: this.realitySkipVisualResponse,
++            resealLock: {
++                active: this.realitySkipResealLockActive,
++                reason: this.realitySkipResealLockReason,
++                startedAt: this.realitySkipResealLockStartedAt,
++                threshold: ARCSPINE_REALITY_SKIP_CHOREOGRAPHY.response.resealVisualThreshold,
++            },
++            choreography: ARCSPINE_REALITY_SKIP_CHOREOGRAPHY,
+         };
+     }
+     // #endregion
+diff -ruN /mnt/data/pass69_490_base_src/src/xr/about/XRAboutArcOrbRippleTransition.js /mnt/data/pass69_491_work/src/xr/about/XRAboutArcOrbRippleTransition.js
+--- /mnt/data/pass69_490_base_src/src/xr/about/XRAboutArcOrbRippleTransition.js	2026-08-21 22:47:30.000000000 +0000
++++ /mnt/data/pass69_491_work/src/xr/about/XRAboutArcOrbRippleTransition.js	2026-08-22 02:54:50.023885483 +0000
+@@ -1,12 +1,23 @@
+ import * as THREE from 'three';
+ 
+ const DEFAULTS = Object.freeze({
+-    curvedDuration: 0.82,
+-    flatDuration: 0.48,
+-    apexImpactAt: 0.66,
+-    orbLift: 0.16,
+-    curvedMaxRadius: 0.90,
+-    flatMaxRadius: 0.46,
++    curvedDuration: 0.94,
++    flatDuration: 0.56,
++    apexImpactAt: 0.72,
++    orbLift: 0.205,
++    curvedMaxRadius: 0.98,
++    flatMaxRadius: 0.42,
++    curvedSoftness: 0.102,
++    flatSoftness: 0.078,
++    curvedStrength: 0.92,
++    flatStrength: 0.36,
++    curvedAnisotropy: 0.58,
++    flatAnisotropy: 0.24,
++    apexImpactDuration: 0.66,
++    apexImpactRadius: 0.56,
++    apexImpactSoftness: 0.074,
++    apexImpactStrength: 0.62,
++    apexImpactAnisotropy: 0.18,
+ });
+ 
+ function clamp01(value) {
+@@ -18,153 +29,273 @@
+     return t * t * (3 - (2 * t));
+ }
+ 
++function easeOutCubic(value) {
++    const t = clamp01(value);
++    return 1 - Math.pow(1 - t, 3);
++}
++
++function gaussianWindow(value, center, width) {
++    const safeWidth = Math.max(0.0001, Math.abs(width));
++    const x = (value - center) / safeWidth;
++    return Math.exp(-(x * x));
++}
++
+ function nowSeconds() {
+     try { return performance.now() * 0.001; }
+     catch { return Date.now() * 0.001; }
+ }
+ 
++function normalizeOptions(options = {}) {
++    const merged = { ...DEFAULTS, ...(options || {}) };
++    return {
++        ...merged,
++        curvedDuration: Math.max(0.28, Number(merged.curvedDuration) || DEFAULTS.curvedDuration),
++        flatDuration: Math.max(0.18, Number(merged.flatDuration) || DEFAULTS.flatDuration),
++        apexImpactAt: THREE.MathUtils.clamp(Number(merged.apexImpactAt) || DEFAULTS.apexImpactAt, 0.36, 0.92),
++        orbLift: Math.max(0, Number(merged.orbLift) || DEFAULTS.orbLift),
++        curvedMaxRadius: Math.max(0.12, Number(merged.curvedMaxRadius) || DEFAULTS.curvedMaxRadius),
++        flatMaxRadius: Math.max(0.08, Number(merged.flatMaxRadius) || DEFAULTS.flatMaxRadius),
++        curvedSoftness: Math.max(0.02, Number(merged.curvedSoftness) || DEFAULTS.curvedSoftness),
++        flatSoftness: Math.max(0.02, Number(merged.flatSoftness) || DEFAULTS.flatSoftness),
++        curvedStrength: Math.max(0, Number(merged.curvedStrength) || DEFAULTS.curvedStrength),
++        flatStrength: Math.max(0, Number(merged.flatStrength) || DEFAULTS.flatStrength),
++        curvedAnisotropy: THREE.MathUtils.clamp(Number(merged.curvedAnisotropy) || DEFAULTS.curvedAnisotropy, 0, 1.5),
++        flatAnisotropy: THREE.MathUtils.clamp(Number(merged.flatAnisotropy) || DEFAULTS.flatAnisotropy, 0, 1.5),
++        apexImpactDuration: Math.max(0.16, Number(merged.apexImpactDuration) || DEFAULTS.apexImpactDuration),
++        apexImpactRadius: Math.max(0.08, Number(merged.apexImpactRadius) || DEFAULTS.apexImpactRadius),
++        apexImpactSoftness: Math.max(0.02, Number(merged.apexImpactSoftness) || DEFAULTS.apexImpactSoftness),
++        apexImpactStrength: Math.max(0, Number(merged.apexImpactStrength) || DEFAULTS.apexImpactStrength),
++        apexImpactAnisotropy: THREE.MathUtils.clamp(Number(merged.apexImpactAnisotropy) || DEFAULTS.apexImpactAnisotropy, 0, 1.5),
++    };
++}
++
+ export class XRAboutArcOrbRippleTransition {
+     options;
+     field;
+     orbRoot;
+     active = false;
+     mode = 'idle';
++    stage = 'idle';
+     startedAt = 0;
++    completedAt = 0;
+     duration = 0;
++    progress = 0;
+     apexImpactEmitted = false;
+     from = new THREE.Vector3();
+     to = new THREE.Vector3();
+     direction = new THREE.Vector3(0, 1, 0);
+     tmp = new THREE.Vector3();
+     tmpLift = new THREE.Vector3(0, 1, 0);
++
+     constructor(options = {}) {
+-        this.options = { ...DEFAULTS, ...(options || {}) };
++        this.options = normalizeOptions(options);
+         this.field = options.field ?? null;
+         this.orbRoot = options.orbRoot ?? null;
+     }
++
++    configure(patch = {}, reason = 'configure') {
++        if (!patch || typeof patch !== 'object')
++            return this.options;
++        const next = normalizeOptions({ ...this.options, ...patch });
++        this.options = next;
++        this.markOrbPresentationOnly(`configured:${reason}`);
++        return this.options;
++    }
++
+     beginCurvedSkip({ from, to, now = nowSeconds(), reason = 'curved-skip' } = {}) {
+         if (!from || !to || !this.orbRoot)
+             return false;
+         this.mode = 'curved-skip';
++        this.stage = 'pre_pull';
+         this.startedAt = now;
+-        this.duration = Math.max(0.18, Number(this.options.curvedDuration) || DEFAULTS.curvedDuration);
++        this.completedAt = 0;
++        this.duration = this.options.curvedDuration;
++        this.progress = 0;
+         this.apexImpactEmitted = false;
+         this.from.copy(from);
+         this.to.copy(to);
+-        this.direction.subVectors(this.to, this.from);
+-        if (this.direction.lengthSq() <= 0.000001)
+-            this.direction.set(0, 1, 0);
+-        else
+-            this.direction.normalize();
++        this.resolveDirection();
+         this.active = true;
+         this.orbRoot.visible = true;
+         this.orbRoot.position.copy(this.from);
++        this.orbRoot.scale.setScalar(1);
++        this.markOrbPresentationOnly(`curved-skip-begin:${reason}`);
+         this.field?.emit?.({
+             origin: this.from,
+             direction: this.direction,
+             startedAt: now,
+             duration: this.duration,
+             maxRadius: this.options.curvedMaxRadius,
+-            softness: 0.105,
+-            strength: 0.86,
+-            anisotropy: 0.55,
+-            phase: `arc-orb:${reason}:pre-pull-dimple-flight`,
++            softness: this.options.curvedSoftness,
++            strength: this.options.curvedStrength,
++            anisotropy: this.options.curvedAnisotropy,
++            phase: `arc-orb:${reason}:pre_pull-dimple-flight_crest`,
+         });
+         return true;
+     }
++
+     beginFlatReturn({ from, to, now = nowSeconds(), reason = 'flat-return' } = {}) {
+         if (!from || !to || !this.orbRoot)
+             return false;
+         this.mode = 'flat-return';
++        this.stage = 'flat_linear_return';
+         this.startedAt = now;
+-        this.duration = Math.max(0.16, Number(this.options.flatDuration) || DEFAULTS.flatDuration);
++        this.completedAt = 0;
++        this.duration = this.options.flatDuration;
++        this.progress = 0;
+         this.apexImpactEmitted = true;
+         this.from.copy(from);
+         this.to.copy(to);
+-        this.direction.subVectors(this.to, this.from);
+-        if (this.direction.lengthSq() <= 0.000001)
+-            this.direction.set(0, 1, 0);
+-        else
+-            this.direction.normalize();
++        this.resolveDirection();
+         this.active = true;
+         this.orbRoot.visible = true;
+         this.orbRoot.position.copy(this.from);
++        this.orbRoot.scale.setScalar(1);
++        this.markOrbPresentationOnly(`flat-return-begin:${reason}`);
+         this.field?.emit?.({
+             origin: this.from,
+             direction: this.direction,
+             startedAt: now,
+             duration: this.duration,
+             maxRadius: this.options.flatMaxRadius,
+-            softness: 0.08,
+-            strength: 0.42,
+-            anisotropy: 0.28,
+-            phase: `arc-orb:${reason}:linear-reseal`,
++            softness: this.options.flatSoftness,
++            strength: this.options.flatStrength,
++            anisotropy: this.options.flatAnisotropy,
++            phase: `arc-orb:${reason}:linear_reseal`,
+         });
+         return true;
+     }
++
++    resolveDirection() {
++        this.direction.subVectors(this.to, this.from);
++        if (this.direction.lengthSq() <= 0.000001)
++            this.direction.set(0, 1, 0);
++        else
++            this.direction.normalize();
++        return this.direction;
++    }
++
+     cancel(reason = 'cancel') {
+-        if (!this.active)
++        if (!this.active && this.mode === 'idle')
+             return false;
+         this.active = false;
+         this.mode = 'idle';
++        this.stage = 'idle';
++        this.progress = 0;
+         this.apexImpactEmitted = false;
+         this.field?.clear?.(`arc-orb-transition:${reason}`);
++        this.markOrbPresentationOnly(`cancel:${reason}`);
+         return true;
+     }
++
+     isActive() { return this.active; }
++    isResealing() { return this.stage === 'reseal' || this.stage === 'reseal_lock'; }
++
+     update(now = nowSeconds()) {
+         if (!this.active || !this.orbRoot)
+             return false;
+         const age = now - this.startedAt;
+         const raw = clamp01(age / Math.max(0.0001, this.duration));
++        this.progress = raw;
+         if (this.mode === 'curved-skip')
+             this.updateCurvedSkip(raw, now);
+         else
+             this.updateFlatReturn(raw);
+         if (raw >= 1) {
+             this.active = false;
++            this.completedAt = now;
++            this.stage = 'reseal_lock';
+             this.mode = 'idle';
+             this.orbRoot.position.copy(this.to);
++            this.orbRoot.scale.setScalar(1);
++            this.markOrbPresentationOnly('transition-complete-awaiting-reseal');
+             return true;
+         }
+         return false;
+     }
++
+     updateCurvedSkip(raw, now) {
+         const travel = smooth01(raw);
++        this.stage = this.resolveCurvedStage(raw);
+         this.tmp.lerpVectors(this.from, this.to, travel);
+-        const arcLift = Math.sin(Math.PI * travel) * (Number(this.options.orbLift) || DEFAULTS.orbLift);
++        const liftWindow = Math.sin(Math.PI * travel);
++        const arcLift = liftWindow * this.options.orbLift;
+         this.tmp.addScaledVector(this.tmpLift, arcLift);
+         this.orbRoot.position.copy(this.tmp);
+-        const pulse = 1 + Math.sin(Math.PI * raw) * 0.10;
++        const pre = gaussianWindow(raw, 0.14, 0.12);
++        const dimple = gaussianWindow(raw, 0.28, 0.14);
++        const flight = Math.sin(Math.min(1, raw / Math.max(0.0001, this.options.apexImpactAt)) * Math.PI);
++        const apex = gaussianWindow(raw, this.options.apexImpactAt, 0.12);
++        const pulse = 1 + (pre * 0.018) + (dimple * 0.052) + (flight * 0.026) + (apex * 0.072);
+         this.orbRoot.scale.setScalar(pulse);
++        this.markOrbPresentationOnly(`curved:${this.stage}`);
+         if (!this.apexImpactEmitted && raw >= this.options.apexImpactAt) {
+             this.apexImpactEmitted = true;
+             this.field?.emit?.({
+                 origin: this.to,
+                 direction: this.direction,
+                 startedAt: now,
+-                duration: 0.58,
+-                maxRadius: 0.52,
+-                softness: 0.075,
+-                strength: 0.52,
+-                anisotropy: 0.22,
+-                phase: 'arc-orb:apex-impact-echo-reseal',
++                duration: this.options.apexImpactDuration,
++                maxRadius: this.options.apexImpactRadius,
++                softness: this.options.apexImpactSoftness,
++                strength: this.options.apexImpactStrength,
++                anisotropy: this.options.apexImpactAnisotropy,
++                phase: 'arc-orb:apex_impact-echo-reseal',
+             });
+         }
+     }
++
+     updateFlatReturn(raw) {
+-        const travel = smooth01(raw);
++        const travel = easeOutCubic(raw);
++        this.stage = raw < 0.42 ? 'flat_linear_return' : (raw < 0.82 ? 'flat_calm_reseal' : 'reseal');
+         this.orbRoot.position.lerpVectors(this.from, this.to, travel);
+-        const settle = 1 + (1 - raw) * 0.045;
++        const settle = 1 + ((1 - raw) * 0.038);
+         this.orbRoot.scale.setScalar(settle);
++        this.markOrbPresentationOnly(`flat:${this.stage}`);
+     }
++
++    resolveCurvedStage(raw) {
++        if (raw < 0.18)
++            return 'pre_pull';
++        if (raw < 0.36)
++            return 'dimple';
++        if (raw < this.options.apexImpactAt)
++            return 'flight_crest';
++        if (raw < 0.88)
++            return 'apex_impact';
++        return 'reseal';
++    }
++
++    markOrbPresentationOnly(reason = 'presentation-only') {
++        if (!this.orbRoot)
++            return;
++        const data = this.orbRoot.userData ??= {};
++        data.jamosXRAboutArcOrbRole = `write-head-${reason}-presentation-only`;
++        data.jamosXRInputActive = false;
++        data.jamosXRInteractionBlocked = true;
++        data.jamosXRRealitySkipStage = this.stage;
++        data.jamosXRRealitySkipMode = this.mode;
++        data.jamosXRRealitySkipProgress = this.progress;
++    }
++
+     getDiagnostics() {
+         return {
+             active: this.active,
+             mode: this.mode,
++            stage: this.stage,
++            progress: this.progress,
+             startedAt: this.startedAt,
++            completedAt: this.completedAt,
+             duration: this.duration,
+             apexImpactEmitted: this.apexImpactEmitted,
++            options: {
++                curvedDuration: this.options.curvedDuration,
++                flatDuration: this.options.flatDuration,
++                apexImpactAt: this.options.apexImpactAt,
++                orbLift: this.options.orbLift,
++                curvedMaxRadius: this.options.curvedMaxRadius,
++                flatMaxRadius: this.options.flatMaxRadius,
++            },
+         };
+     }
+ }

@@ -1,0 +1,41 @@
+{
+  "checkpoint": "PASS69.509 / Immutable Resource Sharing + Material Invalidation Sweep",
+  "immutableResourceSharing": {
+    "implementedCohort": "XRNativeWaterRippleField world ripple pool",
+    "resource": "one shared immutable PlaneGeometry(2,2,1,1)",
+    "defaultSlotCount": 96,
+    "before": "one geometry clone per world ripple slot",
+    "after": "all world ripple meshes reference one immutable BufferGeometry",
+    "privateStatePreserved": [
+      "Object3D position/quaternion/scale",
+      "ShaderMaterial instance",
+      "uAge and other per-slot uniforms",
+      "visibility/renderOrder"
+    ],
+    "disposal": "dispose 96 private materials; dispose shared geometry exactly once",
+    "visualContract": "no geometry dimensions, UVs, triangle count, materials, shader uniforms, ripple lifetime, radius, aspect, or blending changes"
+  },
+  "assetRegistryAudit": {
+    "result": "no registry rewrite required",
+    "reason": "JamOSXRAssetRegistry.createInstance already uses Object3D.clone(true), which shares geometry/material/texture resources unless downstream compilation intentionally replaces them",
+    "centralUnlitException": "per-instance compiled geometry remains intentional where source material color/alpha is baked into vertex RGBA"
+  },
+  "materialInvalidationFirewall": {
+    "nativeCursor": "non-atlas arrow/hand texture frame swaps invalidate only when map presence changes",
+    "retroMouseAtlas": "atlas texture identity swaps invalidate only on null <-> texture transition",
+    "proceduralGlow": "opacity/transparent render-state animation no longer increments material.version",
+    "cardRailTextOcclusion": "depthTest/depthWrite/depthFunc normalization no longer invalidates shader program",
+    "projectMedia": "visibility/depth render-state normalization no longer invalidates shader program; authored material side/toneMapped setup still does",
+    "immersiveCardRailMedia": "persistent ShaderMaterial map uniform swaps no longer invalidate the program"
+  },
+  "protectedSemantics": [
+    "XR cursor skin selection and animation",
+    "retro mouse flipbook frame/UV animation",
+    "procedural hover glow timing/color/opacity",
+    "CardRail text depth occlusion",
+    "Projects video/poster behavior",
+    "world ripple count/lifetime/appearance",
+    "controller/hand ownership and gestures",
+    "XR-browser-web committed-slot authority"
+  ]
+}

@@ -1,0 +1,202 @@
+{
+  "pass": "PASS69.509 ZENITH PERFORMANCE FOUNDATION",
+  "workstream": "semantic-batch-island-expansion",
+  "status": "PASS",
+  "checks": {
+    "asset_sha_certified": true,
+    "no_animations": true,
+    "no_skins": true,
+    "authored_primitive_count_100": true,
+    "authored_triangle_count_137911": true,
+    "island_primitive_count_73": true,
+    "excluded_boundary_primitive_count_27": true,
+    "certified_source_meshes_41": true,
+    "certified_source_triangles_47880": true,
+    "one_compatible_material_signature": true,
+    "all_candidate_transforms_positive": true,
+    "color_layout_uniform": true,
+    "expected_runtime_primitives_60": true,
+    "compiler_rejects_transparency": true,
+    "compiler_rejects_textures": true,
+    "compiler_requires_central_unlit": true,
+    "compiler_rejects_skinned_instanced": true,
+    "compiler_preserves_source_nodes": true,
+    "compiler_is_atomic_before_visibility_mutation": true,
+    "manifest_exact_expected_counts": true,
+    "previous_509_delta_exact_4": true,
+    "pass508_delta_exact_19": true,
+    "all_integrated_source_deploy_match": true,
+    "source_glbs_byte_identical": true,
+    "deploy_glbs_byte_identical": true,
+    "contact_snapshots_byte_identical": true,
+    "contact_snapshots_still_3360x2000": true
+  },
+  "certifiedAsset": {
+    "path": "assets/xr/system/overview/jamos_system_overview_flat_components.glb",
+    "sha256": "ef27005b0b3afc30d786e06baf9127522cbe66d254df470efabea7b38e95c11d",
+    "authoredPrimitives": 100,
+    "authoredTriangles": 137911,
+    "animations": 0,
+    "skins": 0
+  },
+  "island": {
+    "id": "system-overview-flat-static-panel-body",
+    "root": "XR system overview panel",
+    "excludedRoots": [
+      "07_TopRightCloseButton_ComponentRoot",
+      "flat storage icons"
+    ],
+    "islandAuthoredPrimitivesBeforeBatchFiltering": 73,
+    "excludedBoundaryPrimitives": 27,
+    "certifiedBatchSourceMeshes": 41,
+    "runtimeBatches": 1,
+    "drawSubmissionsRemoved": 40,
+    "sourceTriangles": 47880,
+    "runtimeTriangles": 47880,
+    "triangleCountPreserved": true,
+    "sourceVertices": 24066,
+    "sourceIndices": 143640,
+    "expectedWholeAssetRuntimePrimitives": 60,
+    "materialContract": {
+      "textures": false,
+      "transparent": false,
+      "doubleSided": true,
+      "vertexColors": true,
+      "sourceMaterialCount": 41,
+      "postUnlitMaterialSignatures": 1
+    },
+    "sourceAttributeSets": {
+      "('COLOR_0', 'COLOR_1', 'POSITION')": 37,
+      "('COLOR_0', 'COLOR_1', 'POSITION', 'TANGENT', 'TEXCOORD_0')": 4
+    },
+    "retainedRuntimeAttributes": [
+      "POSITION",
+      "COLOR_0"
+    ],
+    "certifiedUnusedAttributesStripped": [
+      "COLOR_1",
+      "TANGENT",
+      "TEXCOORD_0"
+    ],
+    "relativeTransformDeterminant": {
+      "min": 0.0025217747120706508,
+      "max": 1.280029296875
+    },
+    "colorLayout": [
+      {
+        "componentType": 5123,
+        "type": "VEC4",
+        "normalized": true,
+        "byteStride": 8,
+        "meshCount": 41
+      }
+    ]
+  },
+  "productionBoundary": {
+    "previous509DeltaCount": 4,
+    "previous509Files": [
+      "src/xr/assets/JamOSXRAssetManifest.js",
+      "src/xr/assets/JamOSXRAssetRegistry.js",
+      "src/xr/assets/JamOSXRBakedUILuminanceAuthority.js",
+      "src/xr/assets/JamOSXRSemanticBatchIslandCompiler.js"
+    ],
+    "pass508DeltaCount": 19,
+    "pass508Files": [
+      "src/XRInputRaycaster.js",
+      "src/main.js",
+      "src/xr/assets/JamOSXRAssetBoundsAtlas.js",
+      "src/xr/assets/JamOSXRAssetManifest.js",
+      "src/xr/assets/JamOSXRAssetRegistry.js",
+      "src/xr/assets/JamOSXRBakedUILuminanceAuthority.js",
+      "src/xr/assets/JamOSXRSemanticBatchIslandCompiler.js",
+      "src/xr/badge/XRBadgeScaleAnimationController.js",
+      "src/xr/contact/XRWebSnapshotDocumentSession.js",
+      "src/xr/contact/XRWebSnapshotSurface.js",
+      "src/xr/controllers/XRControllerGrabDragSystem.js",
+      "src/xr/hands/XRDirectTouchRegionTransformAtlas.js",
+      "src/xr/hands/XRImmersiveHandRuntimeAuthority.js",
+      "src/xr/hands/XRPerSideLimbMotionAuthority.js",
+      "src/xr/hands/XRPhysicalPokeSystem.js",
+      "src/xr/input/XRInputPoseFrame.js",
+      "src/xr/input/XRInteractionTargetRegistry.js",
+      "src/xr/presenters/XRIndexedBoxArtPresenter.js",
+      "src/xr/text/XRCardSpotlightTextExtrusionPresenter.js"
+    ],
+    "sourceDeployParity": {
+      "src/XRInputRaycaster.js": true,
+      "src/main.js": true,
+      "src/xr/assets/JamOSXRAssetBoundsAtlas.js": true,
+      "src/xr/assets/JamOSXRAssetManifest.js": true,
+      "src/xr/assets/JamOSXRAssetRegistry.js": true,
+      "src/xr/assets/JamOSXRBakedUILuminanceAuthority.js": true,
+      "src/xr/assets/JamOSXRSemanticBatchIslandCompiler.js": true,
+      "src/xr/badge/XRBadgeScaleAnimationController.js": true,
+      "src/xr/contact/XRWebSnapshotDocumentSession.js": true,
+      "src/xr/contact/XRWebSnapshotSurface.js": true,
+      "src/xr/controllers/XRControllerGrabDragSystem.js": true,
+      "src/xr/hands/XRDirectTouchRegionTransformAtlas.js": true,
+      "src/xr/hands/XRImmersiveHandRuntimeAuthority.js": true,
+      "src/xr/hands/XRPerSideLimbMotionAuthority.js": true,
+      "src/xr/hands/XRPhysicalPokeSystem.js": true,
+      "src/xr/input/XRInputPoseFrame.js": true,
+      "src/xr/input/XRInteractionTargetRegistry.js": true,
+      "src/xr/presenters/XRIndexedBoxArtPresenter.js": true,
+      "src/xr/text/XRCardSpotlightTextExtrusionPresenter.js": true
+    }
+  },
+  "assetIntegrity": {
+    "sourceGlbs": {
+      "previous": 31,
+      "current": 31,
+      "byteIdentical": true
+    },
+    "deployGlbs": {
+      "previous": 425,
+      "current": 425,
+      "byteIdentical": true
+    },
+    "contactSnapshots": {
+      "count": 9,
+      "byteIdentical": true,
+      "dimensions": {
+        "assets/xr/contact/snapshots/github-page-1.png": [
+          3360,
+          2000
+        ],
+        "assets/xr/contact/snapshots/github-page-2.png": [
+          3360,
+          2000
+        ],
+        "assets/xr/contact/snapshots/github-page-3.png": [
+          3360,
+          2000
+        ],
+        "assets/xr/contact/snapshots/linkedin-page-1.png": [
+          3360,
+          2000
+        ],
+        "assets/xr/contact/snapshots/linkedin-page-2.png": [
+          3360,
+          2000
+        ],
+        "assets/xr/contact/snapshots/linkedin-page-3.png": [
+          3360,
+          2000
+        ],
+        "assets/xr/contact/snapshots/portfolio-v15-page-1.png": [
+          3360,
+          2000
+        ],
+        "assets/xr/contact/snapshots/portfolio-v15-page-2.png": [
+          3360,
+          2000
+        ],
+        "assets/xr/contact/snapshots/portfolio-v15-page-3.png": [
+          3360,
+          2000
+        ]
+      }
+    }
+  },
+  "physicalHeadsetTestingPerformed": false
+}

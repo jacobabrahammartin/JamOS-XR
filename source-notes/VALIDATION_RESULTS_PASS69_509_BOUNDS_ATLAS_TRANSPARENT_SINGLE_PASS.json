@@ -1,0 +1,721 @@
+{
+  "workstream": "PASS69.509 bounds-atlas-expansion + certified-transparent-single-pass",
+  "previous509Delta": {
+    "changed": [
+      "xr/assets/JamOSXRAssetManifest.js",
+      "xr/assets/JamOSXRAssetRegistry.js",
+      "xr/contact/XRWebSnapshotSurface.js",
+      "xr/presenters/XRIndexedBoxArtPresenter.js"
+    ],
+    "new": [
+      "xr/assets/JamOSXRAssetBoundsAtlas.js"
+    ],
+    "missing": [],
+    "count": 5
+  },
+  "pass69508IntegratedDelta": {
+    "changed": [
+      "XRInputRaycaster.js",
+      "main.js",
+      "xr/assets/JamOSXRAssetManifest.js",
+      "xr/assets/JamOSXRAssetRegistry.js",
+      "xr/assets/JamOSXRBakedUILuminanceAuthority.js",
+      "xr/badge/XRBadgeScaleAnimationController.js",
+      "xr/contact/XRWebSnapshotDocumentSession.js",
+      "xr/contact/XRWebSnapshotSurface.js",
+      "xr/controllers/XRControllerGrabDragSystem.js",
+      "xr/hands/XRImmersiveHandRuntimeAuthority.js",
+      "xr/hands/XRPerSideLimbMotionAuthority.js",
+      "xr/hands/XRPhysicalPokeSystem.js",
+      "xr/input/XRInteractionTargetRegistry.js",
+      "xr/presenters/XRIndexedBoxArtPresenter.js",
+      "xr/text/XRCardSpotlightTextExtrusionPresenter.js"
+    ],
+    "new": [
+      "xr/assets/JamOSXRAssetBoundsAtlas.js",
+      "xr/hands/XRDirectTouchRegionTransformAtlas.js",
+      "xr/input/XRInputPoseFrame.js"
+    ],
+    "missing": [],
+    "count": 18
+  },
+  "sourceDeployParityAllIntegrated": true,
+  "syntaxAllIntegrated": true,
+  "atlas": [
+    {
+      "assetId": "xr-box-art-projects-thin-icon",
+      "src": "/assets/xr/3d%20box%20art/jam_os_thin_3d_icons_asset/projects/projects.glb",
+      "sha256": "ce5881c5832f126ded2c80b5c7027cba977b15c680a6ef397d39490229ee4daa",
+      "expectedSha256": "ce5881c5832f126ded2c80b5c7027cba977b15c680a6ef397d39490229ee4daa",
+      "hashMatch": true,
+      "bounds": {
+        "min": [
+          -5.641493797302246,
+          -4.919502258300781,
+          0.0
+        ],
+        "max": [
+          5.641493797302246,
+          4.919502258300781,
+          0.18000000715255737
+        ],
+        "size": [
+          11.282987594604492,
+          9.839004516601562,
+          0.18000000715255737
+        ],
+        "center": [
+          0.0,
+          0.0,
+          0.09000000357627869
+        ]
+      }
+    },
+    {
+      "assetId": "xr-box-art-settings-thin-icon",
+      "src": "/assets/xr/3d%20box%20art/jam_os_thin_3d_icons_asset/settings/settings.glb",
+      "sha256": "72f298a8e7cccdb411897db0e465faf7391a5fe7af99d90f8fa3cb195c06de86",
+      "expectedSha256": "72f298a8e7cccdb411897db0e465faf7391a5fe7af99d90f8fa3cb195c06de86",
+      "hashMatch": true,
+      "bounds": {
+        "min": [
+          -5.5827813148498535,
+          -5.791390895843506,
+          0.0
+        ],
+        "max": [
+          5.5827813148498535,
+          5.791390895843506,
+          0.2199999988079071
+        ],
+        "size": [
+          11.165562629699707,
+          11.582781791687012,
+          0.2199999988079071
+        ],
+        "center": [
+          0.0,
+          0.0,
+          0.10999999940395355
+        ]
+      }
+    },
+    {
+      "assetId": "xr-box-art-arturnia-thin-icon",
+      "src": "/assets/xr/3d%20box%20art/jam_os_thin_3d_icons_asset/arturnia/arturnia.glb",
+      "sha256": "6ce3f6d606e2e5713e3748f8088b8c75d2e38e746e6a369f8b989d5112e4f0a5",
+      "expectedSha256": "6ce3f6d606e2e5713e3748f8088b8c75d2e38e746e6a369f8b989d5112e4f0a5",
+      "hashMatch": true,
+      "bounds": {
+        "min": [
+          -5.715575695037842,
+          -4.8216705322265625,
+          0.0
+        ],
+        "max": [
+          5.715575695037842,
+          4.8216705322265625,
+          0.20000000298023224
+        ],
+        "size": [
+          11.431151390075684,
+          9.643341064453125,
+          0.20000000298023224
+        ],
+        "center": [
+          0.0,
+          0.0,
+          0.10000000149011612
+        ]
+      }
+    },
+    {
+      "assetId": "xr-box-art-cube-vortex-experiments-thin-icon",
+      "src": "/assets/xr/3d%20box%20art/jam_os_thin_3d_icons_asset/cube_vortex_experiments/cube_vortex_experiments.glb",
+      "sha256": "9b130019300583908bc6e91b01f090d47aec68b27091a2a3ec5cf28047731b26",
+      "expectedSha256": "9b130019300583908bc6e91b01f090d47aec68b27091a2a3ec5cf28047731b26",
+      "hashMatch": true,
+      "bounds": {
+        "min": [
+          -5.683417320251465,
+          -3.708542823791504,
+          0.0
+        ],
+        "max": [
+          5.683417320251465,
+          3.708542823791504,
+          0.20000000298023224
+        ],
+        "size": [
+          11.36683464050293,
+          7.417085647583008,
+          0.20000000298023224
+        ],
+        "center": [
+          0.0,
+          0.0,
+          0.10000000149011612
+        ]
+      }
+    },
+    {
+      "assetId": "xr-box-art-jamos-xr-card-thin-icon",
+      "src": "/assets/xr/3d%20box%20art/jam_os_thin_3d_icons_asset/jamos_xr_card/jamos_xr_card.glb",
+      "sha256": "72220c6f136a1f985c8b7018ab9e38cc9c5b7baba7fb7b4b6c5824f1d6cc50c0",
+      "expectedSha256": "72220c6f136a1f985c8b7018ab9e38cc9c5b7baba7fb7b4b6c5824f1d6cc50c0",
+      "hashMatch": true,
+      "bounds": {
+        "min": [
+          -5.638968467712402,
+          -2.9742119312286377,
+          0.0
+        ],
+        "max": [
+          5.638968467712402,
+          2.9742119312286377,
+          0.20000000298023224
+        ],
+        "size": [
+          11.277936935424805,
+          5.948423862457275,
+          0.20000000298023224
+        ],
+        "center": [
+          0.0,
+          0.0,
+          0.10000000149011612
+        ]
+      }
+    },
+    {
+      "assetId": "xr-box-art-mr-roboto-thin-icon",
+      "src": "/assets/xr/3d%20box%20art/jam_os_thin_3d_icons_asset/mr_roboto/mr_roboto.glb",
+      "sha256": "e587927204c88c45cad6f0bd122d514b3961d33de3561af6b206fff4a8d49f3d",
+      "expectedSha256": "e587927204c88c45cad6f0bd122d514b3961d33de3561af6b206fff4a8d49f3d",
+      "hashMatch": true,
+      "bounds": {
+        "min": [
+          -5.382059574127197,
+          -5.581395149230957,
+          0.0
+        ],
+        "max": [
+          5.382059574127197,
+          5.581395149230957,
+          0.2199999988079071
+        ],
+        "size": [
+          10.764119148254395,
+          11.162790298461914,
+          0.2199999988079071
+        ],
+        "center": [
+          0.0,
+          0.0,
+          0.10999999940395355
+        ]
+      }
+    },
+    {
+      "assetId": "xr-box-art-email-thin-icon",
+      "src": "/assets/xr/3d%20box%20art/jam_os_thin_3d_icons_asset/email/email.glb",
+      "sha256": "802de6412de1b9e32cd2c2d1f30dc4748dddc78018dbdf5d2ab2448c6ed5bba7",
+      "expectedSha256": "802de6412de1b9e32cd2c2d1f30dc4748dddc78018dbdf5d2ab2448c6ed5bba7",
+      "hashMatch": true,
+      "bounds": {
+        "min": [
+          -5.841907024383545,
+          -4.178168296813965,
+          0.0
+        ],
+        "max": [
+          5.841907024383545,
+          4.178168296813965,
+          0.2199999988079071
+        ],
+        "size": [
+          11.68381404876709,
+          8.35633659362793,
+          0.2199999988079071
+        ],
+        "center": [
+          0.0,
+          0.0,
+          0.10999999940395355
+        ]
+      }
+    },
+    {
+      "assetId": "xr-box-art-github-thin-icon",
+      "src": "/assets/xr/3d%20box%20art/jam_os_thin_3d_icons_asset/github/github.glb",
+      "sha256": "7ead5b0408649aa631cc101f8f2b4dec3ccf44d659441e1b5cb6a88e833392c4",
+      "expectedSha256": "7ead5b0408649aa631cc101f8f2b4dec3ccf44d659441e1b5cb6a88e833392c4",
+      "hashMatch": true,
+      "bounds": {
+        "min": [
+          -5.831099033355713,
+          -5.831099033355713,
+          0.0
+        ],
+        "max": [
+          5.831099033355713,
+          5.831099033355713,
+          0.2199999988079071
+        ],
+        "size": [
+          11.662198066711426,
+          11.662198066711426,
+          0.2199999988079071
+        ],
+        "center": [
+          0.0,
+          0.0,
+          0.10999999940395355
+        ]
+      }
+    },
+    {
+      "assetId": "xr-box-art-linkedin-thin-icon",
+      "src": "/assets/xr/3d%20box%20art/jam_os_thin_3d_icons_asset/linkedin/linkedin.glb",
+      "sha256": "958b6fde2a9e65ed45ae1e69f6033b24530d05e5f34bb7216fe011df1dbe4112",
+      "expectedSha256": "958b6fde2a9e65ed45ae1e69f6033b24530d05e5f34bb7216fe011df1dbe4112",
+      "hashMatch": true,
+      "bounds": {
+        "min": [
+          -5.824512481689453,
+          -5.824512481689453,
+          0.0
+        ],
+        "max": [
+          5.824512481689453,
+          5.824512481689453,
+          0.2199999988079071
+        ],
+        "size": [
+          11.649024963378906,
+          11.649024963378906,
+          0.2199999988079071
+        ],
+        "center": [
+          0.0,
+          0.0,
+          0.10999999940395355
+        ]
+      }
+    }
+  ],
+  "atlasAllHashesMatch": true,
+  "boundsChecks": {
+    "atlasEntryCount": 9,
+    "legacyComplexExcluded": [
+      "xr-box-art-about-me-digital-mountain",
+      "xr-box-art-project-section"
+    ],
+    "fallbackStillPresent": true,
+    "certifiedGetterPresent": true,
+    "manifestFallbackPolicy": true,
+    "atlasSourceGate": true
+  },
+  "forceSinglePassChecks": {
+    "contactVisualIsPlane": true,
+    "contactPageRingCertified": true,
+    "contactStatusCertified": true,
+    "boxPngFallbackIsPlane": true,
+    "boxPngFallbackCertified": true,
+    "forceSinglePassOccurrences": [
+      {
+        "file": "xr/contact/XRWebSnapshotSurface.js",
+        "count": 2
+      },
+      {
+        "file": "xr/presenters/XRIndexedBoxArtPresenter.js",
+        "count": 1
+      }
+    ]
+  },
+  "assetIntegrity": {
+    "sourceGlbs": {
+      "count": 31,
+      "previousCount": 31,
+      "byteIdentical": true
+    },
+    "deployGlbs": {
+      "count": 425,
+      "previousCount": 425,
+      "byteIdentical": true
+    },
+    "contactSnapshotPngs": {
+      "count": 9,
+      "previousCount": 9,
+      "byteIdentical": true,
+      "dimensions": {
+        "assets/xr/contact/snapshots/github-page-2.png": [
+          3360,
+          2000
+        ],
+        "assets/xr/contact/snapshots/linkedin-page-2.png": [
+          3360,
+          2000
+        ],
+        "assets/xr/contact/snapshots/linkedin-page-1.png": [
+          3360,
+          2000
+        ],
+        "assets/xr/contact/snapshots/github-page-3.png": [
+          3360,
+          2000
+        ],
+        "assets/xr/contact/snapshots/portfolio-v15-page-1.png": [
+          3360,
+          2000
+        ],
+        "assets/xr/contact/snapshots/github-page-1.png": [
+          3360,
+          2000
+        ],
+        "assets/xr/contact/snapshots/portfolio-v15-page-3.png": [
+          3360,
+          2000
+        ],
+        "assets/xr/contact/snapshots/linkedin-page-3.png": [
+          3360,
+          2000
+        ],
+        "assets/xr/contact/snapshots/portfolio-v15-page-2.png": [
+          3360,
+          2000
+        ]
+      },
+      "all3360x2000": true
+    }
+  },
+  "nodeModulesPresent": false,
+  "parity": [
+    {
+      "file": "XRInputRaycaster.js",
+      "sourceSha256": "17c0d377061f4b109c63e40f160ed36fce6bcb0cb6041923997756b07e34f34a",
+      "deploySha256": "17c0d377061f4b109c63e40f160ed36fce6bcb0cb6041923997756b07e34f34a",
+      "match": true
+    },
+    {
+      "file": "main.js",
+      "sourceSha256": "e173b8a574d873b5bc02b0490956b64e6bd7a9aff6efb2ee3d558ae1ec4d4340",
+      "deploySha256": "e173b8a574d873b5bc02b0490956b64e6bd7a9aff6efb2ee3d558ae1ec4d4340",
+      "match": true
+    },
+    {
+      "file": "xr/assets/JamOSXRAssetManifest.js",
+      "sourceSha256": "2ff91ef3d2ab47b15ec731a4b83e1a456701d209159a5cc408fe053d2ed5c3db",
+      "deploySha256": "2ff91ef3d2ab47b15ec731a4b83e1a456701d209159a5cc408fe053d2ed5c3db",
+      "match": true
+    },
+    {
+      "file": "xr/assets/JamOSXRAssetRegistry.js",
+      "sourceSha256": "1ea180967107936f1be4ca390ba41898627335e78b5fdf31c5d922d75e7429bd",
+      "deploySha256": "1ea180967107936f1be4ca390ba41898627335e78b5fdf31c5d922d75e7429bd",
+      "match": true
+    },
+    {
+      "file": "xr/assets/JamOSXRBakedUILuminanceAuthority.js",
+      "sourceSha256": "e83bf10b9b891e6d1fb70cafaf800d408f4744cd2329c117443544fe9978a470",
+      "deploySha256": "e83bf10b9b891e6d1fb70cafaf800d408f4744cd2329c117443544fe9978a470",
+      "match": true
+    },
+    {
+      "file": "xr/badge/XRBadgeScaleAnimationController.js",
+      "sourceSha256": "8b4918ef17d988dd43a6ec363e5f45462d5ec1ac45e92c68bdebd45280c48b76",
+      "deploySha256": "8b4918ef17d988dd43a6ec363e5f45462d5ec1ac45e92c68bdebd45280c48b76",
+      "match": true
+    },
+    {
+      "file": "xr/contact/XRWebSnapshotDocumentSession.js",
+      "sourceSha256": "1bd3214dad6fa4240a60ca10af1486be44a16f2a89503705a4d7932d0c57c93f",
+      "deploySha256": "1bd3214dad6fa4240a60ca10af1486be44a16f2a89503705a4d7932d0c57c93f",
+      "match": true
+    },
+    {
+      "file": "xr/contact/XRWebSnapshotSurface.js",
+      "sourceSha256": "a607285ffac5c5a160a878efeb744b86eebf390f02cd474087818d27ecfc9779",
+      "deploySha256": "a607285ffac5c5a160a878efeb744b86eebf390f02cd474087818d27ecfc9779",
+      "match": true
+    },
+    {
+      "file": "xr/controllers/XRControllerGrabDragSystem.js",
+      "sourceSha256": "7a931557193a64ac9099605426411e49dfd426e286de7b8e368fca75a071f15d",
+      "deploySha256": "7a931557193a64ac9099605426411e49dfd426e286de7b8e368fca75a071f15d",
+      "match": true
+    },
+    {
+      "file": "xr/hands/XRImmersiveHandRuntimeAuthority.js",
+      "sourceSha256": "e293f0040646a0316778cc16e17c617f8631108ed51f7d9824cc9f37ee460ddd",
+      "deploySha256": "e293f0040646a0316778cc16e17c617f8631108ed51f7d9824cc9f37ee460ddd",
+      "match": true
+    },
+    {
+      "file": "xr/hands/XRPerSideLimbMotionAuthority.js",
+      "sourceSha256": "80ef6efacb6515073fe23f56f95cd3ac82482a5112dffef89ceb7cf7bce7188b",
+      "deploySha256": "80ef6efacb6515073fe23f56f95cd3ac82482a5112dffef89ceb7cf7bce7188b",
+      "match": true
+    },
+    {
+      "file": "xr/hands/XRPhysicalPokeSystem.js",
+      "sourceSha256": "fb50de986f3f56450b34ef756bfd2e3bab9f03200011b6a74ba14a5f2f2f5d5f",
+      "deploySha256": "fb50de986f3f56450b34ef756bfd2e3bab9f03200011b6a74ba14a5f2f2f5d5f",
+      "match": true
+    },
+    {
+      "file": "xr/input/XRInteractionTargetRegistry.js",
+      "sourceSha256": "8d73adb7ba00e5f6f4815e832c44d5d5dc1c038378116616e924c2045ac10352",
+      "deploySha256": "8d73adb7ba00e5f6f4815e832c44d5d5dc1c038378116616e924c2045ac10352",
+      "match": true
+    },
+    {
+      "file": "xr/presenters/XRIndexedBoxArtPresenter.js",
+      "sourceSha256": "a7a98af3e9c31f60c16117966c74a80da0c09ae006a27306885aeea3e9763b05",
+      "deploySha256": "a7a98af3e9c31f60c16117966c74a80da0c09ae006a27306885aeea3e9763b05",
+      "match": true
+    },
+    {
+      "file": "xr/text/XRCardSpotlightTextExtrusionPresenter.js",
+      "sourceSha256": "ca9ddb399d847f75a8b7d752774b61ed148b94c88c17f4b47531200336f43100",
+      "deploySha256": "ca9ddb399d847f75a8b7d752774b61ed148b94c88c17f4b47531200336f43100",
+      "match": true
+    },
+    {
+      "file": "xr/assets/JamOSXRAssetBoundsAtlas.js",
+      "sourceSha256": "b2c31300323bbd9a5ab877f2fb712f5d3c88b572e38d20fced640702cf650c54",
+      "deploySha256": "b2c31300323bbd9a5ab877f2fb712f5d3c88b572e38d20fced640702cf650c54",
+      "match": true
+    },
+    {
+      "file": "xr/hands/XRDirectTouchRegionTransformAtlas.js",
+      "sourceSha256": "409b7902760ec7cece482622543b7ecdee8d18b1fd0c3b9a430a7f67a2f6b492",
+      "deploySha256": "409b7902760ec7cece482622543b7ecdee8d18b1fd0c3b9a430a7f67a2f6b492",
+      "match": true
+    },
+    {
+      "file": "xr/input/XRInputPoseFrame.js",
+      "sourceSha256": "7e71ae88feffc697ed66c839149345b42436654df2bc43e624cbc43730c96b1f",
+      "deploySha256": "7e71ae88feffc697ed66c839149345b42436654df2bc43e624cbc43730c96b1f",
+      "match": true
+    }
+  ],
+  "syntax": [
+    {
+      "surface": "source",
+      "file": "XRInputRaycaster.js",
+      "ok": true,
+      "stderr": ""
+    },
+    {
+      "surface": "deploy",
+      "file": "XRInputRaycaster.js",
+      "ok": true,
+      "stderr": ""
+    },
+    {
+      "surface": "source",
+      "file": "main.js",
+      "ok": true,
+      "stderr": ""
+    },
+    {
+      "surface": "deploy",
+      "file": "main.js",
+      "ok": true,
+      "stderr": ""
+    },
+    {
+      "surface": "source",
+      "file": "xr/assets/JamOSXRAssetManifest.js",
+      "ok": true,
+      "stderr": ""
+    },
+    {
+      "surface": "deploy",
+      "file": "xr/assets/JamOSXRAssetManifest.js",
+      "ok": true,
+      "stderr": ""
+    },
+    {
+      "surface": "source",
+      "file": "xr/assets/JamOSXRAssetRegistry.js",
+      "ok": true,
+      "stderr": ""
+    },
+    {
+      "surface": "deploy",
+      "file": "xr/assets/JamOSXRAssetRegistry.js",
+      "ok": true,
+      "stderr": ""
+    },
+    {
+      "surface": "source",
+      "file": "xr/assets/JamOSXRBakedUILuminanceAuthority.js",
+      "ok": true,
+      "stderr": ""
+    },
+    {
+      "surface": "deploy",
+      "file": "xr/assets/JamOSXRBakedUILuminanceAuthority.js",
+      "ok": true,
+      "stderr": ""
+    },
+    {
+      "surface": "source",
+      "file": "xr/badge/XRBadgeScaleAnimationController.js",
+      "ok": true,
+      "stderr": ""
+    },
+    {
+      "surface": "deploy",
+      "file": "xr/badge/XRBadgeScaleAnimationController.js",
+      "ok": true,
+      "stderr": ""
+    },
+    {
+      "surface": "source",
+      "file": "xr/contact/XRWebSnapshotDocumentSession.js",
+      "ok": true,
+      "stderr": ""
+    },
+    {
+      "surface": "deploy",
+      "file": "xr/contact/XRWebSnapshotDocumentSession.js",
+      "ok": true,
+      "stderr": ""
+    },
+    {
+      "surface": "source",
+      "file": "xr/contact/XRWebSnapshotSurface.js",
+      "ok": true,
+      "stderr": ""
+    },
+    {
+      "surface": "deploy",
+      "file": "xr/contact/XRWebSnapshotSurface.js",
+      "ok": true,
+      "stderr": ""
+    },
+    {
+      "surface": "source",
+      "file": "xr/controllers/XRControllerGrabDragSystem.js",
+      "ok": true,
+      "stderr": ""
+    },
+    {
+      "surface": "deploy",
+      "file": "xr/controllers/XRControllerGrabDragSystem.js",
+      "ok": true,
+      "stderr": ""
+    },
+    {
+      "surface": "source",
+      "file": "xr/hands/XRImmersiveHandRuntimeAuthority.js",
+      "ok": true,
+      "stderr": ""
+    },
+    {
+      "surface": "deploy",
+      "file": "xr/hands/XRImmersiveHandRuntimeAuthority.js",
+      "ok": true,
+      "stderr": ""
+    },
+    {
+      "surface": "source",
+      "file": "xr/hands/XRPerSideLimbMotionAuthority.js",
+      "ok": true,
+      "stderr": ""
+    },
+    {
+      "surface": "deploy",
+      "file": "xr/hands/XRPerSideLimbMotionAuthority.js",
+      "ok": true,
+      "stderr": ""
+    },
+    {
+      "surface": "source",
+      "file": "xr/hands/XRPhysicalPokeSystem.js",
+      "ok": true,
+      "stderr": ""
+    },
+    {
+      "surface": "deploy",
+      "file": "xr/hands/XRPhysicalPokeSystem.js",
+      "ok": true,
+      "stderr": ""
+    },
+    {
+      "surface": "source",
+      "file": "xr/input/XRInteractionTargetRegistry.js",
+      "ok": true,
+      "stderr": ""
+    },
+    {
+      "surface": "deploy",
+      "file": "xr/input/XRInteractionTargetRegistry.js",
+      "ok": true,
+      "stderr": ""
+    },
+    {
+      "surface": "source",
+      "file": "xr/presenters/XRIndexedBoxArtPresenter.js",
+      "ok": true,
+      "stderr": ""
+    },
+    {
+      "surface": "deploy",
+      "file": "xr/presenters/XRIndexedBoxArtPresenter.js",
+      "ok": true,
+      "stderr": ""
+    },
+    {
+      "surface": "source",
+      "file": "xr/text/XRCardSpotlightTextExtrusionPresenter.js",
+      "ok": true,
+      "stderr": ""
+    },
+    {
+      "surface": "deploy",
+      "file": "xr/text/XRCardSpotlightTextExtrusionPresenter.js",
+      "ok": true,
+      "stderr": ""
+    },
+    {
+      "surface": "source",
+      "file": "xr/assets/JamOSXRAssetBoundsAtlas.js",
+      "ok": true,
+      "stderr": ""
+    },
+    {
+      "surface": "deploy",
+      "file": "xr/assets/JamOSXRAssetBoundsAtlas.js",
+      "ok": true,
+      "stderr": ""
+    },
+    {
+      "surface": "source",
+      "file": "xr/hands/XRDirectTouchRegionTransformAtlas.js",
+      "ok": true,
+      "stderr": ""
+    },
+    {
+      "surface": "deploy",
+      "file": "xr/hands/XRDirectTouchRegionTransformAtlas.js",
+      "ok": true,
+      "stderr": ""
+    },
+    {
+      "surface": "source",
+      "file": "xr/input/XRInputPoseFrame.js",
+      "ok": true,
+      "stderr": ""
+    },
+    {
+      "surface": "deploy",
+      "file": "xr/input/XRInputPoseFrame.js",
+      "ok": true,
+      "stderr": ""
+    }
+  ]
+}

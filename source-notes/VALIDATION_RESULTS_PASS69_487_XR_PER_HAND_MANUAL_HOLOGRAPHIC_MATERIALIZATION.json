@@ -1,0 +1,66 @@
+{
+  "pass": "69.487",
+  "title": "XR Per-Hand Manual Holographic Materialization Authority",
+  "baseline": "PASS69.486.2",
+  "runtime_change_fence": {
+    "added": [
+      "src/xr/hands/XRHandSprawlGestureResolver.js",
+      "src/xr/hands/XRHandPresentationAuthority.js",
+      "src/xr/hands/XRHandMaterializationEffect.js",
+      "src/xr/hands/XRHandDematerializationEffect.js"
+    ],
+    "modified": [
+      "src/xr/hands/XRHolographicHandRenderer.js",
+      "src/xr/hands/XRImmersiveHandRuntimeAuthority.js"
+    ],
+    "removed": []
+  },
+  "static_validation": {
+    "source_runtime_js_parse": 365,
+    "deploy_runtime_js_parse": 365,
+    "relative_esm_imports_source": 594,
+    "relative_esm_imports_deploy": 594,
+    "missing_relative_imports": 0,
+    "runtime_source_deploy_file_parity": true,
+    "runtime_file_count_each": 405,
+    "protected_runtime_hashes_pass": true
+  },
+  "architecture_assertions": {
+    "new_feature_if_else_statements": 0,
+    "new_feature_update_dt_methods": 0,
+    "new_feature_timers_or_raf": 0,
+    "new_feature_persistent_boolean_authority": false,
+    "toggle_function_created": false,
+    "materialize_and_dematerialize_public_commands_separate": true,
+    "materialize_command_calls_dematerialize": false,
+    "dematerialize_command_calls_materialize": false,
+    "new_xrframe_sampling": false,
+    "gesture_uses_existing_canonical_hand_snapshot": true,
+    "presentation_uses_absolute_time": true,
+    "renderer_dt_integration_removed_for_holographic_materialization": true,
+    "persistent_render_sample_avoids_per_frame_sample_object_allocation": true
+  },
+  "functional_tests": {
+    "fist_classification": true,
+    "splay_classification": true,
+    "neutral_classification": true,
+    "partial_joint_set_rejected": true,
+    "casual_pose_no_command": true,
+    "fist_only_arms": true,
+    "opening_intermediate_preserves_arm_until_deadline": true,
+    "rapid_fist_to_splay_one_commit": true,
+    "held_splay_no_repeat": true,
+    "slow_fist_to_splay_expires": true,
+    "left_right_independent": true,
+    "bilateral_independent_commits": true,
+    "automatic_materialization_retained": true,
+    "manual_dematerialize_blocks_automatic_resurrection_same_source_lifecycle": true,
+    "manual_materialize_after_manual_dematerialize": true,
+    "source_object_rebind_preserves_manual_intent": true,
+    "real_source_release_restores_automatic_owner": true,
+    "warm_hand_reacquisition_retains_existing_automatic_fast_show_behavior": true,
+    "sprawl_during_transition_has_no_racing_route": true
+  },
+  "headset_acceptance_required": true,
+  "provenance": "runtime-source snapshot / prebuilt Netlify bundle lineage; no npm/tsc/vite rebuild claimed"
+}

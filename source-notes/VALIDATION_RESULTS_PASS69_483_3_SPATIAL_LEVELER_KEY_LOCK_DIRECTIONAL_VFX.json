@@ -1,0 +1,105 @@
+{
+  "source": {
+    "jsFiles": 360,
+    "parseFailures": [],
+    "relativeImports": 587,
+    "missingRelativeImports": []
+  },
+  "deploy": {
+    "jsFiles": 360,
+    "parseFailures": [],
+    "relativeImports": 587,
+    "missingRelativeImports": []
+  },
+  "changeFence": {
+    "changed": [
+      "xr/spatial-keyboard/SpatialCardRailKeyboardXR.js",
+      "xr/spatial-keyboard/XRSpatialWorkspaceHeightAdjuster.js"
+    ],
+    "added": [
+      "xr/spatial-keyboard/XRSpatialLevelerIndicatorMaterial.js"
+    ],
+    "removed": []
+  },
+  "runtimeSourceDeployParityMismatches": [],
+  "protectedByteIdentical": {
+    "xr/hands/XRIndexAimResolver.js": true,
+    "xr/hands/XRHandPointerLifecycleAuthority.js": true,
+    "xr/hands/XRHandConfirmGestureResolver.js": true,
+    "xr/hands/XRHandRayPointerSystem.js": true,
+    "xr/hands/XRImmersiveHandRuntimeAuthority.js": true,
+    "xr/hands/XRHandJointSampler.js": true,
+    "xr/hands/XRPhysicalPokeSystem.js": true,
+    "xr/hands/XRImmersiveCardRailGestureSystem.js": true,
+    "xr/hands/XRImmersiveCardRailHandInteraction.js": true,
+    "xr/keyboard/XRTextInputKeyboard.js": true,
+    "main.js": true,
+    "JamOSXRAdapter.js": true
+  },
+  "indicatorAssets": [
+    {
+      "path": "assets/xr/spatial-keyboard/leveler/leveler-direction-arrow-orange-rgba.png",
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "alphaExtrema": [
+        0,
+        255
+      ],
+      "cornerAlpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "alphaBBox": [
+        36,
+        5,
+        497,
+        496
+      ],
+      "sha256": "d5eef32386cea564e806351a7deee010ff9a6cb56a45227aa69b446dc785b733"
+    },
+    {
+      "path": "assets/xr/spatial-keyboard/leveler/leveler-rotation-orange-rgba.png",
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "alphaExtrema": [
+        0,
+        255
+      ],
+      "cornerAlpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "alphaBBox": [
+        7,
+        17,
+        504,
+        505
+      ],
+      "sha256": "45af6aacf21d001a825c3fa9d7d8d31236ed52e32f73560bd401046a788b3166"
+    }
+  ],
+  "deterministicChecks": {
+    "anchorLocalY": -0.2155,
+    "oldSpaceCenterLocalY": -0.162,
+    "loweredByMeters": 0.05349999999999999,
+    "lockedBodyNetRotationDegrees": 90,
+    "uprightBodyNetRotationDegrees": 0,
+    "movementVisualUsesAppliedPreviewDelta": true,
+    "rotationIndicatorMirrorsOnLock": true,
+    "grayOrangeShaderActivity": true,
+    "noSceneTraversalInNewModule": true,
+    "bottomEdgeAnchorDerivedFromDeckHeight": true,
+    "spaceRuntimeAnchorRemoved": true
+  },
+  "passed": true
+}

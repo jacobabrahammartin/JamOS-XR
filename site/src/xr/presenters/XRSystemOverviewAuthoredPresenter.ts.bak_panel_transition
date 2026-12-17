@@ -1,0 +1,1561 @@
+import * as THREE from 'three';
+import {
+  attachXRInteractionTarget,
+  detachXRInteractionTarget,
+  detachXRInteractionTargetGroup,
+  replaceXRInteractionTargetGroup,
+  type XRInteractionHoverChangeContext,
+  type XRInteractionTarget,
+} from '../../XRInteractionTargets';
+import { sharedJamOSXRAssetRegistry } from '../assets/JamOSXRAssetRegistry';
+import { sharedXRAuthoredMeshCounterpartRegistry } from '../assets/XRAuthoredMeshCounterpartRegistry';
+import {
+  enforceXRFrontStageDepthTestInvariant,
+  getXRFrontStageDepthTestInvariantReport,
+  markXRFrontStagePanelAuthority,
+} from '../surfaces/XRFrontStagePanelAuthority';
+import type { XRHoverGlowVisualDescriptor } from '../interaction/XRHoverGlowTypes';
+import { defaultXRHoverGlowStateMachine } from '../interaction/XRHoverGlowStateMachine';
+import {
+  getSharedXRInvisibleInteractionMaterial,
+  setXRBakedUIRootOpacity,
+} from '../assets/JamOSXRBakedUILuminanceAuthority';
+import { XRDigitalRippleEmergence, type XRDigitalRippleFrameActivity } from '../effects/XRDigitalRippleEmergence';
+
+export interface XRSystemOverviewRequestToken {
+  readonly requestGeneration: number;
+  readonly xrSessionRevision: number;
+  readonly settingsSectionRevision: number;
+  readonly sourceCardIndex: 2;
+  readonly sourceIntent: 'open-system-overview';
+  readonly issuedAtMs: number;
+}
+
+export type XRSystemOverviewCloseReason =
+  | 'authored-close-button-trigger'
+  | 'overlay-state-reset'
+  | 'settings-section-exit'
+  | 'xr-session-end'
+  | 'request-superseded'
+  | 'presenter-dispose'
+  | string;
+
+export interface XRSystemOverviewAuthoredPresenterOptions {
+  parent: THREE.Object3D;
+  isRequestCurrent: (token: XRSystemOverviewRequestToken) => boolean;
+  onClose: (reason: XRSystemOverviewCloseReason) => void;
+  onFrameWorkStateChange?: (active: boolean, reason: string) => void;
+  targetWidthMeters?: number;
+  targetHeightMeters?: number;
+  emergenceDurationSeconds?: number;
+}
+
+const ASSET_ID = 'xr-system-overview-flat-components';
+const THREE_D_ASSET_ID = 'xr-system-overview-3d-visualizations';
+const AUTHORED_PANEL_ROOT = 'XR system overview panel';
+const AUTHORED_CLOSE_ROOT = '07_TopRightCloseButton_ComponentRoot';
+const AUTHORED_FLAT_STORAGE_ROOT = 'flat storage icons';
+const AUTHORED_3D_ROOT = 'XR system overview storage visualizations';
+const AUTHORED_OVERVIEW_TITLE_ROOT = '3D system overview text';
+const AUTHORED_BACK_PANEL_ROOT = '01_BackPanel_ComponentRoot';
+const DEFAULT_TARGET_WIDTH_METERS = 1.46;
+const DEFAULT_TARGET_HEIGHT_METERS = 0.90;
+const DEFAULT_EMERGENCE_DURATION_SECONDS = 0.85;
+const POST_FLAT_RENDER_FRAME_GATE = 1;
+const FLAT_STORAGE_FADE_START_PROGRESS = 0.04;
+const FLAT_STORAGE_FADE_END_PROGRESS = 0.72;
+const NO_DIGITAL_RIPPLE_FRAME = (_deltaSeconds: number, _timeSeconds: number): void => undefined;
+
+type XRSystemOverview3DSequenceState =
+  | 'dormant'
+  | 'awaiting-flat-render'
+  | 'loading'
+  | 'emerging'
+  | 'settled'
+  | 'failed';
+
+type XRSystemOverviewStorageId = 'dom-storage' | 'main-code-storage' | 'card-storage';
+type XRSystemOverviewStorageHoverPhase = 'detached' | 'armed';
+type XRSystemOverviewPanelHoverPhase = 'detached' | 'armed';
+type XRSystemOverviewStorageHoverEvent = 'leave' | 'enter';
+
+type XRSystemOverviewStorageSpec = {
+  readonly id: XRSystemOverviewStorageId;
+  readonly zoneSurfaceName: string;
+  readonly storageRootName: string;
+  readonly labelTextRootName: string;
+  readonly layerRootNames: readonly string[];
+};
+
+type XRSystemOverviewStorageHoverBinding = {
+  readonly spec: XRSystemOverviewStorageSpec;
+  readonly labelGlowTarget: XRInteractionTarget;
+  readonly labelGlowSources: Set<string>;
+  readonly layerCount: number;
+  readonly renderableTargetCount: number;
+};
+
+type XRSystemOverviewActiveStorageTarget = {
+  readonly targetId: string;
+  readonly storageId: XRSystemOverviewStorageId;
+};
+
+const STORAGE_HOVER_GROUP_ID = 'xr-system-overview-storage-hover-graph';
+const PANEL_HOVER_GROUP_ID = 'xr-system-overview-panel-hover-graph';
+const OVERVIEW_TITLE_GLOW_TARGET_ID = 'xr-system-overview-title-glow';
+const OVERVIEW_PANEL_TARGET_ID = 'xr-system-overview-panel-intent-zone';
+const OVERVIEW_CLOSE_TARGET_ID = 'xr-system-overview-authored-close';
+const STORAGE_HOVER_EVENT_BY_FLAG = ['leave', 'enter'] as const;
+
+const SYSTEM_OVERVIEW_STORAGE_SPECS = [
+  {
+    id: 'dom-storage',
+    zoneSurfaceName: '06_LeftContentPanel_ComponentRoot__06_tall_rounded_panel_deep_blue_panel_shell',
+    storageRootName: 'XR_DOM_Storage__ORGANIZED_ROOT',
+    labelTextRootName: 'TextRoot 3',
+    layerRootNames: [
+      '00_Header_Z_INDEX__PARENT',
+      '01_Base_01__PARENT_BODY',
+      '02_Base_02__PARENT_BODY',
+      '03_Base_03__PARENT_BODY',
+      '01_State_Store__PARENT_BODY',
+      '02_WebAudio__PARENT_BODY',
+      '03_Three_js_Canvas__PARENT_BODY',
+      '04_Overlay_Divs_Tooltips_Speech_Queue__PARENT_BODY',
+      '05_Accessibility_Tree__PARENT_BODY',
+      '06_DOM_Elements__PARENT_BODY',
+      '07_Pointer_Keyboard_Events__PARENT_BODY',
+    ],
+  },
+  {
+    id: 'main-code-storage',
+    zoneSurfaceName: '08_CenterContentPanel_ComponentRoot__08_tall_rounded_panel_bright_blue_edge_panel_shell',
+    storageRootName: 'DonutChart_Root',
+    labelTextRootName: 'TextRoot 1',
+    layerRootNames: [
+      'ThreeJS_Group',
+      'Shaders_Group',
+      'HTML_Group',
+      'CSS_Group',
+      'JSON_Group',
+      'TypeScript_Group',
+    ],
+  },
+  {
+    id: 'card-storage',
+    zoneSurfaceName: '09_RightContentPanel_ComponentRoot__09_tall_rounded_panel_deep_blue_variant_panel_shell',
+    storageRootName: '3d_card_storage_container__ORGANIZED_ROOT 1',
+    labelTextRootName: 'TextRoot',
+    layerRootNames: [
+      '00_Left_Badge_Spine__mesh 1',
+      '01_A11Y_Highlight_Current_Target__PARENT_BODY 1',
+      '02_A11Y_Highlight_Title__PARENT_BODY 1',
+      '03_A11Y_Highlight_Doc_Cyan_Box__PARENT_BODY 1',
+      '04_A11Y_Outline_Full_Card__PARENT_BODY 1',
+      '05_Card_Border_Stroke_Glow_Frame__PARENT_BODY 1',
+      '06_Card_Title_Text_Mesh__PARENT_BODY 1',
+      '07_Cyan_Doc_Text__PARENT_BODY 1',
+      '08_Doc_Blackbox_Panel__PARENT_BODY 1',
+      '09_Video_Plane__PARENT_BODY 1',
+      '10_Card_Inner_Panel__PARENT_BODY 1',
+      '11_Primary_Backplate__PARENT_BODY 1',
+      '12_Secondary_Backplate__PARENT_BODY 1',
+    ],
+  },
+] as const satisfies readonly XRSystemOverviewStorageSpec[];
+
+function normalizedName(value: unknown): string {
+  return String(value ?? '').trim().toLowerCase().replace(/[_-]+/g, ' ').replace(/\s+/g, ' ');
+}
+
+function findExactNamedNode(root: THREE.Object3D, expectedName: string): THREE.Object3D | null {
+  const expected = normalizedName(expectedName);
+  let match: THREE.Object3D | null = null;
+  root.traverse((node) => {
+    if (!match && normalizedName(node.name) === expected) match = node;
+  });
+  return match;
+}
+
+function missingAuthoredNode(assetId: string, nodeName: string): never {
+  throw new Error(`[XRSystemOverviewAuthoredPresenter] ${assetId} is missing exact authored node "${nodeName}".`);
+}
+
+function requireExactNamedNode(
+  root: THREE.Object3D,
+  assetId: string,
+  nodeName: string,
+): THREE.Object3D {
+  return findExactNamedNode(root, nodeName) ?? missingAuthoredNode(assetId, nodeName);
+}
+
+const NO_STORAGE_HOVER_COMMAND = (): void => undefined;
+
+function getBoundsRelativeTo(root: THREE.Object3D, targetSpace: THREE.Object3D): THREE.Box3 | null {
+  root.updateWorldMatrix(true, true);
+  targetSpace.updateWorldMatrix(true, false);
+  const inverseTarget = new THREE.Matrix4().copy(targetSpace.matrixWorld).invert();
+  const relativeMatrix = new THREE.Matrix4();
+  const out = new THREE.Box3();
+  let hasBounds = false;
+
+  root.traverse((node) => {
+    const mesh = node as THREE.Mesh;
+    if (!mesh.isMesh || !mesh.geometry) return;
+    if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
+    const source = mesh.geometry.boundingBox;
+    if (!source || source.isEmpty()) return;
+    relativeMatrix.multiplyMatrices(inverseTarget, mesh.matrixWorld);
+    const box = source.clone().applyMatrix4(relativeMatrix);
+    if (!hasBounds) {
+      out.copy(box);
+      hasBounds = true;
+    } else {
+      out.union(box);
+    }
+  });
+
+  return hasBounds && !out.isEmpty() ? out : null;
+}
+
+function easeOutCubic(t: number): number {
+  const clamped = THREE.MathUtils.clamp(t, 0, 1);
+  return 1 - Math.pow(1 - clamped, 3);
+}
+
+function hoverSourceKey(context?: XRInteractionHoverChangeContext): string {
+  const explicit = String(context?.sourceId ?? '').trim();
+  return explicit || `${context?.sourceKind ?? 'controller'}:${context?.handedness ?? 'none'}:${context?.controllerIndex ?? 'none'}`;
+}
+
+function targetIdToken(value: string): string {
+  return normalizedName(value).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+}
+
+type XRSystemOverviewRenderableCollector = (
+  node: THREE.Object3D,
+  output: THREE.Mesh[],
+) => void;
+
+const IGNORE_NON_RENDERABLE_NODE: XRSystemOverviewRenderableCollector = () => undefined;
+const COLLECT_RENDERABLE_NODE: XRSystemOverviewRenderableCollector = (node, output) => {
+  output.push(node as THREE.Mesh);
+};
+const RENDERABLE_NODE_COLLECTORS = new Map<string, XRSystemOverviewRenderableCollector>([
+  ['Mesh', COLLECT_RENDERABLE_NODE],
+  ['SkinnedMesh', COLLECT_RENDERABLE_NODE],
+  ['InstancedMesh', COLLECT_RENDERABLE_NODE],
+]);
+
+function collectRenderableMeshes(root: THREE.Object3D): THREE.Mesh[] {
+  const meshes: THREE.Mesh[] = [];
+  root.traverse((node) =>
+    (RENDERABLE_NODE_COLLECTORS.get(node.type) ?? IGNORE_NON_RENDERABLE_NODE)(node, meshes));
+  return meshes;
+}
+
+function createStorageLabelGlowDescriptor(
+  storageId: XRSystemOverviewStorageId,
+  labelTextRoot: THREE.Object3D,
+): XRHoverGlowVisualDescriptor {
+  return {
+    root: labelTextRoot,
+    profile: 'selection-text',
+    colorMode: 'native',
+    ownershipKey: `xr-system-overview:storage-label:${storageId}`,
+    bodyStrength: 0,
+    textStrength: 1.24,
+    rimStrength: 0.42,
+    bodyEmissiveMultiplier: 0,
+    bodyShellMultiplier: 0,
+    textShellMultiplier: 0.88,
+    maxRimMeshes: 4,
+    preserveSourceChroma: true,
+    retainCompiledBindingsWhenIdle: true,
+    roundedPanel: null,
+    surfaceContoursOnly: true,
+    modeScope: 'global',
+  };
+}
+
+function createOverviewTitleGlowDescriptor(
+  titleRoot: THREE.Object3D,
+): XRHoverGlowVisualDescriptor {
+  return {
+    root: titleRoot,
+    profile: 'selection-text',
+    colorMode: 'native',
+    ownershipKey: 'xr-system-overview:overview-title',
+    bodyStrength: 0,
+    textStrength: 1.32,
+    rimStrength: 0.46,
+    bodyEmissiveMultiplier: 0,
+    bodyShellMultiplier: 0,
+    textShellMultiplier: 0.92,
+    maxRimMeshes: 4,
+    preserveSourceChroma: true,
+    retainCompiledBindingsWhenIdle: true,
+    roundedPanel: null,
+    surfaceContoursOnly: true,
+    modeScope: 'global',
+  };
+}
+
+function createCloseGlowDescriptor(
+  closeRoot: THREE.Object3D,
+): XRHoverGlowVisualDescriptor {
+  return {
+    root: closeRoot,
+    profile: 'selection-icon',
+    colorMode: 'native',
+    ownershipKey: 'xr-system-overview:close-control',
+    bodyStrength: 1.12,
+    textStrength: 0,
+    rimStrength: 0.34,
+    bodyEmissiveMultiplier: 0.9,
+    bodyShellMultiplier: 0.82,
+    textShellMultiplier: 0,
+    maxRimMeshes: 8,
+    preserveSourceChroma: true,
+    retainCompiledBindingsWhenIdle: true,
+    roundedPanel: null,
+    surfaceContoursOnly: true,
+    modeScope: 'global',
+  };
+}
+
+function createStorageLayerGlowDescriptor(
+  storageId: XRSystemOverviewStorageId,
+  layerRoot: THREE.Object3D,
+  directRoot: THREE.Object3D,
+): XRHoverGlowVisualDescriptor {
+  return {
+    root: layerRoot,
+    profile: 'selection-glb',
+    colorMode: 'native',
+    ownershipKey: `xr-system-overview:storage-layer:${storageId}:${targetIdToken(layerRoot.name)}`,
+    bodyStrength: 1.08,
+    textStrength: 1.14,
+    rimStrength: 0.28,
+    bodyEmissiveMultiplier: 0.92,
+    bodyShellMultiplier: 0.82,
+    textShellMultiplier: 0.92,
+    maxRimMeshes: 12,
+    directHoverRoot: directRoot,
+    directBodyBoost: 0.34,
+    directTextBoost: 0.28,
+    directRimBoost: 0.18,
+    directShellScaleBoost: 0.004,
+    preserveSourceChroma: true,
+    includeNameExcludedVisualMeshes: true,
+    retainCompiledBindingsWhenIdle: true,
+    roundedPanel: null,
+    surfaceContoursOnly: true,
+    modeScope: 'global',
+  };
+}
+
+export class XRSystemOverviewAuthoredPresenter {
+  public readonly root = new THREE.Group();
+  public readonly placementRoot = new THREE.Group();
+  public readonly centeringRoot = new THREE.Group();
+  public readonly threeDEmergenceRoot = new THREE.Group();
+
+  private readonly isRequestCurrent: (token: XRSystemOverviewRequestToken) => boolean;
+  private readonly onClose: (reason: XRSystemOverviewCloseReason) => void;
+  private readonly onFrameWorkStateChange: (active: boolean, reason: string) => void;
+  private readonly targetWidthMeters: number;
+  private readonly targetHeightMeters: number;
+  private readonly emergenceDurationSeconds: number;
+
+  private activeToken: XRSystemOverviewRequestToken | null = null;
+  private instance: THREE.Group | null = null;
+  private authoredPanelRoot: THREE.Object3D | null = null;
+  private authoredCloseRoot: THREE.Object3D | null = null;
+  private authoredFlatStorageRoot: THREE.Object3D | null = null;
+  private closeHitProxy: THREE.Mesh | null = null;
+  private threeDInstance: THREE.Group | null = null;
+  private authored3DRoot: THREE.Object3D | null = null;
+  private digitalRippleEmergence: XRDigitalRippleEmergence | null = null;
+  private digitalRippleFrameSink: (deltaSeconds: number, timeSeconds: number) => void = NO_DIGITAL_RIPPLE_FRAME;
+  private disposed = false;
+  private loadState: 'unloaded' | 'loading' | 'loaded' | 'failed' = 'unloaded';
+  private threeDLoadState: 'unloaded' | 'loading' | 'loaded' | 'failed' = 'unloaded';
+  private threeDSequenceState: XRSystemOverview3DSequenceState = 'dormant';
+  private sequenceFrameGate = 0;
+  private emergenceElapsedSeconds = 0;
+  private emergenceStartOffsetZ = 0;
+  private flatStorageOpacity = 1;
+  private frameWorkActive = false;
+  private loadAttempts = 0;
+  private threeDLoadAttempts = 0;
+  private acceptedOpenRequests = 0;
+  private staleCompletionsDiscarded = 0;
+  private staleThreeDCompletionsDiscarded = 0;
+  private threeDEmergenceCount = 0;
+  private closeCount = 0;
+  private lastReason = 'constructed-dormant';
+  private rawBounds: { min: number[]; max: number[]; size: number[]; center: number[] } | null = null;
+  private threeDRawBounds: { min: number[]; max: number[]; size: number[]; center: number[] } | null = null;
+  private fittedScale = 1;
+  private settledStaticSealActive = false;
+  private settledStaticSealCount = 0;
+  private settledStaticSealNodeCount = 0;
+  private settledStaticSealMeshCount = 0;
+  private settledStateUnexpectedUpdateCalls = 0;
+  private panelHoverPhase: XRSystemOverviewPanelHoverPhase = 'detached';
+  private overviewTitleGlowTarget: XRInteractionTarget | null = null;
+  private readonly activeOverviewTargetsBySource = new Map<string, string>();
+  private readonly overviewTitleGlowSources = new Set<string>();
+  private panelHoverArmCount = 0;
+  private panelHoverDisarmCount = 0;
+  private panelHoverRaycastObjectCount = 0;
+  private storageHoverPhase: XRSystemOverviewStorageHoverPhase = 'detached';
+  private readonly storageHoverBindings = new Map<XRSystemOverviewStorageId, XRSystemOverviewStorageHoverBinding>();
+  private readonly activeStorageTargetsBySource = new Map<string, XRSystemOverviewActiveStorageTarget>();
+  private readonly storageHoverTargetIds = new Set<string>();
+  private storageHoverArmCount = 0;
+  private storageHoverDisarmCount = 0;
+  private storageHoverTargetCount = 0;
+
+  public constructor(options: XRSystemOverviewAuthoredPresenterOptions) {
+    this.isRequestCurrent = options.isRequestCurrent;
+    this.onClose = options.onClose;
+    this.onFrameWorkStateChange = options.onFrameWorkStateChange ?? (() => {});
+    this.targetWidthMeters = Math.max(0.1, options.targetWidthMeters ?? DEFAULT_TARGET_WIDTH_METERS);
+    this.targetHeightMeters = Math.max(0.1, options.targetHeightMeters ?? DEFAULT_TARGET_HEIGHT_METERS);
+    this.emergenceDurationSeconds = Math.max(0.05, options.emergenceDurationSeconds ?? DEFAULT_EMERGENCE_DURATION_SECONDS);
+
+    this.root.name = 'XRSystemOverviewAuthoredRoot';
+    this.placementRoot.name = 'XRSystemOverviewPlacementRoot';
+    this.centeringRoot.name = 'XRSystemOverviewCenteringRoot';
+    this.threeDEmergenceRoot.name = 'XRSystemOverview3DEmergenceRoot';
+
+    this.root.visible = false;
+    this.root.userData.jamosXRSemanticRole = 'system-overview';
+    this.root.userData.jamosXRVisualOwner = 'XRSystemOverviewAuthoredPresenter';
+    this.root.userData.jamosXRLogicOwner = 'XRSystemOverviewAuthoredPresenter';
+    this.root.userData.jamosXRAssetId = ASSET_ID;
+    this.root.userData.jamosXR3DAssetId = THREE_D_ASSET_ID;
+    this.root.userData.jamosXRDigitalRippleAssetId = 'xr-system-overview-digital-ripple-grid';
+    this.root.userData.jamosXRLoadAuthority = 'explicit-settings-card-request-token-only';
+    this.root.userData.jamosXR3DLoadAuthority = 'flat-mounted-first-then-storage-on-demand-then-digital-ripple-on-settlement';
+    this.root.userData.jamosXRNoHeadLock = true;
+    this.root.userData.jamosXRNoGeneratedFallback = true;
+    this.root.userData.jamosXR3DLayerActive = false;
+    this.root.userData.jamosXRWrapperHierarchy = [this.root.name, this.placementRoot.name, this.centeringRoot.name];
+    this.root.userData.jamosXR3DEmergenceWrapper = this.threeDEmergenceRoot.name;
+    markXRFrontStagePanelAuthority(this.root, 'xr-system-overview-flat-panel', 'flat-authored-presenter-constructor');
+
+    this.placementRoot.userData.jamosXRTransformAuthority = 'world-placement-orientation-and-width-height-fit';
+    this.placementRoot.userData.jamosXRDepthNormalizationAllowed = false;
+    this.centeringRoot.userData.jamosXRTransformAuthority = 'shared-authored-coordinate-space-and-flat-bounds-centering-only';
+    this.threeDEmergenceRoot.userData.jamosXRTransformAuthority = 'finite-local-z-emergence-only';
+    this.threeDEmergenceRoot.userData.jamosXRNoScaleOrRotationAnimation = true;
+    this.threeDEmergenceRoot.visible = false;
+
+    this.root.add(this.placementRoot);
+    this.placementRoot.add(this.centeringRoot);
+    this.centeringRoot.add(this.threeDEmergenceRoot);
+    options.parent.add(this.root);
+    this.reapplyPlacement();
+  }
+
+  public async requestOpen(token: XRSystemOverviewRequestToken): Promise<boolean> {
+    if (this.disposed) return false;
+    if (this.activeToken && this.activeToken.requestGeneration !== token.requestGeneration) {
+      this.requestClose('request-superseded');
+    }
+    this.activeToken = token;
+    this.lastReason = 'explicit-open-request-received';
+    this.root.userData.jamosXRActiveRequestGeneration = token.requestGeneration;
+    this.root.userData.jamosXRActiveSessionRevision = token.xrSessionRevision;
+    this.root.userData.jamosXRActiveSettingsSectionRevision = token.settingsSectionRevision;
+
+    if (!this.isTokenCurrent(token)) return false;
+    if (this.instance) {
+      this.acceptedOpenRequests += 1;
+      this.showLoadedInstance('cached-explicit-request');
+      this.scheduleThreeDSequence(token, 'cached-flat-visible-before-3d-sequence');
+      return true;
+    }
+
+    this.loadState = 'loading';
+    this.loadAttempts += 1;
+    const prototype = await sharedJamOSXRAssetRegistry.ensure(ASSET_ID);
+    if (!this.isTokenCurrent(token)) {
+      this.staleCompletionsDiscarded += 1;
+      this.lastReason = 'stale-completion-discarded-after-asset-await';
+      return false;
+    }
+    if (!prototype) {
+      this.loadState = 'failed';
+      this.lastReason = 'flat-authored-asset-load-failed-no-fallback';
+      return false;
+    }
+
+    const instance = sharedJamOSXRAssetRegistry.createInstance(ASSET_ID, {
+      name: 'XRSystemOverviewFlatComponentsInstance',
+    });
+    if (!instance) {
+      this.loadState = 'failed';
+      this.lastReason = 'flat-authored-instance-create-failed-no-fallback';
+      return false;
+    }
+    if (!this.isTokenCurrent(token)) {
+      this.staleCompletionsDiscarded += 1;
+      sharedJamOSXRAssetRegistry.releaseInstance(instance);
+      this.lastReason = 'stale-completion-discarded-before-mount';
+      return false;
+    }
+
+    const panelRoot = findExactNamedNode(instance, AUTHORED_PANEL_ROOT);
+    const closeRoot = findExactNamedNode(instance, AUTHORED_CLOSE_ROOT);
+    const flatStorageRoot = findExactNamedNode(instance, AUTHORED_FLAT_STORAGE_ROOT);
+    if (!panelRoot || !closeRoot) {
+      sharedJamOSXRAssetRegistry.releaseInstance(instance);
+      this.loadState = 'failed';
+      this.lastReason = !panelRoot ? 'required-authored-panel-root-missing' : 'required-authored-close-root-missing';
+      return false;
+    }
+
+    this.instance = instance;
+    this.authoredPanelRoot = panelRoot;
+    this.authoredCloseRoot = closeRoot;
+    this.authoredFlatStorageRoot = flatStorageRoot;
+    enforceXRFrontStageDepthTestInvariant(
+      instance,
+      'xr-system-overview-flat-panel',
+      'flat-authored-instance-mounted',
+    );
+    this.centeringRoot.add(instance);
+    this.applyAuthoredBoundsFit();
+    this.setFlatStorageOpacity(1, 'flat-storage-initialized-visible');
+    this.installCloseHitProxy();
+
+    if (!this.isTokenCurrent(token)) {
+      this.staleCompletionsDiscarded += 1;
+      this.unmountInstance('stale-completion-discarded-after-mount');
+      return false;
+    }
+
+    this.loadState = 'loaded';
+    this.acceptedOpenRequests += 1;
+    sharedXRAuthoredMeshCounterpartRegistry.bindRoot('system-overview-flat-components', this.root, 'authored');
+    this.showLoadedInstance('first-explicit-request-loaded');
+    this.scheduleThreeDSequence(token, 'first-flat-visible-before-3d-sequence');
+    return true;
+  }
+
+  public update(deltaSeconds: number): void {
+    if (this.disposed || !this.activeToken || !this.isTokenCurrent(this.activeToken)) {
+      this.setFrameWorkActive(false, 'no-current-system-overview-request');
+      return;
+    }
+
+    const frameTimeSeconds = (typeof performance === 'undefined' ? Date.now() : performance.now()) * 0.001;
+    this.digitalRippleFrameSink(deltaSeconds, frameTimeSeconds);
+
+    if (this.threeDSequenceState === 'awaiting-flat-render') {
+      if (this.sequenceFrameGate > 0) {
+        this.sequenceFrameGate -= 1;
+        return;
+      }
+      const token = this.activeToken;
+      if (this.threeDInstance) {
+        this.beginThreeDEmergence(token, 'cached-3d-after-flat-render-gate');
+      } else {
+        this.threeDSequenceState = 'loading';
+        this.lastReason = 'flat-rendered-before-3d-load-start';
+        this.setFrameWorkActive(false, '3d-asset-await-is-event-driven');
+        void this.ensureThreeDLayer(token);
+      }
+      return;
+    }
+
+    if (this.threeDSequenceState !== 'emerging') {
+      if (this.threeDSequenceState !== 'settled') {
+        this.setFrameWorkActive(false, 'system-overview-sequence-idle');
+      }
+      return;
+    }
+
+    const dt = THREE.MathUtils.clamp(Number.isFinite(deltaSeconds) ? deltaSeconds : 0, 0, 0.1);
+    this.emergenceElapsedSeconds = Math.min(this.emergenceDurationSeconds, this.emergenceElapsedSeconds + dt);
+    const progress = this.emergenceDurationSeconds > 0
+      ? this.emergenceElapsedSeconds / this.emergenceDurationSeconds
+      : 1;
+    const eased = easeOutCubic(progress);
+    this.threeDEmergenceRoot.position.z = THREE.MathUtils.lerp(this.emergenceStartOffsetZ, 0, eased);
+    const flatStorageFadeProgress = THREE.MathUtils.smoothstep(
+      progress,
+      FLAT_STORAGE_FADE_START_PROGRESS,
+      FLAT_STORAGE_FADE_END_PROGRESS,
+    );
+    this.setFlatStorageOpacity(1 - flatStorageFadeProgress, '3d-emergence-flat-storage-crossfade');
+    this.root.userData.jamosXR3DEmergenceProgress = progress;
+    this.root.userData.jamosXR3DEmergenceOffsetZ = this.threeDEmergenceRoot.position.z;
+    this.root.userData.jamosXRFlatStorageFadeProgress = flatStorageFadeProgress;
+
+    if (progress >= 1) {
+      this.threeDEmergenceRoot.position.z = 0;
+      this.threeDSequenceState = 'settled';
+      this.lastReason = '3d-emergence-settled-authored-position';
+      this.root.userData.jamosXR3DEmergenceProgress = 1;
+      this.root.userData.jamosXR3DEmergenceOffsetZ = 0;
+      this.root.userData.jamosXRFlatStorageFadeProgress = 1;
+      this.setFlatStorageOpacity(0, '3d-emergence-settled-flat-storage-hidden');
+      this.sealSettledThreeDLayer('3d-emergence-settled-static-matrix-seal');
+      this.armStorageHoverGraph('3d-emergence-settled-storage-hover-ready');
+      sharedJamOSXRAssetRegistry.setDormancy(this.threeDInstance, 'visible-idle', this.lastReason);
+      this.setFrameWorkActive(false, 'storage-emergence-complete-digital-ripple-asset-handoff');
+      this.digitalRippleEmergence?.requestStart();
+    }
+  }
+
+  public hasActiveFrameWork(): boolean {
+    return this.frameWorkActive;
+  }
+
+  public requestClose(reason: XRSystemOverviewCloseReason = 'overlay-state-reset'): void {
+    this.digitalRippleEmergence?.suspendForHostLifecycle(`system-overview-close:${reason}`);
+    this.disarmStorageHoverGraph(`system-overview-close:${reason}`);
+    this.disarmPanelHoverGraph(`system-overview-close:${reason}`);
+    this.activeToken = null;
+    this.closeCount += 1;
+    this.lastReason = reason;
+    this.root.visible = false;
+    this.root.userData.jamosXRInputActive = false;
+    this.root.userData.jamosXRCloseReason = reason;
+    this.root.userData.jamosXR3DLayerActive = false;
+    this.root.userData.jamosXR3DEmergenceProgress = 0;
+    this.root.userData.jamosXRFlatStorageFadeProgress = 0;
+    this.setFlatStorageOpacity(1, `system-overview-close-reset:${reason}`);
+    if (this.instance) this.instance.visible = false;
+    if (this.threeDInstance) this.threeDInstance.visible = false;
+    this.threeDEmergenceRoot.visible = false;
+    this.threeDEmergenceRoot.position.z = this.emergenceStartOffsetZ;
+    this.threeDSequenceState = 'dormant';
+    this.sequenceFrameGate = 0;
+    this.emergenceElapsedSeconds = 0;
+    this.setFrameWorkActive(false, `system-overview-close:${reason}`);
+    if (this.closeHitProxy) {
+      this.closeHitProxy.visible = false;
+      this.closeHitProxy.userData.jamosXRInputActive = false;
+      this.closeHitProxy.userData.ignoreXRRaycast = true;
+    }
+    sharedJamOSXRAssetRegistry.setDormancy(this.root, this.instance ? 'loaded-hidden' : 'unloaded', reason);
+    sharedJamOSXRAssetRegistry.setDormancy(this.threeDInstance, this.threeDInstance ? 'loaded-hidden' : 'unloaded', reason);
+    sharedXRAuthoredMeshCounterpartRegistry.setVisible('system-overview-flat-components', false, reason);
+    sharedXRAuthoredMeshCounterpartRegistry.setVisible('system-overview-3d-visualizations', false, reason);
+  }
+
+  public invalidateForSectionChange(_revision: number): void {
+    this.requestClose('settings-section-exit');
+  }
+
+  public invalidateForSessionEnd(_revision: number): void {
+    this.requestClose('xr-session-end');
+  }
+
+  public reapplyPlacement(): void {
+    this.root.position.set(0, 0, 0);
+    this.root.quaternion.identity();
+    this.root.scale.setScalar(1);
+    this.placementRoot.position.set(0, 0, 0);
+    this.placementRoot.quaternion.identity();
+    this.placementRoot.scale.setScalar(this.fittedScale);
+    this.root.userData.jamosXRPanelPlacementAuthority = 'XRSystemOverviewPresentationAnchor-local-origin';
+    this.root.userData.jamosXRPanelScalePolicy = 'width-height-fit-no-depth-limit';
+    if (this.settledStaticSealActive && this.threeDInstance) {
+      // Reference-space or front-stage placement changes are explicit events. Force
+      // one world-matrix propagation now, then return the settled subtree to zero
+      // recurring matrix work on subsequent XR frames.
+      this.root.updateMatrixWorld(true);
+      this.threeDEmergenceRoot.updateMatrixWorld(true);
+      this.root.userData.jamosXRSystemOverviewStaticSealLastWorldRefreshReason = 'explicit-placement-reapply';
+    }
+  }
+
+  public getInteractiveRoots(): THREE.Object3D[] {
+    return this.root.visible ? [this.root] : [];
+  }
+
+  public getDiagnostics(): Record<string, unknown> {
+    return {
+      assetId: ASSET_ID,
+      threeDAssetId: THREE_D_ASSET_ID,
+      visible: this.root.visible,
+      loadState: this.loadState,
+      threeDLoadState: this.threeDLoadState,
+      threeDSequenceState: this.threeDSequenceState,
+      loadAttempts: this.loadAttempts,
+      threeDLoadAttempts: this.threeDLoadAttempts,
+      acceptedOpenRequests: this.acceptedOpenRequests,
+      staleCompletionsDiscarded: this.staleCompletionsDiscarded,
+      staleThreeDCompletionsDiscarded: this.staleThreeDCompletionsDiscarded,
+      threeDEmergenceCount: this.threeDEmergenceCount,
+      closeCount: this.closeCount,
+      activeToken: this.activeToken ? { ...this.activeToken } : null,
+      hierarchy: [this.root.name, this.placementRoot.name, this.centeringRoot.name, this.authoredPanelRoot?.name ?? null],
+      threeDHierarchy: [this.threeDEmergenceRoot.name, this.authored3DRoot?.name ?? null],
+      flatFrontStageDepthInvariant: getXRFrontStageDepthTestInvariantReport(this.instance),
+      threeDFrontStageDepthInvariant: getXRFrontStageDepthTestInvariantReport(this.threeDInstance),
+      authoredPanelRootFound: !!this.authoredPanelRoot,
+      authoredCloseRootFound: !!this.authoredCloseRoot,
+      authored3DRootFound: !!this.authored3DRoot,
+      closeHitProxyRegistered: !!this.closeHitProxy,
+      closeHitProxyVisible: !!this.closeHitProxy?.visible,
+      rawBounds: this.rawBounds,
+      threeDRawBounds: this.threeDRawBounds,
+      fittedScale: this.fittedScale,
+      targetWidthMeters: this.targetWidthMeters,
+      targetHeightMeters: this.targetHeightMeters,
+      emergenceDurationSeconds: this.emergenceDurationSeconds,
+      emergenceStartOffsetRawZ: this.emergenceStartOffsetZ,
+      emergenceStartOffsetMeters: this.emergenceStartOffsetZ * this.fittedScale,
+      emergenceCurrentOffsetRawZ: this.threeDEmergenceRoot.position.z,
+      flatStorageRoot: this.authoredFlatStorageRoot?.name ?? null,
+      flatStorageOpacity: this.flatStorageOpacity,
+      flatStorageFadeStartProgress: FLAT_STORAGE_FADE_START_PROGRESS,
+      flatStorageFadeEndProgress: FLAT_STORAGE_FADE_END_PROGRESS,
+      frameWorkActive: this.frameWorkActive,
+      settledStaticSealActive: this.settledStaticSealActive,
+      settledStaticSealCount: this.settledStaticSealCount,
+      settledStaticSealNodeCount: this.settledStaticSealNodeCount,
+      settledStaticSealMeshCount: this.settledStaticSealMeshCount,
+      settledStateUnexpectedUpdateCalls: this.settledStateUnexpectedUpdateCalls,
+      panelHoverPhase: this.panelHoverPhase,
+      panelHoverArmCount: this.panelHoverArmCount,
+      panelHoverDisarmCount: this.panelHoverDisarmCount,
+      panelHoverRaycastObjectCount: this.panelHoverRaycastObjectCount,
+      overviewTitleGlowTargetReady: !!this.overviewTitleGlowTarget,
+      overviewTitleGlowActiveSourceCount: this.overviewTitleGlowSources.size,
+      overviewTitleHoverActiveTargetCount: this.activeOverviewTargetsBySource.size,
+      overviewTitleGlowPolicy: 'panel-open-only-shared-static-title-glow-across-panel-close-zones-and-storage-subtargets',
+      storageHoverPhase: this.storageHoverPhase,
+      storageHoverArmCount: this.storageHoverArmCount,
+      storageHoverDisarmCount: this.storageHoverDisarmCount,
+      storageHoverTargetCount: this.storageHoverTargetCount,
+      storageHoverStorageCount: this.storageHoverBindings.size,
+      storageHoverActiveSourceCount: this.activeStorageTargetsBySource.size,
+      storageHoverLabelSources: Object.fromEntries(
+        Array.from(this.storageHoverBindings.entries()).map(([storageId, binding]) => [storageId, binding.labelGlowSources.size]),
+      ),
+      storageHoverPolicy: 'open-settled-only-event-driven-native-color-layer-plus-storage-label-no-zone-glow-no-rounded-helper-panel',
+      sequencePolicy: 'flat-visible-first-then-storage-load-and-finite-z-emergence-then-xr-digital-ripple-emergence-and-continuous-tranquil-rippling',
+      digitalRipple: this.digitalRippleEmergence?.getDiagnostics() ?? null,
+      depthNormalizationAllowed: false,
+      generatedFallbackAllowed: false,
+      threeDimensionalLayerActive: !!this.root.userData.jamosXR3DLayerActive,
+      lastReason: this.lastReason,
+    };
+  }
+
+  public dispose(): void {
+    if (this.disposed) return;
+    this.disposed = true;
+    this.requestClose('presenter-dispose');
+    if (this.closeHitProxy) detachXRInteractionTarget(this.closeHitProxy);
+    this.closeHitProxy?.geometry?.dispose();
+    this.closeHitProxy?.parent?.remove(this.closeHitProxy);
+    this.closeHitProxy = null;
+    this.unmountInstance('presenter-dispose');
+    sharedXRAuthoredMeshCounterpartRegistry.bindRoot('system-overview-flat-components', null, 'none');
+    sharedXRAuthoredMeshCounterpartRegistry.bindRoot('system-overview-3d-visualizations', null, 'none');
+    this.root.parent?.remove(this.root);
+  }
+
+  private isTokenCurrent(token: XRSystemOverviewRequestToken): boolean {
+    return !this.disposed
+      && this.activeToken?.requestGeneration === token.requestGeneration
+      && this.isRequestCurrent(token);
+  }
+
+  private showLoadedInstance(reason: string): void {
+    if (!this.instance || !this.activeToken || !this.isTokenCurrent(this.activeToken)) return;
+    this.root.visible = true;
+    this.instance.visible = true;
+    this.setFlatStorageOpacity(1, `${reason}:flat-storage-visible`);
+    this.root.userData.jamosXRInputActive = true;
+    if (this.closeHitProxy) {
+      this.closeHitProxy.visible = true;
+      this.closeHitProxy.userData.jamosXRInputActive = true;
+      this.closeHitProxy.userData.ignoreXRRaycast = false;
+    }
+    this.armPanelHoverGraph(`${reason}:overview-title-hover-ready`);
+    this.lastReason = reason;
+    sharedJamOSXRAssetRegistry.setDormancy(this.root, 'visible-idle', reason);
+    sharedXRAuthoredMeshCounterpartRegistry.setVisible('system-overview-flat-components', true, reason);
+  }
+
+  private scheduleThreeDSequence(token: XRSystemOverviewRequestToken, reason: string): void {
+    if (!this.instance || !this.root.visible || !this.isTokenCurrent(token)) return;
+    this.digitalRippleEmergence?.suspendForHostLifecycle(`${reason}:digital-ripple-reset-before-storage-sequence`);
+    this.disarmStorageHoverGraph(`${reason}:storage-hover-suspended-until-settled`);
+    this.threeDSequenceState = 'awaiting-flat-render';
+    this.sequenceFrameGate = POST_FLAT_RENDER_FRAME_GATE;
+    this.emergenceElapsedSeconds = 0;
+    this.setFlatStorageOpacity(1, `${reason}:flat-storage-crossfade-reset`);
+    this.threeDEmergenceRoot.visible = false;
+    this.threeDEmergenceRoot.position.z = this.emergenceStartOffsetZ;
+    if (this.threeDInstance) this.threeDInstance.visible = false;
+    this.root.userData.jamosXR3DLayerActive = false;
+    this.root.userData.jamosXRFlatStorageFadeProgress = 0;
+    this.root.userData.jamosXR3DSequencePolicy = 'flat-mounted-and-visible-before-3d-acquisition-or-reveal';
+    this.lastReason = reason;
+    this.setFrameWorkActive(true, reason);
+  }
+
+  private async ensureThreeDLayer(token: XRSystemOverviewRequestToken): Promise<void> {
+    if (!this.isTokenCurrent(token) || !this.instance || !this.root.visible) return;
+    if (this.threeDInstance) {
+      this.beginThreeDEmergence(token, 'cached-3d-layer-ready');
+      return;
+    }
+
+    this.threeDLoadState = 'loading';
+    this.threeDLoadAttempts += 1;
+    const prototype = await sharedJamOSXRAssetRegistry.ensure(THREE_D_ASSET_ID);
+    if (!this.isTokenCurrent(token)) {
+      this.staleThreeDCompletionsDiscarded += 1;
+      this.lastReason = 'stale-3d-completion-discarded-after-asset-await';
+      return;
+    }
+    if (!prototype) {
+      this.threeDLoadState = 'failed';
+      this.threeDSequenceState = 'failed';
+      this.lastReason = '3d-authored-asset-load-failed-flat-remains-visible';
+      return;
+    }
+
+    const threeDInstance = sharedJamOSXRAssetRegistry.createInstance(THREE_D_ASSET_ID, {
+      name: 'XRSystemOverview3DVisualizationsInstance',
+    });
+    if (!threeDInstance) {
+      this.threeDLoadState = 'failed';
+      this.threeDSequenceState = 'failed';
+      this.lastReason = '3d-authored-instance-create-failed-flat-remains-visible';
+      return;
+    }
+    if (!this.isTokenCurrent(token)) {
+      this.staleThreeDCompletionsDiscarded += 1;
+      sharedJamOSXRAssetRegistry.releaseInstance(threeDInstance);
+      this.lastReason = 'stale-3d-completion-discarded-before-mount';
+      return;
+    }
+
+    const authored3DRoot = findExactNamedNode(threeDInstance, AUTHORED_3D_ROOT);
+    if (!authored3DRoot) {
+      sharedJamOSXRAssetRegistry.releaseInstance(threeDInstance);
+      this.threeDLoadState = 'failed';
+      this.threeDSequenceState = 'failed';
+      this.lastReason = 'required-authored-3d-root-missing-flat-remains-visible';
+      return;
+    }
+
+    this.threeDInstance = threeDInstance;
+    this.authored3DRoot = authored3DRoot;
+    this.threeDEmergenceRoot.position.set(0, 0, 0);
+    enforceXRFrontStageDepthTestInvariant(
+      threeDInstance,
+      'xr-system-overview-flat-panel',
+      'three-d-authored-instance-mounted',
+    );
+    this.threeDEmergenceRoot.add(threeDInstance);
+    this.digitalRippleEmergence?.dispose();
+    this.digitalRippleEmergence = new XRDigitalRippleEmergence({
+      parent: this.threeDEmergenceRoot,
+      mode: 'sphere-independent',
+      onFrameActivityChange: (activity, activityReason) => this.handleDigitalRippleFrameActivity(activity, activityReason),
+    });
+    this.captureThreeDBoundsAndEmergenceOffset();
+    threeDInstance.visible = false;
+    this.threeDEmergenceRoot.visible = false;
+
+    if (!this.isTokenCurrent(token)) {
+      this.staleThreeDCompletionsDiscarded += 1;
+      this.unmountThreeDInstance('stale-3d-completion-discarded-after-mount');
+      return;
+    }
+
+    this.threeDLoadState = 'loaded';
+    sharedXRAuthoredMeshCounterpartRegistry.bindRoot('system-overview-3d-visualizations', this.threeDEmergenceRoot, 'authored');
+    this.beginThreeDEmergence(token, '3d-loaded-after-flat-visible');
+  }
+
+  private captureThreeDBoundsAndEmergenceOffset(): void {
+    if (!this.threeDInstance) return;
+    this.threeDEmergenceRoot.position.set(0, 0, 0);
+    this.root.updateWorldMatrix(true, true);
+    const bounds = getBoundsRelativeTo(this.threeDInstance, this.centeringRoot);
+    if (!bounds) {
+      this.emergenceStartOffsetZ = -1.25;
+      return;
+    }
+    const size = bounds.getSize(new THREE.Vector3());
+    const center = bounds.getCenter(new THREE.Vector3());
+    const flatCenterZ = Number(this.rawBounds?.center?.[2] ?? 0);
+    const authoredForwardDelta = center.z - flatCenterZ;
+    this.emergenceStartOffsetZ = authoredForwardDelta > 0.01
+      ? -authoredForwardDelta
+      : -Math.max(0.5, size.z * 0.35);
+    this.threeDRawBounds = {
+      min: bounds.min.toArray(),
+      max: bounds.max.toArray(),
+      size: size.toArray(),
+      center: center.toArray(),
+    };
+    this.root.userData.jamosXR3DRawAuthoredBounds = this.threeDRawBounds;
+    this.root.userData.jamosXR3DEmergenceStartOffsetRawZ = this.emergenceStartOffsetZ;
+    this.root.userData.jamosXR3DEmergenceStartOffsetMeters = this.emergenceStartOffsetZ * this.fittedScale;
+  }
+
+  private beginThreeDEmergence(token: XRSystemOverviewRequestToken, reason: string): void {
+    if (!this.threeDInstance || !this.isTokenCurrent(token) || !this.root.visible) return;
+    this.disarmStorageHoverGraph(`${reason}:storage-hover-suspended-during-emergence`);
+    this.emergenceElapsedSeconds = 0;
+    this.settledStaticSealActive = false;
+    this.root.userData.jamosXRSystemOverviewStaticSealActive = false;
+    this.setFlatStorageOpacity(1, `${reason}:flat-storage-crossfade-start`);
+    this.threeDEmergenceRoot.position.set(0, 0, this.emergenceStartOffsetZ);
+    this.threeDEmergenceRoot.visible = true;
+    this.threeDInstance.visible = true;
+    this.threeDSequenceState = 'emerging';
+    this.threeDEmergenceCount += 1;
+    this.root.userData.jamosXR3DLayerActive = true;
+    this.root.userData.jamosXR3DEmergenceProgress = 0;
+    this.root.userData.jamosXR3DEmergenceOffsetZ = this.emergenceStartOffsetZ;
+    this.lastReason = reason;
+    sharedJamOSXRAssetRegistry.setDormancy(this.threeDInstance, 'animating', reason);
+    sharedXRAuthoredMeshCounterpartRegistry.setVisible('system-overview-3d-visualizations', true, reason);
+    this.setFrameWorkActive(true, '3d-emergence-finite-work-started');
+  }
+
+  private armPanelHoverGraph(reason: string): void {
+    const commands: Readonly<Record<XRSystemOverviewPanelHoverPhase, () => void>> = {
+      detached: () => this.buildAndAttachPanelHoverGraph(reason),
+      armed: NO_STORAGE_HOVER_COMMAND,
+    };
+    commands[this.panelHoverPhase]();
+  }
+
+  private buildAndAttachPanelHoverGraph(reason: string): void {
+    try {
+      const panelRoot = this.authoredPanelRoot
+        ?? missingAuthoredNode(ASSET_ID, AUTHORED_PANEL_ROOT);
+      const titleRoot = requireExactNamedNode(panelRoot, ASSET_ID, AUTHORED_OVERVIEW_TITLE_ROOT);
+      const backPanelRoot = requireExactNamedNode(panelRoot, ASSET_ID, AUTHORED_BACK_PANEL_ROOT);
+      const panelRaycastMeshes = collectRenderableMeshes(backPanelRoot);
+      void (panelRaycastMeshes[0]
+        ?? missingAuthoredNode(ASSET_ID, `${AUTHORED_BACK_PANEL_ROOT}:renderable-mesh`));
+
+      const titleGlowTarget: XRInteractionTarget = {
+        id: OVERVIEW_TITLE_GLOW_TARGET_ID,
+        kind: 'xr-system-overview-title-glow',
+        object: titleRoot,
+        root: titleRoot,
+        layer: 'XR_UI_TARGETS',
+        priority: 0,
+        acceptedModalities: ['controller', 'hand', 'gaze'],
+        acceptedInteractionTypes: ['ray-hover', 'hand-ray-pinch', 'gaze-dwell'],
+        hoverTarget: {
+          id: OVERVIEW_TITLE_GLOW_TARGET_ID,
+          type: 'system-overview-title-text',
+          source: AUTHORED_OVERVIEW_TITLE_ROOT,
+        },
+        hoverVisual: createOverviewTitleGlowDescriptor(titleRoot),
+        userData: {
+          groupId: PANEL_HOVER_GROUP_ID,
+          semanticRole: 'system-overview-title-shared-glow-actor',
+        },
+      };
+
+      const panelTarget: XRInteractionTarget = {
+        id: OVERVIEW_PANEL_TARGET_ID,
+        kind: 'xr-system-overview-panel-intent-zone',
+        object: panelRoot,
+        root: panelRoot,
+        layer: 'XR_UI_TARGETS',
+        priority: 12,
+        blocksRaycastBehind: false,
+        acceptedModalities: ['controller', 'hand', 'gaze'],
+        acceptedInteractionTypes: ['ray-hover', 'hand-ray-pinch', 'gaze-dwell'],
+        hoverTarget: {
+          id: OVERVIEW_PANEL_TARGET_ID,
+          type: 'system-overview-panel-intent-zone',
+          source: AUTHORED_BACK_PANEL_ROOT,
+        },
+        onHoverChange: (hovered, context) => this.handleOverviewTitleHoverEvent(
+          STORAGE_HOVER_EVENT_BY_FLAG[Number(hovered)],
+          OVERVIEW_PANEL_TARGET_ID,
+          context,
+        ),
+        getRaycastObjects: () => this.panelHoverPhase === 'armed' && panelRoot.visible
+          ? panelRaycastMeshes
+          : [],
+        userData: {
+          groupId: PANEL_HOVER_GROUP_ID,
+          semanticRole: 'system-overview-panel-title-intent-zone-no-glow',
+          authoredRaycastRoot: AUTHORED_BACK_PANEL_ROOT,
+        },
+      };
+
+      this.overviewTitleGlowTarget = titleGlowTarget;
+      this.panelHoverPhase = 'armed';
+      replaceXRInteractionTargetGroup(PANEL_HOVER_GROUP_ID, [{ object: panelRoot, target: panelTarget }]);
+      this.panelHoverArmCount += 1;
+      this.panelHoverRaycastObjectCount = panelRaycastMeshes.length;
+      this.root.userData.jamosXRSystemOverviewPanelHoverGraphPhase = 'armed';
+      this.root.userData.jamosXRSystemOverviewPanelHoverGraphReason = reason;
+      this.root.userData.jamosXRSystemOverviewPanelHoverRegisteredTargetCount = 1;
+      this.root.userData.jamosXRSystemOverviewPanelHoverRaycastObjectCount = panelRaycastMeshes.length;
+      this.root.userData.jamosXRSystemOverviewPanelHoverZoneGlow = 'disabled';
+      this.root.userData.jamosXRSystemOverviewTitleGlowPolicy = 'shared-event-driven-lease-across-panel-close-zones-and-storage-subtargets';
+    } catch (error) {
+      detachXRInteractionTargetGroup(PANEL_HOVER_GROUP_ID);
+      this.overviewTitleGlowTarget = null;
+      this.panelHoverPhase = 'detached';
+      this.panelHoverRaycastObjectCount = 0;
+      this.root.userData.jamosXRSystemOverviewPanelHoverGraphPhase = 'detached';
+      this.root.userData.jamosXRSystemOverviewPanelHoverGraphReason = 'authored-node-contract-incomplete';
+      this.root.userData.jamosXRSystemOverviewPanelHoverGraphError = String(
+        error instanceof Error ? error.message : error,
+      );
+      this.lastReason = 'panel-hover-authored-node-contract-incomplete';
+    }
+  }
+
+  private handleOverviewTitleHoverEvent(
+    event: XRSystemOverviewStorageHoverEvent,
+    targetId: string,
+    context?: XRInteractionHoverChangeContext,
+  ): void {
+    const sourceKey = hoverSourceKey(context);
+    const actions: Readonly<Record<XRSystemOverviewStorageHoverEvent, () => void>> = {
+      enter: () => this.enterOverviewTitleHover(targetId, sourceKey),
+      leave: () => this.leaveOverviewTitleHover(targetId, sourceKey),
+    };
+    actions[event]();
+  }
+
+  private enterOverviewTitleHover(targetId: string, sourceKey: string): void {
+    const commands: Readonly<Record<XRSystemOverviewPanelHoverPhase, () => void>> = {
+      detached: NO_STORAGE_HOVER_COMMAND,
+      armed: () => {
+        const target = this.overviewTitleGlowTarget
+          ?? missingAuthoredNode(ASSET_ID, AUTHORED_OVERVIEW_TITLE_ROOT);
+        this.activeOverviewTargetsBySource.set(sourceKey, targetId);
+        this.overviewTitleGlowSources.add(sourceKey);
+        defaultXRHoverGlowStateMachine.dispatch({
+          type: 'hover-enter',
+          target,
+          sourceKey,
+        });
+        this.root.userData.jamosXRSystemOverviewTitleHoverLastEnter = { targetId, sourceKey };
+      },
+    };
+    commands[this.panelHoverPhase]();
+  }
+
+  private leaveOverviewTitleHover(targetId: string, sourceKey: string): void {
+    const activeTargetId = this.activeOverviewTargetsBySource.get(sourceKey) ?? '';
+    const commands = new Map<string, () => void>([[
+      activeTargetId,
+      () => {
+        this.activeOverviewTargetsBySource.delete(sourceKey);
+        this.overviewTitleGlowSources.delete(sourceKey);
+        defaultXRHoverGlowStateMachine.dispatch({
+          type: 'hover-leave',
+          targetId: OVERVIEW_TITLE_GLOW_TARGET_ID,
+          sourceKey,
+        });
+        this.root.userData.jamosXRSystemOverviewTitleHoverLastLeave = { targetId, sourceKey };
+      },
+    ]]);
+    (commands.get(targetId) ?? NO_STORAGE_HOVER_COMMAND)();
+  }
+
+  private disarmPanelHoverGraph(reason: string): void {
+    const commands: Readonly<Record<XRSystemOverviewPanelHoverPhase, () => void>> = {
+      detached: NO_STORAGE_HOVER_COMMAND,
+      armed: () => {
+        defaultXRHoverGlowStateMachine.clearTargetIds(
+          [OVERVIEW_TITLE_GLOW_TARGET_ID, OVERVIEW_CLOSE_TARGET_ID],
+          reason,
+        );
+        detachXRInteractionTargetGroup(PANEL_HOVER_GROUP_ID);
+        this.overviewTitleGlowTarget = null;
+        this.activeOverviewTargetsBySource.clear();
+        this.overviewTitleGlowSources.clear();
+        this.panelHoverRaycastObjectCount = 0;
+        this.panelHoverPhase = 'detached';
+        this.panelHoverDisarmCount += 1;
+        this.root.userData.jamosXRSystemOverviewPanelHoverGraphPhase = 'detached';
+        this.root.userData.jamosXRSystemOverviewPanelHoverGraphReason = reason;
+        this.root.userData.jamosXRSystemOverviewPanelHoverRegisteredTargetCount = 0;
+        this.root.userData.jamosXRSystemOverviewPanelHoverRaycastObjectCount = 0;
+      },
+    };
+    commands[this.panelHoverPhase]();
+  }
+
+  private armStorageHoverGraph(reason: string): void {
+    const commands: Readonly<Record<XRSystemOverviewStorageHoverPhase, () => void>> = {
+      detached: () => this.buildAndAttachStorageHoverGraph(reason),
+      armed: NO_STORAGE_HOVER_COMMAND,
+    };
+    commands[this.storageHoverPhase]();
+  }
+
+  private buildAndAttachStorageHoverGraph(reason: string): void {
+    try {
+      const panelRoot = this.authoredPanelRoot
+        ?? missingAuthoredNode(ASSET_ID, AUTHORED_PANEL_ROOT);
+      const storageVisualRoot = this.authored3DRoot
+        ?? missingAuthoredNode(THREE_D_ASSET_ID, AUTHORED_3D_ROOT);
+      const targetEntries: Array<{ object: THREE.Object3D; target: XRInteractionTarget }> = [];
+      const bindings = new Map<XRSystemOverviewStorageId, XRSystemOverviewStorageHoverBinding>();
+      const targetIds = new Set<string>();
+
+      for (const spec of SYSTEM_OVERVIEW_STORAGE_SPECS) {
+        const zoneSurface = requireExactNamedNode(panelRoot, ASSET_ID, spec.zoneSurfaceName);
+        const storageRoot = requireExactNamedNode(storageVisualRoot, THREE_D_ASSET_ID, spec.storageRootName);
+        const labelTextRoot = requireExactNamedNode(panelRoot, ASSET_ID, spec.labelTextRootName);
+        const resolvedLayerRoots = spec.layerRootNames.map((layerRootName) =>
+          requireExactNamedNode(storageRoot, THREE_D_ASSET_ID, layerRootName));
+
+        const labelGlowTarget: XRInteractionTarget = {
+          id: `xr-system-overview-storage-label-glow:${spec.id}`,
+          kind: 'xr-system-overview-storage-label-glow',
+          object: labelTextRoot,
+          root: labelTextRoot,
+          layer: 'XR_UI_TARGETS',
+          priority: 0,
+          acceptedModalities: ['controller', 'hand', 'gaze'],
+          acceptedInteractionTypes: ['ray-hover', 'hand-ray-pinch', 'gaze-dwell'],
+          hoverTarget: {
+            id: `xr-system-overview-storage-label-glow:${spec.id}`,
+            type: 'storage-label-text',
+            source: spec.labelTextRootName,
+          },
+          hoverVisual: createStorageLabelGlowDescriptor(spec.id, labelTextRoot),
+          userData: {
+            groupId: STORAGE_HOVER_GROUP_ID,
+            storageId: spec.id,
+            semanticRole: 'storage-label-glow-actor',
+          },
+        };
+
+        const renderableMeshesByLayer = resolvedLayerRoots.map((layerRoot) => {
+          const meshes = collectRenderableMeshes(layerRoot);
+          void (meshes[0] ?? missingAuthoredNode(THREE_D_ASSET_ID, `${layerRoot.name}:renderable-mesh`));
+          return { layerRoot, meshes };
+        });
+        const binding: XRSystemOverviewStorageHoverBinding = {
+          spec,
+          labelGlowTarget,
+          labelGlowSources: new Set<string>(),
+          layerCount: resolvedLayerRoots.length,
+          renderableTargetCount: renderableMeshesByLayer.reduce((total, entry) => total + entry.meshes.length, 0),
+        };
+        bindings.set(spec.id, binding);
+        targetIds.add(labelGlowTarget.id);
+
+        zoneSurface.userData.jamosXRSystemOverviewStorageHoverZone = spec.id;
+        const zoneTargetId = `xr-system-overview-storage-zone:${spec.id}`;
+        const zoneTarget: XRInteractionTarget = {
+          id: zoneTargetId,
+          kind: 'xr-system-overview-storage-hover-zone',
+          object: zoneSurface,
+          root: zoneSurface,
+          layer: 'XR_UI_TARGETS',
+          priority: 35,
+          blocksRaycastBehind: false,
+          acceptedModalities: ['controller', 'hand', 'gaze'],
+          acceptedInteractionTypes: ['ray-hover', 'hand-ray-pinch', 'gaze-dwell'],
+          hoverTarget: {
+            id: zoneTargetId,
+            type: 'storage-content-zone',
+            source: spec.zoneSurfaceName,
+          },
+          onHoverChange: (hovered, context) => this.handleStorageHoverEvent(
+            STORAGE_HOVER_EVENT_BY_FLAG[Number(hovered)],
+            binding,
+            zoneTargetId,
+            context,
+          ),
+          userData: {
+            groupId: STORAGE_HOVER_GROUP_ID,
+            storageId: spec.id,
+            semanticRole: 'storage-content-hover-zone-no-glow',
+          },
+        };
+        targetEntries.push({ object: zoneSurface, target: zoneTarget });
+        targetIds.add(zoneTargetId);
+
+        renderableMeshesByLayer.forEach(({ layerRoot, meshes }) => {
+          meshes.forEach((mesh, meshIndex) => {
+            const targetId = [
+              'xr-system-overview-storage-layer',
+              spec.id,
+              targetIdToken(layerRoot.name),
+              targetIdToken(mesh.name) || `mesh-${meshIndex}`,
+              meshIndex,
+            ].join(':');
+            mesh.userData.jamosXRSystemOverviewStorageId = spec.id;
+            mesh.userData.jamosXRSystemOverviewStorageLayer = layerRoot.name;
+            const target: XRInteractionTarget = {
+              id: targetId,
+              kind: 'xr-system-overview-storage-layer-object',
+              object: mesh,
+              root: layerRoot,
+              layer: 'XR_UI_TARGETS',
+              priority: 180,
+              blocksRaycastBehind: true,
+              acceptedModalities: ['controller', 'hand', 'gaze'],
+              acceptedInteractionTypes: ['ray-hover', 'hand-ray-pinch', 'gaze-dwell'],
+              hoverTarget: {
+                id: targetId,
+                type: 'storage-layer-object',
+                source: `${layerRoot.name}/${mesh.name}`,
+              },
+              hoverVisual: createStorageLayerGlowDescriptor(spec.id, layerRoot, mesh),
+              onHoverChange: (hovered, context) => this.handleStorageHoverEvent(
+                STORAGE_HOVER_EVENT_BY_FLAG[Number(hovered)],
+                binding,
+                targetId,
+                context,
+              ),
+              userData: {
+                groupId: STORAGE_HOVER_GROUP_ID,
+                storageId: spec.id,
+                layerRootName: layerRoot.name,
+                semanticRole: 'storage-layer-object-native-color-glow',
+              },
+            };
+            targetEntries.push({ object: mesh, target });
+            targetIds.add(targetId);
+          });
+        });
+      }
+
+      replaceXRInteractionTargetGroup(STORAGE_HOVER_GROUP_ID, targetEntries);
+      this.storageHoverBindings.clear();
+      bindings.forEach((binding, storageId) => this.storageHoverBindings.set(storageId, binding));
+      this.storageHoverTargetIds.clear();
+      targetIds.forEach((targetId) => this.storageHoverTargetIds.add(targetId));
+      this.storageHoverTargetCount = targetEntries.length;
+      this.storageHoverPhase = 'armed';
+      this.storageHoverArmCount += 1;
+      this.root.userData.jamosXRSystemOverviewStorageHoverGraphPhase = 'armed';
+      this.root.userData.jamosXRSystemOverviewStorageHoverGraphReason = reason;
+      this.root.userData.jamosXRSystemOverviewStorageHoverTargetCount = targetEntries.length;
+      this.root.userData.jamosXRSystemOverviewStorageHoverLayerCount = Array.from(bindings.values())
+        .reduce((total, binding) => total + binding.layerCount, 0);
+      this.root.userData.jamosXRSystemOverviewStorageHoverRenderableCount = Array.from(bindings.values())
+        .reduce((total, binding) => total + binding.renderableTargetCount, 0);
+      this.root.userData.jamosXRSystemOverviewStorageHoverZoneGlow = 'disabled';
+      this.root.userData.jamosXRSystemOverviewStorageHoverRoundedHelperPanels = 'disabled';
+      this.root.userData.jamosXRSystemOverviewStorageHoverIdleRetention = 'compiled-bindings-zero-weight-until-presenter-close';
+    } catch (error) {
+      detachXRInteractionTargetGroup(STORAGE_HOVER_GROUP_ID);
+      this.storageHoverPhase = 'detached';
+      this.root.userData.jamosXRSystemOverviewStorageHoverGraphPhase = 'detached';
+      this.root.userData.jamosXRSystemOverviewStorageHoverGraphReason = 'authored-node-contract-incomplete';
+      this.root.userData.jamosXRSystemOverviewStorageHoverGraphError = String(
+        error instanceof Error ? error.message : error,
+      );
+      this.lastReason = 'storage-hover-authored-node-contract-incomplete';
+    }
+  }
+
+  private handleStorageHoverEvent(
+    event: XRSystemOverviewStorageHoverEvent,
+    binding: XRSystemOverviewStorageHoverBinding,
+    targetId: string,
+    context?: XRInteractionHoverChangeContext,
+  ): void {
+    this.handleOverviewTitleHoverEvent(event, targetId, context);
+    const sourceKey = hoverSourceKey(context);
+    const actions: Readonly<Record<XRSystemOverviewStorageHoverEvent, () => void>> = {
+      enter: () => this.enterStorageHover(binding, targetId, sourceKey),
+      leave: () => this.leaveStorageHover(binding, targetId, sourceKey),
+    };
+    actions[event]();
+  }
+
+  private enterStorageHover(
+    binding: XRSystemOverviewStorageHoverBinding,
+    targetId: string,
+    sourceKey: string,
+  ): void {
+    this.activeStorageTargetsBySource.set(sourceKey, { targetId, storageId: binding.spec.id });
+    binding.labelGlowSources.add(sourceKey);
+    defaultXRHoverGlowStateMachine.dispatch({
+      type: 'hover-enter',
+      target: binding.labelGlowTarget,
+      sourceKey,
+    });
+    this.root.userData.jamosXRSystemOverviewStorageHoverLastEnter = {
+      storageId: binding.spec.id,
+      targetId,
+      sourceKey,
+    };
+  }
+
+  private leaveStorageHover(
+    binding: XRSystemOverviewStorageHoverBinding,
+    targetId: string,
+    sourceKey: string,
+  ): void {
+    const activeTargetId = this.activeStorageTargetsBySource.get(sourceKey)?.targetId ?? '';
+    const commands = new Map<string, () => void>([[
+      activeTargetId,
+      () => {
+        this.activeStorageTargetsBySource.delete(sourceKey);
+        binding.labelGlowSources.delete(sourceKey);
+        defaultXRHoverGlowStateMachine.dispatch({
+          type: 'hover-leave',
+          targetId: binding.labelGlowTarget.id,
+          sourceKey,
+        });
+        this.root.userData.jamosXRSystemOverviewStorageHoverLastLeave = {
+          storageId: binding.spec.id,
+          targetId,
+          sourceKey,
+        };
+      },
+    ]]);
+    (commands.get(targetId) ?? NO_STORAGE_HOVER_COMMAND)();
+  }
+
+  private disarmStorageHoverGraph(reason: string): void {
+    const commands: Readonly<Record<XRSystemOverviewStorageHoverPhase, () => void>> = {
+      detached: NO_STORAGE_HOVER_COMMAND,
+      armed: () => {
+        defaultXRHoverGlowStateMachine.clearTargetIds(Array.from(this.storageHoverTargetIds), reason);
+        detachXRInteractionTargetGroup(STORAGE_HOVER_GROUP_ID);
+        this.storageHoverBindings.forEach((binding) => binding.labelGlowSources.clear());
+        this.storageHoverBindings.clear();
+        this.activeStorageTargetsBySource.clear();
+        this.storageHoverTargetIds.clear();
+        this.storageHoverTargetCount = 0;
+        this.storageHoverPhase = 'detached';
+        this.storageHoverDisarmCount += 1;
+        this.root.userData.jamosXRSystemOverviewStorageHoverGraphPhase = 'detached';
+        this.root.userData.jamosXRSystemOverviewStorageHoverGraphReason = reason;
+        this.root.userData.jamosXRSystemOverviewStorageHoverTargetCount = 0;
+      },
+    };
+    commands[this.storageHoverPhase]();
+  }
+
+
+
+  private handleDigitalRippleFrameActivity(activity: XRDigitalRippleFrameActivity, reason: string): void {
+    const subscribe = (): void => {
+      this.digitalRippleFrameSink = (deltaSeconds, timeSeconds): void => {
+        this.digitalRippleEmergence?.publishFrame({ deltaSeconds, timeSeconds });
+      };
+      this.setFrameWorkActive(true, reason);
+    };
+    const commands: Readonly<Record<XRDigitalRippleFrameActivity, () => void>> = {
+      idle: () => {
+        this.digitalRippleFrameSink = NO_DIGITAL_RIPPLE_FRAME;
+        this.setFrameWorkActive(false, reason);
+      },
+      finite: subscribe,
+      continuous: subscribe,
+    };
+    commands[activity]();
+    this.root.userData.jamosXRDigitalRippleFrameActivity = activity;
+    this.root.userData.jamosXRDigitalRippleFrameActivityReason = reason;
+    this.root.userData.jamosXRDigitalRippleFrameDelivery = activity === 'idle'
+      ? 'unsubscribed'
+      : 'host-wake-lane-event-subscription';
+  }
+
+  private sealSettledThreeDLayer(reason: string): void {
+    if (!this.threeDInstance) return;
+
+    // The authored System Overview 3D GLB has no clips, skins, morph animation,
+    // or runtime-owned child transforms. Once the one finite Z emergence ends,
+    // every descendant is static. Commit local/world matrices once and opt the
+    // subtree out of recurring Object3D matrix traversal while it remains open.
+    this.threeDEmergenceRoot.updateMatrixWorld(true);
+    let nodeCount = 0;
+    let meshCount = 0;
+    this.threeDInstance.traverse((node) => {
+      nodeCount += 1;
+      if ((node as THREE.Mesh).isMesh) meshCount += 1;
+      node.updateMatrix();
+      node.matrixAutoUpdate = false;
+      node.matrixWorldAutoUpdate = false;
+      node.matrixWorldNeedsUpdate = false;
+      node.userData.jamosXRSystemOverviewSettledStatic = true;
+      node.userData.jamosXRSystemOverviewSettledStaticReason = reason;
+    });
+
+    this.settledStaticSealActive = true;
+    this.settledStaticSealCount += 1;
+    this.settledStaticSealNodeCount = nodeCount;
+    this.settledStaticSealMeshCount = meshCount;
+    this.root.userData.jamosXRSystemOverviewStaticSealActive = true;
+    this.root.userData.jamosXRSystemOverviewStaticSealReason = reason;
+    this.root.userData.jamosXRSystemOverviewStaticSealNodeCount = nodeCount;
+    this.root.userData.jamosXRSystemOverviewStaticSealMeshCount = meshCount;
+    this.root.userData.jamosXRSystemOverviewStaticSealPolicy = 'finite-emergence-then-zero-recurring-descendant-matrix-updates';
+  }
+
+  private setFlatStorageOpacity(opacity: number, reason: string): void {
+    const clamped = THREE.MathUtils.clamp(Number.isFinite(opacity) ? opacity : 1, 0, 1);
+    this.flatStorageOpacity = clamped;
+    if (this.authoredFlatStorageRoot) {
+      this.authoredFlatStorageRoot.visible = clamped > 0.001;
+      setXRBakedUIRootOpacity(this.authoredFlatStorageRoot, clamped);
+      this.authoredFlatStorageRoot.userData.jamosXRFlatStorageOpacity = clamped;
+      this.authoredFlatStorageRoot.userData.jamosXRFlatStorageFadeReason = reason;
+    }
+    this.root.userData.jamosXRFlatStorageOpacity = clamped;
+    this.root.userData.jamosXRFlatStorageFadeReason = reason;
+  }
+
+  private setFrameWorkActive(active: boolean, reason: string): void {
+    if (this.frameWorkActive === active) return;
+    this.frameWorkActive = active;
+    this.root.userData.jamosXRFiniteFrameWorkActive = active;
+    this.root.userData.jamosXRFiniteFrameWorkReason = reason;
+    this.onFrameWorkStateChange(active, reason);
+  }
+
+  private applyAuthoredBoundsFit(): void {
+    if (!this.instance) return;
+    this.centeringRoot.position.set(0, 0, 0);
+    this.placementRoot.scale.setScalar(1);
+    this.root.updateWorldMatrix(true, true);
+    const bounds = getBoundsRelativeTo(this.instance, this.centeringRoot);
+    if (!bounds) return;
+    const size = bounds.getSize(new THREE.Vector3());
+    const center = bounds.getCenter(new THREE.Vector3());
+    const widthScale = this.targetWidthMeters / Math.max(0.0001, size.x);
+    const heightScale = this.targetHeightMeters / Math.max(0.0001, size.y);
+    this.fittedScale = Math.min(widthScale, heightScale);
+    this.centeringRoot.position.set(-center.x, -center.y, -center.z);
+    this.placementRoot.scale.setScalar(this.fittedScale);
+    this.rawBounds = {
+      min: bounds.min.toArray(),
+      max: bounds.max.toArray(),
+      size: size.toArray(),
+      center: center.toArray(),
+    };
+    this.root.userData.jamosXRRawAuthoredBounds = this.rawBounds;
+    this.root.userData.jamosXRFittedScale = this.fittedScale;
+    this.root.userData.jamosXRDepthNormalizationAllowed = false;
+    this.root.updateWorldMatrix(true, true);
+  }
+
+  private installCloseHitProxy(): void {
+    if (!this.authoredCloseRoot || this.closeHitProxy) return;
+    const closeVisualRoot = this.authoredCloseRoot;
+    const bounds = getBoundsRelativeTo(closeVisualRoot, this.centeringRoot);
+    if (!bounds) return;
+    const size = bounds.getSize(new THREE.Vector3());
+    const center = bounds.getCenter(new THREE.Vector3());
+    size.x = Math.max(0.10, size.x * 1.28);
+    size.y = Math.max(0.10, size.y * 1.28);
+    size.z = Math.max(0.04, size.z * 1.5);
+
+    const proxy = new THREE.Mesh(
+      new THREE.BoxGeometry(size.x, size.y, size.z),
+      getSharedXRInvisibleInteractionMaterial(),
+    );
+    proxy.name = 'XRSystemOverviewAuthoredCloseSolidHitProxy';
+    proxy.position.copy(center);
+    proxy.visible = false;
+    proxy.userData.jamosXRHitProxy = true;
+    proxy.userData.jamosXRPrimitiveProxy = true;
+    proxy.userData.jamosXRSemanticRole = 'system-overview-close';
+    proxy.userData.jamosXRSemanticAction = 'xr.system.overview.close';
+    proxy.userData.jamosXRAuthoredAnchorNode = AUTHORED_CLOSE_ROOT;
+    proxy.userData.jamosXRVisualOwner = 'XRSystemOverviewAuthoredPresenter';
+    proxy.userData.jamosXRInputActive = false;
+    proxy.userData.ignoreXRRaycast = true;
+    this.centeringRoot.add(proxy);
+
+    attachXRInteractionTarget(proxy, {
+      id: OVERVIEW_CLOSE_TARGET_ID,
+      kind: 'xr-system-overview-close',
+      object: proxy,
+      root: this.root,
+      layer: 'XR_UI_TARGETS',
+      priority: 900,
+      acceptedModalities: ['controller', 'hand'],
+      acceptedInteractionTypes: ['ray-hover', 'trigger-press', 'hand-ray-pinch'],
+      hoverTarget: { id: OVERVIEW_CLOSE_TARGET_ID, type: 'button', source: AUTHORED_CLOSE_ROOT },
+      hoverVisual: createCloseGlowDescriptor(closeVisualRoot),
+      activate: () => {
+        this.requestClose('authored-close-button-trigger');
+        this.onClose('authored-close-button-trigger');
+      },
+      onHoverChange: (hovered, context) => {
+        this.handleOverviewTitleHoverEvent(
+          STORAGE_HOVER_EVENT_BY_FLAG[Number(hovered)],
+          OVERVIEW_CLOSE_TARGET_ID,
+          context,
+        );
+        this.root.userData.jamosXRCloseHovered = !!hovered;
+      },
+      onPressChange: (pressed) => { this.root.userData.jamosXRClosePressed = !!pressed; },
+      getRaycastObjects: () => proxy.visible && !proxy.userData.ignoreXRRaycast ? [proxy] : [],
+    });
+
+    this.closeHitProxy = proxy;
+  }
+
+  private unmountThreeDInstance(reason: string): void {
+    this.digitalRippleFrameSink = NO_DIGITAL_RIPPLE_FRAME;
+    this.digitalRippleEmergence?.dispose();
+    this.digitalRippleEmergence = null;
+    this.disarmStorageHoverGraph(`${reason}:3d-unmount`);
+    if (this.threeDInstance) {
+      sharedJamOSXRAssetRegistry.releaseInstance(this.threeDInstance);
+      this.threeDInstance.parent?.remove(this.threeDInstance);
+    }
+    this.threeDInstance = null;
+    this.authored3DRoot = null;
+    this.threeDRawBounds = null;
+    this.threeDEmergenceRoot.visible = false;
+    this.threeDEmergenceRoot.position.set(0, 0, 0);
+    this.threeDSequenceState = 'dormant';
+    this.settledStaticSealActive = false;
+    this.settledStaticSealNodeCount = 0;
+    this.settledStaticSealMeshCount = 0;
+    if (!this.disposed) this.threeDLoadState = 'unloaded';
+    sharedXRAuthoredMeshCounterpartRegistry.bindRoot('system-overview-3d-visualizations', null, 'none');
+    this.lastReason = reason;
+  }
+
+  private unmountInstance(reason: string): void {
+    this.setFrameWorkActive(false, reason);
+    this.disarmPanelHoverGraph(`${reason}:flat-panel-unmount`);
+    this.unmountThreeDInstance(reason);
+    if (this.closeHitProxy) {
+      detachXRInteractionTarget(this.closeHitProxy);
+      this.closeHitProxy.geometry.dispose();
+      this.closeHitProxy.parent?.remove(this.closeHitProxy);
+      this.closeHitProxy = null;
+    }
+    if (this.instance) {
+      sharedJamOSXRAssetRegistry.releaseInstance(this.instance);
+      this.instance.parent?.remove(this.instance);
+    }
+    this.instance = null;
+    this.authoredPanelRoot = null;
+    this.authoredCloseRoot = null;
+    this.authoredFlatStorageRoot = null;
+    this.flatStorageOpacity = 1;
+    if (!this.disposed) this.loadState = 'unloaded';
+    this.lastReason = reason;
+  }
+}

@@ -1,0 +1,104 @@
+{
+  "checkpoint": "PASS69.509 ZENITH PERFORMANCE FOUNDATION / Immutable GPU Resource Leasing + Material Invalidation Firewall",
+  "status": "PASS",
+  "checks": {
+    "spotlight_node_check": true,
+    "badge_node_check": true,
+    "previous_509_delta_exactly_two": true,
+    "integrated_508_delta_count_16": true,
+    "spotlight_geometry_clone_removed": true,
+    "spotlight_texture_clone_loop_removed": true,
+    "spotlight_private_material_clone_retained": true,
+    "spotlight_setup_needs_update_count_one": true,
+    "spotlight_has_explicit_lease_acquire": true,
+    "spotlight_has_deferred_final_lease_disposal": true,
+    "badge_per_frame_needs_update_count_zero": true,
+    "badge_value_only_policy_diagnostic": true,
+    "source_deploy_parity_src_xr_text_XRCardSpotlightTextExtrusionPresenter.js": true,
+    "source_deploy_parity_src_xr_badge_XRBadgeScaleAnimationController.js": true,
+    "source_glbs_31_and_identical": true,
+    "deploy_glbs_425_and_identical": true,
+    "contact_pngs_9_and_identical": true,
+    "contact_pngs_all_3360x2000": true,
+    "no_node_modules_source": true,
+    "no_node_modules_deploy": true
+  },
+  "previous_509_production_deltas": [
+    "src/xr/badge/XRBadgeScaleAnimationController.js",
+    "src/xr/text/XRCardSpotlightTextExtrusionPresenter.js"
+  ],
+  "integrated_508_to_509_production_deltas": [
+    "src/XRInputRaycaster.js",
+    "src/main.js",
+    "src/xr/assets/JamOSXRAssetManifest.js",
+    "src/xr/assets/JamOSXRAssetRegistry.js",
+    "src/xr/assets/JamOSXRBakedUILuminanceAuthority.js",
+    "src/xr/badge/XRBadgeScaleAnimationController.js",
+    "src/xr/contact/XRWebSnapshotDocumentSession.js",
+    "src/xr/contact/XRWebSnapshotSurface.js",
+    "src/xr/controllers/XRControllerGrabDragSystem.js",
+    "src/xr/hands/XRDirectTouchRegionTransformAtlas.js",
+    "src/xr/hands/XRImmersiveHandRuntimeAuthority.js",
+    "src/xr/hands/XRPerSideLimbMotionAuthority.js",
+    "src/xr/hands/XRPhysicalPokeSystem.js",
+    "src/xr/input/XRInputPoseFrame.js",
+    "src/xr/input/XRInteractionTargetRegistry.js",
+    "src/xr/text/XRCardSpotlightTextExtrusionPresenter.js"
+  ],
+  "spotlight_asset_inventory": {
+    "glb_count": 43,
+    "mesh_count": 43,
+    "primitive_count": 43,
+    "image_count": 86,
+    "texture_count": 86,
+    "material_count": 43
+  },
+  "contact_snapshot_dimensions": {
+    "assets/xr/contact/snapshots/github-page-2.png": [
+      3360,
+      2000
+    ],
+    "assets/xr/contact/snapshots/linkedin-page-2.png": [
+      3360,
+      2000
+    ],
+    "assets/xr/contact/snapshots/linkedin-page-1.png": [
+      3360,
+      2000
+    ],
+    "assets/xr/contact/snapshots/github-page-3.png": [
+      3360,
+      2000
+    ],
+    "assets/xr/contact/snapshots/portfolio-v15-page-1.png": [
+      3360,
+      2000
+    ],
+    "assets/xr/contact/snapshots/github-page-1.png": [
+      3360,
+      2000
+    ],
+    "assets/xr/contact/snapshots/portfolio-v15-page-3.png": [
+      3360,
+      2000
+    ],
+    "assets/xr/contact/snapshots/linkedin-page-3.png": [
+      3360,
+      2000
+    ],
+    "assets/xr/contact/snapshots/portfolio-v15-page-2.png": [
+      3360,
+      2000
+    ]
+  },
+  "modified_file_hashes": {
+    "src/xr/badge/XRBadgeScaleAnimationController.js": {
+      "previous_509": "86fa30f1a6bcd85b44834b23d197a9ce7783be9144714d1e1ad4d153589aaead",
+      "current": "8b4918ef17d988dd43a6ec363e5f45462d5ec1ac45e92c68bdebd45280c48b76"
+    },
+    "src/xr/text/XRCardSpotlightTextExtrusionPresenter.js": {
+      "previous_509": "941933848d46d0db4416861fefac5417efddadd53c4fedaca7185204130ef8d6",
+      "current": "ca9ddb399d847f75a8b7d752774b61ed148b94c88c17f4b47531200336f43100"
+    }
+  }
+}

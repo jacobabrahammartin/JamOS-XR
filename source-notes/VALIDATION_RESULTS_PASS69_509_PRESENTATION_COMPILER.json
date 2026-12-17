@@ -1,0 +1,36 @@
+{
+  "pass": "PASS69.509",
+  "checkpoint": "indexed-preserving presentation compiler foundation",
+  "physical_headset_tests_run": false,
+  "static_validation": {
+    "node_syntax_check": "pass",
+    "legacy_toNonIndexed_call_removed_from_compiler": true,
+    "source_deploy_authority_byte_identical": true,
+    "authored_glb_files_changed": false,
+    "input_authority_files_changed": false
+  },
+  "synthetic_compiler_cases": [
+    {
+      "case": "indexed single material",
+      "result": "pass",
+      "expected": "source index preserved; source vertex count preserved"
+    },
+    {
+      "case": "indexed two materials same final baked RGBA",
+      "result": "pass",
+      "expected": "source index preserved; no unnecessary boundary split"
+    },
+    {
+      "case": "indexed two materials conflicting final baked RGBA on shared vertices",
+      "result": "pass",
+      "expected": "only conflicting shared vertices duplicated; triangle/index order preserved"
+    },
+    {
+      "case": "normalized Uint8 vertex color",
+      "result": "pass",
+      "expected": "normalized color semantics preserved during RGBA bake"
+    }
+  ],
+  "semantic_batch_island_status": "certification foundation only; runtime mesh merging remains disabled in this checkpoint",
+  "certification_manifest": "PASS69_509_PRESENTATION_COMPILER_CERTIFICATION.json"
+}

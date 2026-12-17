@@ -1,0 +1,32 @@
+{
+  "checkpoint": "PASS69.509 BOOT MODULE GRAPH REPAIR",
+  "passNumber": "PASS69.509",
+  "status": "browser-module-graph-startup-repaired-static-validation-passed-physical-test-required",
+  "rootCause": {
+    "file": "src/xr/assets/JamOSXRAssetBoundsAtlas.js",
+    "browserException": "SyntaxError: Unexpected end of input",
+    "location": "EOF after getJamOSXRBuildTimeBoundsAtlasEntry return statement",
+    "effect": "ES module graph abort before BootVisuals construction"
+  },
+  "repair": {
+    "productionFileCount": 1,
+    "change": "restore missing closing brace only",
+    "fixedSha256": "fdaa8c95289eaba45e3fa8a48e06bdb148bc991407fbb26e8b17476087280836"
+  },
+  "validation": {
+    "sourceModuleParseCount": 385,
+    "deployModuleParseCount": 385,
+    "sourceModuleParseFailures": 0,
+    "deployModuleParseFailures": 0,
+    "browserHarnessPreFix": "current 509 throws at JamOSXRAssetBoundsAtlas.js before boot initialization",
+    "browserHarnessPostFix": "current 509 reaches same initial web-owner/title state as PASS69.508 under identical dependency stubs",
+    "sourceDeployJsParity": true,
+    "sourceGLBsUnchangedVs508": 31,
+    "deployGLBsUnchangedVs508": 425,
+    "contactSnapshotsUnchangedVs508": 9
+  },
+  "welcomeArtworkAudit": {
+    "note": "Historical production Welcome/JamOS PNG candidates are absent from the user-supplied PASS69.508 archive too; no substitutes were fabricated. Existing PASS69.508 fail-open fallback remains unchanged."
+  },
+  "physicalQuestTestRun": false
+}

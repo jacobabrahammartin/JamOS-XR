@@ -1,0 +1,88 @@
+PASS69.505 AUTOMATED VERIFICATION: 87/87 passed
+001. PASS — production source delta exactly seven files — JamOSXRAdapter.js, XRInputRaycaster.js, xr/controllers/XRControllerEntryPresentationAuthority.js, xr/controllers/XRControllerLocatorAuthority.js, xr/controllers/XRControllerWireframeVFXAuthority.js, xr/hands/XRImmersiveHandRuntimeAuthority.js, xr/reality-bend/XRRealityBendRippleEffect.js
+002. PASS — new semantic locator authority exists
+003. PASS — source runtime file count 420 — 420
+004. PASS — deploy src byte-identical to PASS69.505 source src
+005. PASS — all 380 runtime JS modules parse — count=380 bad=[]
+006. PASS — zero missing relative JS imports — []
+007. PASS — search phase token IDLE: 'idle'
+008. PASS — search phase token OPEN_HAND_READY: 'open-hand-ready'
+009. PASS — search phase token PALM_VERTICAL_ARMED: 'palm-vertical-armed'
+010. PASS — search phase token SEARCHING: 'searching'
+011. PASS — locator phase token LOCATABLE: 'locatable'
+012. PASS — locator phase token SEARCH_REVEALED: 'search-revealed'
+013. PASS — locator phase token PROXIMITY_REVEALED: 'proximity-revealed'
+014. PASS — locator phase token FOUND: 'found'
+015. PASS — locator phase token REACQUIRED: 'reacquired'
+016. PASS — locator creates no THREE.Mesh
+017. PASS — locator creates no Raycaster
+018. PASS — locator performs no scene traverse
+019. PASS — locator adds no setTimeout
+020. PASS — locator adds no setInterval
+021. PASS — locator adds no requestAnimationFrame
+022. PASS — locator uses retained mathematical Vector3 point
+023. PASS — locator only copies grip point when current tracked
+024. PASS — search gesture requires open then vertical state sequence
+025. PASS — search ripple source attached/retargeted to hand
+026. PASS — functional scan samples exact named ripple source
+027. PASS — search pulse requested on search reveal
+028. PASS — found glow requested
+029. PASS — found location ripple has lower priority 2
+030. PASS — hand search ripple has priority 3
+031. PASS — proximity movement gate is 0.12m
+032. PASS — proximity uses squared distance
+033. PASS — passive proximity has separate pulse
+034. PASS — proximity path does not call ensureSearchRipple inside updateProximity
+035. PASS — typed wire locator visual states exist
+036. PASS — search wire pulse tranquil period >= 1s
+037. PASS — proximity wire pulse quieter/slower
+038. PASS — found glow reuses charged existing profile
+039. PASS — wire disconnect preserves active locator
+040. PASS — reality ripple has deterministic source slot selection
+041. PASS — blind writeIndex removed
+042. PASS — source-specific active query exists
+043. PASS — source-specific cancel exists
+044. PASS — source retarget exists
+045. PASS — source-specific field sample exists
+046. PASS — source-specific field sample reuses evaluateSourcePressure
+047. PASS — raycaster has typed proven grip-memory phase
+048. PASS — retained locator pose reapplies only for locator visual
+049. PASS — target-ray current-pose interaction gate preserved
+050. PASS — session change clears retained grip memory
+051. PASS — entry presenter pose-loss naming has no locator ownership
+052. PASS — hand runtime exposes existing physical state read only
+053. PASS — adapter constructs one locator authority
+054. PASS — adapter starts locator at immersive enter
+055. PASS — adapter stops locator at immersive exit
+056. PASS — adapter observes locator after canonical hand runtime update
+057. PASS — locator disposed before input
+058. PASS — protected byte-identical: xr/hands/XRHandJointSampler.js
+059. PASS — protected byte-identical: xr/hands/XRHandPresentationAuthority.js
+060. PASS — protected byte-identical: xr/hands/XRHolographicHandRenderer.js
+061. PASS — protected byte-identical: xr/hands/XRControllerHandGraspSolver.js
+062. PASS — protected byte-identical: xr/hands/XRHandRayPointerSystem.js
+063. PASS — protected byte-identical: xr/hands/XRPhysicalPokeSystem.js
+064. PASS — protected byte-identical: xr/hands/XRImmersiveCardRailGestureSystem.js
+065. PASS — protected byte-identical: xr/hands/XRImmersiveLimbNavigationGestureResolver.js
+066. PASS — protected byte-identical: xr/hands/XRIndexAimResolver.js
+067. PASS — protected byte-identical: input/XRBrowserWebRailNavigation.js
+068. PASS — protected byte-identical: input/JamOSInputOwnershipDirector.js
+069. PASS — protected byte-identical: CardRail.js
+070. PASS — protected byte-identical: web/search-card-rail/JamOSWebSearchCardRail.js
+071. PASS — protected byte-identical: web/search-card-rail/WebSearchCardRailLifecycleMachine.js
+072. PASS — protected byte-identical: web/search-card-rail/WebSearchCardRailPoseResolver.js
+073. PASS — PASS69.504 assets/index.css shell preserved
+074. PASS — PASS69.504 search-card-rail.css shell preserved
+075. PASS — bad src/styles.css shell remains absent
+076. PASS — all 425 GLBs preserved byte-for-byte — base=425 new=425
+077. PASS — left holographic hand GLB present/non-empty
+078. PASS — right holographic hand GLB present/non-empty
+079. PASS — no node_modules in deploy
+080. PASS — deploy root index exists
+081. PASS — deploy root _headers exists
+082. PASS — deploy root _redirects exists
+083. PASS — version pass 69.505
+084. PASS — locator functional-field flag true
+085. PASS — locator no scene traversal flag
+086. PASS — locator no physics collider flag
+087. PASS — isolated deliberate-search + passive-proximity behavior probe — PASS505_BEHAVIOR_PROBE_OK

@@ -1,0 +1,27 @@
+{
+  "pass": "69.483.1",
+  "baseline": "69.483",
+  "runtime_changes": [
+    "xr/hands/XRHandPointerLifecycleAuthority.js"
+  ],
+  "runtime_files_added": 0,
+  "runtime_files_removed": 0,
+  "runtime_js_parse": {
+    "files": 359,
+    "failures": 0
+  },
+  "relative_esm_imports": {
+    "checked": 586,
+    "missing": 0
+  },
+  "source_deploy_runtime_parity": true,
+  "protected_runtime_files_unchanged": 11,
+  "synthetic_toggle_contact": {
+    "proximal_thumb_pad_contact": true,
+    "proximal_contact_with_tracking_offset": true,
+    "ordinary_index_tip_pinch_hits_toggle_band": false,
+    "far_thumb_hits_toggle_band": false
+  },
+  "headset_validation_required": true,
+  "generatedAt": "2026-08-20T23:53:08Z"
+}

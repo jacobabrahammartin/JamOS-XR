@@ -1,0 +1,203 @@
+{
+  "checkpoint": "PASS69.509 additional bounds atlas + transparent single-pass certification",
+  "passed": true,
+  "newBoundsAtlasEntries": 6,
+  "totalBoundsAtlasEntries": 15,
+  "newBoundsAssets": [
+    {
+      "id": "xr-native-mesh-cursor",
+      "path": "assets/xr/cursor/XR_Native_Mesh_Cursor.glb",
+      "sha256": "8df29c9576521da675e43d1f11345ba005386db71ddbafbcdfcd67b66384c9c7",
+      "boundsMin": [
+        -6.851706027984619,
+        -6.851706027984619,
+        -0.2542726406883601
+      ],
+      "boundsMax": [
+        6.851706027984619,
+        6.851706027984619,
+        0.5604643320369286
+      ],
+      "maxAbsError": 0.0,
+      "animations": 0,
+      "skins": 0,
+      "passed": true
+    },
+    {
+      "id": "xr-experience-mode-selectable-panel",
+      "path": "assets/xr/experience/xr_choose_experience_mode_selectable_panel.glb",
+      "sha256": "220af389c3498e5e88b26de0bf9017aeb80b5643e28cdc317965f0e13386e1ae",
+      "boundsMin": [
+        -0.7160000205039978,
+        -0.4615000007301569,
+        -0.0020000000949949026
+      ],
+      "boundsMax": [
+        0.7160000205039978,
+        0.3959999978542328,
+        0.030001053658593263
+      ],
+      "maxAbsError": 0.0,
+      "animations": 0,
+      "skins": 0,
+      "passed": true
+    },
+    {
+      "id": "xr-mp3-hover-symbol-previous",
+      "path": "assets/xr/audio/mp3-hover-symbols/previous_blue_unlit_emissive.glb",
+      "sha256": "14a9439c156969e18c0b49e5e65f22dbfdc6142aa2dc8c3a23a8e94f9def503d",
+      "boundsMin": [
+        -1.0,
+        -0.8470929265022278,
+        -0.05999999865889549
+      ],
+      "boundsMax": [
+        1.0,
+        0.8470929265022278,
+        0.05999999865889549
+      ],
+      "maxAbsError": 0.0,
+      "animations": 0,
+      "skins": 0,
+      "passed": true
+    },
+    {
+      "id": "xr-mp3-hover-symbol-pause",
+      "path": "assets/xr/audio/mp3-hover-symbols/pause_blue_unlit_emissive.glb",
+      "sha256": "593cd99fbd5e277c043c442d2ce433a113023998fc2ed413d9f458c3c6897454",
+      "boundsMin": [
+        -0.720833420753479,
+        -1.0,
+        -0.05999999865889549
+      ],
+      "boundsMax": [
+        0.720833420753479,
+        1.0,
+        0.05999999865889549
+      ],
+      "maxAbsError": 0.0,
+      "animations": 0,
+      "skins": 0,
+      "passed": true
+    },
+    {
+      "id": "xr-mp3-hover-symbol-play",
+      "path": "assets/xr/audio/mp3-hover-symbols/play_blue_unlit_emissive.glb",
+      "sha256": "3dac12a9cfa14faa93aca5a9e39da83272991decd831065fb32ad914eb0feb17",
+      "boundsMin": [
+        -0.8795977830886841,
+        -1.0,
+        -0.05999999865889549
+      ],
+      "boundsMax": [
+        0.8795977830886841,
+        1.0,
+        0.05999999865889549
+      ],
+      "maxAbsError": 0.0,
+      "animations": 0,
+      "skins": 0,
+      "passed": true
+    },
+    {
+      "id": "xr-mp3-hover-symbol-next",
+      "path": "assets/xr/audio/mp3-hover-symbols/skip_next_blue_unlit_emissive.glb",
+      "sha256": "0e55e6919ddaaf2d1bf1a3771a086432d1be01c84e94619114f207ab7ad3c271",
+      "boundsMin": [
+        -1.0,
+        -0.7708612680435181,
+        -0.05999999865889549
+      ],
+      "boundsMax": [
+        1.0,
+        0.7708612680435181,
+        0.05999999865889549
+      ],
+      "maxAbsError": 0.0,
+      "animations": 0,
+      "skins": 0,
+      "passed": true
+    }
+  ],
+  "boundsMaxAbsError": 0.0,
+  "directAtlasConsumers": [
+    "xr-native-mesh-cursor normalization",
+    "xr-experience-mode-selectable-panel local fit"
+  ],
+  "registryOnlyAtlasConsumers": [
+    "xr-mp3-hover-symbol-previous",
+    "xr-mp3-hover-symbol-pause",
+    "xr-mp3-hover-symbol-play",
+    "xr-mp3-hover-symbol-next"
+  ],
+  "newTransparentSinglePassRoles": 9,
+  "transparentRoles": [
+    "native-scene-backdrop",
+    "native-cursor-arrow",
+    "native-cursor-hand",
+    "native-cursor-magnifier-lens",
+    "native-cursor-magnifier-glare",
+    "retro-mouse-atlas-plane",
+    "generated-card-title",
+    "generated-card-subtitle",
+    "generated-card-description"
+  ],
+  "explicitTransparentExclusions": [
+    "native-scene-drift-tetrahedra",
+    "world/water ripple shaders",
+    "rounded projects media",
+    "rings/glass/arbitrary authored transparent GLBs"
+  ],
+  "workstreamProductionDeltaCount": 8,
+  "workstreamProductionFiles": [
+    "src/xr/ImmersiveCardRailXR.js",
+    "src/xr/XRNativeSceneVisuals.js",
+    "src/xr/assets/JamOSXRAssetBoundsAtlas.js",
+    "src/xr/assets/JamOSXRAssetManifest.js",
+    "src/xr/input/XRNativeCursorSystem.js",
+    "src/xr/input/XRRetroMouseAtlasFlipbookPlayer.js",
+    "src/xr/presenters/XRAuthoredMeshGroupPresenter.js",
+    "src/xr/presenters/XRExperienceModeMeshPanelPresenter.js"
+  ],
+  "baseline508IntegratedProductionDeltaCount": 31,
+  "baseline508IntegratedProductionFiles": [
+    "ImmersiveCardRailXR.js",
+    "XRInputRaycaster.js",
+    "main.js",
+    "xr/ImmersiveCardRailXR.js",
+    "xr/XRNativeSceneVisuals.js",
+    "xr/assets/JamOSXRAssetBoundsAtlas.js",
+    "xr/assets/JamOSXRAssetManifest.js",
+    "xr/assets/JamOSXRAssetRegistry.js",
+    "xr/assets/JamOSXRBakedUILuminanceAuthority.js",
+    "xr/assets/JamOSXRSemanticBatchIslandCompiler.js",
+    "xr/badge/XRBadgeScaleAnimationController.js",
+    "xr/contact/XRWebSnapshotDocumentSession.js",
+    "xr/contact/XRWebSnapshotSurface.js",
+    "xr/controllers/XRControllerGrabDragSystem.js",
+    "xr/effects/XRNativeWaterRippleField.js",
+    "xr/hands/XRDirectTouchRegionTransformAtlas.js",
+    "xr/hands/XRImmersiveHandRuntimeAuthority.js",
+    "xr/hands/XRPerSideLimbMotionAuthority.js",
+    "xr/hands/XRPhysicalPokeSystem.js",
+    "xr/input/XRInputPoseFrame.js",
+    "xr/input/XRInteractionTargetRegistry.js",
+    "xr/input/XRNativeCursorSystem.js",
+    "xr/input/XRRetroMouseAtlasFlipbookPlayer.js",
+    "xr/interaction/XRProceduralGlowExtension.js",
+    "xr/presenters/XRAuthoredMeshGroupPresenter.js",
+    "xr/presenters/XRExperienceModeMeshPanelPresenter.js",
+    "xr/presenters/XRIndexedBoxArtPresenter.js",
+    "xr/projects/XRProjectMediaSurfacePresenter.js",
+    "xr/resources/XRResourceAdmissionAuthority.js",
+    "xr/text/XRCardSpotlightTextExtrusionPresenter.js",
+    "xr/text/XRImmersiveCardRailTextOcclusionAuthority.js"
+  ],
+  "sourceGlbsByteIdenticalTo508": 31,
+  "deployGlbsByteIdenticalTo508": 425,
+  "contactSnapshotsByteIdenticalTo508": 9,
+  "physicalQuestTestingPerformed": false,
+  "patchDryRunPassed": true,
+  "sourceDeployDocumentationParity": true,
+  "netlifyRootVerificationPendingPackaging": true
+}

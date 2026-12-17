@@ -1,0 +1,154 @@
+{
+  "pass": "PASS69.509 ZENITH PERFORMANCE FOUNDATION",
+  "workstream": "interaction-only-geometry-render-separation",
+  "previous509ProductionDeltaCount": 1,
+  "previous509ProductionDelta": [
+    [
+      "changed",
+      "src/xr/input/XRInteractionTargetRegistry.js"
+    ]
+  ],
+  "integratedProductionDeltaCount": 19,
+  "integratedProductionDeltaPaths": [
+    "src/XRInputRaycaster.js",
+    "src/main.js",
+    "src/xr/assets/JamOSXRAssetBoundsAtlas.js",
+    "src/xr/assets/JamOSXRAssetManifest.js",
+    "src/xr/assets/JamOSXRAssetRegistry.js",
+    "src/xr/assets/JamOSXRBakedUILuminanceAuthority.js",
+    "src/xr/assets/JamOSXRSemanticBatchIslandCompiler.js",
+    "src/xr/badge/XRBadgeScaleAnimationController.js",
+    "src/xr/contact/XRWebSnapshotDocumentSession.js",
+    "src/xr/contact/XRWebSnapshotSurface.js",
+    "src/xr/controllers/XRControllerGrabDragSystem.js",
+    "src/xr/hands/XRDirectTouchRegionTransformAtlas.js",
+    "src/xr/hands/XRImmersiveHandRuntimeAuthority.js",
+    "src/xr/hands/XRPerSideLimbMotionAuthority.js",
+    "src/xr/hands/XRPhysicalPokeSystem.js",
+    "src/xr/input/XRInputPoseFrame.js",
+    "src/xr/input/XRInteractionTargetRegistry.js",
+    "src/xr/presenters/XRIndexedBoxArtPresenter.js",
+    "src/xr/text/XRCardSpotlightTextExtrusionPresenter.js"
+  ],
+  "sourceDeployParityAll": true,
+  "syntaxAllPass": true,
+  "policyChecks": {
+    "material_requires_colorWrite_false": true,
+    "material_requires_depthWrite_false": true,
+    "material_rejects_stencil_write": true,
+    "requires_explicit_input_or_proxy_identity": true,
+    "rejects_custom_render_callbacks": true,
+    "preserves_prior_layer_mask": true,
+    "restores_prior_mask": true,
+    "separates_with_layers_set": true,
+    "normal_visual_targets_keep_enable": true,
+    "debug_visibility_reapplies_policy": true,
+    "state_change_reapplies_policy": true,
+    "raycaster_still_interaction_layer_only": true,
+    "normal_camera_does_not_enable_interaction_layer": true
+  },
+  "policyChecksAllPass": true,
+  "harnessExitCode": 0,
+  "harness": {
+    "ok": true,
+    "bit": 128,
+    "diagnostics": {
+      "policy": "certified-input-only-no-color-depth-stencil-writes",
+      "separationTransitions": 3,
+      "restorationTransitions": 2,
+      "policyErrors": 0,
+      "lastSeparatedId": "proxy"
+    }
+  },
+  "sourceAudit": {
+    "filesContainingExplicitInputOnlyAndNoRenderedPixels": 13,
+    "explicitPairFiles": [
+      "ImmersiveCardRailXR.js",
+      "xr/ImmersiveCardRailXR.js",
+      "xr/keyboard/XRTextInputKeyboard.js",
+      "xr/interaction/XRHoverGlowStateMachine.js",
+      "xr/atmosphere/XRSpatialAtmosphereAuthority.js",
+      "xr/presenters/XRAgentTTSDeactivatePanelPresenter.js",
+      "xr/presenters/XRExperienceModeMeshPanelPresenter.js",
+      "xr/contact/XRContactEmailComposerSurface.js",
+      "xr/contact/XRWebSnapshotSurface.js",
+      "xr/contact/XRContactWebSnapshotPresenter.js",
+      "xr/text/XRImmersiveCardRailTextOcclusionAuthority.js",
+      "xr/input/XRInteractionTargetRegistry.js",
+      "xr/surfaces/XRFrontStagePanelAuthority.js"
+    ],
+    "filesUsingSharedInvisibleMaterialWithProxyIdentity": 10,
+    "sharedInvisibleProxyFiles": [
+      "xr/presenters/XRSystemOverviewAuthoredPresenter.js",
+      "xr/presenters/XROperatingInstructionsAuthoredPanelPresenter.js",
+      "xr/presenters/XRSettingsAccessibilityAuthoredPresenter.js",
+      "xr/presenters/XRExperienceModeMeshPanelPresenter.js",
+      "xr/contact/XRContactEmailComposerSurface.js",
+      "xr/contact/XRWebSnapshotSurface.js",
+      "xr/contact/XRContactWebSnapshotPresenter.js",
+      "xr/row-scroll/JamOSXRAuthoredRowScrollPanel.js",
+      "xr/playlist/XRSpatialPlaylistUIRuntime.js",
+      "xr/assets/JamOSXRBakedUILuminanceAuthority.js"
+    ]
+  },
+  "assets": {
+    "sourceGlbs": {
+      "currentCount": 31,
+      "baseline508Count": 31,
+      "byteIdentical": true,
+      "diffs": []
+    },
+    "deployGlbs": {
+      "currentCount": 425,
+      "baseline508Count": 425,
+      "byteIdentical": true,
+      "diffs": []
+    },
+    "contactSnapshotPngs": {
+      "currentCount": 9,
+      "baseline508Count": 9,
+      "byteIdentical": true,
+      "diffs": [],
+      "dimensions": {
+        "assets/xr/contact/snapshots/github-page-1.png": [
+          3360,
+          2000
+        ],
+        "assets/xr/contact/snapshots/github-page-2.png": [
+          3360,
+          2000
+        ],
+        "assets/xr/contact/snapshots/github-page-3.png": [
+          3360,
+          2000
+        ],
+        "assets/xr/contact/snapshots/linkedin-page-1.png": [
+          3360,
+          2000
+        ],
+        "assets/xr/contact/snapshots/linkedin-page-2.png": [
+          3360,
+          2000
+        ],
+        "assets/xr/contact/snapshots/linkedin-page-3.png": [
+          3360,
+          2000
+        ],
+        "assets/xr/contact/snapshots/portfolio-v15-page-1.png": [
+          3360,
+          2000
+        ],
+        "assets/xr/contact/snapshots/portfolio-v15-page-2.png": [
+          3360,
+          2000
+        ],
+        "assets/xr/contact/snapshots/portfolio-v15-page-3.png": [
+          3360,
+          2000
+        ]
+      },
+      "all3360x2000": true
+    }
+  },
+  "physicalHeadsetTestingPerformed": false
+}

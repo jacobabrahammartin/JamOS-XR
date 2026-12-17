@@ -1,0 +1,334 @@
+--- a/src/xr/assets/JamOSXRAssetBoundsAtlas.js
++++ b/src/xr/assets/JamOSXRAssetBoundsAtlas.js
+@@ -101,6 +101,72 @@
+             center: Object.freeze([0.0, 0.0, 0.10999999940395355]),
+         }),
+     }),
++    'xr-native-mesh-cursor': Object.freeze({
++        src: '/assets/xr/cursor/XR_Native_Mesh_Cursor.glb',
++        sourceSha256: '8df29c9576521da675e43d1f11345ba005386db71ddbafbcdfcd67b66384c9c7',
++        coordinateSpace: 'authored-prototype-parent-local',
++        bounds: Object.freeze({
++            min: Object.freeze([-6.851706027984619, -6.851706027984619, -0.2542726406883601]),
++            max: Object.freeze([6.851706027984619, 6.851706027984619, 0.5604643320369286]),
++            size: Object.freeze([13.703412055969238, 13.703412055969238, 0.8147369727252887]),
++            center: Object.freeze([0.0, 0.0, 0.15309584567428425]),
++        }),
++    }),
++    'xr-experience-mode-selectable-panel': Object.freeze({
++        src: '/assets/xr/experience/xr_choose_experience_mode_selectable_panel.glb',
++        sourceSha256: '220af389c3498e5e88b26de0bf9017aeb80b5643e28cdc317965f0e13386e1ae',
++        coordinateSpace: 'authored-prototype-parent-local',
++        bounds: Object.freeze({
++            min: Object.freeze([-0.7160000205039978, -0.4615000007301569, -0.0020000000949949026]),
++            max: Object.freeze([0.7160000205039978, 0.3959999978542328, 0.030001053658593263]),
++            size: Object.freeze([1.4320000410079956, 0.8574999985843896, 0.032001053753588166]),
++            center: Object.freeze([0.0, -0.032750001437962056, 0.01400052678179918]),
++        }),
++    }),
++    'xr-mp3-hover-symbol-previous': Object.freeze({
++        src: '/assets/xr/audio/mp3-hover-symbols/previous_blue_unlit_emissive.glb',
++        sourceSha256: '14a9439c156969e18c0b49e5e65f22dbfdc6142aa2dc8c3a23a8e94f9def503d',
++        coordinateSpace: 'authored-prototype-parent-local',
++        bounds: Object.freeze({
++            min: Object.freeze([-1.0, -0.8470929265022278, -0.05999999865889549]),
++            max: Object.freeze([1.0, 0.8470929265022278, 0.05999999865889549]),
++            size: Object.freeze([2.0, 1.6941858530044556, 0.11999999731779099]),
++            center: Object.freeze([0.0, 0.0, 0.0]),
++        }),
++    }),
++    'xr-mp3-hover-symbol-pause': Object.freeze({
++        src: '/assets/xr/audio/mp3-hover-symbols/pause_blue_unlit_emissive.glb',
++        sourceSha256: '593cd99fbd5e277c043c442d2ce433a113023998fc2ed413d9f458c3c6897454',
++        coordinateSpace: 'authored-prototype-parent-local',
++        bounds: Object.freeze({
++            min: Object.freeze([-0.720833420753479, -1.0, -0.05999999865889549]),
++            max: Object.freeze([0.720833420753479, 1.0, 0.05999999865889549]),
++            size: Object.freeze([1.441666841506958, 2.0, 0.11999999731779099]),
++            center: Object.freeze([0.0, 0.0, 0.0]),
++        }),
++    }),
++    'xr-mp3-hover-symbol-play': Object.freeze({
++        src: '/assets/xr/audio/mp3-hover-symbols/play_blue_unlit_emissive.glb',
++        sourceSha256: '3dac12a9cfa14faa93aca5a9e39da83272991decd831065fb32ad914eb0feb17',
++        coordinateSpace: 'authored-prototype-parent-local',
++        bounds: Object.freeze({
++            min: Object.freeze([-0.8795977830886841, -1.0, -0.05999999865889549]),
++            max: Object.freeze([0.8795977830886841, 1.0, 0.05999999865889549]),
++            size: Object.freeze([1.7591955661773682, 2.0, 0.11999999731779099]),
++            center: Object.freeze([0.0, 0.0, 0.0]),
++        }),
++    }),
++    'xr-mp3-hover-symbol-next': Object.freeze({
++        src: '/assets/xr/audio/mp3-hover-symbols/skip_next_blue_unlit_emissive.glb',
++        sourceSha256: '0e55e6919ddaaf2d1bf1a3771a086432d1be01c84e94619114f207ab7ad3c271',
++        coordinateSpace: 'authored-prototype-parent-local',
++        bounds: Object.freeze({
++            min: Object.freeze([-1.0, -0.7708612680435181, -0.05999999865889549]),
++            max: Object.freeze([1.0, 0.7708612680435181, 0.05999999865889549]),
++            size: Object.freeze([2.0, 1.5417225360870361, 0.11999999731779099]),
++            center: Object.freeze([0.0, 0.0, 0.0]),
++        }),
++    }),
+ });
+ 
+ export function getJamOSXRBuildTimeBoundsAtlasEntry(assetId, src = null) {
+--- a/src/xr/assets/JamOSXRAssetManifest.js
++++ b/src/xr/assets/JamOSXRAssetManifest.js
+@@ -44,6 +44,13 @@
+         transformAuthority: 'XRIndexedBoxArtPresenter-wrapper-root-only',
+     }),
+ });
++const XR_BUILD_TIME_BOUNDS_RUNTIME_OPTIMIZATION = Object.freeze({
++    boundsAtlasCertification: Object.freeze({
++        mode: 'build-time-local-aabb-if-present',
++        fallback: 'runtime-setFromObject',
++        transformAuthority: 'presenter-owned-wrapper-transform-runtime-semantics-unchanged',
++    }),
++});
+ export const JAM_OS_XR_ASSETS = {
+     'xr-top-layout-preassembled': {
+         id: 'xr-top-layout-preassembled',
+@@ -80,6 +87,7 @@
+         cullingPolicy: 'always-visible',
+         materialPolicy: 'preserve-authored',
+         instancePolicy: 'preserve-authored-hierarchy',
++        runtimeOptimization: XR_BUILD_TIME_BOUNDS_RUNTIME_OPTIMIZATION,
+     },
+     'xr-mp3-hover-symbol-pause': {
+         id: 'xr-mp3-hover-symbol-pause',
+@@ -96,6 +104,7 @@
+         cullingPolicy: 'always-visible',
+         materialPolicy: 'preserve-authored',
+         instancePolicy: 'preserve-authored-hierarchy',
++        runtimeOptimization: XR_BUILD_TIME_BOUNDS_RUNTIME_OPTIMIZATION,
+     },
+     'xr-mp3-hover-symbol-play': {
+         id: 'xr-mp3-hover-symbol-play',
+@@ -112,6 +121,7 @@
+         cullingPolicy: 'always-visible',
+         materialPolicy: 'preserve-authored',
+         instancePolicy: 'preserve-authored-hierarchy',
++        runtimeOptimization: XR_BUILD_TIME_BOUNDS_RUNTIME_OPTIMIZATION,
+     },
+     'xr-mp3-hover-symbol-next': {
+         id: 'xr-mp3-hover-symbol-next',
+@@ -128,6 +138,7 @@
+         cullingPolicy: 'always-visible',
+         materialPolicy: 'preserve-authored',
+         instancePolicy: 'preserve-authored-hierarchy',
++        runtimeOptimization: XR_BUILD_TIME_BOUNDS_RUNTIME_OPTIMIZATION,
+     },
+     'xr-main-layout-preassembled': {
+         id: 'xr-main-layout-preassembled',
+@@ -182,6 +193,7 @@
+         cullingPolicy: 'always-visible',
+         materialPolicy: 'preserve-authored',
+         instancePolicy: 'preserve-authored-hierarchy',
++        runtimeOptimization: XR_BUILD_TIME_BOUNDS_RUNTIME_OPTIMIZATION,
+     },
+     'xr-badge-optimized': {
+         id: 'xr-badge-optimized',
+@@ -317,6 +329,7 @@
+         ],
+         disposePolicy: 'cache-hidden',
+         updatePolicy: 'dirty-only',
++        runtimeOptimization: XR_BUILD_TIME_BOUNDS_RUNTIME_OPTIMIZATION,
+         fallback: { id: 'xr-experience-mode-dom-overlay', mode: 'none', activateOnlyIf: 'never; DOM/head-locked experience overlay is eradicated' },
+     },
+     'xr-agent-tts-deactivate-panel': {
+--- a/src/xr/input/XRNativeCursorSystem.js
++++ b/src/xr/input/XRNativeCursorSystem.js
+@@ -113,6 +113,19 @@
+         toneMapped: false,
+     });
+ }
++function boxFromCertifiedLocalBounds(certified) {
++    const min = certified?.min;
++    const max = certified?.max;
++    if (!Array.isArray(min) || !Array.isArray(max) || min.length < 3 || max.length < 3)
++        return null;
++    if (![...min.slice(0, 3), ...max.slice(0, 3)].every(Number.isFinite))
++        return null;
++    const box = new THREE.Box3(
++        new THREE.Vector3(min[0], min[1], min[2]),
++        new THREE.Vector3(max[0], max[1], max[2]),
++    );
++    return box.isEmpty() ? null : box;
++}
+ function writeSafeNormal(out, normal, camera) {
+     void camera;
+     if (normal && normal.lengthSq() > 0.000001) {
+@@ -237,6 +250,19 @@
+     magnifierConfig;
+     constructor(options = {}) {
+         this.textureLoader = options.textureLoader ?? new THREE.TextureLoader();
++        for (const [role, material] of [
++            ['arrow-plane', this.arrowMaterial],
++            ['hand-plane', this.handMaterial],
++            ['magnifier-lens-plane', this.magnifierLensMaterial],
++            ['magnifier-glare-plane', this.magnifierGlareMaterial],
++        ]) {
++            material.forceSinglePass = true;
++            material.userData = {
++                ...(material.userData ?? {}),
++                jamosXRTransparentSinglePassCertification: 'PASS69.509-explicit-PlaneGeometry-transparent-DoubleSide',
++                jamosXRTransparentSinglePassRole: role,
++            };
++        }
+         this.skin = mergeSkinConfig(options.skin);
+         this.camera = options.camera ?? null;
+         const requestedCursorWorldSize = Number(options.cursorWorldSize ?? XR_NATIVE_CURSOR_DEFAULT_WORLD_SIZE_METERS);
+@@ -1221,7 +1247,12 @@
+         this.captureCursorGlassMaterialBindings(instance);
+         instance.visible = true;
+         instance.updateMatrixWorld(true);
+-        const bounds = new THREE.Box3().setFromObject(instance);
++        const certifiedLocalBounds = sharedJamOSXRAssetRegistry.getCertifiedLocalBounds(this.authoredCursorAssetId);
++        const certifiedBounds = boxFromCertifiedLocalBounds(certifiedLocalBounds);
++        let bounds = certifiedBounds
++            ? certifiedBounds.clone().applyMatrix4(instance.matrixWorld)
++            : new THREE.Box3().setFromObject(instance);
++        const boundsSource = certifiedBounds ? 'build-time-bounds-atlas' : 'runtime-setFromObject';
+         const size = new THREE.Vector3();
+         const center = new THREE.Vector3();
+         bounds.getSize(size);
+@@ -1235,9 +1266,12 @@
+         const normalizationScale = this.authoredCursorWorldSize / authoredSpan;
+         instance.scale.multiplyScalar(normalizationScale);
+         instance.updateMatrixWorld(true);
+-        bounds.setFromObject(instance);
++        bounds = certifiedBounds
++            ? certifiedBounds.clone().applyMatrix4(instance.matrixWorld)
++            : bounds.setFromObject(instance);
+         bounds.getCenter(center);
+         instance.position.sub(center);
++        instance.userData.jamosXRNativeCursorBoundsSource = boundsSource;
+         instance.updateMatrixWorld(true);
+         this.authoredCursorModelRoot.clear();
+         this.authoredCursorModelRoot.add(instance);
+--- a/src/xr/input/XRRetroMouseAtlasFlipbookPlayer.js
++++ b/src/xr/input/XRRetroMouseAtlasFlipbookPlayer.js
+@@ -46,7 +46,7 @@
+     };
+ }
+ function materialForAtlas(texture, options) {
+-    return new THREE.MeshBasicMaterial({
++    const material = new THREE.MeshBasicMaterial({
+         map: texture,
+         color: 0xffffff,
+         transparent: true,
+@@ -56,6 +56,9 @@
+         depthWrite: false,
+         side: THREE.DoubleSide,
+     });
++    material.forceSinglePass = true;
++    material.userData.jamosXRTransparentSinglePassCertification = 'PASS69.509-XRRetroMouseAtlasFlipbookPlayer-explicit-PlaneGeometry';
++    return material;
+ }
+ function disposeObjectMaterial(material) {
+     if (Array.isArray(material)) {
+--- a/src/xr/presenters/XRAuthoredMeshGroupPresenter.js
++++ b/src/xr/presenters/XRAuthoredMeshGroupPresenter.js
+@@ -102,6 +102,9 @@
+     getReady() { return this.loadState === 'loaded'; }
+     getFailed() { return this.loadState === 'failed'; }
+     getInstance() { return this.instance; }
++    getCertifiedLocalBounds() {
++        return sharedJamOSXRAssetRegistry.getCertifiedLocalBounds(this.opts.assetId);
++    }
+     dispose() {
+         // PASS69.125 (C-10): advancing the epoch invalidates every in-flight load;
+         // a late completion observes the mismatch and discards itself.
+--- a/src/xr/presenters/XRExperienceModeMeshPanelPresenter.js
++++ b/src/xr/presenters/XRExperienceModeMeshPanelPresenter.js
+@@ -51,6 +51,19 @@
+     });
+     return hasBounds && !out.isEmpty() ? out : null;
+ }
++function boxFromCertifiedLocalBounds(certified) {
++    const min = certified?.min;
++    const max = certified?.max;
++    if (!Array.isArray(min) || !Array.isArray(max) || min.length < 3 || max.length < 3)
++        return null;
++    if (![...min.slice(0, 3), ...max.slice(0, 3)].every(Number.isFinite))
++        return null;
++    const box = new THREE.Box3(
++        new THREE.Vector3(min[0], min[1], min[2]),
++        new THREE.Vector3(max[0], max[1], max[2]),
++    );
++    return box.isEmpty() ? null : box;
++}
+ function normalizeName(value) {
+     return String(value || '').trim().toLowerCase().replace(/[_-]+/g, ' ').replace(/\s+/g, ' ');
+ }
+@@ -517,7 +530,10 @@
+         this.centeringRoot.quaternion.identity();
+         this.centeringRoot.scale.setScalar(1);
+         this.root.updateWorldMatrix(true, true);
+-        const bounds = getBoundsRelativeTo(this.instance, this.centeringRoot);
++        const certifiedLocalBounds = this.authored.getCertifiedLocalBounds?.() ?? null;
++        const certifiedBounds = boxFromCertifiedLocalBounds(certifiedLocalBounds);
++        const bounds = certifiedBounds ?? getBoundsRelativeTo(this.instance, this.centeringRoot);
++        const boundsSource = certifiedBounds ? 'build-time-bounds-atlas' : 'runtime-relative-mesh-traversal';
+         if (!bounds)
+             return false;
+         const size = bounds.getSize(new THREE.Vector3());
+@@ -528,6 +544,9 @@
+         this.centeringRoot.position.set(-center.x, -center.y, -center.z);
+         this.placementRoot.scale.setScalar(scale);
+         this.root.updateWorldMatrix(true, true);
++        // Keep the exact authored world-bounds diagnostic on the historical live-tree
++        // traversal. The atlas only replaces the local fit traversal, never runtime
++        // world-space diagnostic truth under arbitrary overlay-slot transforms.
+         const worldBounds = new THREE.Box3().setFromObject(this.instance);
+         const worldSize = worldBounds.getSize(new THREE.Vector3());
+         const worldCenter = worldBounds.getCenter(new THREE.Vector3());
+@@ -545,6 +564,7 @@
+             center: worldCenter.toArray(),
+         };
+         this.root.userData.jamosXREnvironmentalPanelRawBounds = this.rawAuthoredBounds;
++        this.root.userData.jamosXREnvironmentalPanelBoundsSource = boundsSource;
+         this.root.userData.jamosXREnvironmentalPanelFittedScale = scale;
+         this.root.userData.jamosXREnvironmentalPanelWorldBoundsAfterFit = this.worldBoundsAfterFit;
+         this.root.userData.jamosXREnvironmentalPanelCenteringSpace = 'XREnvironmentalModeCenteringRoot-local-space';
+--- a/src/xr/XRNativeSceneVisuals.js
++++ b/src/xr/XRNativeSceneVisuals.js
+@@ -145,6 +145,8 @@
+             side: THREE.DoubleSide,
+             toneMapped: false,
+         });
++        this.backdropMat.forceSinglePass = true;
++        this.backdropMat.userData.jamosXRTransparentSinglePassCertification = 'PASS69.509-XRNativeSceneVisuals-backdrop-explicit-PlaneGeometry';
+         this.backdrop = new THREE.Mesh(this.backdropGeo, this.backdropMat);
+         this.backdrop.frustumCulled = false;
+         this.backdrop.renderOrder = -48;
+--- a/src/xr/ImmersiveCardRailXR.js
++++ b/src/xr/ImmersiveCardRailXR.js
+@@ -7830,6 +7830,8 @@
+             });
+             this.runtimeTextures.add(titleTex);
+             const titleMat = this.trackMaterial(new THREE.MeshBasicMaterial({ map: titleTex, transparent: true, opacity: projectsSectionTextLayout ? 0.82 : 1, depthWrite: false, depthTest: false, toneMapped: false, side: THREE.DoubleSide }));
++            titleMat.forceSinglePass = true;
++            titleMat.userData.jamosXRTransparentSinglePassCertification = 'PASS69.509-generated-card-title-explicit-PlaneGeometry';
+             const titleW = this.opts.cardWidth * (projectsSectionTextLayout ? 0.70 : 0.78);
+             const titleH = titleW * (titleTextureHeight / titleTextureWidth);
+             title = new THREE.Mesh(this.trackGeometry(new THREE.PlaneGeometry(titleW, titleH)), titleMat);
+@@ -7876,6 +7878,8 @@
+             });
+             this.runtimeTextures.add(subTex);
+             const subMat = this.trackMaterial(new THREE.MeshBasicMaterial({ map: subTex, transparent: true, opacity: 1, depthWrite: false, depthTest: false, toneMapped: false, side: THREE.DoubleSide }));
++            subMat.forceSinglePass = true;
++            subMat.userData.jamosXRTransparentSinglePassCertification = 'PASS69.509-generated-card-subtitle-explicit-PlaneGeometry';
+             const subW = this.opts.cardWidth * 0.82;
+             const subH = subW * (192 / 1024);
+             sub = new THREE.Mesh(this.trackGeometry(new THREE.PlaneGeometry(subW, subH)), subMat);
+@@ -7913,6 +7917,8 @@
+             });
+             this.runtimeTextures.add(descTex);
+             const descMat = this.trackMaterial(new THREE.MeshBasicMaterial({ map: descTex, transparent: true, opacity: 0.0, depthWrite: false, depthTest: false, toneMapped: false, side: THREE.DoubleSide }));
++            descMat.forceSinglePass = true;
++            descMat.userData.jamosXRTransparentSinglePassCertification = 'PASS69.509-generated-card-description-explicit-PlaneGeometry';
+             const descW = this.opts.cardWidth * 0.86;
+             const descH = descW * (descriptionTextureHeight / 1024);
+             desc = new THREE.Mesh(this.trackGeometry(new THREE.PlaneGeometry(descW, descH)), descMat);

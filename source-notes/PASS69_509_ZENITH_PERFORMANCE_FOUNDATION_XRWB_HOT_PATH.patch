@@ -1,0 +1,333 @@
+--- /mnt/data/pass69_509_work/srcpkg/src/main.js.pass69_508_backup	2026-08-26 14:58:30.571804703 +0000
++++ /mnt/data/pass69_509_work/srcpkg/src/main.js	2026-08-26 14:58:31.807793367 +0000
+@@ -39570,16 +39570,49 @@
+     const pairADeclared = Number.isFinite(Number(axes?.[2])) || Number.isFinite(Number(axes?.[3]));
+     return pairADeclared ? pairA : pairB;
+ }
+-// Developer-only logging flag for strict Quest/HMD controller surface diagnostics.
+-// Generic Bluetooth/Xbox/PlayStation gamepad support is disabled/out-of-scope.
+-// window.__JAMOS_XR_BROWSER_QUEST_INPUT_DIAGNOSTICS__ is the authoritative
+-// runtime snapshot for xr-browser-web Quest controller input.
++// Developer-only diagnostics for strict Quest/HMD controller surface input.
++// PASS69.509 ZENITH PERFORMANCE FOUNDATION:
++// production polling keeps only the small live state needed by runtime reports.
++// Expensive forensic snapshots (axes/button copies, nested objects, pointer trace)
++// are built only when diagnostics are explicitly enabled or requested on demand.
++// Generic Bluetooth/Xbox/PlayStation gamepad support remains disabled/out-of-scope.
+ const ENABLE_XR_BROWSER_GAMEPAD_DIAGNOSTICS = false;
+-function updateXRBrowserQuestInputDiagnostics(rawPads, filteredPads) {
+-    xrBrowserWebInputDiagnosticsRuntime.questControllerSurfaceAxesAvailable = filteredPads.length > 0;
+-    xrBrowserWebInputDiagnosticsRuntime.questControllerSurfaceAxesSource = filteredPads.length > 0 ? 'strict-hmd-controller-candidate' : 'none';
++function isXRBrowserWebInputDiagnosticsEnabled() {
++    if (ENABLE_XR_BROWSER_GAMEPAD_DIAGNOSTICS)
++        return true;
++    try {
++        return window.__JAMOS_ENABLE_XR_BROWSER_INPUT_DIAGNOSTICS__ === true;
++    }
++    catch {
++        return false;
++    }
++}
++function syncXRBrowserQuestSurfacePadIds(filteredPads) {
++    const current = xrBrowserWebInputDiagnosticsRuntime.lastQuestSurfacePadIds;
++    if (current.length === filteredPads.length) {
++        let identical = true;
++        for (let i = 0; i < filteredPads.length; i++) {
++            if (current[i] !== String(filteredPads[i]?.id ?? 'unknown')) {
++                identical = false;
++                break;
++            }
++        }
++        if (identical)
++            return;
++    }
++    const next = new Array(filteredPads.length);
++    for (let i = 0; i < filteredPads.length; i++)
++        next[i] = String(filteredPads[i]?.id ?? 'unknown');
++    xrBrowserWebInputDiagnosticsRuntime.lastQuestSurfacePadIds = next;
++}
++function updateXRBrowserQuestInputDiagnostics(rawPads, filteredPads, forceSnapshot = false) {
++    const questSurfaceAvailable = filteredPads.length > 0;
++    xrBrowserWebInputDiagnosticsRuntime.questControllerSurfaceAxesAvailable = questSurfaceAvailable;
++    xrBrowserWebInputDiagnosticsRuntime.questControllerSurfaceAxesSource = questSurfaceAvailable ? 'strict-hmd-controller-candidate' : 'none';
+     xrBrowserWebInputDiagnosticsRuntime.genericGamepadPathActive = false;
+-    xrBrowserWebInputDiagnosticsRuntime.lastQuestSurfacePadIds = filteredPads.map((pad) => String(pad.id ?? 'unknown'));
++    syncXRBrowserQuestSurfacePadIds(filteredPads);
++    if (!forceSnapshot && !isXRBrowserWebInputDiagnosticsEnabled())
++        return null;
+     const snapshot = {
+         kind: 'quest-controller-input-diagnostics',
+         genericGamepadSupport: 'disabled-out-of-scope',
+@@ -39611,8 +39644,8 @@
+                 : null,
+         },
+         pointerTrace: xrBrowserWebInputDiagnosticsRuntime.lastPointerTrace,
+-        questControllerSurfaceAxesAvailable: filteredPads.length > 0,
+-        questControllerSurfaceAxesNote: filteredPads.length > 0
++        questControllerSurfaceAxesAvailable: questSurfaceAvailable,
++        questControllerSurfaceAxesNote: questSurfaceAvailable
+             ? 'Quest/HMD controller-like axes were exposed by browser surface.'
+             : 'No strict Quest/HMD controller axes exposed by browser surface. Quest ray/select may still work through DOM pointer/click events.',
+         pads: rawPads.map((pad) => pad ? {
+@@ -39634,12 +39667,13 @@
+         window.__JAMOS_XR_BROWSER_GAMEPAD_DIAGNOSTICS__ = { retired: true, message: 'Generic external gamepad support is disabled for Jam OS xr-browser-web navigation. Use Quest controller diagnostics instead.', questInput: snapshot };
+     }
+     catch { }
+-    if (ENABLE_XR_BROWSER_GAMEPAD_DIAGNOSTICS) {
++    if (isXRBrowserWebInputDiagnosticsEnabled()) {
+         try {
+             console.debug('[JamOS][XR-browser-web Quest controller input]', snapshot);
+         }
+         catch { }
+     }
++    return snapshot;
+ }
+ function isXRBrowserWebQuestControllerCandidate(input) {
+     if (!input)
+@@ -39664,6 +39698,14 @@
+     updateXRBrowserQuestInputDiagnostics(rawPads, pads);
+     return pads;
+ }
++try {
++    window.__JAMOS_CAPTURE_XR_BROWSER_QUEST_INPUT_DIAGNOSTICS__ = () => {
++        const rawPads = Array.from(navigator.getGamepads?.() ?? []);
++        const pads = rawPads.filter(isXRBrowserWebQuestControllerCandidate);
++        return updateXRBrowserQuestInputDiagnostics(rawPads, pads, true);
++    };
++}
++catch { }
+ function findXRBrowserWebQuestControllerPad(hand, pads, consumed) {
+     const direct = pads.find((pad) => !consumed.has(pad) && String((pad.hand ?? pad.handedness ?? '')).toLowerCase() === hand);
+     if (direct) {
+@@ -45242,12 +45284,26 @@
+     }
+     catch { }
+ }
+-function updateXRWebControllerPointer(state, railBridge, now) {
++function updateXRWebControllerPointer(state, railBridge, now, semanticHitTestingEnabled = true) {
+     const pointer = xrWebControllerInputRuntime.pointers[state.hand];
+     const biasX = THREE.MathUtils.clamp(state.axesX * 0.08, -0.08, 0.08);
+     const biasY = THREE.MathUtils.clamp(-state.axesY * 0.06, -0.06, 0.06);
+     pointer.ndc.set(THREE.MathUtils.clamp(getXRWebPointerBaseX(state.hand) + biasX, -0.45, 0.45), THREE.MathUtils.clamp(biasY, -0.32, 0.32));
+     pointer.raycaster.setFromCamera(pointer.ndc, camera);
++    // PASS69.509: while the already-authoritative joystick lease owns navigation,
++    // hover semantics are intentionally dormant. Keep pose/NDC current for the
++    // existing controller overlay, but do not run a semantic raycast whose result
++    // would immediately be discarded. The preserved cursor remains at its last
++    // valid point until neutral return re-arms the existing hover stabilizer.
++    if (!semanticHitTestingEnabled) {
++        pointer.hover = null;
++        if (state.connected && (state.trigger.justPressed || state.trigger.pressed ||
++            state.grip.justPressed || state.grip.pressed ||
++            Math.abs(state.axesX) > 0.15 || Math.abs(state.axesY) > 0.15)) {
++            pointer.lastInteractionMs = now;
++        }
++        return null;
++    }
+     const rawHover = state.connected ? getXRWebHoverSemantic(railBridge, pointer.raycaster) : null;
+     pointer.hover = state.connected ? resolveXRWebBufferedHover(rawHover, now, state.hand) : null;
+     submitXRBrowserCursorInputFromHover(railBridge, pointer.raycaster, pointer.hover, pointer.hover ? 'hover-move' : 'hover-end', state.hand);
+@@ -45529,6 +45585,8 @@
+ // (Runtime state is declared earlier near xrWebControllerInputRuntime.)
+ // =============================================================================
+ function recordXRBrowserPointerTrace(event, eligible, withinRenderer, rejectedReason = null) {
++    if (!isXRBrowserWebInputDiagnosticsEnabled())
++        return;
+     const target = event.target;
+     const trace = {
+         type: event.type,
+@@ -45597,7 +45655,7 @@
+         return false;
+     }
+ }
+-function isXRWebDomPointerEligibleEvent(event) {
++function isXRWebDomPointerEligibleEvent(event, surfacePoint) {
+     if (!isXRBrowserWebRuntimeMode() || getJamOSActiveSurfaceMode() !== 'xr-browser-web') {
+         recordXRBrowserPointerTrace(event, false, false, 'surface-mode-not-xr-browser-web');
+         return false;
+@@ -45620,7 +45678,6 @@
+         recordXRBrowserPointerTrace(event, false, false, 'non-quest-browser-controller-pointer-rejected');
+         return false;
+     }
+-    const surfacePoint = resolveXRBrowserWebSurfacePoint(event);
+     const withinRenderer = !!surfacePoint?.insideRenderer;
+     if (shouldExcludeXRBrowserWebPointerTarget(target)) {
+         clearXRWebDomPointerFallbackState();
+@@ -45644,6 +45701,17 @@
+         : '';
+     return `${tag}${id ? '#' + id : ''}${klass ? '.' + klass.slice(0, 80) : ''}`;
+ }
++const xrWebDomPointerSurfacePointScratch = {
++    clientX: 0,
++    clientY: 0,
++    rendererRect: null,
++    localX: 0,
++    localY: 0,
++    ndcX: 0,
++    ndcY: 0,
++    insideRenderer: false,
++    targetElement: null,
++};
+ function resolveXRBrowserWebSurfacePoint(event) {
+     if (!renderer?.domElement)
+         return null;
+@@ -45660,35 +45728,30 @@
+         clientY >= rect.top && clientY <= rect.bottom;
+     if (!insideRenderer)
+         return null;
+-    const localX = clientX - rect.left;
+-    const localY = clientY - rect.top;
+-    const ndc = new THREE.Vector2((localX / width) * 2 - 1, -((localY / height) * 2 - 1));
+-    const winW = window.innerWidth || document.documentElement.clientWidth || width || 1;
+-    const winH = window.innerHeight || document.documentElement.clientHeight || height || 1;
+-    const oldWindowNdc = new THREE.Vector2((clientX / winW) * 2 - 1, -((clientY / winH) * 2 - 1));
++    const point = xrWebDomPointerSurfacePointScratch;
++    point.clientX = clientX;
++    point.clientY = clientY;
++    point.rendererRect = rect;
++    point.localX = clientX - rect.left;
++    point.localY = clientY - rect.top;
++    point.ndcX = (point.localX / width) * 2 - 1;
++    point.ndcY = -((point.localY / height) * 2 - 1);
++    point.insideRenderer = true;
++    point.targetElement = event.target instanceof Element ? event.target : null;
++    return point;
++}
++function captureXRBrowserWebPointerDiagnostics(event, surfacePoint) {
++    if (!isXRBrowserWebInputDiagnosticsEnabled())
++        return;
++    const width = Number(surfacePoint.rendererRect?.width) || 1;
++    const height = Number(surfacePoint.rendererRect?.height) || 1;
++    const winW = window.innerWidth || document.documentElement.clientWidth || width;
++    const winH = window.innerHeight || document.documentElement.clientHeight || height;
+     let stack = [];
+     try {
+-        stack = document.elementsFromPoint(clientX, clientY).slice(0, 8).map((el) => summarizeXRBrowserElement(el));
++        stack = document.elementsFromPoint(surfacePoint.clientX, surfacePoint.clientY).slice(0, 8).map((el) => summarizeXRBrowserElement(el));
+     }
+     catch { }
+-    return {
+-        clientX,
+-        clientY,
+-        rendererRect: rect,
+-        localX,
+-        localY,
+-        ndc,
+-        oldWindowNdc,
+-        insideRenderer,
+-        targetElement: event.target instanceof Element ? event.target : null,
+-        elementStack: stack,
+-    };
+-}
+-function updateXRWebDomPointerNDC(event) {
+-    const surfacePoint = resolveXRBrowserWebSurfacePoint(event);
+-    if (!surfacePoint)
+-        return false;
+-    xrWebDomPointerRuntime.ndc.copy(surfacePoint.ndc);
+     try {
+         window.__JAMOS_XR_BROWSER_WEB_LAST_POINTER_TRACE__ = {
+             type: event.type,
+@@ -45711,12 +45774,12 @@
+             },
+             localX: surfacePoint.localX,
+             localY: surfacePoint.localY,
+-            ndcX: surfacePoint.ndc.x,
+-            ndcY: surfacePoint.ndc.y,
+-            oldWindowNdcX: surfacePoint.oldWindowNdc.x,
+-            oldWindowNdcY: surfacePoint.oldWindowNdc.y,
++            ndcX: surfacePoint.ndcX,
++            ndcY: surfacePoint.ndcY,
++            oldWindowNdcX: (surfacePoint.clientX / winW) * 2 - 1,
++            oldWindowNdcY: -((surfacePoint.clientY / winH) * 2 - 1),
+             target: summarizeXRBrowserElement(surfacePoint.targetElement),
+-            elementStack: surfacePoint.elementStack,
++            elementStack: stack,
+             timestamp: (() => { try {
+                 return performance.now();
+             }
+@@ -45726,6 +45789,21 @@
+         };
+     }
+     catch { }
++}
++function updateXRWebDomPointerNDC(event, surfacePoint) {
++    if (!surfacePoint)
++        return false;
++    xrWebDomPointerRuntime.ndc.set(surfacePoint.ndcX, surfacePoint.ndcY);
++    captureXRBrowserWebPointerDiagnostics(event, surfacePoint);
++    return true;
++}
++const xrWebDomPointerProcessedEvents = new WeakSet();
++function claimXRWebDomPointerEvent(event) {
++    if (!event || (typeof event !== 'object' && typeof event !== 'function'))
++        return true;
++    if (xrWebDomPointerProcessedEvents.has(event))
++        return false;
++    xrWebDomPointerProcessedEvents.add(event);
+     return true;
+ }
+ function installXRWebDomPointerFallback() {
+@@ -45735,38 +45813,48 @@
+         return;
+     xrWebDomPointerRuntime.installed = true;
+     const onPointerMove = (event) => {
++        if (!claimXRWebDomPointerEvent(event))
++            return;
+         if (!xrWebControllerInputRuntime.enabled)
+             return;
+         if (!shouldAllowXRBrowserControllerInput())
+             return;
+-        if (!isXRWebDomPointerEligibleEvent(event))
++        const surfacePoint = resolveXRBrowserWebSurfacePoint(event);
++        if (!isXRWebDomPointerEligibleEvent(event, surfacePoint))
+             return;
+-        if (!updateXRWebDomPointerNDC(event))
++        if (!updateXRWebDomPointerNDC(event, surfacePoint))
+             return;
+         xrWebDomPointerRuntime.active = true;
+         xrWebDomPointerRuntime.lastInteractionMs = performance.now();
+     };
+     const onPointerDown = (event) => {
++        if (!claimXRWebDomPointerEvent(event))
++            return;
+         if (!xrWebControllerInputRuntime.enabled)
+             return;
+         if (!shouldAllowXRBrowserControllerInput())
+             return;
+-        if (!isXRWebDomPointerEligibleEvent(event))
++        const surfacePoint = resolveXRBrowserWebSurfacePoint(event);
++        if (!isXRWebDomPointerEligibleEvent(event, surfacePoint))
+             return;
+-        if (!updateXRWebDomPointerNDC(event))
++        if (!updateXRWebDomPointerNDC(event, surfacePoint))
+             return;
+         xrWebDomPointerRuntime.active = true;
+         xrWebDomPointerRuntime.pressed = true;
+         xrWebDomPointerRuntime.justPressed = true;
+         xrWebDomPointerRuntime.lastInteractionMs = performance.now();
+     };
+-    const onPointerUp = (_event) => {
++    const onPointerUp = (event) => {
++        if (!claimXRWebDomPointerEvent(event))
++            return;
+         // Do not clear justPressed here. Fast Quest ray clicks can complete between
+         // animation frames; pollXRWebDomPointerFallback is the consumer that clears
+         // the rising edge after it has actually submitted hover/select.
+         xrWebDomPointerRuntime.pressed = false;
+     };
+-    const onPointerCancel = (_event) => {
++    const onPointerCancel = (event) => {
++        if (!claimXRWebDomPointerEvent(event))
++            return;
+         xrWebDomPointerRuntime.pressed = false;
+         xrWebDomPointerRuntime.justPressed = false;
+         xrWebDomPointerRuntime.active = false;
+@@ -46072,7 +46160,7 @@
+         : (domPointerPreHandled || pollXRWebDomPointerFallback(now));
+     if (!domPointerHandled) {
+         for (const state of states)
+-            updateXRWebControllerPointer(state, railBridge, now);
++            updateXRWebControllerPointer(state, railBridge, now, !joystickLeaseActive);
+         updateXRBrowserWebDualControllerCursorOverlay(states, 'controller-ray-endpoints');
+         if (joystickLeaseActive) {
+             xrWebControllerInputRuntime.hoverHand = null;

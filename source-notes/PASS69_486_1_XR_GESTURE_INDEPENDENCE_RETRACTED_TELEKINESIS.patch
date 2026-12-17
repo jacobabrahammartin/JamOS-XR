@@ -1,0 +1,233 @@
+--- a/src/xr/hands/XRHandRayPointerSystem.js
++++ b/src/xr/hands/XRHandRayPointerSystem.js
+@@ -1,6 +1,13 @@
+ import * as THREE from "three";
+ 
+ export const XR_HAND_RAY_INTERACTION_TYPE = "hand-ray";
++export const XR_HAND_RAIL_GESTURE_INTERACTION_TYPE = "hand-rail-gesture";
++
++export const XR_HAND_RAY_PARTICIPATION = Object.freeze({
++    DORMANT: "dormant",
++    RAIL_GESTURE_ONLY: "rail-gesture-only",
++    GENERAL: "general",
++});
+ 
+ const RAY_MAX_DISTANCE_METERS = 8.0;
+ const SCROLL_COMMIT_METERS = 0.030;
+@@ -53,6 +60,7 @@
+         hoverRetained: false,
+         pointerPhase: "extended",
+         previousPointerPhase: "extended",
++        participation: XR_HAND_RAY_PARTICIPATION.GENERAL,
+         transitionVisualStartPoint: new THREE.Vector3(),
+         transitionVisualStartQuaternion: new THREE.Quaternion(),
+         transitionVisualStartScale: 1,
+@@ -200,16 +208,20 @@
+             pinchInfluence: record.pinchInfluence,
+             hoverRetained: record.hoverRetained,
+             pointerPhase: record.pointerPhase,
++            participation: record.participation,
+             projectLayer: record.target?.handRayProject?.layer ?? null,
+         }));
+     }
+ 
+-    update(handState, aimState, pointerState, confirmState, scopeRoots, registry, arbiter, queue, dt = 1 / 72, nowMs = performance.now(), blocked = false) {
++    update(handState, aimState, pointerState, confirmState, scopeRoots, registry, arbiter, queue, dt = 1 / 72, nowMs = performance.now(), blocked = false, participation = XR_HAND_RAY_PARTICIPATION.GENERAL) {
+         const record = this.getRecord(handState?.handedness);
+         if (!record)
+             return null;
+ 
+         const pointerPhase = pointerState?.phase ?? "extended";
++        const railGestureOnly = participation === XR_HAND_RAY_PARTICIPATION.RAIL_GESTURE_ONLY;
++        const dormant = participation === XR_HAND_RAY_PARTICIPATION.DORMANT;
++        record.participation = participation;
+         record.previousPointerPhase = record.pointerPhase;
+         record.pointerPhase = pointerPhase;
+ 
+@@ -219,12 +231,14 @@
+             return null;
+         }
+ 
+-        // PASS69.483 genuine pointer dormancy. The wearable ring remains visible,
+-        // while distance aim/raycast/hover work is skipped entirely.
+-        if (pointerPhase === "retracted") {
++        // PASS69.486.1: pointer lifecycle controls the user-facing/general distance
++        // lane, not the Rail gesture vocabulary. A retracted hand can temporarily
++        // participate in a tightly fenced Rail-only acquisition lane while the
++        // visible beam/general hover remain dormant.
++        if (dormant || (pointerPhase === "retracted" && !railGestureOnly)) {
+             if (record.captured)
+-                this.cancelCapture(record, arbiter, nowMs, "pointer-retracted-capture-safety");
+-            this.cancelPendingAndHover(record, arbiter, queue, nowMs, "pointer-retracted");
++                this.cancelCapture(record, arbiter, nowMs, "pointer-dormant-capture-safety");
++            this.cancelPendingAndHover(record, arbiter, queue, nowMs, "pointer-dormant");
+             this.clearAimDiagnostics(record);
+             this.updatePointerVisual(record, pointerState, false, false);
+             return null;
+@@ -282,7 +296,7 @@
+                 this.updateCapturedTelekinesis(record, handState, arbiter, queue, nowMs);
+             else
+                 this.updateCapturedScroll(record, handState, arbiter, queue, nowMs);
+-            this.updatePointerVisual(record, pointerState, true, true);
++            this.updatePointerVisual(record, pointerState, railGestureOnly ? false : true, railGestureOnly ? false : true);
+             return record.target;
+         }
+ 
+@@ -296,11 +310,16 @@
+             this.cancelPendingAndHover(record, arbiter, queue, nowMs, "near-interaction-wins");
+             if (pointerPhase === "extending")
+                 this.updatePointerVisual(record, pointerState, false, true);
++            else if (railGestureOnly)
++                this.updatePointerVisual(record, pointerState, false, false);
+             else
+                 this.hideVisual(record.handedness);
+             return null;
+         }
+ 
++        if (railGestureOnly)
++            return this.updateRailGestureOnly(record, handState, pointerState, scopeRoots, registry, arbiter, queue, nowMs);
++
+         // A precision thumb+middle confirmation uses the already-established hover
+         // before any fresh query, mirroring controller aim + trigger semantics.
+         let confirmConsumed = false;
+@@ -410,6 +429,54 @@
+         return target;
+     }
+ 
++    updateRailGestureOnly(record, handState, pointerState, scopeRoots, registry, arbiter, queue, nowMs) {
++        // Never leak general hover/pending state into the gesture-only lane.
++        if (!record.captured)
++            this.cancelPendingAndHover(record, arbiter, queue, nowMs, "rail-gesture-only-enter");
++
++        registry?.raycastRegisteredTargets?.(
++            this.raycaster,
++            scopeRoots ?? [],
++            this.hitScratch,
++            "hand",
++            XR_HAND_RAIL_GESTURE_INTERACTION_TYPE,
++        );
++        const hit = this.hitScratch[0] ?? null;
++        const target = hit?.target ?? null;
++        const telekinesis = target?.handRayTelekinesis ?? null;
++        if (!target || !telekinesis || !this.targetEligible(target, handState)) {
++            record.target = null;
++            record.targetId = null;
++            record.object = null;
++            record.phase = "idle";
++            record.hoverActive = false;
++            this.updatePointerVisual(record, pointerState, false, false);
++            return null;
++        }
++
++        record.target = target;
++        record.targetId = target.id;
++        record.object = hit.object;
++        record.hitPoint.copy(hit.point);
++        record.hoverActive = false;
++        record.phase = "idle";
++
++        // In this restricted lane the pinch may already be held by the time the
++        // focused card is acquired, so capture from the current physical pinch
++        // rather than requiring a one-frame pinchJustStarted edge.
++        if (handState?.pinch === true || handState?.pinchJustStarted === true)
++            this.beginPinch(record, handState, arbiter, queue, nowMs);
++
++        if (!record.captured) {
++            record.target = null;
++            record.targetId = null;
++            record.object = null;
++            record.phase = "idle";
++        }
++        this.updatePointerVisual(record, pointerState, false, false);
++        return record.captured ? target : null;
++    }
++
+     applyResolvedAim(record, aimState) {
+         if (!aimState || aimState.handedness !== record.handedness || aimState.phase === "unavailable")
+             return false;
+--- a/src/xr/hands/XRImmersiveHandRuntimeAuthority.js
++++ b/src/xr/hands/XRImmersiveHandRuntimeAuthority.js
+@@ -3,7 +3,7 @@
+ import { XRPhysicalPokeSystem } from "./XRPhysicalPokeSystem.js";
+ import { XRImmersiveCardRailHandInteraction } from "./XRImmersiveCardRailHandInteraction.js";
+ import { XRHolographicHandRenderer } from "./XRHolographicHandRenderer.js";
+-import { XRHandRayPointerSystem, XR_HAND_RAY_INTERACTION_TYPE } from "./XRHandRayPointerSystem.js";
++import { XRHandRayPointerSystem, XR_HAND_RAY_INTERACTION_TYPE, XR_HAND_RAIL_GESTURE_INTERACTION_TYPE, XR_HAND_RAY_PARTICIPATION } from "./XRHandRayPointerSystem.js";
+ import { XRIndexAimResolver } from "./XRIndexAimResolver.js";
+ import { XRStructuralPointerFrameResolver } from "./XRStructuralPointerFrameResolver.js";
+ import { XRHandPointerLifecycleAuthority } from "./XRHandPointerLifecycleAuthority.js";
+@@ -14,6 +14,7 @@
+ const DIRECT_POKE_TYPE = "direct-poke";
+ const SHARED_BOTTOM_IDS = new Set(["switchGrid", "switchRail", "immersiveRail", "spatialRail", "back"]);
+ const EMPTY_ROOTS = Object.freeze([]);
++const RAIL_GESTURE_AIM_POINTER_STATE = Object.freeze({ phase: "extended" });
+ 
+ const PROFILE = Object.freeze({
+     spatialCard: Object.freeze({
+@@ -437,11 +438,27 @@
+             // hand/direct/gesture sampling alive while the expensive distance aim
+             // lane sleeps. Left and right states remain fully independent.
+             const pointerState = this.pointerLifecycle.update(hand, rayCaptured, nowMs);
+-            const distanceAimAwake = this.pointerLifecycle.requiresDistanceAim(pointerState);
+-            const structuralPointerFrame = distanceAimAwake
+-                ? this.structuralPointerFrame.resolve(hand, pointerState, nowMs)
++            const generalDistanceAimAwake = this.pointerLifecycle.requiresDistanceAim(pointerState);
++            const rail = this.gestures.getRailObject?.() ?? null;
++            const railGestureAimRequested = !generalDistanceAimAwake && (
++                rayCaptured
++                    ? this.gestures.isTelekinesisCaptureValid(hand, rail, -1)
++                    : (hand?.pinch === true || hand?.pinchJustStarted === true)
++                        && this.gestures.isTelekinesisEligible(hand, rail, -1)
++            );
++            const rayParticipation = generalDistanceAimAwake
++                ? XR_HAND_RAY_PARTICIPATION.GENERAL
++                : railGestureAimRequested
++                    ? XR_HAND_RAY_PARTICIPATION.RAIL_GESTURE_ONLY
++                    : XR_HAND_RAY_PARTICIPATION.DORMANT;
++            const aimAwake = rayParticipation !== XR_HAND_RAY_PARTICIPATION.DORMANT;
++            const aimPointerState = rayParticipation === XR_HAND_RAY_PARTICIPATION.RAIL_GESTURE_ONLY
++                ? RAIL_GESTURE_AIM_POINTER_STATE
++                : pointerState;
++            const structuralPointerFrame = aimAwake
++                ? this.structuralPointerFrame.resolve(hand, aimPointerState, nowMs)
+                 : this.structuralPointerFrame.suspend(handedness, nowMs);
+-            const indexAim = distanceAimAwake
++            const indexAim = aimAwake
+                 ? this.indexAim.resolve(hand, structuralPointerFrame, dt, nowMs)
+                 : this.indexAim.suspend(handedness, nowMs);
+             this.structuralPointerFrame.syncResolvedAim?.(handedness, indexAim);
+@@ -452,7 +469,7 @@
+             // distance ray, preserving the existing direct-poke/card semantics.
+             if (rayCaptured) {
+                 this.immersiveCards.cancelHand?.(handedness, this.events, nowMs, "hand-ray-scroll-capture-wins");
+-                this.handRay.update(hand, indexAim, pointerState, confirmState, roots, this.registry, this.arbiter, this.events, dt, nowMs, false);
++                this.handRay.update(hand, indexAim, pointerState, confirmState, roots, this.registry, this.arbiter, this.events, dt, nowMs, false, rayParticipation);
+                 continue;
+             }
+ 
+@@ -466,7 +483,7 @@
+                     nowMs,
+                     "direct-poke-control-contact-wins",
+                 );
+-                this.handRay.update(hand, indexAim, pointerState, confirmState, roots, this.registry, this.arbiter, this.events, dt, nowMs, true);
++                this.handRay.update(hand, indexAim, pointerState, confirmState, roots, this.registry, this.arbiter, this.events, dt, nowMs, true, rayParticipation);
+                 continue;
+             }
+ 
+@@ -474,7 +491,7 @@
+             const cardPhase = this.immersiveCards.getRecord?.(handedness)?.phase ?? "idle";
+             const cardOwns = cardPhase !== "idle";
+             const bilateralSuppressesRay = this.gestures.isBilateralHandRaySuppressed?.(handedness) === true;
+-            this.handRay.update(hand, indexAim, pointerState, confirmState, roots, this.registry, this.arbiter, this.events, dt, nowMs, cardOwns || bilateralSuppressesRay);
++            this.handRay.update(hand, indexAim, pointerState, confirmState, roots, this.registry, this.arbiter, this.events, dt, nowMs, cardOwns || bilateralSuppressesRay, rayParticipation);
+         }
+         this.gestures.updateBilateralBack(
+             gestureHands,
+@@ -677,6 +694,7 @@
+         target.acceptedInteractionTypes = Array.isArray(target.acceptedInteractionTypes) ? target.acceptedInteractionTypes.slice() : [];
+         appendUnique(target.acceptedModalities, "hand");
+         appendUnique(target.acceptedInteractionTypes, IMMERSIVE_CARD_HAND_TYPE);
++        appendUnique(target.acceptedInteractionTypes, XR_HAND_RAIL_GESTURE_INTERACTION_TYPE);
+         const cardIndex = Number(target.userData?.cardIndex);
+         target.immersiveHand = {
+             getLayout: () => rail.getLayout?.() ?? rail.getRequestedLayout?.() ?? "rail",

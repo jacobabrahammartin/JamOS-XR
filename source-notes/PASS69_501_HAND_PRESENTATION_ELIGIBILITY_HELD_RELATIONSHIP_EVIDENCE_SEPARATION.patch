@@ -1,0 +1,332 @@
+--- a/src/JamOSXRAdapter.js
++++ b/src/JamOSXRAdapter.js
+@@ -13,7 +13,6 @@
+ import { xrSafe } from "./xrSafe.js";
+ import { formatXRGridGapButtonLabel, formatXRGridGapReadout } from "./xr/developer/XRGridGapValueReadout.js";
+ import { XRDeveloperPanelHingeRig } from "./xr/developer/XRDeveloperPanelHingeRig.js";
+-import { XRHandPresenceMeshes } from "./XRHandPresenceMeshes.js";
+ import { cursorParams, XR_NATIVE_CURSOR_RIPPLE_AVAILABLE } from "./Settings.js";
+ import { XRNativeWaterRippleField } from "./xr/effects/XRNativeWaterRippleField.js";
+ import { XRInteractionTrailMesh } from "./xr/effects/XRInteractionTrailMesh.js";
+@@ -81,7 +80,6 @@
+     nativeCursorOwnerLastFrame = 'none';
+     bridge;
+     billboard;
+-    handPresence;
+     billboardLayer = new XRBillboardLayer();
+     rendererClearSnapshot = null;
+     panels = [];
+@@ -337,13 +335,9 @@
+                 const wasEnabled = lastAuthorityEnabled;
+                 lastAuthorityEnabled = nextEnabled;
+                 this.xrDiagnosticsEnabled = nextEnabled;
+-                // PASS69.473: XR Developer Mode owns only presentation visibility
+-                // for the existing hand spheres/skeleton diagnostics. Hiding them
+-                // never disables WebXR hand tracking or articulated-hand state.
+-                // PASS69.500R1 — XRHandPresenceMeshes is a legacy diagnostic presenter.
+-                // The authoritative holographic-hand runtime now owns hand presentation;
+-                // Developer Mode must not reactivate a second renderer-owned hand visual.
+-                this.handPresence?.setDebugVisible?.(false);
++                // PASS69.501 — Developer Mode may expose diagnostics from the
++                // authoritative immersive hand runtime, but no second hand presenter
++                // exists in this adapter anymore.
+                 this.immersiveHandRuntime?.setDebugVisible?.(nextEnabled);
+                 // addXRDeveloperModeListener emits the current state immediately.
+                 // Treat that as initialization only; runtime work belongs strictly to
+@@ -493,9 +487,6 @@
+         });
+         this.syncXRNativeCursorOwnershipState("constructor");
+         this.billboard = new XRBoxArtHorizonBackdrop();
+-        // PASS69.500R1 — keep the legacy presence helper lifecycle-safe but permanently
+-        // non-presenting. It no longer participates in immersive hand visual ownership.
+-        this.handPresence = new XRHandPresenceMeshes({ renderer: opts.renderer, scene: opts.scene, debugVisible: false });
+         this.installRealityBendDefaultProtections('constructor');
+         this.utilityStageProfile = this.uiRoot.getStagingProfile();
+         this.backdropRoot.name = "JamOSXRBackdropRoot";
+@@ -1227,7 +1218,6 @@
+         registry.protect(this.background?.root, `${reason}:background-root`);
+         registry.protect(this.billboardLayer?.root, `${reason}:billboard-layer`);
+         registry.protect(this.billboard?.plane, `${reason}:billboard-plane`);
+-        registry.protect(this.handPresence?.root, `${reason}:hand-presence`);
+         const controllers = this.input?.getControllerStates?.() ?? [];
+         for (const pointer of controllers) {
+             registry.protect(pointer?.group, `${reason}:controller-group`);
+@@ -1463,13 +1453,6 @@
+         this.uiRoot.clearUtilityPin();
+         this.background.root.visible = true;
+         this.uiRoot.root.visible = true;
+-        try {
+-            // PASS69.500R1 — do not install the legacy XRHandModelFactory presence
+-            // presenter. Remove any stale instance from a prior session/build instead.
+-            this.handPresence.setDebugVisible?.(false);
+-            this.handPresence.uninstall?.();
+-        }
+-        catch { }
+         this.startImmersiveHandRuntime(session);
+         this.spatialHudRoot.visible = true;
+         this.billboardLayer.root.visible = true;
+@@ -1600,11 +1583,7 @@
+         if (this.realityBendEnvironmentResponderRoot)
+             this.realityBendEnvironmentResponderRoot.visible = false;
+         this.realityBendRippleEffect?.setXRSessionActive?.(false, 'immersive-exit');
+-        // Uninstall hand presence meshes and reset input arbiter on session end.
+-        try {
+-            this.handPresence.uninstall();
+-        }
+-        catch { }
++        // Reset input arbiter on session end.
+         try {
+             this.bridge.getArbiter().reset();
+         }
+@@ -4482,7 +4461,6 @@
+         const controllerGroups = this.input.getControllerGroups();
+         this.background.dispose();
+         this.billboard.dispose();
+-        this.handPresence.dispose();
+         this.billboardLayer.dispose?.();
+         this.bridge.dispose?.();
+         this.input.dispose?.();
+--- a/src/xr/hands/XRHolographicHandRenderer.js
++++ b/src/xr/hands/XRHolographicHandRenderer.js
+@@ -25,6 +25,47 @@
+     DEGRADED: "degraded",
+     POSE_LOST: "pose-lost",
+ });
++const XR_HAND_SPATIAL_EVENT = Object.freeze({
++    CURRENT_FULL_POSE: "current-full-pose",
++    CURRENT_PARTIAL_POSE: "current-partial-pose",
++    CURRENT_POSE_LOST: "current-pose-lost",
++});
++const XR_HAND_SPATIAL_TRANSITIONS = Object.freeze({
++    [XR_HAND_SPATIAL_PHASE.AWAITING_CURRENT_POSE]: Object.freeze({
++        [XR_HAND_SPATIAL_EVENT.CURRENT_FULL_POSE]: XR_HAND_SPATIAL_PHASE.TRACKED,
++        [XR_HAND_SPATIAL_EVENT.CURRENT_PARTIAL_POSE]: XR_HAND_SPATIAL_PHASE.DEGRADED,
++        [XR_HAND_SPATIAL_EVENT.CURRENT_POSE_LOST]: XR_HAND_SPATIAL_PHASE.AWAITING_CURRENT_POSE,
++    }),
++    [XR_HAND_SPATIAL_PHASE.TRACKED]: Object.freeze({
++        [XR_HAND_SPATIAL_EVENT.CURRENT_FULL_POSE]: XR_HAND_SPATIAL_PHASE.TRACKED,
++        [XR_HAND_SPATIAL_EVENT.CURRENT_PARTIAL_POSE]: XR_HAND_SPATIAL_PHASE.DEGRADED,
++        [XR_HAND_SPATIAL_EVENT.CURRENT_POSE_LOST]: XR_HAND_SPATIAL_PHASE.POSE_LOST,
++    }),
++    [XR_HAND_SPATIAL_PHASE.DEGRADED]: Object.freeze({
++        [XR_HAND_SPATIAL_EVENT.CURRENT_FULL_POSE]: XR_HAND_SPATIAL_PHASE.TRACKED,
++        [XR_HAND_SPATIAL_EVENT.CURRENT_PARTIAL_POSE]: XR_HAND_SPATIAL_PHASE.DEGRADED,
++        [XR_HAND_SPATIAL_EVENT.CURRENT_POSE_LOST]: XR_HAND_SPATIAL_PHASE.POSE_LOST,
++    }),
++    [XR_HAND_SPATIAL_PHASE.POSE_LOST]: Object.freeze({
++        [XR_HAND_SPATIAL_EVENT.CURRENT_FULL_POSE]: XR_HAND_SPATIAL_PHASE.TRACKED,
++        [XR_HAND_SPATIAL_EVENT.CURRENT_PARTIAL_POSE]: XR_HAND_SPATIAL_PHASE.DEGRADED,
++        [XR_HAND_SPATIAL_EVENT.CURRENT_POSE_LOST]: XR_HAND_SPATIAL_PHASE.POSE_LOST,
++    }),
++});
++
++function resolveHandSpatialEvent(updatedJointCount) {
++    const count = Math.max(0, Number(updatedJointCount) || 0);
++    if (count >= XR_HAND_JOINTS.length)
++        return XR_HAND_SPATIAL_EVENT.CURRENT_FULL_POSE;
++    if (count > 0)
++        return XR_HAND_SPATIAL_EVENT.CURRENT_PARTIAL_POSE;
++    return XR_HAND_SPATIAL_EVENT.CURRENT_POSE_LOST;
++}
++
++function resolveHandSpatialPhase(previousPhase, spatialEvent) {
++    return XR_HAND_SPATIAL_TRANSITIONS[previousPhase]?.[spatialEvent]
++        ?? XR_HAND_SPATIAL_PHASE.AWAITING_CURRENT_POSE;
++}
+ 
+ function disposeMaterial(material) {
+     if (Array.isArray(material)) {
+@@ -42,7 +83,7 @@
+     return out;
+ }
+ 
+-// PASS69.502 — persistent hand renderer with natural controller grasp/release.
++// PASS69.501 — persistent hand renderer with natural controller grasp/release.
+ // Presentation never owns interaction. Usable live same-side XRHand joints always
+ // remain the articulation source whether the controller is approached, held, used,
+ // or released. The grasp solver supplies only bounded relationship correction;
+@@ -85,7 +126,6 @@
+             entry.lastPoseEpoch = -1;
+             entry.lastPoseSource = "none";
+             entry.spatialPhase = XR_HAND_SPATIAL_PHASE.AWAITING_CURRENT_POSE;
+-            entry.currentSessionPoseEstablished = false;
+         }
+     }
+ 
+@@ -184,7 +224,6 @@
+             lastPoseEpoch: -1,
+             lastPoseSource: "none",
+             spatialPhase: XR_HAND_SPATIAL_PHASE.AWAITING_CURRENT_POSE,
+-            currentSessionPoseEstablished: false,
+             presentationSample: {
+                 handedness: side,
+                 phase: "dematerialized",
+@@ -272,8 +311,14 @@
+ 
+         let poseSource = "withheld-no-current-pose";
+         let updatedJointCount = 0;
+-        const liveJointsUsable = this.controllerGrasp.hasUsableLiveHandJoints?.(state) === true;
+-        if (liveJointsUsable && this.controllerGrasp.applyTracked?.(entry, state, controller, nowMs)) {
++
++        // PASS69.501 — controller-held relationship evidence and hand spatial
++        // presentation eligibility are deliberately separate truths. Any current
++        // optical joint evidence may drive the hand visual; the grasp solver itself
++        // owns the stronger Lab snapshot required before controller-rooted palm
++        // authority can engage.
++        if (Number(state?.validJoints ?? 0) > 0
++            && this.controllerGrasp.applyTracked?.(entry, state, controller, nowMs)) {
+             const graspPhase = this.controllerGrasp.getState?.(entry.side)?.phase ?? "free";
+             poseSource = graspPhase === "free"
+                 ? "tracked-live-free"
+@@ -282,42 +327,17 @@
+         }
+         // PASS69.498E — no synthetic controller-driven hand presentation. When a
+         // real articulated hand is absent, JAM does not invent one from controller
+-        // buttons. Existing hand visibility/materialization authority remains the
+-        // sole owner of whether a hand is presented.
+-        else if (state?.validJoints > 0) {
+-            // Partial tracking remains preferable to inventing a controller pose.
+-            // The root is still withheld on a fresh session until one complete
+-            // current-session rig has been observed.
++        // buttons. Partial current optical tracking falls back directly to raw joint
++        // presentation and never becomes controller-generated anatomy.
++        else if (Number(state?.validJoints ?? 0) > 0) {
+             updatedJointCount = this.applyJointPose(entry, state);
+             poseSource = "tracked-partial-free";
+         }
+ 
+-        const fullCurrentRig = state?.capabilities?.fullVisualRigValid === true
+-            && updatedJointCount === XR_HAND_JOINTS.length;
+-        // PASS69.500R1 — the Hand Lab does not require every XR joint to resolve
+-        // in one frame before a hand may exist spatially. Reuse JAM's already-
+-        // proven live-hand criterion (wrist + sufficient current articulated
+-        // evidence) as the admission gate. This prevents origin/floor rendering
+-        // without suppressing a real partially occluded controller-holding hand.
+-        const currentPoseUsable = liveJointsUsable && updatedJointCount > 0;
+-        if (!entry.currentSessionPoseEstablished && currentPoseUsable)
+-            entry.currentSessionPoseEstablished = true;
+-
+-        if (!entry.currentSessionPoseEstablished) {
+-            entry.spatialPhase = XR_HAND_SPATIAL_PHASE.AWAITING_CURRENT_POSE;
+-        }
+-        else if (!currentPoseUsable) {
+-            entry.spatialPhase = XR_HAND_SPATIAL_PHASE.POSE_LOST;
+-        }
+-        else if (fullCurrentRig) {
+-            entry.spatialPhase = XR_HAND_SPATIAL_PHASE.TRACKED;
+-        }
+-        else {
+-            entry.spatialPhase = XR_HAND_SPATIAL_PHASE.DEGRADED;
+-        }
++        const spatialEvent = resolveHandSpatialEvent(updatedJointCount);
++        entry.spatialPhase = resolveHandSpatialPhase(entry.spatialPhase, spatialEvent);
+ 
+-        const spatialPoseCurrent = currentPoseUsable;
+-        if (!spatialPoseCurrent)
++        if (spatialEvent === XR_HAND_SPATIAL_EVENT.CURRENT_POSE_LOST)
+             poseSource = "withheld-no-current-pose";
+ 
+         entry.lastPoseEpoch = Number(sample.poseEpoch ?? 0);
+@@ -326,7 +346,7 @@
+         const sourceSuppressed = this.suppressedHandedness.has(state?.handedness);
+         entry.root.visible = !sourceSuppressed
+             && sample.visibility === "visible"
+-            && spatialPoseCurrent;
++            && spatialEvent !== XR_HAND_SPATIAL_EVENT.CURRENT_POSE_LOST;
+ 
+         const uniforms = entry.material.uniforms;
+         uniforms.uMaterialization.value = sample.materialization;
+@@ -401,7 +421,6 @@
+                 poseEpoch: Number(state?.poseEpoch ?? 0),
+                 poseSource: entry?.lastPoseSource ?? "unavailable",
+                 spatialPhase: entry?.spatialPhase ?? XR_HAND_SPATIAL_PHASE.AWAITING_CURRENT_POSE,
+-                currentSessionPoseEstablished: entry?.currentSessionPoseEstablished === true,
+                 dynamicGrasp: graspDiagnostics.get(side) ?? null,
+                 voxelMaterializationEnabled: this.voxelMaterializationEnabled,
+                 voxelMaterialization: entry?.voxelPresenter?.getDiagnostics?.() ?? null,
+--- a/src/xr/hands/XRControllerHandGraspSolver.js
++++ b/src/xr/hands/XRControllerHandGraspSolver.js
+@@ -67,8 +67,6 @@
+     }
+ }
+ 
+-const LIVE_REQUIRED_VALID_JOINTS = 8;
+-const LIVE_REQUIRED_FINGERTIPS = 3;
+ const LIVE_FINGERTIPS = Object.freeze([
+     "thumb-tip",
+     "index-finger-tip",
+@@ -76,6 +74,13 @@
+     "ring-finger-tip",
+     "pinky-finger-tip",
+ ]);
++const LAB_RELATIONSHIP_REQUIRED_HAND_JOINTS = Object.freeze([
++    "wrist",
++    ...LIVE_FINGERTIPS,
++    "index-finger-metacarpal",
++    "middle-finger-metacarpal",
++    "pinky-finger-metacarpal",
++]);
+ const PALM_SAMPLE_JOINTS = Object.freeze([
+     "wrist",
+     "index-finger-metacarpal",
+@@ -510,15 +515,14 @@
+         return true;
+     }
+ 
+-    hasUsableLiveHandJoints(handState) {
+-        if (!handState?.sourcePresent || Number(handState.validJoints ?? 0) < LIVE_REQUIRED_VALID_JOINTS)
++    hasLabRelationshipHandEvidence(handState) {
++        if (handState?.sourcePresent !== true)
+             return false;
+-        if (handState?.joints?.get?.("wrist")?.valid !== true)
+-            return false;
+-        let validTips = 0;
+-        for (const name of LIVE_FINGERTIPS)
+-            validTips += Number(handState.joints.get(name)?.valid === true);
+-        return validTips >= LIVE_REQUIRED_FINGERTIPS;
++        for (const name of LAB_RELATIONSHIP_REQUIRED_HAND_JOINTS) {
++            if (handState?.joints?.get?.(name)?.valid !== true)
++                return false;
++        }
++        return true;
+     }
+ 
+     prepareEntry(entry) {
+@@ -1217,6 +1221,21 @@
+         }
+         physical.trackingLossSeconds = 0;
+ 
++        // PASS69.501 — mirror the Hand Lab's physical-hand snapshot contract.
++        // Relationship classification needs wrist + five fingertips + the three
++        // metacarpals used by the palm frame. This stronger evidence is strictly
++        // for proving controller hold; it does not decide whether the optical hand
++        // itself is spatially present or visible.
++        if (!this.hasLabRelationshipHandEvidence(handState)) {
++            this.setPhysicalPresentationState(state, "unknown", "same-side-articulated-hand-evidence-unavailable");
++            physical.hasPrevious = false;
++            state.wristAnchorDistance = Number.POSITIVE_INFINITY;
++            state.contactConfidence = 0;
++            state.orientationConfidence = 0;
++            state.graspConfidence = 0;
++            return false;
++        }
++
+         if (!this.computeTrackedPalmFrame(handState, state.side, this.palmPosition, this.palmQuaternion)) {
+             this.setPhysicalPresentationState(state, "unknown", "same-side-hand-palm-unavailable");
+             physical.hasPrevious = false;
+@@ -1428,7 +1447,14 @@
+     applyTracked(entry, handState, controller, nowMs = performance.now()) {
+         const state = this.getState(entry?.side);
+         const parent = entry?.jointParent;
+-        if (!state || !parent?.isObject3D || !this.hasUsableLiveHandJoints(handState))
++        // PASS69.501 — any current optical joint evidence may drive the visible
++        // hand. The stronger Lab relationship snapshot is evaluated independently
++        // inside computeLabPhysicalRelationship before controller-rooted authority
++        // can engage.
++        if (!state
++            || !parent?.isObject3D
++            || handState?.sourcePresent !== true
++            || Number(handState?.validJoints ?? 0) <= 0)
+             return false;
+ 
+         const dt = this.computeDt(state, nowMs);
