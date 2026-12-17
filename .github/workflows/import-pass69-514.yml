@@ -1,0 +1,109 @@
+name: Import and publish PASS69.514
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  import:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      revision: ${{ steps.commit.outputs.revision }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+      - name: Download exact source archive from GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARCHIVE_NAME: JamOS_PASS69_514_XR_INPUT_CONVERGENCE_SOURCE_EPOCH_INTEGRITY_STATE_DRIVEN_DORMANCY_RUNTIME_SOURCE.zip
+          EXPECTED_SHA: 41a4a06ecbb484bd35b14503e3ebebfe04942d13a7e96413e052d8172f693856
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/jamos-import"
+          gh release download v69.514 --repo "$GITHUB_REPOSITORY" --pattern "$ARCHIVE_NAME" --dir "$RUNNER_TEMP/jamos-import"
+          printf '%s  %s\n' "$EXPECTED_SHA" "$RUNNER_TEMP/jamos-import/$ARCHIVE_NAME" | sha256sum --check -
+      - name: Import baseline without overwriting existing project files
+        env:
+          ARCHIVE_NAME: JamOS_PASS69_514_XR_INPUT_CONVERGENCE_SOURCE_EPOCH_INTEGRITY_STATE_DRIVEN_DORMANCY_RUNTIME_SOURCE.zip
+        run: |
+          set -euo pipefail
+          test ! -e site
+          test ! -e source-notes
+          python3 - <<'PY'
+          import os, shutil, stat, zipfile
+          from pathlib import Path, PurePosixPath
+          archive = Path(os.environ["RUNNER_TEMP"]) / "jamos-import" / os.environ["ARCHIVE_NAME"]
+          count = 0
+          seen = set()
+          with zipfile.ZipFile(archive) as z:
+              assert z.testzip() is None, "Archive integrity check failed"
+              assert len(z.infolist()) == 778, "Unexpected archive entry count"
+              for info in z.infolist():
+                  path = PurePosixPath(info.filename)
+                  assert not path.is_absolute() and ".." not in path.parts and "\\" not in info.filename, "Unsafe archive path"
+                  assert not stat.S_ISLNK(info.external_attr >> 16), "Archive contains a symlink"
+                  if info.is_dir():
+                      continue
+                  assert path not in seen, "Duplicate archive path"
+                  seen.add(path)
+                  assert info.file_size < 100 * 1024 * 1024, "File exceeds GitHub limit"
+                  root = Path("site") if path.parts[0] in ("src", "assets") else Path("source-notes")
+                  target = root.joinpath(*path.parts)
+                  target.parent.mkdir(parents=True, exist_ok=True)
+                  with z.open(info) as src, target.open("xb") as dst:
+                      shutil.copyfileobj(src, dst)
+                  count += 1
+          shutil.copyfile("source-notes/NETLIFY_INDEX_PASS69_504.html", "site/index.html")
+          shutil.copyfile("source-notes/jamos-deploy-version.json", "site/jamos-deploy-version.json")
+          Path("site/.nojekyll").touch()
+          assert Path("site/src/main.js").is_file()
+          print(f"Imported {count} original files. Historical HTML shell copied as preview entry point.")
+          print("Known gaps: original production CSS, additional media and Netlify services are not included.")
+          PY
+      - name: Commit editable baseline to main
+        id: commit
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f -- site source-notes
+          git commit -m "Import JamOS XR PASS69.514 runtime source baseline"
+          git push origin HEAD:main
+          echo "revision=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+  deploy:
+    needs: import
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.import.outputs.revision }}
+      - name: Verify preview entry point
+        run: |
+          test -s site/index.html
+          test -s site/src/main.js
+          test -d site/assets
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+      - name: Deploy available runtime preview
+        id: deployment
+        uses: actions/deploy-pages@v4
