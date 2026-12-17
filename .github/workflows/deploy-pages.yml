@@ -1,0 +1,42 @@
+name: Deploy JamOS XR
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'site/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+      - name: Verify production distribution
+        run: |
+          test -s site/index.html
+          test -d site/assets
+          test -d site/src
+          test -z "$(find site -type l -print -quit)"
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+      - name: Upload production distribution
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4
