@@ -2,6 +2,14 @@ name: Import and publish PASS69.514
 
 on:
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Release containing the original PASS69.514 ZIP'
+        default: 'v69.514'
+        required: true
+        type: string
+  release:
+    types: [published]
 
 permissions:
   contents: read
@@ -12,7 +20,7 @@ concurrency:
 
 jobs:
   import:
-    if: github.ref == 'refs/heads/main'
+    if: (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') || (github.event_name == 'release' && github.event.release.tag_name == 'v69.514')
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -22,16 +30,51 @@ jobs:
       - uses: actions/checkout@v6
         with:
           ref: main
-      - name: Download exact source archive from GitHub Release
+      - name: Locate and verify uploaded ZIP
         env:
           GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag || github.event.release.tag_name || 'v69.514' }}
           ARCHIVE_NAME: JamOS_PASS69_514_XR_INPUT_CONVERGENCE_SOURCE_EPOCH_INTEGRITY_STATE_DRIVEN_DORMANCY_RUNTIME_SOURCE.zip
           EXPECTED_SHA: 41a4a06ecbb484bd35b14503e3ebebfe04942d13a7e96413e052d8172f693856
+          EXPECTED_SIZE: '115214435'
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/jamos-import"
-          gh release download v69.514 --repo "$GITHUB_REPOSITORY" --pattern "$ARCHIVE_NAME" --dir "$RUNNER_TEMP/jamos-import"
-          printf '%s  %s\n' "$EXPECTED_SHA" "$RUNNER_TEMP/jamos-import/$ARCHIVE_NAME" | sha256sum --check -
+          python3 - <<'PY'
+          import hashlib, json, os, subprocess, sys
+          from pathlib import Path
+          def gh(*args):
+              return subprocess.check_output(["gh", *args], text=True)
+          tag = os.environ["RELEASE_TAG"]
+          repo = os.environ["GITHUB_REPOSITORY"]
+          try:
+              from urllib.parse import quote
+              release = json.loads(gh("api", f"repos/{repo}/releases/tags/{quote(tag, safe='')}"))
+          except subprocess.CalledProcessError:
+              sys.exit(f"::error::Release {tag} not found. Publish a release with the original ZIP attached.")
+          assets = release.get("assets", [])
+          print("Release:", release["tag_name"], "Draft:", release.get("draft"))
+          for a in assets:
+              print("Attachment:", a["name"], "bytes:", a["size"])
+          candidates = [a for a in assets if a["size"] == int(os.environ["EXPECTED_SIZE"])]
+          if not candidates:
+              sys.exit("::error::No uploaded attachment has the original ZIP size (115214435 bytes). Attach the original runtime source ZIP, not GitHub's generated Source code zip.")
+          folder = Path(os.environ["RUNNER_TEMP"]) / "jamos-import"
+          target = folder / os.environ["ARCHIVE_NAME"]
+          for a in candidates:
+              temp = folder / "candidate.zip"
+              temp.unlink(missing_ok=True)
+              with temp.open("wb") as out:
+                  subprocess.run(["gh", "api", f"repos/{repo}/releases/assets/{a['id']}", "-H", "Accept: application/octet-stream"], stdout=out, check=True)
+              with temp.open("rb") as stream:
+                  digest = hashlib.file_digest(stream, "sha256").hexdigest()
+              if digest == os.environ["EXPECTED_SHA"]:
+                  temp.replace(target)
+                  print("Verified original archive:", a["name"], digest)
+                  break
+          else:
+              sys.exit("::error::Attachment found but SHA-256 differs from the original uploaded ZIP.")
+          PY
       - name: Import baseline without overwriting existing project files
         env:
           ARCHIVE_NAME: JamOS_PASS69_514_XR_INPUT_CONVERGENCE_SOURCE_EPOCH_INTEGRITY_STATE_DRIVEN_DORMANCY_RUNTIME_SOURCE.zip
