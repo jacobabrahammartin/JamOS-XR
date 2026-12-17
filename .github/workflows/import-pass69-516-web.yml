@@ -1,0 +1,168 @@
+name: Import PASS69.516 Web project media
+
+on:
+  workflow_dispatch:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  import:
+    if: (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') || (github.event_name == 'release' && github.event.release.tag_name == 'v69.516-media')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      revision: ${{ steps.commit.outputs.revision }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+      - name: Download all six verified media packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/pass69516"
+          gh release download v69.516-media --repo "$GITHUB_REPOSITORY" --pattern 'JamOS_69516_Media_*.zip' --dir "$RUNNER_TEMP/pass69516"
+          cd "$RUNNER_TEMP/pass69516"
+          sha256sum --check <<'HASHES'
+          049e10425b586f24516be5983afc3a2c5efe84474be59ddb4ebf42921bb6386d  JamOS_69516_Media_01.zip
+          afef2b7583822cd5c68cffb37f43ef4beb6d7eefb36cf60015b8a0c3bedfb315  JamOS_69516_Media_02.zip
+          05bc36657406ced6364855283b2efa2096d171f03ebc8863ea25fb4feec3f61c  JamOS_69516_Media_03.zip
+          cb885d5adeb15e776e26676f985ddf322c766e9cfce7713c486100590a656d2f  JamOS_69516_Media_04.zip
+          ad4ee19bc695ea7271b8982716dd528ab21e8c427ded8277007b3105681bd0f2  JamOS_69516_Media_05.zip
+          686bad36ec85a1188ebb5cbf4f8222a091daea35427a8855e3b8d81213c20ddf  JamOS_69516_Media_06.zip
+          HASHES
+      - name: Verify content and integrate existing Web data contracts
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib, json, os, re, shutil, stat, zipfile
+          from pathlib import Path, PurePosixPath
+          root = Path(os.environ["RUNNER_TEMP"]) / "pass69516"
+          stage = root / "payload"
+          stage.mkdir()
+          digest = lambda p: hashlib.file_digest(p.open("rb"), "sha256").hexdigest()
+          allowed = re.compile(r"site/projects_subdirs/(?:(?:unity|ux|3d|curriculum)/[1-5]/(?:video\.mp4|folder\.txt)|project-(?:catalog\.json|registry\.js))")
+          seen = set()
+          for n in range(1, 7):
+              with zipfile.ZipFile(root / f"JamOS_69516_Media_{n:02d}.zip") as z:
+                  assert z.testzip() is None
+                  for entry in z.infolist():
+                      name = entry.filename
+                      assert not PurePosixPath(name).is_absolute() and ".." not in PurePosixPath(name).parts
+                      assert not stat.S_ISLNK(entry.external_attr >> 16)
+                      assert not entry.is_dir() and name not in seen
+                      assert allowed.fullmatch(name) or name in {"SHA256SUMS.json", "web-folder-profiles.json"}, name
+                      assert entry.file_size < 100 * 1024 * 1024
+                      seen.add(name)
+                      target = stage / name
+                      target.parent.mkdir(parents=True, exist_ok=True)
+                      with z.open(entry) as src, target.open("xb") as dst:
+                          shutil.copyfileobj(src, dst)
+          hashes = json.loads((stage / "SHA256SUMS.json").read_text())
+          assert set(hashes) == seen - {"SHA256SUMS.json"}
+          for name, expected in hashes.items():
+              assert digest(stage / name) == expected, name
+          catalog = json.loads((stage / "site/projects_subdirs/project-catalog.json").read_text())
+          cards = catalog["cards"]
+          assert catalog["version"] == "69.516"
+          assert len(cards) == 14 and len({c["id"] for c in cards}) == 14
+          assert catalog["slotCounts"] == {"unity": 5, "ux": 4, "3d": 4, "curriculum": 4}
+          for c in cards:
+              video = stage / "site" / c["video"]["path"]
+              assert video.stat().st_size == c["video"]["bytes"]
+              assert digest(video) == c["video"]["sha256"]
+              assert (stage / "site" / c["folderPath"]).is_file()
+          profiles = json.loads((stage / "web-folder-profiles.json").read_text())
+          assert set(profiles) == {c["label"] for c in cards}
+          index = Path("site/index.html")
+          folder = Path("site/src/JamOSProjectFolderScreen.js")
+          rail = Path("site/src/CardRail.js")
+          assert "window.JAMOS_PROJECT_SUBDIRECTORIES" in rail.read_text()
+          html = index.read_text()
+          anchor = '    <script type="module" src="./src/main.js"></script>'
+          assert html.count(anchor) == 1
+          assert "jamos-entry-utility-gate" in html, "Existing entry gate must be preserved"
+          assert "projects_subdirs/project-registry.js" not in html
+          code = folder.read_text()
+          data_anchor = "export const PORTFOLIO_DATA = {"
+          assert code.count(data_anchor) == 1
+          for title in profiles:
+              assert json.dumps(title, ensure_ascii=False) + ":" not in code, title
+          for name in hashes:
+              if name.startswith("site/"):
+                  dest = Path(name)
+                  assert not dest.exists(), f"Refusing to overwrite {name}"
+          # All preconditions passed. Only new content files, one script tag and
+          # entries in the existing Web folder's data table are changed.
+          for name in hashes:
+              if name.startswith("site/"):
+                  dest = Path(name)
+                  dest.parent.mkdir(parents=True, exist_ok=True)
+                  shutil.copyfile(stage / name, dest)
+          index.write_text(html.replace(anchor, '    <script src="./projects_subdirs/project-registry.js"></script>\n' + anchor))
+          entries = "\n".join("    " + json.dumps(k, ensure_ascii=False) + ": " + json.dumps(v, ensure_ascii=False) + "," for k, v in profiles.items())
+          folder.write_text(code.replace(data_anchor, data_anchor + "\n    /* #region PASS69.516 - Web folder content */\n" + entries + "\n    /* #endregion */"))
+          print("14 verified project videos, 14 documents, 17 Web slots. XR source unchanged.")
+          PY
+          node --check site/projects_subdirs/project-registry.js
+          node --input-type=module --check < site/src/JamOSProjectFolderScreen.js
+          node <<'JS'
+          const fs = require('fs');
+          const vm = require('vm');
+          const ctx = { URL, window: {}, document: { currentScript: { src: 'https://example.test/JamOS-XR/projects_subdirs/project-registry.js' } } };
+          vm.runInNewContext(fs.readFileSync('site/projects_subdirs/project-registry.js','utf8'), ctx);
+          const reg = ctx.window.JAMOS_PROJECT_SUBDIRECTORIES;
+          const all = Object.values(reg).flat();
+          if (all.length !== 17 || new Set(all.map(c => c.id)).size !== 17) throw Error('Slot count/identity');
+          for (const c of all) {
+            if (!Array.isArray(c.leftIcons) || !Array.isArray(c.rightIcons)) throw Error('Missing explicit dock metadata');
+            if (!c.video.src.startsWith('https://example.test/JamOS-XR/')) throw Error('Incorrect Pages base path');
+          }
+          JS
+      - name: Commit Web content to main
+        id: commit
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f site/projects_subdirs site/index.html site/src/JamOSProjectFolderScreen.js
+          git diff --cached --stat
+          git commit -m "PASS69.516: populate Web project proxy videos, descriptions and dock metadata"
+          git push origin HEAD:main
+          echo "revision=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+  deploy:
+    needs: import
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.import.outputs.revision }}
+      - name: Validate site
+        run: |
+          test -s site/index.html
+          test -d site/assets
+          test -d site/src
+          test "$(find site/projects_subdirs -name video.mp4 | wc -l)" -eq 14
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v4
