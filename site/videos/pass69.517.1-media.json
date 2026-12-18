@@ -1,0 +1,30 @@
+{
+  "version": "69.517.1",
+  "scope": "main-project-media",
+  "videos": [
+    {
+      "id": "01",
+      "name": "General Project Showreel.mp4",
+      "path": "videos/General Project Showreel.mp4",
+      "sourceBytes": 56894673,
+      "sourceSha256": "f5b80e42a03f6a264684a69667be283bc6e768bbb3ab6e01cbfbb44fe482afcc",
+      "bytes": 56894673,
+      "sha256": "f5b80e42a03f6a264684a69667be283bc6e768bbb3ab6e01cbfbb44fe482afcc",
+      "durationSeconds": 325.96,
+      "treatment": "metadata-restored-excerpt"
+    },
+    {
+      "id": "02",
+      "name": "Arturnia.mp4",
+      "path": "videos/Arturnia.mp4",
+      "sourceBytes": 61314111,
+      "sourceSha256": "00cc704d37366df798baf6d631a30c9e508b2c64c9c0f6dfc191da01785f8ccf",
+      "bytes": 61314111,
+      "sha256": "00cc704d37366df798baf6d631a30c9e508b2c64c9c0f6dfc191da01785f8ccf",
+      "durationSeconds": 110.9,
+      "treatment": "metadata-restored-excerpt"
+    }
+  ],
+  "pending": [],
+  "subsectionCount": 14
+}
