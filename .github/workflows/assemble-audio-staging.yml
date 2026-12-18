@@ -1,0 +1,26 @@
+name: Assemble verified audio intake (staging only)
+on:
+  push:
+    branches: ['asset-staging/emerging-creation-20261218']
+    paths: ['.asset-staging/emerging-creation/**']
+permissions:
+  contents: write
+jobs:
+  assemble:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Restore byte-identical audio and verify
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p site/audio
+          cat .asset-staging/emerging-creation/part-00 .asset-staging/emerging-creation/part-01 > site/audio/emerging-creation.mp3
+          test "$(git hash-object site/audio/emerging-creation.mp3)" = '76185a5f25c0e4ed54dcfe07bef7b703ba3f21e2'
+          test "$(wc -c < site/audio/emerging-creation.mp3)" = '12713201'
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add site/audio/emerging-creation.mp3
+          git rm -r .asset-staging/emerging-creation
+          git commit -m 'Assemble verified original Emerging Creation audio'
+          git push origin HEAD:refs/heads/asset-staging/emerging-creation-20261218
