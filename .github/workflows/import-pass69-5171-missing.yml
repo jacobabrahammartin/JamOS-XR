@@ -1,5 +1,8 @@
 name: Restore PASS69.517.1 missing project videos
 on:
+  push:
+    branches: [main]
+    paths: ['.github/jamos-media-restore-695171.json']
   workflow_dispatch:
     inputs:
       transfer_revision:
@@ -35,6 +38,10 @@ jobs:
           TRANSFER_REVISION: ${{ inputs.transfer_revision }}
         run: |
           set -euo pipefail
+          if [[ -z "$TRANSFER_REVISION" ]]; then
+            TRANSFER_REVISION="$(python3 -c 'import json; print(json.load(open(".github/jamos-media-restore-695171.json"))["transfer_revision"])')"
+            export TRANSFER_REVISION
+          fi
           [[ "$TRANSFER_REVISION" =~ ^[0-9a-f]{40}$ ]]
           git fetch --no-tags --depth=1 origin refs/heads/jamos-transfer-695171
           test "$(git rev-parse FETCH_HEAD)" = "$TRANSFER_REVISION"
@@ -106,7 +113,8 @@ jobs:
               if dest.exists():
                   # A rerun must never replace different media or a later project update.
                   assert digest(dest) == published_sha, f"Existing file differs: {dest}"
-              records.append({"id":ident,"name":name,"path":"videos/"+name,"sourceBytes":size,"sourceSha256":sha,"bytes":result.stat().st_size,"sha256":published_sha,"durationSeconds":actual,"treatment":"recovered-excerpt" if repair else "original"})
+              recovered_revision = json.loads(Path(".github/jamos-media-restore-695171.json").read_text())["transfer_revision"] if Path(".github/jamos-media-restore-695171.json").exists() else None
+              records.append({"id":ident,"name":name,"path":"videos/"+name,"sourceBytes":size,"sourceSha256":sha,"bytes":result.stat().st_size,"sha256":published_sha,"durationSeconds":actual,"treatment":"metadata-restored-excerpt" if revision == recovered_revision else ("recovered-excerpt" if repair else "original")})
               print("Validated",name,actual,"seconds",records[-1]["treatment"])
           # Only install after every source and output passes all preconditions.
           for record in records:
