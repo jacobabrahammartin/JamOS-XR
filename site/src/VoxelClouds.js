@@ -651,7 +651,9 @@ export class VoxelCloudSystem {
         for (const url of urls) {
             try {
                 const g = await this.objLoader.loadAsync(url);
-                loaded.push(g);
+                // Archived OBJ exports can contain a header only; never instantiate an empty prefab.
+                if (g.getObjectByProperty("isMesh", true))
+                    loaded.push(g);
             }
             catch (e) {
                 console.warn("[VoxelClouds] Failed to load OBJ:", url, e);

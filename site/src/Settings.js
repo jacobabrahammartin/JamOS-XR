@@ -264,7 +264,7 @@ export const cursorParams = {
     sizeGrab: 100,
 };
 // 3. CLOUD SETTINGS
-const MODEL_URLS = Array.from({ length: 7 }, (_, i) => `/voxelclouds/voxel-cloud-${i}.obj`);
+const MODEL_URLS = Array.from({ length: 7 }, (_, i) => new URL(`../voxelclouds/voxel-cloud-${i}.obj`, import.meta.url).href);
 export const cloudParams = {
     enabled: false,
     driftAxis: "z",

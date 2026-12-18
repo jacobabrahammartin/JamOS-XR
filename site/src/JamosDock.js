@@ -192,9 +192,9 @@ const FRAG_SOLID = `
     gl_FragColor = vec4(final, base.a * uOpacity);
   }
 `;
-const PATH_LEFT = "/doc_icons/left_utilized_skills/";
-const PATH_RIGHT = "/doc_icons/right_development_environments/";
-const PATH_ROOT = "/doc_icons/";
+const PATH_ROOT = new URL("../doc_icons/", import.meta.url).href;
+const PATH_LEFT = PATH_ROOT + "left_utilized_skills/";
+const PATH_RIGHT = PATH_ROOT + "right_development_environments/";
 const _a11yTmpV0 = new THREE.Vector3();
 const _a11yTmpV1 = new THREE.Vector3();
 const _a11yTmpV2 = new THREE.Vector3();

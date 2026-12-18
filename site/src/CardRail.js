@@ -289,14 +289,15 @@ function sliceToBudget(s, bud) {
     return s.slice(0, Math.max(0, bud - 1)) + "…";
 }
 function encodePath(base, filename) {
-    const parts = base.split("/").map(encodeURIComponent);
-    const file = filename.split("/").map(encodeURIComponent).join("/");
-    let url = parts.join("/");
-    if (!url.startsWith("/"))
-        url = "/" + url;
-    if (url.endsWith("/"))
-        return url + file;
-    return url + "/" + file;
+    const root = new URL("../", import.meta.url);
+    const name = String(filename);
+    if (/^(?:https?:|blob:|data:)/i.test(name))
+        return name;
+    // Proxy entries may already carry a site-relative tech-stack path.
+    if (/^(?:\/|\.\/|tech_stack\/)/.test(name))
+        return new URL(name.replace(/^\/+/, ""), root).href;
+    const directory = new URL(String(base ?? "tech_stack").replace(/^\/+/, "").replace(/\/+$/, "") + "/", root);
+    return new URL(name.split("/").map(encodeURIComponent).join("/"), directory).href;
 }
 // #region Video & Text Helpers
 function drawBackdropTexture(opacity) {
@@ -3890,8 +3891,8 @@ export class CardRail {
             parentWidth: backingWidth, widthScale: 1.0, collapsedWidthScale: 0.20,
             dockHeight: dockHeight, positionY: dockY,
             radius: 0.09, cardIndex: i,
-            ...(Array.isArray(item.leftIcons) ? { leftIcons: item.leftIcons } : {}),
-            ...(Array.isArray(item.rightIcons) ? { rightIcons: item.rightIcons } : {}),
+            leftIcons: Array.isArray(item.leftIcons) ? item.leftIcons : [],
+            rightIcons: Array.isArray(item.rightIcons) ? item.rightIcons : [],
         });
         // Apply initial visual state (config type is strict; set material props after creation).
         try {
@@ -3922,7 +3923,7 @@ export class CardRail {
         this._dockHitObjects.push(c.jamosDock);
         // 2. Create Icon
         // Ã¢Ëœâ€¦ Safety: Folder icon is optional, don't crash if missing
-        const folderTex = loadTextureCached(resolveJamOSMediaUrlSync('/doc_icons/folder_icon.png', 'doc_icon', 'folder icon').url || '/doc_icons/folder_icon.png');
+        const folderTex = loadTextureCached(new URL("../doc_icons/folder_icon.png", import.meta.url).href);
         const iconSize = 0.12;
         const iconMat = new THREE.MeshBasicMaterial({ map: folderTex, transparent: true, opacity: 0, depthWrite: false, depthTest: false });
         c.dockIcon = new THREE.Mesh(new THREE.PlaneGeometry(iconSize, iconSize), iconMat);
@@ -3933,7 +3934,7 @@ export class CardRail {
         this._dockHitObjects.push(c.dockIcon);
         // 3. Create 3D Folder
         c.docFolder = new JamOSFolder({
-            circuitMapUrl: "/ui_textures/folder_circut_texture.png", blendMode: "glass", opacity: 0.35
+            circuitMapUrl: new URL("../ui_textures/folder_circut_texture.png", import.meta.url).href, blendMode: "glass", opacity: 0.35
         });
         c.docFolder.setProjectProfile(item.label);
         // Ensure folder screens ALWAYS draw above card layers (works with CardRail's renderOrder scheme).

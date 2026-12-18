@@ -79,6 +79,7 @@ export class JamOSSystemSounds {
             "/system_sounds/click.mp3",
         ],
         folder_open: [
+            "/system_sounds/DigitaldropEchoe.mp3",
             "/system_sounds/DigitaldropEcho.mp3",
             "/system_sounds/digitaldropEcho.mp3",
             "/system_sounds/digital_drop_echo.mp3",
@@ -86,6 +87,7 @@ export class JamOSSystemSounds {
         ],
         folder_close: [
             "/system_sounds/firstdrop.mp3",
+            "/system_sounds/DigitaldropEchoe.mp3",
             "/system_sounds/DigitaldropEcho.mp3",
             "/system_sounds/digitaldropEcho.mp3",
         ],
@@ -118,6 +120,7 @@ export class JamOSSystemSounds {
         window_open: [
             "/system_sounds/window_open.mp3",
             "/system_sounds/window_maximize.mp3",
+            "/system_sounds/DigitaldropEchoe.mp3",
             "/system_sounds/DigitaldropEcho.mp3",
             "/system_sounds/digitaldropEcho.mp3",
             "/system_sounds/section_selected.mp3",
@@ -127,6 +130,7 @@ export class JamOSSystemSounds {
             "/system_sounds/window_close.mp3",
             "/system_sounds/window_minimize.mp3",
             "/system_sounds/firstdrop.mp3",
+            "/system_sounds/DigitaldropEchoe.mp3",
             "/system_sounds/DigitaldropEcho.mp3",
             "/system_sounds/digitaldropEcho.mp3",
             "/system_sounds/click.mp3",
@@ -494,7 +498,10 @@ export class JamOSSystemSounds {
         return pool;
     }
     async resolveFirstPlayableUrl(candidates) {
-        for (const url of candidates) {
+        for (const candidate of candidates) {
+            const url = candidate.startsWith("/system_sounds/")
+                ? new URL(".." + candidate, import.meta.url).href
+                : candidate;
             try {
                 const ok = await this.probeUrl(url);
                 if (ok)
