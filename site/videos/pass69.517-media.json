@@ -1,0 +1,88 @@
+{
+  "version": "69.517",
+  "scope": "main-project-media",
+  "videos": [
+    {
+      "id": "01",
+      "name": "Cube Vortex Experiments.mp4",
+      "path": "videos/Cube Vortex Experiments.mp4",
+      "sourceBytes": 50884014,
+      "sourceSha256": "eb36008c71ccd4b3cbc2f05079386b56a44df9cc81e3179abfc6008ad4573601",
+      "bytes": 50833809,
+      "sha256": "4cc7594048e317ee5a48b4053fa687360f9866eaaf0b839a7b252935dc90e4d5",
+      "durationSeconds": 34.966667,
+      "treatment": "recovered-excerpt"
+    },
+    {
+      "id": "02",
+      "name": "J.A.M OS XR.mp4",
+      "path": "videos/J.A.M OS XR.mp4",
+      "sourceBytes": 61363293,
+      "sourceSha256": "43fcf0b42e6288c301a71879526413e50f28bbd110c06b5a93f86115a8a82658",
+      "bytes": 61128864,
+      "sha256": "4bd1f73ca88e0e6d04abe826992b6214b91b8b8bb069a8631cbd30ddf7ee540d",
+      "durationSeconds": 274.808005,
+      "treatment": "recovered-excerpt"
+    },
+    {
+      "id": "03",
+      "name": "M.R.Roboto.mp4",
+      "path": "videos/M.R.Roboto.mp4",
+      "sourceBytes": 46576093,
+      "sourceSha256": "d7a7da05b6ce9b56e271f977aaef420480279616a22855b31f8d42555d605d14",
+      "bytes": 46576093,
+      "sha256": "d7a7da05b6ce9b56e271f977aaef420480279616a22855b31f8d42555d605d14",
+      "durationSeconds": 108.988,
+      "treatment": "original"
+    },
+    {
+      "id": "04",
+      "name": "FTPXR.mp4",
+      "path": "videos/FTPXR.mp4",
+      "sourceBytes": 8067817,
+      "sourceSha256": "ccfd32da769d8b728200fadca48d27e2ab109397c4eb01932fd4e62b358475eb",
+      "bytes": 8067817,
+      "sha256": "ccfd32da769d8b728200fadca48d27e2ab109397c4eb01932fd4e62b358475eb",
+      "durationSeconds": 85.777007,
+      "treatment": "original"
+    },
+    {
+      "id": "05",
+      "name": "CompTIA XR.mp4",
+      "path": "videos/CompTIA XR.mp4",
+      "sourceBytes": 57557860,
+      "sourceSha256": "7d7056e9862e1bf7618e43a46fe86f4f31f1a5a6b1b422af022f7402f77edb4d",
+      "bytes": 57557860,
+      "sha256": "7d7056e9862e1bf7618e43a46fe86f4f31f1a5a6b1b422af022f7402f77edb4d",
+      "durationSeconds": 84.366667,
+      "treatment": "original"
+    },
+    {
+      "id": "06",
+      "name": "Anti-Gravity Bowling.mp4",
+      "path": "videos/Anti-Gravity Bowling.mp4",
+      "sourceBytes": 60298362,
+      "sourceSha256": "4f61b402a286f86c851f00f494ea23b7bcb9081c6ce716ade6f561ed1b194b90",
+      "bytes": 60271865,
+      "sha256": "950ceff388c5d6709836e50dc90b553568590eb9f6a2bb1c247c06e06b5f7507",
+      "durationSeconds": 138.0,
+      "treatment": "recovered-excerpt"
+    },
+    {
+      "id": "07",
+      "name": "Laser Eyes XR.mp4",
+      "path": "videos/Laser Eyes XR.mp4",
+      "sourceBytes": 43022336,
+      "sourceSha256": "3fbc1e5483ba7f39b9099801a93335f50323be1f89350dbeaf773240c9504374",
+      "bytes": 43022336,
+      "sha256": "3fbc1e5483ba7f39b9099801a93335f50323be1f89350dbeaf773240c9504374",
+      "durationSeconds": 69.887,
+      "treatment": "original"
+    }
+  ],
+  "pending": [
+    "General Project Showreel.mp4",
+    "Arturnia.mp4"
+  ],
+  "subsectionCount": 14
+}
