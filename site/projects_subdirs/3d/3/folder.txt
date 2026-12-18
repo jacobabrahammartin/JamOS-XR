@@ -1,0 +1,6 @@
+Lava Lamp Lab
+Procedural visualization
+
+An interactive real-time visualization exploring organic liquid motion, dynamic materials, lighting and procedural animation.
+
+The application demonstrates creative software and real-time visual experimentation through an interactive lava lamp presentation.

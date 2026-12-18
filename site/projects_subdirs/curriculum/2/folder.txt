@@ -1,0 +1,6 @@
+Skillademia - Nomad Sculpt
+Professional instructional course
+
+Practical digital sculpting instruction covering brushes, geometry manipulation, hard-surface modeling, organic sculpting and stylized character development.
+
+Developed as a contracted 3D instructor. The demonstration uses Nomad Sculpt and practical project-based learning, with visible input and tool demonstrations.

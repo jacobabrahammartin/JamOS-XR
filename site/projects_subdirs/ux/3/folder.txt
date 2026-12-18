@@ -1,0 +1,6 @@
+ALIVE Performance Studio
+Interactive performance application
+
+An interactive digital performance environment combining audiovisual presentation, creative interaction and recording in a browser-based studio.
+
+The recording demonstrates the performance presentation. This is an independent application family; internal concert director and performance subsystems are not listed as separate projects.

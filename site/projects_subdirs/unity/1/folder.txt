@@ -1,0 +1,6 @@
+XR Bootcamp - Tic-Tac-Toe
+Playable coursework
+
+A Unity Tic-Tac-Toe game with player-versus-AI play, win and draw detection, replay controls and a custom neon visual treatment.
+
+The demonstration compares the standard game and its customized visual version. The project showcases game-state management, interaction design and C# development.

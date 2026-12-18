@@ -1,0 +1,6 @@
+UX Design Portfolio
+Interactive portfolio
+
+A folder-inspired professional UX portfolio featuring color-coded information architecture, accordion navigation and progressive disclosure.
+
+Demonstrates structured professional content, interaction design and visual hierarchy across a responsive portfolio interface. Figma design work is part of the project history. 

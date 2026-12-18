@@ -1,0 +1,6 @@
+Toy Rocket & Emoji Animations
+Animation showcase
+
+A Unity animation showcase combining a toy rocket scene and expressive animated emoji characters.
+
+The recording presents the rocket and robot composition alongside character animation studies. The showcase demonstrates real-time scene composition, lighting and animation.

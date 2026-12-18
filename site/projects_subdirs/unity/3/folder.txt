@@ -1,0 +1,6 @@
+Jaron Lanier - Glass Sculpture
+Digital sculpture
+
+A glass-inspired digital sculpture using faceted geometry, translucent surfaces and chromatic material presentation.
+
+A portrait-centered sculptural artwork presented in Unity. The video demonstrates material appearance, geometric composition and real-time visualization.

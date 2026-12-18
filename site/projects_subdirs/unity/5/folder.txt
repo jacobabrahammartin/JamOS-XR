@@ -1,0 +1,6 @@
+Block Tower Experiment
+Technical prototype
+
+A Unity development prototype exploring modular block-based scene construction and runtime experimentation.
+
+The recording captures foundational 3D development and iterative testing in Unity; not presented as a shipped game.

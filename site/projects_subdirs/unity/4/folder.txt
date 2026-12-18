@@ -1,0 +1,6 @@
+MazeBot Experiment
+Technical prototype
+
+A Unity technical prototype exploring a three-dimensional maze environment and runtime behavior.
+
+An editor-based demonstration of spatial scene construction and iterative technical experimentation; not presented as a shipped game.

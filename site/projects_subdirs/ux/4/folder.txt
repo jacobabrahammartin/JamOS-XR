@@ -1,0 +1,6 @@
+Virtual Espresso Lab
+Interactive coffee experience
+
+An interactive virtual coffee experience combining coffee craftsmanship, digital product presentation and responsive 3D interaction.
+
+The demonstration connects professional coffee experience with interactive software and visual presentation. The complete video is retained in a web-compatible playback encode.
