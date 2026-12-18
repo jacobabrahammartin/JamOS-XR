@@ -1,0 +1,187 @@
+name: Restore PASS69.517.1 missing project videos
+on:
+  workflow_dispatch:
+    inputs:
+      transfer_revision:
+        description: Verified main-media staging commit
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+jobs:
+  import:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      revision: ${{ steps.commit.outputs.revision }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+      - name: Ensure media validation tools are available
+        run: |
+          set -euo pipefail
+          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg
+          fi
+      - name: Verify staging revision and restore two missing video paths
+        env:
+          TRANSFER_REVISION: ${{ inputs.transfer_revision }}
+        run: |
+          set -euo pipefail
+          [[ "$TRANSFER_REVISION" =~ ^[0-9a-f]{40}$ ]]
+          git fetch --no-tags --depth=1 origin refs/heads/jamos-transfer-695171
+          test "$(git rev-parse FETCH_HEAD)" = "$TRANSFER_REVISION"
+          python3 - <<'PY'
+          import hashlib, json, os, shutil, subprocess, tempfile
+          from pathlib import Path
+          from urllib.parse import quote
+          # Fixed allowlist: no user-supplied path or runtime source replacements.
+          manifest = json.loads(subprocess.check_output(["git","show",os.environ["TRANSFER_REVISION"]+":.jamos-transfer/pass69.517.1/manifest.json"]))
+          assert len(manifest)==2
+          names = {"01":"General Project Showreel.mp4","02":"Arturnia.mp4"}
+          assert {v["id"] for v in manifest} == set(names)
+          specs = [(v["id"],names[v["id"]],v["bytes"],v["sha256"],False,0) for v in manifest]
+          assert all(0 < v[2] <= 100*1024*1024 and len(v[3])==64 for v in specs)
+          chunk_size = 4 * 1024 * 1024
+          prefix = ".jamos-transfer/pass69.517.1/"
+          revision = os.environ["TRANSFER_REVISION"]
+          root = Path(tempfile.mkdtemp(prefix="jamos-695171-", dir=os.environ["RUNNER_TEMP"]))
+          def digest(p):
+              with p.open("rb") as f:
+                  return hashlib.file_digest(f, "sha256").hexdigest()
+          def run(args):
+              subprocess.run(args, check=True)
+          def probe(p):
+              return json.loads(subprocess.check_output(["ffprobe","-v","error","-show_entries","format=duration:stream=codec_type,codec_name,width,height","-of","json",str(p)]))
+          def packet_check(p):
+              run(["ffmpeg","-nostdin","-v","error","-xerror","-i",str(p),"-map","0:v:0","-map","0:a?","-c","copy","-f","null","-"])
+          catalog = json.loads(Path("site/projects_subdirs/project-catalog.json").read_text())
+          assert catalog["version"] == "69.516" and len(catalog["cards"]) == 14
+          for card in catalog["cards"]:
+              p = Path("site") / card["video"]["path"]
+              assert p.is_file() and p.stat().st_size == card["video"]["bytes"] and digest(p) == card["video"]["sha256"], p
+          html = Path("site/index.html").read_text()
+          assert "jamos-entry-utility-gate" in html and "project-registry.js" in html
+          sections = Path("site/src/sections.js").read_text()
+          expected = {f"{prefix}{ident}/part-{index:04d}.bin" for ident,name,size,sha,repair,duration in specs for index,_ in enumerate(range(0,size,chunk_size))}
+          tree = subprocess.check_output(["git","ls-tree","-r","--name-only","-z",revision,"--",prefix]).decode().split("\0")
+          assert set(filter(None,tree)) == expected | {prefix+"manifest.json"}, "Unexpected or missing transfer chunks"
+          marker = Path("site/videos/pass69.517.1-media.json")
+          records = []
+          for ident,name,size,sha,repair,duration in specs:
+              assert "videos/" + quote(name, safe="") in sections, name
+              source = root / (ident + "-source.mp4")
+              with source.open("xb") as out:
+                  for index,offset in enumerate(range(0,size,chunk_size)):
+                      obj = f"{revision}:{prefix}{ident}/part-{index:04d}.bin"
+                      chunk = subprocess.check_output(["git","show",obj])
+                      assert len(chunk) == min(chunk_size,size-offset), obj
+                      out.write(chunk)
+              assert source.stat().st_size == size and digest(source) == sha, name
+              before = probe(source)
+              result = root / name
+              if repair:
+                  # Recover only packets that actually exist in the supplied truncated file.
+                  # Stream copy preserves encoded audio/video and dimensions.
+                  run(["ffmpeg","-nostdin","-y","-v","warning","-fflags","+discardcorrupt","-i",str(source),"-map","0:v:0","-map","0:a?","-c","copy","-movflags","+faststart",str(result)])
+              else:
+                  shutil.copyfile(source,result)
+              packet_check(result)
+              after = probe(result)
+              actual = float(after["format"]["duration"])
+              assert actual > 0, name
+              streams = lambda obj: [(s["codec_type"],s["codec_name"],s.get("width"),s.get("height")) for s in obj["streams"] if s["codec_type"] in ("video","audio")]
+              assert streams(before) == streams(after), name
+              published_sha = digest(result)
+              if not repair:
+                  assert published_sha == sha, name
+              dest = Path("site/videos") / name
+              if dest.exists():
+                  # A rerun must never replace different media or a later project update.
+                  assert digest(dest) == published_sha, f"Existing file differs: {dest}"
+              records.append({"id":ident,"name":name,"path":"videos/"+name,"sourceBytes":size,"sourceSha256":sha,"bytes":result.stat().st_size,"sha256":published_sha,"durationSeconds":actual,"treatment":"recovered-excerpt" if repair else "original"})
+              print("Validated",name,actual,"seconds",records[-1]["treatment"])
+          # Only install after every source and output passes all preconditions.
+          for record in records:
+              dest = Path("site") / record["path"]
+              dest.parent.mkdir(parents=True,exist_ok=True)
+              if not dest.exists():
+                  shutil.copyfile(root / record["name"],dest)
+          manifest = {"version":"69.517.1","scope":"main-project-media","videos":records,"pending":[],"subsectionCount":14}
+          body = json.dumps(manifest,ensure_ascii=False,indent=2)+"\n"
+          if marker.exists():
+              assert marker.read_text() == body, "Existing manifest differs"
+          else:
+              marker.write_text(body)
+          total = sum(p.stat().st_size for p in Path("site").rglob("*") if p.is_file())
+          assert total < 950_000_000, f"Site storage budget exceeded: {total}"
+          print("Published site bytes:",total)
+          PY
+      - name: Commit media only to main
+        id: commit
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f -- site/videos
+          python3 - <<'PY'
+          import json,subprocess
+          from pathlib import Path
+          m=json.loads(Path("site/videos/pass69.517.1-media.json").read_text())
+          allowed={"site/"+v["path"] for v in m["videos"]}|{"site/videos/pass69.517.1-media.json"}
+          staged=set(filter(None,subprocess.check_output(["git","diff","--cached","--name-only","-z"]).decode().split("\0")))
+          assert staged <= allowed, staged-allowed
+          assert not subprocess.check_output(["git","diff","--name-only"]), "Unexpected unstaged changes"
+          PY
+          if ! git diff --cached --quiet; then
+            git commit -m "PASS69.517.1: restore two missing main project videos without runtime changes"
+            git push origin HEAD:main
+          fi
+          echo "revision=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+  deploy:
+    needs: import
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.import.outputs.revision }}
+      - name: Verify all 23 media assets before deployment
+        run: |
+          python3 - <<'PY'
+          import json,hashlib
+          from pathlib import Path
+          a=json.loads(Path("site/videos/pass69.517.1-media.json").read_text())
+          b=json.loads(Path("site/projects_subdirs/project-catalog.json").read_text())
+          assert a["version"] == "69.517.1" and len(a["videos"]) == 2
+          assert b["version"] == "69.516" and len(b["cards"]) == 14
+          prior=json.loads(Path("site/videos/pass69.517-media.json").read_text())
+          assert len(prior["videos"]) == 7
+          for v in a["videos"]+prior["videos"]+[c["video"] for c in b["cards"]]:
+              p=Path("site") / v["path"]
+              assert p.stat().st_size == v["bytes"], p
+              with p.open("rb") as f:
+                  assert hashlib.file_digest(f,"sha256").hexdigest() == v["sha256"], p
+          assert Path("site/index.html").is_file()
+          assert Path("site/assets").is_dir() and Path("site/src").is_dir()
+          print("All 23 media files validated.")
+          PY
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v4
