@@ -1,0 +1,180 @@
+name: Restore PASS69.517 main project videos
+on:
+  workflow_dispatch:
+    inputs:
+      transfer_revision:
+        description: Verified main-media staging commit
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+jobs:
+  import:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      revision: ${{ steps.commit.outputs.revision }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+      - name: Ensure media validation tools are available
+        run: |
+          set -euo pipefail
+          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg
+          fi
+      - name: Verify staging revision and restore seven existing video paths
+        env:
+          TRANSFER_REVISION: ${{ inputs.transfer_revision }}
+        run: |
+          set -euo pipefail
+          [[ "$TRANSFER_REVISION" =~ ^[0-9a-f]{40}$ ]]
+          git fetch --no-tags --depth=1 origin refs/heads/jamos-transfer-69517
+          test "$(git rev-parse FETCH_HEAD)" = "$TRANSFER_REVISION"
+          python3 - <<'PY'
+          import hashlib, json, os, shutil, subprocess, tempfile
+          from pathlib import Path
+          from urllib.parse import quote
+          # Fixed allowlist: no user-supplied path or runtime source replacements.
+          specs = json.loads('''[["01","Cube Vortex Experiments.mp4",50884014,"eb36008c71ccd4b3cbc2f05079386b56a44df9cc81e3179abfc6008ad4573601",true,34.967],["02","J.A.M OS XR.mp4",61363293,"43fcf0b42e6288c301a71879526413e50f28bbd110c06b5a93f86115a8a82658",true,274.808],["03","M.R.Roboto.mp4",46576093,"d7a7da05b6ce9b56e271f977aaef420480279616a22855b31f8d42555d605d14",false,108.988],["04","FTPXR.mp4",8067817,"ccfd32da769d8b728200fadca48d27e2ab109397c4eb01932fd4e62b358475eb",false,85.777],["05","CompTIA XR.mp4",57557860,"7d7056e9862e1bf7618e43a46fe86f4f31f1a5a6b1b422af022f7402f77edb4d",false,84.367],["06","Anti-Gravity Bowling.mp4",60298362,"4f61b402a286f86c851f00f494ea23b7bcb9081c6ce716ade6f561ed1b194b90",true,138],["07","Laser Eyes XR.mp4",43022336,"3fbc1e5483ba7f39b9099801a93335f50323be1f89350dbeaf773240c9504374",false,69.887]]''')
+          chunk_size = 4 * 1024 * 1024
+          prefix = ".jamos-transfer/pass69.517/"
+          revision = os.environ["TRANSFER_REVISION"]
+          root = Path(tempfile.mkdtemp(prefix="jamos-69517-", dir=os.environ["RUNNER_TEMP"]))
+          def digest(p):
+              with p.open("rb") as f:
+                  return hashlib.file_digest(f, "sha256").hexdigest()
+          def run(args):
+              subprocess.run(args, check=True)
+          def probe(p):
+              return json.loads(subprocess.check_output(["ffprobe","-v","error","-show_entries","format=duration:stream=codec_type,codec_name,width,height","-of","json",str(p)]))
+          def packet_check(p):
+              run(["ffmpeg","-nostdin","-v","error","-xerror","-i",str(p),"-map","0:v:0","-map","0:a?","-c","copy","-f","null","-"])
+          catalog = json.loads(Path("site/projects_subdirs/project-catalog.json").read_text())
+          assert catalog["version"] == "69.516" and len(catalog["cards"]) == 14
+          for card in catalog["cards"]:
+              p = Path("site") / card["video"]["path"]
+              assert p.is_file() and p.stat().st_size == card["video"]["bytes"] and digest(p) == card["video"]["sha256"], p
+          html = Path("site/index.html").read_text()
+          assert "jamos-entry-utility-gate" in html and "project-registry.js" in html
+          sections = Path("site/src/sections.js").read_text()
+          expected = {f"{prefix}{ident}/part-{index:04d}.bin" for ident,name,size,sha,repair,duration in specs for index,_ in enumerate(range(0,size,chunk_size))}
+          tree = subprocess.check_output(["git","ls-tree","-r","--name-only","-z",revision,"--",prefix]).decode().split("\0")
+          assert set(filter(None,tree)) == expected, "Unexpected or missing transfer chunks"
+          marker = Path("site/videos/pass69.517-media.json")
+          records = []
+          for ident,name,size,sha,repair,duration in specs:
+              assert "videos/" + quote(name, safe="") in sections, name
+              source = root / (ident + "-source.mp4")
+              with source.open("xb") as out:
+                  for index,offset in enumerate(range(0,size,chunk_size)):
+                      obj = f"{revision}:{prefix}{ident}/part-{index:04d}.bin"
+                      chunk = subprocess.check_output(["git","show",obj])
+                      assert len(chunk) == min(chunk_size,size-offset), obj
+                      out.write(chunk)
+              assert source.stat().st_size == size and digest(source) == sha, name
+              before = probe(source)
+              result = root / name
+              if repair:
+                  # Recover only packets that actually exist in the supplied truncated file.
+                  # Stream copy preserves encoded audio/video and dimensions.
+                  run(["ffmpeg","-nostdin","-y","-v","warning","-fflags","+discardcorrupt","-i",str(source),"-map","0:v:0","-map","0:a?","-c","copy","-movflags","+faststart",str(result)])
+              else:
+                  shutil.copyfile(source,result)
+              packet_check(result)
+              after = probe(result)
+              actual = float(after["format"]["duration"])
+              assert abs(actual-duration) <= 1.0, (name, actual, duration)
+              streams = lambda obj: [(s["codec_type"],s["codec_name"],s.get("width"),s.get("height")) for s in obj["streams"] if s["codec_type"] in ("video","audio")]
+              assert streams(before) == streams(after), name
+              published_sha = digest(result)
+              if not repair:
+                  assert published_sha == sha, name
+              dest = Path("site/videos") / name
+              if dest.exists():
+                  # A rerun must never replace different media or a later project update.
+                  assert digest(dest) == published_sha, f"Existing file differs: {dest}"
+              records.append({"id":ident,"name":name,"path":"videos/"+name,"sourceBytes":size,"sourceSha256":sha,"bytes":result.stat().st_size,"sha256":published_sha,"durationSeconds":actual,"treatment":"recovered-excerpt" if repair else "original"})
+              print("Validated",name,actual,"seconds",records[-1]["treatment"])
+          # Only install after every source and output passes all preconditions.
+          for record in records:
+              dest = Path("site") / record["path"]
+              dest.parent.mkdir(parents=True,exist_ok=True)
+              if not dest.exists():
+                  shutil.copyfile(root / record["name"],dest)
+          manifest = {"version":"69.517","scope":"main-project-media","videos":records,"pending":["General Project Showreel.mp4","Arturnia.mp4"],"subsectionCount":14}
+          body = json.dumps(manifest,ensure_ascii=False,indent=2)+"\n"
+          if marker.exists():
+              assert marker.read_text() == body, "Existing manifest differs"
+          else:
+              marker.write_text(body)
+          total = sum(p.stat().st_size for p in Path("site").rglob("*") if p.is_file())
+          assert total < 950_000_000, f"Site storage budget exceeded: {total}"
+          print("Published site bytes:",total)
+          PY
+      - name: Commit media only to main
+        id: commit
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f -- site/videos
+          python3 - <<'PY'
+          import json,subprocess
+          from pathlib import Path
+          m=json.loads(Path("site/videos/pass69.517-media.json").read_text())
+          allowed={"site/"+v["path"] for v in m["videos"]}|{"site/videos/pass69.517-media.json"}
+          staged=set(filter(None,subprocess.check_output(["git","diff","--cached","--name-only","-z"]).decode().split("\0")))
+          assert staged <= allowed, staged-allowed
+          assert not subprocess.check_output(["git","diff","--name-only"]), "Unexpected unstaged changes"
+          PY
+          if ! git diff --cached --quiet; then
+            git commit -m "PASS69.517: restore seven main project videos without runtime changes"
+            git push origin HEAD:main
+          fi
+          echo "revision=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+  deploy:
+    needs: import
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.import.outputs.revision }}
+      - name: Verify all 21 media assets before deployment
+        run: |
+          python3 - <<'PY'
+          import json,hashlib
+          from pathlib import Path
+          a=json.loads(Path("site/videos/pass69.517-media.json").read_text())
+          b=json.loads(Path("site/projects_subdirs/project-catalog.json").read_text())
+          assert a["version"] == "69.517" and len(a["videos"]) == 7
+          assert b["version"] == "69.516" and len(b["cards"]) == 14
+          for v in a["videos"]+[c["video"] for c in b["cards"]]:
+              p=Path("site") / v["path"]
+              assert p.stat().st_size == v["bytes"], p
+              with p.open("rb") as f:
+                  assert hashlib.file_digest(f,"sha256").hexdigest() == v["sha256"], p
+          assert Path("site/index.html").is_file()
+          assert Path("site/assets").is_dir() and Path("site/src").is_dir()
+          print("All 21 media files validated.")
+          PY
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v4
