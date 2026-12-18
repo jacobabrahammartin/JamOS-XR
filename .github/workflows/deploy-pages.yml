@@ -31,6 +31,56 @@ jobs:
           test -d site/assets
           test -d site/src
           test -z "$(find site -type l -print -quit)"
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          from html.parser import HTMLParser
+
+          root = Path("site")
+          required = (
+              "assets/index.css",
+              "assets/web/search-card-rail.css",
+              "settings/settings.json",
+          )
+          errors = []
+          for name in required:
+              path = root / name
+              if not path.is_file() or path.stat().st_size == 0:
+                  errors.append(f"Missing or empty production presentation file: {name}")
+
+          class StylesheetLinks(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.links = set()
+
+              def handle_starttag(self, tag, attrs):
+                  attrs = dict(attrs)
+                  if tag == "link" and "stylesheet" in attrs.get("rel", "").lower().split():
+                      self.links.add(attrs.get("href", ""))
+
+          parser = StylesheetLinks()
+          parser.feed((root / "index.html").read_text(encoding="utf-8"))
+          for name in required[:2]:
+              if "./" + name not in parser.links and name not in parser.links:
+                  errors.append(f"Production HTML does not reference stylesheet: {name}")
+
+          settings = root / required[2]
+          if settings.is_file() and settings.stat().st_size:
+              try:
+                  data = json.loads(settings.read_text(encoding="utf-8-sig"))
+                  if not isinstance(data, dict) or not all(
+                      isinstance(data.get(key), dict) for key in ("railPose", "railOpts", "badge")
+                  ):
+                      errors.append("Production settings must contain railPose, railOpts, and badge objects.")
+              except (OSError, UnicodeError, ValueError) as exc:
+                  errors.append(f"Invalid production settings JSON: {exc}")
+
+          if errors:
+              for error in errors:
+                  print(f"::error::{error}")
+              raise SystemExit(1)
+          print("Required web presentation assets and settings verified.")
+          PY
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Upload production distribution
