@@ -16,6 +16,7 @@ import { createAndAttachJamosDock } from './JamosDock.js';
 import { JamOSFolder } from './JamOSFolder.js';
 import { resolveProjectOverlayLayout } from './projects/ProjectOverlayLayoutResolver.js';
 import { resolveJamOSMediaUrlAsync, resolveJamOSMediaUrlSync } from './JamOSProductionMediaResolver.js';
+import { findWebHostedVideoRoute, bindWebHostedVideo, recoverWebHostedVideo, hasActiveWebHostedVideoBinding, releaseWebHostedVideo } from './JamOSWebMediaAuthority.js';
 import { CardRailGlassWrapper } from "./CardRailGlassWrapper.js";
 let lastProjectOverlayLayoutSnapshot = null;
 try {
@@ -3384,8 +3385,13 @@ export class CardRail {
                 (subdirBase && desiredSrc.includes(subdirBase + "/")) ||
                 desiredSrc.includes("/projects_subdirs/");
             // For subdirectory placeholder cards, prefer the proxy fallback unless we already know the real asset exists.
+            // MP03: only the browser presenter resolves a registered real asset.
+            // Explicit proxy/no-media authority and unmapped assets retain their existing path.
+            const hostedRoute = jamosProxySourceKind === 'real'
+                ? findWebHostedVideoRoute(desiredSrc, isLikelySubdir ? item.videoCandidates : [])
+                : null;
             let initialSrc = desiredSrc;
-            if (isLikelySubdir && fallbackVideo) {
+            if (!hostedRoute && isLikelySubdir && fallbackVideo) {
                 const cached = desiredSrc ? URL_EXISTS_CACHE.get(desiredSrc) : undefined;
                 const knownOk = !!(cached && cached.ok);
                 const looksLikeSubdirPath = (subdirBase && desiredSrc.includes(subdirBase + "/")) || desiredSrc.includes("/projects_subdirs/");
@@ -3394,42 +3400,46 @@ export class CardRail {
             }
             // Keep CardItem in sync with what we actually load.
             try {
-                if (item.video && !String(jamosProxySourceKind).startsWith('proxy-'))
+                if (!hostedRoute && item.video && !String(jamosProxySourceKind).startsWith('proxy-'))
                     item.video.src = initialSrc || desiredSrc;
             }
             catch { }
-            const rootFirstVideo = resolveJamOSMediaUrlSync(initialSrc || desiredSrc, 'video', String(item?.label ?? item?.id ?? 'cardrail-video'));
-            vid.src = rootFirstVideo.url || (initialSrc || desiredSrc);
-            try {
-                vid.dataset.jamosRootFirstMediaCandidates = String(rootFirstVideo.candidates?.length ?? 0);
-                vid.dataset.jamosRootFirstInitialSrc = String(vid.src || '');
-                void resolveJamOSMediaUrlAsync(initialSrc || desiredSrc, 'video', String(item?.label ?? item?.id ?? 'cardrail-video')).then((resolved) => {
-                    if (videoReleased)
-                        return;
-                    if (!resolved.verified || !resolved.url)
-                        return;
-                    if (vid.src === resolved.url || vid.currentSrc === resolved.url)
-                        return;
-                    const wasPaused = vid.paused;
-                    try {
-                        vid.pause();
-                    }
-                    catch { }
-                    try {
-                        vid.src = resolved.url;
-                        vid.dataset.jamosRootFirstVerifiedSrc = resolved.url;
-                        vid.load?.();
-                    }
-                    catch { }
-                    if (!wasPaused) {
+            if (hostedRoute) {
+                bindWebHostedVideo(vid, hostedRoute);
+            } else {
+                const rootFirstVideo = resolveJamOSMediaUrlSync(initialSrc || desiredSrc, 'video', String(item?.label ?? item?.id ?? 'cardrail-video'));
+                vid.src = rootFirstVideo.url || (initialSrc || desiredSrc);
+                try {
+                    vid.dataset.jamosRootFirstMediaCandidates = String(rootFirstVideo.candidates?.length ?? 0);
+                    vid.dataset.jamosRootFirstInitialSrc = String(vid.src || '');
+                    void resolveJamOSMediaUrlAsync(initialSrc || desiredSrc, 'video', String(item?.label ?? item?.id ?? 'cardrail-video')).then((resolved) => {
+                        if (videoReleased)
+                            return;
+                        if (!resolved.verified || !resolved.url)
+                            return;
+                        if (vid.src === resolved.url || vid.currentSrc === resolved.url)
+                            return;
+                        const wasPaused = vid.paused;
                         try {
-                            void vid.play?.();
+                            vid.pause();
                         }
                         catch { }
-                    }
-                });
+                        try {
+                            vid.src = resolved.url;
+                            vid.dataset.jamosRootFirstVerifiedSrc = resolved.url;
+                            vid.load?.();
+                        }
+                        catch { }
+                        if (!wasPaused) {
+                            try {
+                                void vid.play?.();
+                            }
+                            catch { }
+                        }
+                    });
+                }
+                catch { }
             }
-            catch { }
             if (item.video.poster) {
                 const rootFirstPoster = resolveJamOSMediaUrlSync(item.video.poster, 'boxart', String(item?.label ?? 'cardrail-poster'));
                 vid.poster = rootFirstPoster.url || item.video.poster;
@@ -3496,7 +3506,7 @@ export class CardRail {
                 return String(u0 ?? "");
             };
             // If we started on the proxy, silently hot-swap to the real asset once it appears.
-            if (isLikelySubdir && fallbackVideo && desiredSrc && (initialSrc === fallbackVideo)) {
+            if (!hostedRoute && isLikelySubdir && fallbackVideo && desiredSrc && (initialSrc === fallbackVideo)) {
                 probeUrlExists(desiredSrc, 1200).then((ok) => {
                     if (videoReleased)
                         return;
@@ -3532,7 +3542,9 @@ export class CardRail {
             const onVideoError = () => {
                 if (videoReleased)
                     return;
-                const srcNow = String(item.video?.src ?? vid.currentSrc ?? vid.src ?? "").trim();
+                if (recoverWebHostedVideo(vid))
+                    return;
+                const srcNow = String(vid.src || vid.currentSrc || item.video?.src || "").trim();
                 const fallback = normalizeUrlOrFallback(this.#opts.projectsSubdirProxyVideoUrl, DEFAULT_PROJECTS_PROXY_VIDEO_URL);
                 const isSubdir = item.proxy === true ||
                     String(item.section ?? '').toLowerCase() === 'projects' ||
@@ -3591,6 +3603,7 @@ export class CardRail {
                 if (videoReleased)
                     return;
                 videoReleased = true;
+                releaseWebHostedVideo(vid);
                 try {
                     vid.removeEventListener("error", onVideoError);
                 }
@@ -4095,8 +4108,10 @@ export class CardRail {
                 // -----------------------------
                 const fallbackVideo = normalizeUrlOrFallback(this.#opts.projectsSubdirProxyVideoUrl, DEFAULT_PROJECTS_PROXY_VIDEO_URL);
                 const candidatesV = Array.isArray(item.videoCandidates) ? item.videoCandidates : [];
-                let hasRealVideo = false;
-                if (candidatesV.length) {
+                // A healthy hosted/local binding already owns this video. Do not let
+                // the legacy asynchronous proxy probe replace it or mutate its identity.
+                let hasRealVideo = hasActiveWebHostedVideoBinding(c?.videoEl);
+                if (!hasRealVideo && candidatesV.length) {
                     const found = await resolveFirstExisting(candidatesV, 1200);
                     if (found) {
                         hasRealVideo = true;

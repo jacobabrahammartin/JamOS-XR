@@ -157,6 +157,7 @@ import { JAMOS_EXPERIENCE_CHOOSER_ENABLED, JAMOS_FORCED_EXPERIENCE_MODE, describ
 import { JAMOS_EXPERIENCE_EVENT_AUTONOMOUS_SELECTED, JAMOS_EXPERIENCE_EVENT_OFF_SELECTED, JAMOS_EXPERIENCE_EVENT_TUTORIAL_SELECTED, dispatchJamOSExplicitExperienceMode, getJamOSExplicitExperienceEventReport, } from "./ExperienceModeEvents.js";
 import { WebEnvironmentalModePanel } from "./WebEnvironmentalModePanel.js";
 import { installJamOSProductionMediaResolverDiagnostics, resolveJamOSMediaUrlAsync, resolveJamOSMediaUrlSync, warmJamOSProductionMedia, } from "./JamOSProductionMediaResolver.js";
+import { getWebHostedMediaRoute, getWebMediaPreferredUrl, markWebHostedMediaFailed, refreshWebHostedMediaCatalog } from "./JamOSWebMediaAuthority.js";
 const xrResourceAdmissionAuthority = new XRResourceAdmissionAuthority({
     onRunnableWork: (reason) => {
         sharedXRPresenterWakeRegistry.wakeFrameWork(
@@ -2093,6 +2094,8 @@ try {
 catch { }
 try {
     installJamOSProductionMediaResolverDiagnostics();
+    // MP03: refresh metadata only, never preload remote media in the warm queue.
+    setTimeout(() => { void refreshWebHostedMediaCatalog(); }, 1800);
 }
 catch { }
 try {
@@ -32307,6 +32310,8 @@ class MusicManager {
                     console.warn("[Music] load error:", a.src);
             });
         });
+        this.audio.preload = 'metadata';
+        this.bootMusic.preload = 'metadata';
         this.audio.addEventListener("ended", () => this.nextForOwner('browser'));
         this.immersiveAudio.addEventListener("ended", () => this.nextForOwner('immersive'));
         this.audio.addEventListener("error", () => this.handleActiveAudioElementError('browser', this.audio.error ?? 'browser audio error'));
@@ -32353,6 +32358,43 @@ class MusicManager {
             return null;
         return this.resolvedTrackBySongId.get(this.getTrackSongId(index)) ?? canonical;
     }
+    /* #region MP03 — browser-only hosted transport */
+    getTransportTrack(owner, index = this.currentIndex) {
+        const localTrack = this.getPlaybackTrack(index);
+        if (owner !== 'browser' || !localTrack)
+            return localTrack;
+        const route = getWebHostedMediaRoute(this.playlist[index]?.src, 'audio')
+            ?? getWebHostedMediaRoute(localTrack.src, 'audio');
+        return route ? { ...localTrack, src: getWebMediaPreferredUrl(route) } : localTrack;
+    }
+    recoverBrowserHostedTrack(owner, index, failedSrc) {
+        if (owner !== 'browser' || owner !== this.transportOwner || index !== this.currentIndex)
+            return false;
+        const route = getWebHostedMediaRoute(this.playlist[index]?.src, 'audio');
+        if (!route || this.normalizeAudioSrc(failedSrc) !== route.url)
+            return false;
+        const element = this.audioForOwner(owner);
+        if (this.normalizeAudioSrc(element.src) !== route.url)
+            return false;
+        const time = Number.isFinite(element.currentTime) ? element.currentTime : 0;
+        const local = markWebHostedMediaFailed(route);
+        element.src = local;
+        if (time > 0) {
+            element.addEventListener('loadedmetadata', () => {
+                if (owner === this.transportOwner && index === this.currentIndex && element.src === local) {
+                    try { element.currentTime = Math.min(time, element.duration || time); } catch {}
+                }
+            }, { once: true });
+        }
+        this.isPlaying = false;
+        if (this.desiredPlaying && !this.bootSequenceRunning && !this.isBootResumeBlocked()) {
+            this.resumeForOwner(owner);
+        } else {
+            this.emitUpdate();
+        }
+        return true;
+    }
+    /* #endregion */
     isTrackUnavailableAtIndex(index) {
         const track = this.getPlaybackTrack(index);
         const songId = this.getTrackSongId(index);
@@ -32554,7 +32596,11 @@ class MusicManager {
             this.handledTransportAttemptId[owner] = attempt.id;
         const failedIndex = attempt?.index ?? this.currentIndex;
         const failedTrack = this.getPlaybackTrack(failedIndex);
-        const failedSrc = attempt?.src || this.normalizeAudioSrc(failedTrack?.src ?? '');
+        const failedSrc = attempt?.src || this.normalizeAudioSrc(owner === 'browser' ? (this.audio.src || failedTrack?.src || '') : (failedTrack?.src ?? ''));
+        if (owner === 'browser' && attempt && (attempt.id !== this.activeTransportAttempt[owner]?.id || failedIndex !== this.currentIndex))
+            return;
+        if (this.recoverBrowserHostedTrack(owner, failedIndex, failedSrc))
+            return;
         this.markTrackUnavailable(failedIndex);
         this.recordPlaybackError(reason, err ?? failedSrc ?? 'unavailable audio source');
         // The HTMLMediaElement error event and play() rejection may both report the
@@ -32597,6 +32643,9 @@ class MusicManager {
         if (!this.desiredPlaying)
             return;
         const activeAudio = this.audioForOwner(owner);
+        // A source replacement can invalidate an already queued error event.
+        if (owner === 'browser' && !activeAudio.error)
+            return;
         if (this.isAudioElementUsingProxy(activeAudio)) {
             this.recordPlaybackError(`proxy-audio-error:${owner}`, err ?? activeAudio.error ?? 'proxy audio error');
             this.isPlaying = false;
@@ -32732,7 +32781,15 @@ class MusicManager {
             this.bootMusic.currentTime = 0;
             this.bootMusic.volume = this.getVolume();
             // This waits for BOOT_MUSIC_DURATION before resolving
-            await this.playOneShot(this.bootMusic, id, BOOT_MUSIC_DURATION, BOOT_FADE_DURATION);
+            const bootRoute = this.transportOwner === 'browser' ? getWebHostedMediaRoute(this.bootMusic.src, 'audio') : null;
+            const bootPreferred = getWebMediaPreferredUrl(bootRoute);
+            if (bootRoute && bootPreferred)
+                this.bootMusic.src = bootPreferred;
+            await this.playOneShot(this.bootMusic, id, BOOT_MUSIC_DURATION, BOOT_FADE_DURATION, bootRoute);
+            if (bootRoute && id === this.seqId && this.bootMusic.src === bootRoute.url) {
+                this.bootMusic.pause();
+                this.bootMusic.src = bootRoute.local;
+            }
         }
         // Check again
         if (this.seqId !== id)
@@ -32780,7 +32837,7 @@ class MusicManager {
             this.resumeForOwner(this.transportOwner);
         }
     }
-    async playOneShot(el, id, capDuration = 0, fadeDuration = 0) {
+    async playOneShot(el, id, capDuration = 0, fadeDuration = 0, hostedRoute = null) {
         if (id !== this.seqId)
             return;
         // Pass 69.15: Developer Finalization Mode suppresses boot/one-shot audio.
@@ -32816,7 +32873,14 @@ class MusicManager {
             await el.play();
         }
         catch (err) {
-            return;
+            if (hostedRoute && this.transportOwner === 'browser' && id === this.seqId &&
+                el.src === hostedRoute.url && err?.name !== 'NotAllowedError') {
+                el.src = markWebHostedMediaFailed(hostedRoute);
+                try { await el.play(); } catch { cancelAnimationFrame(fadeRaf); return; }
+            } else {
+                cancelAnimationFrame(fadeRaf);
+                return;
+            }
         }
         return new Promise((resolve) => {
             const cleanup = () => {
@@ -32900,7 +32964,7 @@ class MusicManager {
                 this.applyProxyTransportFallback('all-canonical-tracks-unavailable', owner);
         }
         const useProxyTransport = this.isAudioElementUsingProxy(activeAudio) && this.isTrackUnavailableAtIndex(this.currentIndex);
-        const track = useProxyTransport ? null : this.getPlaybackTrack(this.currentIndex);
+        const track = useProxyTransport ? null : this.getTransportTrack(owner);
         // Pass 69.15: Developer Finalization Mode suppresses real audio playback.
         // Playlist/track/index/title semantic state and the player UI are preserved;
         // only the heavy load+play is skipped so missing media cannot destabilize
@@ -32926,12 +32990,14 @@ class MusicManager {
         const attempt = {
             id: ++this.transportAttemptSeq,
             index: this.currentIndex,
-            src: this.normalizeAudioSrc(activeAudio.currentSrc || activeAudio.src || track?.src || ''),
+            src: this.normalizeAudioSrc(activeAudio.src || activeAudio.currentSrc || track?.src || ''),
         };
         this.activeTransportAttempt[owner] = attempt;
         const playPromise = activeAudio.play();
         if (playPromise !== undefined) {
             playPromise.then(() => {
+                if (owner === 'browser' && this.transportOwner === owner && this.activeTransportAttempt[owner]?.id !== attempt.id)
+                    return;
                 if (this.transportOwner !== owner) {
                     try {
                         activeAudio.pause();
@@ -32952,6 +33018,8 @@ class MusicManager {
                 }
                 catch { }
             }).catch(e => {
+                if (owner === 'browser' && (this.transportOwner !== owner || this.activeTransportAttempt[owner]?.id !== attempt.id))
+                    return;
                 this.isPlaying = false;
                 if (e?.name === 'NotAllowedError') {
                     this.pendingResumeAfterUserGesture[owner] = true;
@@ -33297,7 +33365,7 @@ class MusicManager {
     ensureOwnerAudioSource(owner) {
         if (this.isTrackUnavailableAtIndex(this.currentIndex))
             return;
-        const track = this.getPlaybackTrack(this.currentIndex);
+        const track = this.getTransportTrack(owner);
         const activeAudio = this.audioForOwner(owner);
         if (track?.src && !this.audioElementMatchesTrack(activeAudio, track.src)) {
             activeAudio.src = track.src;
@@ -33319,7 +33387,7 @@ class MusicManager {
                 return;
             }
         }
-        const track = this.getPlaybackTrack(this.currentIndex);
+        const track = this.getTransportTrack(owner);
         const activeAudio = this.audioForOwner(owner);
         if (!track?.src) {
             try {
@@ -33432,7 +33500,7 @@ class MusicManager {
                 const firstSrc = this.getPlaybackTrack(this.currentIndex)?.src ?? '';
                 if (firstSrc) {
                     try {
-                        this.audio.src = firstSrc;
+                        this.audio.src = this.getTransportTrack('browser')?.src ?? firstSrc;
                         this.audio.loop = false;
                     }
                     catch { }
@@ -33459,7 +33527,7 @@ class MusicManager {
         const firstIsProxy = /media_proxy/i.test(String(firstSrc));
         if (firstSrc) {
             try {
-                this.audio.src = firstSrc;
+                this.audio.src = this.getTransportTrack('browser')?.src ?? firstSrc;
                 this.audio.loop = firstIsProxy;
             }
             catch { }
