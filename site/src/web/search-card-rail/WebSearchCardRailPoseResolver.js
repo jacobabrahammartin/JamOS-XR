@@ -42,10 +42,10 @@ export function resolveCenteredWindow(entries, focusIndex, maxVisible = 7) {
 // #region Pass 09 — concave depth field (CSS positive Z faces viewer)
 /**
  * Resolve poses from untransformed horizontal layout centers. Grid rows reuse
- * identical column centers. Zero depth at the edges avoids magnifying them
- * into adjoining cards; the middle recedes into the viewport.
+ * identical column centers. A shared rear inset bounds the nearest corner
+ * behind the viewport plane even after yaw; the middle recedes further.
  */
-export function resolveSearchDepthArch(centers, viewportWidth, compact = false) {
+export function resolveSearchDepthArch(centers, viewportWidth, compact = false, maxCardWidth = 0) {
     if (!centers.length) return [];
     const first = Math.min(...centers);
     const last = Math.max(...centers);
@@ -53,10 +53,11 @@ export function resolveSearchDepthArch(centers, viewportWidth, compact = false) 
     const center = (first + last) * 0.5;
     const depth = Math.min(compact ? 32 : 64, Math.max(0, viewportWidth) * 0.065);
     const maxYaw = compact ? 10 : 16;
+    const rearInset = halfSpan > 0 ? Math.max(0, maxCardWidth) * .5 * Math.sin(maxYaw * Math.PI / 180) : 0;
     return centers.map(x => {
         const u = halfSpan > 0 ? Math.max(-1, Math.min(1, (x - center) / halfSpan)) : 0;
         return Object.freeze({
-            z: halfSpan > 0 ? -(depth * (1 - u * u)) || 0 : 0,
+            z: halfSpan > 0 ? -(rearInset + depth * (1 - u * u)) || 0 : 0,
             yawDeg: -maxYaw * u || 0,
         });
     });
