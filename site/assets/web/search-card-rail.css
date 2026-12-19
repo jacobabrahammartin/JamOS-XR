@@ -248,3 +248,32 @@ body.jamos-search-card-rail-active :is(#main-hud,#playlist-ui-root,#media-player
 }
 /* #endregion */
 
+
+/* #region Pass 09 — independent search depth arch */
+/* Existing X/Y, scale and roll remain authored by the original rail. Grid
+   stays a real CSS grid; all rows share the same column-depth field. */
+.jamos-web-search-card-rail .jamos-search-arch-control {
+  width: auto; gap: 4px; display: flex; align-items: center; justify-content: center;
+  padding-inline: 6px !important; white-space: nowrap;
+}
+.jamos-search-arch-control svg { width: 18px; height: 18px; }
+.jamos-search-result-card { transition: transform 320ms cubic-bezier(.22,1,.36,1); }
+.jamos-web-search-card-rail[data-curvature="arch"][data-layout="rail"] .jamos-search-result-card {
+  transform: translate3d(0,calc(var(--rail-y) * .3),var(--arch-z,0px))
+             rotateY(var(--arch-yaw,0deg)) rotateZ(var(--rail-roll)) scale(var(--rail-scale));
+}
+.jamos-web-search-card-rail[data-curvature="arch"][data-layout="rail"][data-keyboard-profile="compact"] .jamos-search-result-card {
+  transform: translate3d(0,calc(var(--rail-y) * .12),var(--arch-z,0px))
+             rotateY(var(--arch-yaw,0deg)) scale(var(--rail-scale));
+}
+.jamos-web-search-card-rail[data-curvature="arch"][data-layout="grid"] .jamos-search-result-card {
+  transform: translate3d(0,0,var(--arch-z,0px)) rotateY(var(--arch-yaw,0deg));
+}
+@media (max-width: 480px) {
+  .jamos-web-search-card-rail .jamos-search-arch-control { width: 30px; padding: 3px !important; }
+  .jamos-search-arch-control span { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .jamos-search-result-card { transition: none !important; }
+}
+/* #endregion */
