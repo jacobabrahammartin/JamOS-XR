@@ -3,9 +3,9 @@
 // DOM/CSS compositor owns finite animation interpolation; the controller owns no
 // requestAnimationFrame, update(dt), tick, frame counter, elapsed-time sampler or interval.
 
-import { buildJamOSSearchLandingEntries } from '../../search/JamOSSearchIndex.js';
-import { JAMOS_SEARCH_INPUT_EVENT, JamOSSearchController } from '../../search/JamOSSearchController.js?v=search-repair-5';
-import { JAMOS_SEARCH_STATUS } from '../../search/JamOSSearchResolver.js';
+import { buildJamOSSearchLandingEntries, JAMOS_SEARCH_ENTRY_KIND } from '../../search/JamOSSearchIndex.js?v=section-search-7';
+import { JAMOS_SEARCH_INPUT_EVENT, JamOSSearchController } from '../../search/JamOSSearchController.js?v=section-search-7';
+import { JAMOS_SEARCH_STATUS } from '../../search/JamOSSearchResolver.js?v=section-search-7';
 import { JAMOS_SEARCH_TX_EFFECT } from '../../search/JamOSSearchTransaction.js';
 import { JamOSVoiceSearchSession, VOICE_STATE } from './JamOSVoiceSearchSession.js?v=voice-search-6';
 import { resolveCenteredWindow, resolveWebSearchCardRailPose } from './WebSearchCardRailPoseResolver.js';
@@ -136,7 +136,8 @@ function createButton(className, label, html) {
 export class JamOSWebSearchCardRail {
     constructor(options = {}) {
         this.entries = Array.from(options.entries ?? []);
-        this.landingEntries = buildJamOSSearchLandingEntries(this.entries);
+        this.sectionEntries = Array.from(options.sectionEntries ?? buildJamOSSearchLandingEntries(this.entries));
+        this.landingEntries = this.sectionEntries.filter(entry => entry.landing !== false);
         this.entriesByRoute = new Map();
         for (const entry of this.entries) {
             const group = this.entriesByRoute.get(entry.route) ?? [];
@@ -179,7 +180,7 @@ export class JamOSWebSearchCardRail {
         this.returnFocus = null;
         this.windowEvents = new AbortController();
 
-        this.controller = new JamOSSearchController(this.entries, {
+        this.controller = new JamOSSearchController([...this.sectionEntries, ...this.entries], {
             getActiveRoute: this.getActiveRoute,
             onResolution: (result) => this.renderResolution(result),
             onEffects: (effects) => this.onEffects(effects),
@@ -856,21 +857,30 @@ export class JamOSWebSearchCardRail {
                 this.setStatus('', false);
             },
             [JAMOS_SEARCH_STATUS.AMBIGUOUS]: () => {
-                this.visibleEntries = Array.from(resolution.matches ?? []).slice(0, MAX_RESULT_CARDS);
+                const matches = Array.from(resolution.matches ?? []);
+                // Section cards are additive. Keep the existing content-result
+                // budget and order even when a section shares a title prefix.
+                const sections = matches.filter(entry => entry.kind === JAMOS_SEARCH_ENTRY_KIND.SECTION);
+                const cards = matches.filter(entry => entry.kind !== JAMOS_SEARCH_ENTRY_KIND.SECTION);
+                this.visibleEntries = [...sections, ...cards.slice(0, MAX_RESULT_CARDS)];
                 this.activeResultIndex = 0;
                 this.setStatus(`${resolution.matches?.length ?? 0} matches`, false);
             },
             [JAMOS_SEARCH_STATUS.UNIQUE]: () => {
                 const routeEntries = this.entriesByRoute.get(resolution.entry?.route) ?? [resolution.entry].filter(Boolean);
-                const focus = Math.max(0, routeEntries.findIndex((entry) => entry.id === resolution.entry?.id));
-                this.visibleEntries = resolveCenteredWindow(routeEntries, focus, MAX_RESULT_CARDS);
+                // A unique section must remain a real miniature in its own
+                // result list; individual cards retain their contextual rail.
+                const section = resolution.entry?.kind === JAMOS_SEARCH_ENTRY_KIND.SECTION;
+                const context = section ? [resolution.entry, ...routeEntries.filter(entry => entry.id !== resolution.entry.id)] : routeEntries;
+                const focus = Math.max(0, context.findIndex((entry) => entry.id === resolution.entry?.id));
+                this.visibleEntries = resolveCenteredWindow(context, focus, MAX_RESULT_CARDS);
                 this.activeResultIndex = Math.max(0, this.visibleEntries.findIndex((entry) => entry.id === resolution.entry?.id));
                 this.setStatus('', false);
             },
             [JAMOS_SEARCH_STATUS.NO_MATCH]: () => {
                 this.visibleEntries = [];
                 this.activeResultIndex = 0;
-                this.setStatus('No matching JamOS card', true);
+                this.setStatus('No matching JamOS card or section', true);
             },
         });
         renderers[status]?.();
@@ -894,8 +904,9 @@ export class JamOSWebSearchCardRail {
             card.className = 'jamos-search-result-card';
             card.dataset.resultIndex = String(index);
             card.dataset.entryId = entry.id;
+            card.dataset.entryKind = entry.kind ?? JAMOS_SEARCH_ENTRY_KIND.CARD;
             card.setAttribute('aria-label', Array.from(new Set([entry.title, entry.sectionTitle || entry.route])).join(', '));
-            const pose = resolveWebSearchCardRailPose(index, count, { maxVisible: MAX_RESULT_CARDS });
+            const pose = resolveWebSearchCardRailPose(index, count, { maxVisible: Math.max(count, MAX_RESULT_CARDS) });
             card.style.setProperty('--rail-z', `${pose.z.toFixed(2)}px`);
             card.style.setProperty('--rail-y', `${pose.y.toFixed(2)}px`);
             card.style.setProperty('--rail-yaw', `${pose.yawDeg.toFixed(2)}deg`);
@@ -1150,7 +1161,8 @@ export class JamOSWebSearchCardRail {
             keyboardModifier: this.keyboardModifier,
             resolution: this.controller.getResolution(),
             transaction: this.controller.transaction.getState(),
-            indexedEntryCount: this.entries.length,
+            indexedEntryCount: this.entries.length + this.sectionEntries.length,
+            indexedSectionCount: this.sectionEntries.length,
             developerToolsSearchable: this.entries.some((entry) => String(entry.title).toLowerCase() === 'developer tools'),
             perFrameControllerWork: false,
         });
@@ -1184,4 +1196,5 @@ export class JamOSWebSearchCardRail {
 }
 
 export { JAMOS_SEARCH_TX_EFFECT };
+
 

@@ -4,6 +4,7 @@
 // a parallel navigation database. Developer Tools is intentionally never indexed.
 
 export const JAMOS_SEARCH_ROUTES = Object.freeze(['about', 'projects', 'skills', 'contact', 'settings']);
+export const JAMOS_SEARCH_ENTRY_KIND = Object.freeze({ CARD: 'card', SECTION: 'section' });
 export const JAMOS_SEARCH_EXCLUDED_LABELS = Object.freeze(new Set(['developer tools']));
 
 function slug(value, fallback) {
@@ -38,6 +39,7 @@ export function buildJamOSSearchCardIndex(sections, routes = JAMOS_SEARCH_ROUTES
             const title = String(item.label ?? '').trim();
             entries.push(Object.freeze({
                 id: `${route}-${cardIndex}-${slug(title, `item-${cardIndex}`)}`,
+                kind: JAMOS_SEARCH_ENTRY_KIND.CARD,
                 title,
                 subTitle: String(item.sub ?? item.section ?? '').trim(),
                 description: String(item.desc ?? '').trim(),
@@ -53,20 +55,50 @@ export function buildJamOSSearchCardIndex(sections, routes = JAMOS_SEARCH_ROUTES
     return Object.freeze(entries);
 }
 
+// #region Searchable section destinations
+// A section is a navigation destination, not a duplicate of its first card.
+// Its target reuses the first eligible displayed card index, just as the
+// original landing miniatures did. Card indices never get renumbered.
+const SECTION_ALIASES = Object.freeze({
+    projects: Object.freeze(['project section']),
+    skills: Object.freeze(['skill section']),
+    settings: Object.freeze(['system configuration', 'system configuration section']),
+});
+
+function makeSectionEntry(entry) {
+    const title = entry.sectionTitle || entry.title;
+    const names = [title, entry.route, ...(SECTION_ALIASES[entry.route] ?? [])];
+    return Object.freeze({
+        ...entry,
+        id: `landing-${entry.route}`,
+        kind: JAMOS_SEARCH_ENTRY_KIND.SECTION,
+        title,
+        subTitle: entry.title,
+        aliases: Object.freeze(Array.from(new Set([...names, ...names.filter(name => !/ section$/i.test(name)).map(name => `${name} section`)]))),
+        landing: true,
+    });
+}
+
 export function buildJamOSSearchLandingEntries(entries) {
     const firstByRoute = new Map();
     for (const entry of entries ?? []) {
+        if (entry.kind === JAMOS_SEARCH_ENTRY_KIND.SECTION)
+            continue;
         if (!firstByRoute.has(entry.route))
             firstByRoute.set(entry.route, entry);
     }
     return Object.freeze(JAMOS_SEARCH_ROUTES
         .map((route) => firstByRoute.get(route))
         .filter(Boolean)
-        .map((entry) => Object.freeze({
-            ...entry,
-            id: `landing-${entry.route}`,
-            title: entry.sectionTitle || entry.title,
-            subTitle: entry.title,
-            landing: true,
-        })));
+        .map(makeSectionEntry));
 }
+
+export function buildJamOSSearchSectionIndex(sections, cardEntries = buildJamOSSearchCardIndex(sections)) {
+    const destinations = buildJamOSSearchLandingEntries(cardEntries);
+    // Home is itself searchable, without indexing the Home navigation cards
+    // as duplicate content results or changing the five default landing cards.
+    const homeAnchor = buildJamOSSearchCardIndex(sections, ['home'])[0];
+    const home = homeAnchor ? Object.freeze({ ...makeSectionEntry(homeAnchor), sectionIndex: null, landing: false }) : null;
+    return Object.freeze([...destinations, ...[home].filter(Boolean)]);
+}
+// #endregion

@@ -2,7 +2,7 @@
 // PASS69.456 — authoritative query/input controller for the Web Search Card Rail.
 // All modalities dispatch semantic input into one query state.
 
-import { JamOSSearchResolver } from './JamOSSearchResolver.js';
+import { JamOSSearchResolver } from './JamOSSearchResolver.js?v=section-search-7';
 import { JamOSSearchTransaction, JAMOS_SEARCH_TX_EVENT } from './JamOSSearchTransaction.js';
 
 export const JAMOS_SEARCH_INPUT_EVENT = Object.freeze({
@@ -183,3 +183,4 @@ export class JamOSSearchController {
         return this.resolver.getCurrentResolution();
     }
 }
+
