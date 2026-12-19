@@ -33,7 +33,7 @@ import badgeGifUrl from "./3dgifmaker82186.gif.js";
 import { XRJamosBadgePresenter } from "./XRJamosBadgePresenter.js";
 import { XRBadgeScaleAnimationController } from "./xr/badge/XRBadgeScaleAnimationController.js";
 import { JamOSXRPerformanceHotPath } from "./JamOSXRPerformanceHotPath.js";
-import { CardRail } from "./CardRail.js?v=mobile-grid-x-4";
+import { CardRail } from "./CardRail.js?v=search-selection-10";
 import { ReverseDockElevator } from "./ReverseDockElevator.js";
 import { MobileZenithExpander } from "./MobileZenithExpander.js";
 import { DesktopZenithExpander } from "./DesktopZenithExpander.js";
@@ -42,7 +42,7 @@ import { AgentScanningShield } from "./systems/AgentScanningShield.js";
 import { Router, isHome } from "./router.js";
 import { SECTIONS } from "./sections.js";
 import { buildJamOSSearchCardIndex, buildJamOSSearchSectionIndex } from "./search/JamOSSearchIndex.js?v=section-search-7";
-import { JamOSWebSearchCardRail, JAMOS_SEARCH_TX_EFFECT } from "./web/search-card-rail/JamOSWebSearchCardRail.js?v=spatial-search-9.1";
+import { JamOSWebSearchCardRail, JAMOS_SEARCH_TX_EFFECT, JAMOS_SEARCH_SELECTION_DISPOSITION } from "./web/search-card-rail/JamOSWebSearchCardRail.js?v=search-selection-10";
 // Pass 69.19: web badge animation is atlas-owned, not direct GIF-owned.
 // Legacy GIF imports intentionally removed from runtime badge ownership.
 import { VoxelCloudSystem } from "./VoxelClouds.js";
@@ -26933,13 +26933,40 @@ function focusWebSearchCardIndex(index, rowOverride) {
         scheduleWebVerticalVerification();
     }
 }
+// #region Search selection routing
+// Only a settled root path is ready for a search result's indexed card.
+// A pending hash or a projects subdirectory must first join the root path.
+function resolveWebSearchActiveRoute() {
+    const active = String(route || router.route || 'home');
+    const path = String(router.path || active);
+    const requested = String(window.location.hash || '').replace(/^#\/?/, '') || active;
+    return path === active && requested === active ? active : '';
+}
+function retainWebSearchDestination(effect) {
+    const snapshot = webSearchPresentationSnapshot;
+    const target = effect?.target;
+    if (!snapshot || !target || effect.disposition !== JAMOS_SEARCH_SELECTION_DISPOSITION.RETAIN_SEARCH)
+        return;
+    // Deliberate miniature activation changes the destination retained when
+    // Back/Escape closes search. Typed/voice previews still roll back to it.
+    webSearchPresentationSnapshot = Object.freeze({
+        ...snapshot,
+        railVisibility: 'visible',
+        railRoute: String(target.route),
+        railPath: String(target.route),
+        railLayout: layout,
+        railIndex: Number(target.cardIndex),
+        gridRow: null,
+    });
+}
 function executeWebSearchCardRailEffects(effects = []) {
     const handlers = Object.freeze({
         [JAMOS_SEARCH_TX_EFFECT.REQUEST_ROUTE]: (effect) => {
             const targetRoute = String(effect?.target?.route || '');
             if (!targetRoute)
                 return;
-            if (targetRoute === String(route || '')) {
+            retainWebSearchDestination(effect);
+            if (targetRoute === resolveWebSearchActiveRoute()) {
                 webSearchCardRail?.notifyRouteReady?.(targetRoute);
                 return;
             }
@@ -26962,12 +26989,15 @@ function executeWebSearchCardRailEffects(effects = []) {
             if (!Number.isInteger(index) || index < 0)
                 return;
             focusWebSearchCardIndex(index);
-            webSearchCardRail?.close?.('search-result-commit');
+            retainWebSearchDestination(effect);
+            if (effect.disposition !== JAMOS_SEARCH_SELECTION_DISPOSITION.RETAIN_SEARCH)
+                webSearchCardRail?.close?.('search-result-commit');
         },
     });
     for (const effect of effects)
         handlers[effect?.type]?.(effect);
 }
+// #endregion
 function acquireWebSearchCardRailPresentation(reason = 'search-open') {
     webSearchPresentationSnapshot = Object.freeze({
         railVisibility: rail?.object3d?.visible === false ? 'hidden' : 'visible',
@@ -27105,7 +27135,7 @@ function ensureWebSearchCardRail() {
         entries: searchEntries,
         sectionEntries: buildJamOSSearchSectionIndex(SECTIONS, searchEntries),
         activatorAnchor: badgeImg,
-        getActiveRoute: () => String(route || router.route || 'home'),
+        getActiveRoute: resolveWebSearchActiveRoute,
         onEffects: (effects) => executeWebSearchCardRailEffects(effects),
         onPresentationAcquire: (reason) => acquireWebSearchCardRailPresentation(reason),
         onPresentationReleaseStart: (reason) => beginWebSearchCardRailPresentationRelease(reason),
@@ -42134,7 +42164,8 @@ function get3DTimelineData() {
                     else {
                         ensureRouteLazySystems(r);
                         buildRailForRoute(r);
-                        webSearchCardRail?.notifyRouteReady?.(r);
+                        // Search readiness is acknowledged by onPathChange only,
+                        // after the exact root/subdirectory collection is ready.
                     }
                     // Pass 48: re-apply DOM ownership for the new route. In immersive
                     // modes this re-suspends DOM presenters that may have been
@@ -42307,7 +42338,9 @@ function get3DTimelineData() {
                             }
                             else {
                                 try {
-                                    rail?.exitProjectsSubdirectory?.();
+                                    rail?.exitProjectsSubdirectory?.({
+                                        restoreMoreIndex: !(webSearchCardRail?.isOpen?.() || webSearchPendingRestore),
+                                    });
                                 }
                                 catch { }
                             }
@@ -42315,6 +42348,8 @@ function get3DTimelineData() {
                     }
                     try {
                         flushWebSearchPendingRestore(_path);
+                        if (resolveWebSearchActiveRoute() === r)
+                            webSearchCardRail?.notifyRouteReady?.(r);
                         __syncMobileSystemOverviewOverlayUi();
                     }
                     catch { }
