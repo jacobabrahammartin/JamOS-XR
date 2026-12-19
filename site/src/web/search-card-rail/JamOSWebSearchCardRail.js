@@ -450,10 +450,18 @@ export class JamOSWebSearchCardRail {
                 centerX = px + inlineOffset;
         }
         const visibleBottom = top + width * BADGE_VISIBLE_BOTTOM_RATIO;
+        const compactLandscape = window.matchMedia('(orientation: landscape) and (max-height: 480px) and (pointer: coarse)').matches;
+        const size = this.activator.offsetWidth || 38;
+        // Compact landscape has room beside the badge. Keep the search
+        // target out of the vertical card-title and navigation stack.
+        const desiredX = compactLandscape ? centerX + width * 0.5 + size * 0.5 + 6 : centerX;
+        const desiredTop = compactLandscape ? top + width * 0.4 - size * 0.5 : visibleBottom + ACTIVATOR_ANCHOR_GAP_PX;
         const maxTop = Math.max(6, window.innerHeight - (this.activator.offsetHeight || 40) - 6);
-        this.activator.style.left = `${Math.round(centerX)}px`;
-        this.activator.style.top = `${Math.round(Math.min(maxTop, visibleBottom + ACTIVATOR_ANCHOR_GAP_PX))}px`;
-        return Object.freeze({ accepted: true, centerX, top: visibleBottom + ACTIVATOR_ANCHOR_GAP_PX });
+        const targetX = Math.max(size * 0.5 + 6, Math.min(window.innerWidth - size * 0.5 - 6, desiredX));
+        const targetTop = Math.max(6, Math.min(maxTop, desiredTop));
+        this.activator.style.left = `${Math.round(targetX)}px`;
+        this.activator.style.top = `${Math.round(targetTop)}px`;
+        return Object.freeze({ accepted: true, centerX: targetX, top: targetTop });
     }
 
     setupVoiceRecognition() {
