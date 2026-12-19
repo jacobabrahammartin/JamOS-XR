@@ -8,7 +8,7 @@ import { JAMOS_SEARCH_INPUT_EVENT, JamOSSearchController } from '../../search/Ja
 import { JAMOS_SEARCH_STATUS } from '../../search/JamOSSearchResolver.js?v=section-search-7';
 import { JAMOS_SEARCH_TX_EFFECT } from '../../search/JamOSSearchTransaction.js';
 import { JamOSVoiceSearchSession, VOICE_STATE } from './JamOSVoiceSearchSession.js?v=voice-search-6';
-import { resolveCenteredWindow, resolveWebSearchCardRailPose } from './WebSearchCardRailPoseResolver.js';
+import { resolveCenteredWindow, resolveWebSearchCardRailPose, resolveSearchDepthArch } from './WebSearchCardRailPoseResolver.js?v=spatial-search-9';
 import {
     WEB_SEARCH_RAIL_EFFECT,
     WEB_SEARCH_RAIL_EVENT,
@@ -17,6 +17,7 @@ import {
 } from './WebSearchCardRailLifecycleMachine.js';
 
 const SEARCH_LAYOUT = Object.freeze({ RAIL: 'rail', GRID: 'grid' });
+const SEARCH_CURVATURE = Object.freeze({ ORIGINAL: 'original', ARCH: 'arch' });
 const SEARCH_THEME = Object.freeze({ DARK: 'dark', LIGHT: 'light' });
 const SEARCH_INPUT_MODE = Object.freeze({ JAMOS: 'jamos', SYSTEM: 'system' });
 const ACTIVE_LIFECYCLES = new Set([WEB_SEARCH_RAIL_LIFECYCLE.OPENING, WEB_SEARCH_RAIL_LIFECYCLE.READY]);
@@ -27,6 +28,7 @@ const BADGE_VISIBLE_CENTER_RATIO = 122 / 250;
 const ACTIVATOR_ANCHOR_GAP_PX = 8;
 
 const SVG_SEARCH = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.4"></circle><path d="M15.4 15.4 21 21"></path></svg>`;
+const SVG_ARCH = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5Q12 23 21 5"/><path d="M3 5v4M21 5v4"/></svg>`;
 const SVG_MIC = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M6.5 11.5a5.5 5.5 0 0 0 11 0M12 17v4M8.5 21h7"></path></svg>`;
 const SVG_KEYBOARD = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2"></rect><path d="M5 9h1M8 9h1M11 9h1M14 9h1M17 9h2M5 12h1M8 12h1M11 12h1M14 12h1M17 12h2M6 16h12"></path></svg>`;
 const SVG_BACK = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5M11 6l-6 6 6 6"></path></svg>`;
@@ -161,6 +163,7 @@ export class JamOSWebSearchCardRail {
         this.onActivatorAnchorTransition = () => this.syncActivatorAnchor();
         this.lifecycle = new WebSearchCardRailLifecycleMachine();
         this.layoutMode = SEARCH_LAYOUT.RAIL;
+        this.curvatureMode = SEARCH_CURVATURE.ORIGINAL;
         this.themeMode = SEARCH_THEME.DARK;
         this.inputMode = SEARCH_INPUT_MODE.JAMOS;
         this.voiceState = VOICE_STATE.IDLE;
@@ -203,6 +206,7 @@ export class JamOSWebSearchCardRail {
         this.root.hidden = true;
         this.root.dataset.lifecycle = WEB_SEARCH_RAIL_LIFECYCLE.CLOSED;
         this.root.dataset.layout = this.layoutMode;
+        this.root.dataset.curvature = this.curvatureMode;
         this.root.dataset.theme = this.themeMode;
         this.root.dataset.inputMode = this.inputMode;
         this.root.setAttribute('data-jamos-dom-only', 'true');
@@ -257,7 +261,10 @@ export class JamOSWebSearchCardRail {
         this.nextButton = createButton('jamos-search-small-control', 'Next search result', SVG_PANEL_PAIR);
         const resultControls = document.createElement('div');
         resultControls.className = 'jamos-search-result-controls';
-        resultControls.append(this.previousButton, this.layoutButton, this.nextButton);
+        this.archButton = createButton('jamos-search-small-control jamos-search-arch-control', 'Arch Mode', SVG_ARCH + '<span>Arch Mode</span>');
+        this.archButton.setAttribute('aria-pressed', 'false');
+        this.archButton.title = 'Toggle inverted depth arch for search results';
+        resultControls.append(this.previousButton, this.layoutButton, this.nextButton, this.archButton);
         railControls.appendChild(resultControls);
         shell.appendChild(railControls);
 
@@ -373,6 +380,7 @@ export class JamOSWebSearchCardRail {
         this.previousButton.addEventListener('click', () => this.moveResultSelection(-1));
         this.nextButton.addEventListener('click', () => this.moveResultSelection(1));
         this.layoutButton.addEventListener('click', () => this.toggleLayout());
+        this.archButton.addEventListener('click', () => this.toggleCurvature());
         this.moonButton.addEventListener('click', () => this.setTheme(SEARCH_THEME.DARK));
         this.sunButton.addEventListener('click', () => this.setTheme(SEARCH_THEME.LIGHT));
         this.systemKeyboardButton.addEventListener('click', () => this.toggleInputMode());
@@ -554,6 +562,12 @@ export class JamOSWebSearchCardRail {
         this.activatorAnchor?.addEventListener?.('transitioncancel', this.onActivatorAnchorTransition);
         this.keyboard.addEventListener('transitionend', (event) => this.handleKeyboardTransitionEnd(event));
         this.syncActivatorAnchor();
+        // Only actual layout changes recalculate column centers. Transforms do
+        // not affect ResizeObserver geometry and cannot create a feedback loop.
+        this.archObserver = typeof ResizeObserver === 'function'
+            ? new ResizeObserver(() => this.syncDepthArch()) : null;
+        this.archObserver?.observe(this.railViewport);
+        this.archObserver?.observe(this.railDeck);
     }
 
     // Resolve the visible viewport only on mount, native keyboard changes or
@@ -569,6 +583,7 @@ export class JamOSWebSearchCardRail {
         this.root.dataset.keyboardProfile = width < 900 || height < 480 ? 'compact' : 'full';
         this.root.dataset.short = height < 340 ? 'true' : 'false';
         this.syncKeyboardPage();
+        this.syncDepthArch();
     }
 
     syncKeyboardPage() {
@@ -679,6 +694,7 @@ export class JamOSWebSearchCardRail {
                 this.returnFocus = document.activeElement;
                 this.root.hidden = false;
                 this.root.inert = false;
+                window.dispatchEvent(new CustomEvent('jamos:search-workspace-ownership', { detail: { root: this.root } }));
                 this.keyboardPage = KEYBOARD_PAGE.LETTERS;
                 this.keyboardModifier = KEYBOARD_MODIFIER.BASE;
                 this.syncModifierVisuals();
@@ -696,6 +712,7 @@ export class JamOSWebSearchCardRail {
             [WEB_SEARCH_RAIL_EFFECT.ACTIVATE]: () => {
                 this.root.inert = false;
                 this.root.classList.remove('is-closing');
+                window.dispatchEvent(new CustomEvent('jamos:search-workspace-ownership', { detail: { root: this.root } }));
                 this.root.classList.add('is-deployed');
                 this.root.dataset.lifecycle = WEB_SEARCH_RAIL_LIFECYCLE.OPENING;
                 this.armLifecycleCompletion(WEB_SEARCH_RAIL_LIFECYCLE.OPENING);
@@ -709,6 +726,7 @@ export class JamOSWebSearchCardRail {
                 this.controller.dispatch({ type: JAMOS_SEARCH_INPUT_EVENT.CANCEL });
                 this.voice.cancel();
                 this.searchInput.blur();
+                window.dispatchEvent(new CustomEvent('jamos:search-workspace-ownership', { detail: { root: null } }));
                 this.root.inert = true;
                 // The portfolio remains suppressed until the final book fold.
                 this.armLifecycleCompletion(WEB_SEARCH_RAIL_LIFECYCLE.CLOSING);
@@ -812,9 +830,35 @@ export class JamOSWebSearchCardRail {
         const label = this.layoutMode === SEARCH_LAYOUT.RAIL ? 'Switch to Grid' : 'Switch to Rail';
         this.layoutButton.querySelector('span').textContent = label;
         this.layoutButton.setAttribute('aria-label', `${label} search results`);
-        this.renderVisibleEntries();
+        this.syncDepthArch();
+        this.revealSelectedResult();
         this.onSound('layout');
     }
+
+    // #region Search-only curvature
+    toggleCurvature() {
+        this.curvatureMode = this.curvatureMode === SEARCH_CURVATURE.ARCH
+            ? SEARCH_CURVATURE.ORIGINAL : SEARCH_CURVATURE.ARCH;
+        this.syncDepthArch();
+        this.root.dataset.curvature = this.curvatureMode;
+        this.archButton.setAttribute('aria-pressed', String(this.curvatureMode === SEARCH_CURVATURE.ARCH));
+        this.onSound('layout');
+    }
+
+    syncDepthArch() {
+        if (this.curvatureMode !== SEARCH_CURVATURE.ARCH || this.root.hidden)
+            return;
+        const cards = Array.from(this.railDeck.querySelectorAll('.jamos-search-result-card'));
+        // offsetLeft/offsetWidth ignore CSS transforms; never derive the new
+        // pose from the old projected pose. In grid, columns share the same X.
+        const centers = cards.map(card => card.offsetLeft + card.offsetWidth * 0.5);
+        const poses = resolveSearchDepthArch(centers, this.railViewport.clientWidth, this.root.dataset.keyboardProfile === 'compact');
+        cards.forEach((card, index) => {
+            card.style.setProperty('--arch-z', `${poses[index].z.toFixed(2)}px`);
+            card.style.setProperty('--arch-yaw', `${poses[index].yawDeg.toFixed(2)}deg`);
+        });
+    }
+    // #endregion
 
     toggleInputMode() {
         this.voice.cancel();
@@ -925,6 +969,7 @@ export class JamOSWebSearchCardRail {
             fragment.appendChild(card);
         });
         this.railDeck.replaceChildren(fragment);
+        this.syncDepthArch();
         this.updateResultSelectionVisuals();
         this.revealSelectedResult();
     }
@@ -1068,6 +1113,10 @@ export class JamOSWebSearchCardRail {
         }
         if (event.key === 'Escape') {
             event.preventDefault();
+            if (document.fullscreenElement === document.documentElement) {
+                document.exitFullscreen?.().catch(() => undefined);
+                return;
+            }
             this.close('physical-escape');
             return;
         }
@@ -1151,6 +1200,7 @@ export class JamOSWebSearchCardRail {
         return Object.freeze({
             lifecycle: this.lifecycle.getState(),
             layoutMode: this.layoutMode,
+            curvatureMode: this.curvatureMode,
             themeMode: this.themeMode,
             inputMode: this.inputMode,
             voiceState: this.voiceState,
@@ -1177,6 +1227,8 @@ export class JamOSWebSearchCardRail {
     dispose() {
         this.cancelLifecycleCompletion();
         this.windowEvents.abort();
+        this.archObserver?.disconnect();
+        window.dispatchEvent(new CustomEvent('jamos:search-workspace-ownership', { detail: { root: null } }));
         if (this.lifecycle.getState() !== WEB_SEARCH_RAIL_LIFECYCLE.CLOSED) {
             this.closeReason = 'dispose';
             this.onPresentationReleaseStart(this.closeReason);
