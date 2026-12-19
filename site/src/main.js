@@ -42,7 +42,7 @@ import { AgentScanningShield } from "./systems/AgentScanningShield.js";
 import { Router, isHome } from "./router.js";
 import { SECTIONS } from "./sections.js";
 import { buildJamOSSearchCardIndex, buildJamOSSearchSectionIndex } from "./search/JamOSSearchIndex.js?v=section-search-7";
-import { JamOSWebSearchCardRail, JAMOS_SEARCH_TX_EFFECT } from "./web/search-card-rail/JamOSWebSearchCardRail.js?v=section-search-7";
+import { JamOSWebSearchCardRail, JAMOS_SEARCH_TX_EFFECT } from "./web/search-card-rail/JamOSWebSearchCardRail.js?v=spatial-search-9";
 // Pass 69.19: web badge animation is atlas-owned, not direct GIF-owned.
 // Legacy GIF imports intentionally removed from runtime badge ownership.
 import { VoxelCloudSystem } from "./VoxelClouds.js";
@@ -41041,6 +41041,8 @@ function openVideoModal(index) {
 }
 const escHandler = (e) => {
     if (e.key === "Escape") {
+        // Native document fullscreen Escape must not close an open video.
+        if (document.fullscreenElement === document.documentElement) return;
         if (videoModalSystem && videoModalSystem.isOpen) {
             videoModalSystem.close();
             try {
@@ -41065,7 +41067,7 @@ window.addEventListener("click", (e) => {
             return;
         // 2. ★ EXCEPTION: If clicking the controls taskbar (Play/Seek), DO NOT CLOSE
         const target = e.target;
-        if (target.closest("#jam-video-dock"))
+        if (target?.closest?.("#jam-video-dock, [data-jamos-fullscreen-control]"))
             return;
         // 3. Otherwise, Close it
         videoModalSystem.close();
