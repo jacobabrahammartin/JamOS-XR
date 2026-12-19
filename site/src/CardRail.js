@@ -1226,10 +1226,19 @@ export class CardRail {
     getGridStrideX() {
         const o = this.#opts;
         const sc = this.gridScale * o.scale;
-        const visualW = (o.cardWidth * o.frameScaleX) * sc;
-        const minGapX = 0.12;
-        const minStrideX = visualW + minGapX;
-        return Math.max(minStrideX, this.gridGapX);
+        const planeWidth = (o.cardWidth * o.frameScaleX) * sc;
+        const legacyStride = planeWidth + 0.12;
+        // Handheld grid: use the visible stroke rather than the transparent glow
+        // padding. Keep a small positive border-to-border gap, preserve the
+        // authored Gap X override, and never widen the original layout.
+        // Quest Browser and immersive XR retain the canonical padded stride.
+        if (this._runtimeMode === "web" && this.#isTouchLikeDevice()) {
+            const { u0, u1 } = this.getCardFrameUvRect();
+            const visibleWidth = planeWidth * Math.abs(u1 - u0);
+            const mobileVisibleGapX = 0.22;
+            return Math.max(this.gridGapX, Math.min(legacyStride, visibleWidth + mobileVisibleGapX));
+        }
+        return Math.max(legacyStride, this.gridGapX);
     }
     getGridStrideY() {
         const o = this.#opts;
@@ -2478,8 +2487,11 @@ export class CardRail {
         }
         this.#stepTypewriter(center, dt);
         this.#decayTypewriterOthers(center, dt);
+        // Resolve the shared grid stride once in the existing host update,
+        // including the responsive profile, instead of once per card.
+        const gridStrideX = this.layout === "grid" ? this.getGridStrideX() : 0;
         for (let i = 0; i < this.#cards.length; i++)
-            this.#layoutCard(i, dt, center);
+            this.#layoutCard(i, dt, center, gridStrideX);
         this.#refreshZenithExclusiveLayer();
         this.#syncZenithCssGlassForActiveCard();
         // Rail mode uses a visual stacking effect (cards share near-identical Z), so we must
@@ -4226,7 +4238,7 @@ export class CardRail {
         })();
     }
     // #region Layout per-frame (Highly Optimized)
-    #layoutCard(i, dt, centerIndex) {
+    #layoutCard(i, dt, centerIndex, gridStrideX) {
         const c = this.#cards[i];
         const g = c.group;
         const o = this.#opts;
@@ -4386,22 +4398,11 @@ export class CardRail {
         else {
             const col = i % this.gridCols;
             const row = Math.floor(i / this.gridCols);
-            // Grid stride is center-to-center spacing in unscaled world units.
-            // We clamp to a minimum based on the *final visual size* (after grid scaling),
-            // so cards have a small, consistent gap without drifting too far apart.
+            // The stride is resolved once for this grid update. Y spacing,
+            // row paging, and the authored scale remain unchanged.
             const sc = this.gridScale * o.scale;
-            // Visual frame width in world units after scaling.
-            const visualW = (o.cardWidth * o.frameScaleX) * sc;
-            // Minimum horizontal gap between adjacent cards (world units).
-            // Tweak: 0.08 (tighter) .. 0.22 (more breathing room)
-            const minGapX = 0.12;
-            // Ensure we never overlap horizontally.
-            const minStrideX = visualW + minGapX;
-            // Y spacing remains as your existing tuning (already feels good).
-            const minStrideY = (o.cardHeight * o.frameScaleY) + 0.55;
-            // If gridGapX is larger than the minimum stride, respect it as an override.
-            const strideX = Math.max(minStrideX, this.gridGapX);
-            const strideY = Math.max(this.gridGapY, minStrideY);
+            const strideX = gridStrideX;
+            const strideY = this.getGridStrideY();
             // Center partial final rows (e.g. a single trailing "More" card) so they don't
             // hug the left edge or drift out of view.
             const total = this.#cards.length;
@@ -4427,7 +4428,7 @@ export class CardRail {
         zenithUd.__zenithT = damp(Number(zenithUd.__zenithT || 0), zenithTarget, 12.5, dt);
         const zenithT = THREE.MathUtils.clamp(Number(zenithUd.__zenithT || 0), 0, 1);
         if (zenithT > 0.001) {
-            const zt = this.#computeZenithTargetLocal(i, target);
+            const zt = this.#computeZenithTargetLocal(i, target, gridStrideX);
             if (zt) {
                 target.x = THREE.MathUtils.lerp(target.x, zt.pos.x, zenithT);
                 target.y = THREE.MathUtils.lerp(target.y, zt.pos.y, zenithT);
@@ -6167,7 +6168,7 @@ export class CardRail {
             return null;
         return this.#cards[idx]?.group || null;
     }
-    #computeZenithTargetLocal(i, baseTarget) {
+    #computeZenithTargetLocal(i, baseTarget, gridStrideX) {
         if (i !== this.#getZenithActiveIndex())
             return null;
         const g = this.#cards[i]?.group;
@@ -6200,7 +6201,11 @@ export class CardRail {
             if (inwardDir !== 0) {
                 const visualW = (this.#opts.cardWidth * this.#opts.frameScaleX) * Math.max(0.0001, baseTarget.scale);
                 const minGapX = 0.12;
-                const strideX = Math.max(visualW + minGapX, this.gridGapX);
+                // Use the same natural grid stride for the maximize animation.
+                // Counterpie retains its original spacing calculation.
+                const strideX = this.layout === "grid"
+                    ? gridStrideX
+                    : Math.max(visualW + minGapX, this.gridGapX);
                 const inwardShift = strideX * (mobileLike ? 0.16 : 0.22);
                 targetX += inwardDir * inwardShift;
             }
