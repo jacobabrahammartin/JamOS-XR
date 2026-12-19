@@ -132,6 +132,16 @@ body.jamos-search-card-rail-active :is(#main-hud,#playlist-ui-root,#media-player
   transform: translate3d(0,calc(var(--rail-y) * .3),calc(var(--rail-z) * .3))
              rotateY(var(--rail-yaw)) rotateZ(var(--rail-roll)) scale(var(--rail-scale));
 }
+/* A hovered miniature is not the selected destination. Persist exactly one
+   cyan selection through pointer movement and background route transitions. */
+.jamos-web-search-card-rail .jamos-search-result-card:hover:not(.is-active):not(:disabled) {
+  background: var(--search-surface); border-color: var(--search-border);
+  filter: brightness(1.09);
+}
+.jamos-web-search-card-rail .jamos-search-result-card.is-active {
+  background: var(--search-active); border-color: #49e5ff;
+  box-shadow: inset 0 0 0 1px #49e5ff;
+}
 .jamos-search-result-card span {
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1;
   overflow: hidden; overflow-wrap: anywhere; width: 100%;
