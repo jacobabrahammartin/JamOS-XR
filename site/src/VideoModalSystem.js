@@ -377,6 +377,17 @@ export class VideoModalSystem {
             videoW = w * this.videoInset;
             videoH = videoW / videoAspect;
         }
+        // #region Keep the DOM controls inside the projected video
+        const style = this.dockContainer?.style;
+        if (style && w > 0 && h > 0) {
+            const width = (100 * videoW / w).toFixed(4) + "%";
+            const height = (100 * videoH / h).toFixed(4) + "%";
+            if (style.getPropertyValue("--video-width") !== width)
+                style.setProperty("--video-width", width);
+            if (style.getPropertyValue("--video-height") !== height)
+                style.setProperty("--video-height", height);
+        }
+        // #endregion
         return {
             pos,
             rot,
