@@ -21958,7 +21958,8 @@ function getMobileDesktopMimicBadgeLayout() {
         ? MOBILE_BADGE_LOCK.grid
         : MOBILE_BADGE_LOCK.rail;
     return {
-        top: Math.max(profile.minTop, headerBottom - 10 - profile.raisePx),
+        top: Math.max(profile.minTop, headerBottom - 10 - profile.raisePx)
+            - (layout === "rail" && window.innerWidth > window.innerHeight && window.innerHeight <= 480 ? 14 : 0),
         width: profile.width,
     };
 }
@@ -34147,6 +34148,36 @@ function isAboutTimelineVisible() {
 function getMobileRailLift() {
     return isMobile ? (0.18 - MOBILE_RAIL_LOWER_WORLD_Y) : 0.0;
 }
+// #region Compact landscape browser rail clearance
+const mobileRailProjectionScratch = new THREE.Vector3();
+function usesCompactLandscapeRailClearance() {
+    return isMobile && !xrModeGate.isXR() && layout === "rail"
+        && route !== "home" && route !== "about"
+        && window.innerWidth > window.innerHeight && window.innerHeight <= 480;
+}
+function resolveMobileLandscapeRailY(baseline) {
+    if (!usesCompactLandscapeRailClearance() || !rail || !backBtn)
+        return baseline;
+    const hudRect = backBtn.getBoundingClientRect();
+    const viewport = getRendererRect();
+    if (hudRect.height <= 0 || viewport.height <= 0)
+        return baseline;
+    // The settled spotlight card has local Y=0 and the authored frame dimensions.
+    // Sampling the authored pose avoids measuring the temporarily shrinking card
+    // during route transitions or changing the saved railPose preference.
+    const halfFrameHeight = railOpts.cardHeight * railOpts.frameScaleY * railOpts.scale * 0.5;
+    const projectBottom = (worldY) => {
+        mobileRailProjectionScratch.set(railPose.x, worldY - halfFrameHeight, railPose.z).project(camera);
+        return viewport.top + (1 - mobileRailProjectionScratch.y) * viewport.height * 0.5;
+    };
+    const bottom = projectBottom(baseline);
+    const desiredBottom = hudRect.top - 4;
+    const slope = (projectBottom(baseline + 0.1) - bottom) / 0.1;
+    if (!Number.isFinite(bottom) || !Number.isFinite(slope) || slope >= -0.001)
+        return baseline;
+    return baseline + THREE.MathUtils.clamp((desiredBottom - bottom) / slope, 0, 1.8);
+}
+// #endregion
 function getRailBaselineY() {
     if (xrModeGate.isXR()) {
         return xrStageTuning.contentPlaneHeight + Number(xrStageTuning.immersiveRailYOffset || 0);
@@ -34154,7 +34185,7 @@ function getRailBaselineY() {
     if (isAboutTimelineVisible()) {
         return isMobile ? (railPose.y + getMobileRailLift()) : 0.5;
     }
-    return railPose.y + getMobileRailLift();
+    return resolveMobileLandscapeRailY(railPose.y + getMobileRailLift());
 }
 function getGridOffsetForState() {
     if (xrModeGate.isXR()) {
@@ -40777,6 +40808,12 @@ function __applyViewportResize() {
             if (rail)
                 rail.object3d.position.y = scrollState.currentWorldY;
         }
+    }
+    if (isMobile && !xrModeGate.isXR() && layout === "rail" && rail) {
+        const baseline = getRailBaselineY();
+        rail.object3d.position.y = baseline;
+        scrollState.currentWorldY = baseline;
+        scrollState.targetWorldY = baseline;
     }
     try {
         timelineUI.handleViewportChange();
