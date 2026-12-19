@@ -93,7 +93,7 @@ export class JamOSFullscreenController {
         document.addEventListener('fullscreenchange', () => this.handleFullscreenChange(), { signal });
         document.addEventListener('fullscreenerror', () => {
             if (this.requestState !== REQUEST_STATE.IDLE)
-                this.failRequest();
+                this.failRequest('native-fullscreen-error');
         }, { signal });
         window.addEventListener('resize', () => {
             // Keep the last settled source size, not intermediate resize events
@@ -144,12 +144,13 @@ export class JamOSFullscreenController {
         this.host.dataset.request = this.requestState;
     }
 
-    failRequest() {
+    failRequest(reason = 'request-denied') {
         this.requestEpoch += 1;
         this.requestState = REQUEST_STATE.IDLE;
         this.requestViewport = null;
         this.syncState();
-        this.status.textContent = 'Fullscreen is unavailable in this browser. Open JamOS directly in a supported browser.';
+        this.host.dataset.failure = reason;
+        this.status.textContent = 'This browser did not allow fullscreen. Open JamOS directly in a supported browser.';
         this.status.hidden = false;
     }
     // #endregion
@@ -163,7 +164,7 @@ export class JamOSFullscreenController {
         // Only native fullscreen is accepted. In embedded/restricted hosts
         // report failure rather than simulating browser-chrome removal.
         if (!exiting && (!document.fullscreenEnabled || typeof root.requestFullscreen !== 'function')) {
-            this.failRequest();
+            this.failRequest('fullscreen-disabled-or-unsupported');
             return;
         }
         if (active && !exiting) {
@@ -174,21 +175,22 @@ export class JamOSFullscreenController {
         this.requestViewport = viewport(window);
         const epoch = ++this.requestEpoch;
         this.requestState = exiting ? REQUEST_STATE.EXITING : REQUEST_STATE.ENTERING;
-        this.syncState();
+        delete this.host.dataset.failure;
         try {
             // Must execute synchronously in the trusted click handler.
-            const completion = exiting ? document.exitFullscreen() : root.requestFullscreen();
+            const completion = exiting ? document.exitFullscreen() : root.requestFullscreen({ navigationUI: 'hide' });
+            this.syncState();
             Promise.resolve(completion).then(() => {
                 // fullscreenchange is authoritative; reconcile implementations
                 // which resolve before delivering the event.
                 if (epoch !== this.requestEpoch) return;
                 this.handleFullscreenChange();
-                if (this.requestState !== REQUEST_STATE.IDLE) this.failRequest();
-            }).catch(() => {
-                if (epoch === this.requestEpoch && this.requestState !== REQUEST_STATE.IDLE) this.failRequest();
+                if (this.requestState !== REQUEST_STATE.IDLE) this.failRequest('native-state-not-confirmed');
+            }).catch(error => {
+                if (epoch === this.requestEpoch && this.requestState !== REQUEST_STATE.IDLE) this.failRequest(error?.name || 'request-denied');
             });
-        } catch {
-            this.failRequest();
+        } catch (error) {
+            this.failRequest(error?.name || 'request-denied');
         }
     }
 

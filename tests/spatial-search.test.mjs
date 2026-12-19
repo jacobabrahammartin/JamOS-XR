@@ -36,3 +36,52 @@ test('fullscreen motion uses existing Zenith timing and bounded geometry', () =>
     assert.equal(resolveFullscreenMotion(a,b,true,false).scaleY,.825);
     assert.ok(resolveFullscreenMotion(a,a,true,false).scaleX < 1);
 });
+
+test('inverted edges retain safe front plane after yaw, without changing X or Y', () => {
+    const width=240;
+    const poses=resolveSearchDepthArch([0,250,500], 1000,false,width);
+    assert.ok(poses[0].z<0);
+    assert.ok(poses[1].z<poses[0].z);
+    for(const pose of poses) {
+        const nearestCorner=pose.z+width*.5*Math.abs(Math.sin(pose.yawDeg*Math.PI/180));
+        assert.ok(nearestCorner<=1e-8);
+    }
+});
+
+test('trusted fullscreen entry requests the document root with hide-chrome option before UI mutation, then exits natively', async () => {
+    const {JamOSFullscreenController}=await import('../site/src/web/fullscreen/JamOSFullscreenController.js');
+    const actions=[];
+    const root=Object.assign({}, {requestFullscreen(options) {
+        actions.push(['native-enter', options]);
+        document.fullscreenElement=root;
+        return Promise.resolve();
+    }});
+    globalThis.window={innerWidth:800,innerHeight:400};
+    globalThis.document={documentElement:root,fullscreenEnabled:true,fullscreenElement:null,exitFullscreen() {
+        actions.push(['native-exit']);
+        document.fullscreenElement=null;
+        return Promise.resolve();
+    }};
+    try {
+        const controller=Object.assign(Object.create(JamOSFullscreenController.prototype),{
+            requestState:'idle',requestEpoch:0,fullscreen:false,lastViewport:{width:800,height:400},
+            host:{dataset:{}},status:{hidden:true},
+            syncState(){actions.push(['ui-sync']);},
+            setExpanded(value){actions.push(['expanded',value]);},
+            animatePresentation(_a,_b,entering){actions.push(['motion',entering]);}
+        });
+        controller.toggleFullscreen();
+        assert.deepEqual(actions[0],['native-enter',{navigationUI:'hide'}]);
+        await Promise.resolve();
+        assert.equal(controller.fullscreen,true);
+        assert.ok(actions.some(a=>a[0]==='motion'&&a[1]===true));
+        controller.toggleFullscreen();
+        await Promise.resolve();
+        assert.equal(controller.fullscreen,false);
+        assert.ok(actions.some(a=>a[0]==='native-exit'));
+        assert.ok(actions.some(a=>a[0]==='motion'&&a[1]===false));
+    } finally {
+        delete globalThis.document;
+        delete globalThis.window;
+    }
+});
