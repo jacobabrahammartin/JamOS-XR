@@ -97,7 +97,7 @@ body.jamos-search-card-rail-active :is(#main-hud,#playlist-ui-root,#media-player
 .jamos-search-prefix { flex: none; padding: 0 2px; }
 .jamos-search-bar input { flex: 1 1 0; width: 0; min-width: 0; }
 .jamos-search-bar input::-webkit-search-cancel-button { display: none; }
-.jamos-search-inline-btn, .jamos-search-back-control, .jamos-search-theme-btn, .jamos-search-small-control {
+.jamos-search-inline-btn, .jamos-search-back-control, .jamos-search-theme-btn, .jamos-search-small-control:not(.jamos-search-arch-control) {
   flex: none; display: grid; place-items: center; width: 34px; height: 34px;
   padding: 4px !important;
 }
@@ -228,7 +228,7 @@ body.jamos-search-card-rail-active :is(#main-hud,#playlist-ui-root,#media-player
 }
 .jamos-web-search-card-rail[data-keyboard-profile="compact"][data-layout="grid"] .jamos-search-result-card { transform: none; height: 100%; }
 .jamos-web-search-card-rail[data-keyboard-profile="compact"] .jamos-search-rail-deck { gap: 4px; padding: 3px; }
-.jamos-web-search-card-rail[data-short="true"] :is(.jamos-search-inline-btn,.jamos-search-back-control,.jamos-search-theme-btn,.jamos-search-small-control) {
+.jamos-web-search-card-rail[data-short="true"] :is(.jamos-search-inline-btn,.jamos-search-back-control,.jamos-search-theme-btn,.jamos-search-small-control:not(.jamos-search-arch-control)) {
   width: 30px; height: 30px; min-height: 30px;
 }
 .jamos-web-search-card-rail[data-short="true"] .jamos-search-layout-control { min-height: 30px; }
@@ -252,11 +252,21 @@ body.jamos-search-card-rail-active :is(#main-hud,#playlist-ui-root,#media-player
 /* #region Pass 09 — independent search depth arch */
 /* Existing X/Y, scale and roll remain authored by the original rail. Grid
    stays a real CSS grid; all rows share the same column-depth field. */
+/* Labeled utility: never inherit a square navigation button's width,
+   including the short-viewport profile used in mobile landscape. */
 .jamos-web-search-card-rail .jamos-search-arch-control {
-  width: auto; gap: 4px; display: flex; align-items: center; justify-content: center;
-  padding-inline: 6px !important; white-space: nowrap;
+  flex: 0 0 auto; width: max-content; min-width: max-content;
+  height: 34px; min-height: 34px; gap: 4px;
+  display: flex; align-items: center; justify-content: center;
+  padding: 4px 8px !important; white-space: nowrap;
 }
-.jamos-search-arch-control svg { width: 18px; height: 18px; }
+.jamos-web-search-card-rail[data-short="true"] .jamos-search-arch-control {
+  height: 30px; min-height: 30px;
+}
+#jamos-web-search-card-rail .jamos-search-arch-control svg {
+  flex: none; width: 18px; height: 18px;
+}
+.jamos-search-arch-control span { flex: none; white-space: nowrap; }
 .jamos-search-result-card { transition: transform 320ms cubic-bezier(.22,1,.36,1); }
 .jamos-web-search-card-rail[data-curvature="arch"][data-layout="rail"] .jamos-search-result-card {
   transform: translate3d(0,calc(var(--rail-y) * .3),var(--arch-z,0px))
@@ -270,7 +280,7 @@ body.jamos-search-card-rail-active :is(#main-hud,#playlist-ui-root,#media-player
   transform: translate3d(0,0,var(--arch-z,0px)) rotateY(var(--arch-yaw,0deg));
 }
 @media (max-width: 480px) {
-  .jamos-web-search-card-rail .jamos-search-arch-control { width: 30px; padding: 3px !important; }
+  .jamos-web-search-card-rail .jamos-search-arch-control { width: 30px; min-width: 30px; padding: 3px !important; }
   .jamos-search-arch-control span { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
