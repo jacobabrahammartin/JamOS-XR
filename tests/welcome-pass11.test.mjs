@@ -64,7 +64,9 @@ for(const fx of [hello,jamos]){
  assert(!fx.includes('new Uint8Array([0, 0, 0, 0])'));
  assert(fx.includes('return img;'));
 }
-assert(hello.includes('Math.min(Math.max(0.01, scale), availW / contentW, availH / contentH)'));
+assert(hello.includes('computeWelcomeWordmarkFitPlane('));
+assert(hello.includes('bounds, this.packedBorder.w, this.packedBorder.h'));
+assert(read('src/WelcomeWordmarkLayout.js').includes('Math.min(Math.max(0.01, scale), availW / contentW, availH / contentH)'));
 assert(css.includes('.jamos-web-search-card-rail[data-context="welcome"]'));
 assert(css.includes('.jamos-search-header, .jamos-search-rail-controls, .jamos-search-rail-viewport'));
 assert(keyboard.includes('if (!this.welcomeTarget) this.onPresentationAcquire(reason)'));

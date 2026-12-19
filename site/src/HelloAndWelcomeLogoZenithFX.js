@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { loadPreparedWelcomeWordmark } from "./WelcomeWordmarkAssets.js?v=welcome-111";
+import { computeWelcomeWordmarkFitPlane } from "./WelcomeWordmarkLayout.js?v=welcome-112";
 function clamp01(x) {
     return x < 0 ? 0 : x > 1 ? 1 : x;
 }
@@ -612,25 +613,12 @@ export class HelloAndWelcomeLogoZenithFX {
         this.fill.mesh.position.set(fillX, fillY, 0);
     }
     computeContentFitPlane(hostW, hostH, bounds, padX, padY, scale) {
-        const availW = Math.max(1, hostW - Math.max(0, padX) * 2);
-        const availH = Math.max(1, hostH - Math.max(0, padY) * 2);
-        const contentAspect = Math.max(1e-6, bounds.width) / Math.max(1e-6, bounds.height);
-        let contentW = availW;
-        let contentH = contentW / contentAspect;
-        if (contentH > availH) {
-            contentH = availH;
-            contentW = contentH * contentAspect;
-        }
-        // Fit artwork (including authored scaling) inside the safe camera bounds.
-        const fittedScale = Math.min(Math.max(0.01, scale), availW / contentW, availH / contentH);
-        contentW *= fittedScale;
-        contentH *= fittedScale;
-        return {
-            planeW: contentW / Math.max(1e-6, bounds.width),
-            planeH: contentH / Math.max(1e-6, bounds.height),
-            contentW,
-            contentH,
-        };
+        // Registration bounds are normalized UVs. Supply the actual texture
+        // dimensions, including the selected mobile/desktop packed tier.
+        return computeWelcomeWordmarkFitPlane(
+            hostW, hostH, bounds, this.packedBorder.w, this.packedBorder.h,
+            padX, padY, scale
+        );
     }
     contentCenterOffsetX(bounds, planeW) {
         return (bounds.centerX - 0.5) * planeW;

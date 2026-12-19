@@ -66,7 +66,7 @@ import { ENABLE_EXPERIMENTAL_MAGNIFIER, shouldAllowExperimentalMagnifierRuntimeF
 import { MouseWaterRippleEffect } from "./MouseWaterRippleEffect.js";
 import { FlyingBadgeSystem } from "./FlyingBadgeSystem.js";
 import { JamosLogoZenithFX } from "./JamosLogoZenithFX.js?v=welcome-111";
-import { HelloAndWelcomeLogoZenithFX } from "./HelloAndWelcomeLogoZenithFX.js?v=welcome-111";
+import { HelloAndWelcomeLogoZenithFX } from "./HelloAndWelcomeLogoZenithFX.js?v=welcome-112";
 import { prepareWelcomeWordmark, releaseWelcomeWordmarkPreparation } from "./WelcomeWordmarkAssets.js?v=welcome-111";
 import { DigitalRippleScene } from "./DigitalRippleScene.js?v=welcome-111";
 import { BootBiosLogoPresenter } from "./BootBiosLogoPresenter.js";
