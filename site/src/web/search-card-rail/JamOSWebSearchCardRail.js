@@ -7,6 +7,7 @@ import { buildJamOSSearchLandingEntries } from '../../search/JamOSSearchIndex.js
 import { JAMOS_SEARCH_INPUT_EVENT, JamOSSearchController } from '../../search/JamOSSearchController.js?v=search-repair-5';
 import { JAMOS_SEARCH_STATUS } from '../../search/JamOSSearchResolver.js';
 import { JAMOS_SEARCH_TX_EFFECT } from '../../search/JamOSSearchTransaction.js';
+import { JamOSVoiceSearchSession, VOICE_STATE } from './JamOSVoiceSearchSession.js?v=voice-search-6';
 import { resolveCenteredWindow, resolveWebSearchCardRailPose } from './WebSearchCardRailPoseResolver.js';
 import {
     WEB_SEARCH_RAIL_EFFECT,
@@ -18,7 +19,6 @@ import {
 const SEARCH_LAYOUT = Object.freeze({ RAIL: 'rail', GRID: 'grid' });
 const SEARCH_THEME = Object.freeze({ DARK: 'dark', LIGHT: 'light' });
 const SEARCH_INPUT_MODE = Object.freeze({ JAMOS: 'jamos', SYSTEM: 'system' });
-const VOICE_STATE = Object.freeze({ IDLE: 'idle', LISTENING: 'listening', UNSUPPORTED: 'unsupported' });
 const ACTIVE_LIFECYCLES = new Set([WEB_SEARCH_RAIL_LIFECYCLE.OPENING, WEB_SEARCH_RAIL_LIFECYCLE.READY]);
 const MAX_RESULT_CARDS = 7;
 // Measured alpha extent across the native GIF animation.
@@ -167,7 +167,7 @@ export class JamOSWebSearchCardRail {
         this.activeResultIndex = 0;
         this.keyButtonsByCode = new Map();
         this.keyButtonsByValue = new Map();
-        this.recognition = null;
+        this.voiceError = '';
         this.keyboardPointerGestures = new Map();
         this.railPointerGestures = new Map();
         this.keyboardPage = KEYBOARD_PAGE.LETTERS;
@@ -235,7 +235,19 @@ export class JamOSWebSearchCardRail {
         this.systemKeyboardButton = createButton('jamos-search-inline-btn jamos-search-system-keyboard', 'Use system keyboard', SVG_KEYBOARD);
         this.clearButton = createButton('jamos-search-inline-btn jamos-search-clear', 'Clear search', '<span aria-hidden="true">×</span>');
         searchBar.append(this.micButton, this.systemKeyboardButton, this.clearButton);
-        shell.appendChild(searchBar);
+        const header = document.createElement('div');
+        header.className = 'jamos-search-header';
+        this.voiceNotice = document.createElement('div');
+        this.voiceNotice.className = 'jamos-search-voice-notice';
+        this.voiceNotice.hidden = true;
+        this.voiceMessage = document.createElement('span');
+        this.voiceMessage.setAttribute('role', 'status');
+        this.voiceMessage.setAttribute('aria-live', 'polite');
+        this.voiceFallback = createButton('jamos-search-voice-fallback', 'Use system keyboard microphone', 'Use keyboard mic');
+        this.voiceFallback.hidden = true;
+        this.voiceNotice.append(this.voiceMessage, this.voiceFallback);
+        header.append(searchBar, this.voiceNotice);
+        shell.appendChild(header);
 
         const railControls = document.createElement('div');
         railControls.className = 'jamos-search-rail-controls';
@@ -356,7 +368,7 @@ export class JamOSWebSearchCardRail {
     installEvents() {
         this.activator.addEventListener('click', () => this.open('activator'));
         this.backButton.addEventListener('click', () => this.close('back-control'));
-        this.clearButton.addEventListener('click', () => this.controller.dispatch({ type: JAMOS_SEARCH_INPUT_EVENT.CLEAR, source: { kind: 'clear-control' } }));
+        this.clearButton.addEventListener('click', () => this.dispatchManualInput({ type: JAMOS_SEARCH_INPUT_EVENT.CLEAR, source: { kind: 'clear-control' } }));
         this.previousButton.addEventListener('click', () => this.moveResultSelection(-1));
         this.nextButton.addEventListener('click', () => this.moveResultSelection(1));
         this.layoutButton.addEventListener('click', () => this.toggleLayout());
@@ -364,12 +376,25 @@ export class JamOSWebSearchCardRail {
         this.sunButton.addEventListener('click', () => this.setTheme(SEARCH_THEME.LIGHT));
         this.systemKeyboardButton.addEventListener('click', () => this.toggleInputMode());
         this.micButton.addEventListener('click', () => this.toggleVoice());
+        this.voiceFallback.addEventListener('click', () => {
+            this.voice.cancel();
+            this.inputMode = SEARCH_INPUT_MODE.SYSTEM;
+            this.syncInputMode();
+            this.voiceMessage.textContent = 'Tap the microphone on your device keyboard, if available.';
+            this.voiceNotice.hidden = false;
+        });
+        // A real navigation or backgrounding during capture releases the mic.
+        window.addEventListener('pagehide', () => this.voice.cancel(), { signal: this.windowEvents.signal });
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden && [VOICE_STATE.LISTENING, VOICE_STATE.PROCESSING].includes(this.voice.state))
+                this.voice.cancel();
+        }, { signal: this.windowEvents.signal });
         this.searchInput.addEventListener('input', () => {
             if (this.inputMode !== SEARCH_INPUT_MODE.SYSTEM)
                 return;
-            this.controller.dispatch({ type: JAMOS_SEARCH_INPUT_EVENT.REPLACE, value: this.searchInput.value, source: { kind: 'system-keyboard' } });
+            this.dispatchManualInput({ type: JAMOS_SEARCH_INPUT_EVENT.REPLACE, value: this.searchInput.value, source: { kind: 'system-keyboard' } });
         });
-        this.searchInput.addEventListener('search', () => this.controller.dispatch({ type: JAMOS_SEARCH_INPUT_EVENT.REPLACE, value: this.searchInput.value, source: { kind: 'system-search' } }));
+        this.searchInput.addEventListener('search', () => this.dispatchManualInput({ type: JAMOS_SEARCH_INPUT_EVENT.REPLACE, value: this.searchInput.value, source: { kind: 'system-search' } }));
         this.searchInput.addEventListener('pointerdown', (event) => {
             if (this.inputMode !== SEARCH_INPUT_MODE.JAMOS)
                 return;
@@ -476,6 +501,7 @@ export class JamOSWebSearchCardRail {
                 return;
             this.activeResultIndex = Number.isInteger(index) ? index : 0;
             this.updateResultSelectionVisuals();
+            this.voice.cancel();
             this.controller.commitEntry(entry);
         });
         this.railDeck.addEventListener('pointercancel', (event) => this.railPointerGestures.delete(event.pointerId));
@@ -502,6 +528,7 @@ export class JamOSWebSearchCardRail {
                 return;
             this.activeResultIndex = Number.isInteger(index) ? index : 0;
             this.updateResultSelectionVisuals();
+            this.voice.cancel();
             this.controller.commitEntry(entry);
         });
         this.railDeck.addEventListener('pointerover', (event) => {
@@ -589,51 +616,47 @@ export class JamOSWebSearchCardRail {
         return Object.freeze({ accepted: true, centerX: targetX, top: targetTop });
     }
 
+    // #region Voice search — browser-owned permission and recognition
     setupVoiceRecognition() {
-        const Recognition = globalThis.SpeechRecognition || globalThis.webkitSpeechRecognition;
-        if (typeof Recognition !== 'function') {
-            this.voiceState = VOICE_STATE.UNSUPPORTED;
-            this.micButton.disabled = true;
-            this.micButton.title = 'Voice typing is not supported by this browser';
-            return;
-        }
-        this.recognition = new Recognition();
-        this.recognition.continuous = false;
-        this.recognition.interimResults = true;
-        this.recognition.lang = document.documentElement.lang || 'en-US';
-        this.recognition.onresult = (event) => {
-            const transcript = Array.from(event.results ?? [])
-                .map((result) => result?.[0]?.transcript ?? '')
-                .join(' ')
-                .trim();
-            this.controller.dispatch({ type: JAMOS_SEARCH_INPUT_EVENT.REPLACE, value: transcript, source: { kind: 'voice' } });
-        };
-        this.recognition.onend = () => this.setVoiceState(VOICE_STATE.IDLE);
-        this.recognition.onerror = () => this.setVoiceState(VOICE_STATE.IDLE);
+        this.voice = new JamOSVoiceSearchSession({
+            onState: snapshot => this.setVoiceState(snapshot),
+            onTranscript: transcript => {
+                if (this.isOpen())
+                    this.controller.dispatch({ type: JAMOS_SEARCH_INPUT_EVENT.REPLACE, value: transcript, source: { kind: 'voice' } });
+            },
+        });
+        this.voice.setState(VOICE_STATE.IDLE);
     }
 
     toggleVoice() {
-        const actions = Object.freeze({
-            [VOICE_STATE.IDLE]: () => {
-                this.setVoiceState(VOICE_STATE.LISTENING);
-                try { this.recognition?.start?.(); }
-                catch { this.setVoiceState(VOICE_STATE.IDLE); }
-            },
-            [VOICE_STATE.LISTENING]: () => {
-                try { this.recognition?.stop?.(); }
-                catch { }
-                this.setVoiceState(VOICE_STATE.IDLE);
-            },
-            [VOICE_STATE.UNSUPPORTED]: () => undefined,
-        });
-        actions[this.voiceState]?.();
+        if (!this.isOpen())
+            return;
+        this.voice.toggle();
     }
 
-    setVoiceState(state) {
+    setVoiceState({ state, message, error, active, fallback }) {
         this.voiceState = state;
+        this.voiceError = error;
         this.micButton.dataset.voiceState = state;
-        this.micButton.setAttribute('aria-pressed', state === VOICE_STATE.LISTENING ? 'true' : 'false');
+        this.micButton.setAttribute('aria-pressed', String(active));
+        const label = state === VOICE_STATE.LISTENING ? 'Stop voice search'
+            : active ? 'Cancel voice search' : 'Voice search';
+        this.micButton.setAttribute('aria-label', label);
+        this.micButton.title = message || 'Voice search (uses your browser’s speech service)';
+        this.voiceMessage.textContent = message;
+        this.voiceNotice.hidden = !message;
+        this.voiceFallback.hidden = !fallback;
+        this.voiceNotice.dataset.voiceState = state;
     }
+
+    dispatchManualInput(event) {
+        // Explicit typing/clearing supersedes pending recognition. Late speech
+        // callbacks must not overwrite a manual correction or cleared query.
+        this.voice.cancel();
+        this.voiceNotice.hidden = true;
+        return this.controller.dispatch(event);
+    }
+    // #endregion
 
     open(reason = 'open') {
         if (!this.canOpen())
@@ -661,6 +684,8 @@ export class JamOSWebSearchCardRail {
                 this.syncWorkspaceGeometry();
                 this.root.dataset.lifecycle = WEB_SEARCH_RAIL_LIFECYCLE.OPENING;
                 document.body.classList.add('jamos-search-card-rail-active');
+                this.voice.cancel();
+                this.voiceNotice.hidden = true;
                 this.controller.reset({ kind: 'search-open' });
                 this.inputMode = SEARCH_INPUT_MODE.JAMOS;
                 this.syncInputMode();
@@ -681,8 +706,7 @@ export class JamOSWebSearchCardRail {
                 this.root.classList.remove('is-deployed');
                 this.clearPressedKeys();
                 this.controller.dispatch({ type: JAMOS_SEARCH_INPUT_EVENT.CANCEL });
-                try { this.recognition?.abort?.(); } catch { }
-                this.setVoiceState(this.recognition ? VOICE_STATE.IDLE : VOICE_STATE.UNSUPPORTED);
+                this.voice.cancel();
                 this.searchInput.blur();
                 this.root.inert = true;
                 // The portfolio remains suppressed until the final book fold.
@@ -792,6 +816,8 @@ export class JamOSWebSearchCardRail {
     }
 
     toggleInputMode() {
+        this.voice.cancel();
+        this.voiceNotice.hidden = true;
         this.inputMode = this.inputMode === SEARCH_INPUT_MODE.JAMOS ? SEARCH_INPUT_MODE.SYSTEM : SEARCH_INPUT_MODE.JAMOS;
         this.syncInputMode();
         this.onSound('input-mode');
@@ -933,6 +959,7 @@ export class JamOSWebSearchCardRail {
     }
 
     commitActiveResult() {
+        this.voice.cancel();
         const entry = this.visibleEntries[this.activeResultIndex];
         return entry ? this.controller.commitEntry(entry) : this.controller.dispatch({ type: JAMOS_SEARCH_INPUT_EVENT.COMMIT });
     }
@@ -983,10 +1010,10 @@ export class JamOSWebSearchCardRail {
         const source = { kind: 'jamos-keyboard' };
         const actions = Object.freeze({
             append: () => {
-                this.controller.dispatch({ type: JAMOS_SEARCH_INPUT_EVENT.APPEND, value: this.resolveKeyValue(value, code), source });
+                this.dispatchManualInput({ type: JAMOS_SEARCH_INPUT_EVENT.APPEND, value: this.resolveKeyValue(value, code), source });
                 this.transitionModifier('consume');
             },
-            backspace: () => this.controller.dispatch({ type: JAMOS_SEARCH_INPUT_EVENT.BACKSPACE, source }),
+            backspace: () => this.dispatchManualInput({ type: JAMOS_SEARCH_INPUT_EVENT.BACKSPACE, source }),
             commit: () => this.commitActiveResult(),
             escape: () => this.close('keyboard-escape'),
             previous: () => this.moveResultSelection(-1),
@@ -1047,8 +1074,8 @@ export class JamOSWebSearchCardRail {
             return;
         const source = { kind: 'physical-keyboard' };
         const handlers = Object.freeze({
-            Backspace: () => this.controller.dispatch({ type: JAMOS_SEARCH_INPUT_EVENT.BACKSPACE, source }),
-            Delete: () => this.controller.dispatch({ type: JAMOS_SEARCH_INPUT_EVENT.BACKSPACE, source }),
+            Backspace: () => this.dispatchManualInput({ type: JAMOS_SEARCH_INPUT_EVENT.BACKSPACE, source }),
+            Delete: () => this.dispatchManualInput({ type: JAMOS_SEARCH_INPUT_EVENT.BACKSPACE, source }),
             Enter: () => this.commitActiveResult(),
             ArrowLeft: () => this.moveResultSelection(-1),
             ArrowRight: () => this.moveResultSelection(1),
@@ -1067,7 +1094,7 @@ export class JamOSWebSearchCardRail {
         }
         if (event.key.length === 1 && !event.isComposing) {
             event.preventDefault();
-            this.controller.dispatch({ type: JAMOS_SEARCH_INPUT_EVENT.APPEND, value: event.key, source });
+            this.dispatchManualInput({ type: JAMOS_SEARCH_INPUT_EVENT.APPEND, value: event.key, source });
         }
     }
 
@@ -1116,6 +1143,7 @@ export class JamOSWebSearchCardRail {
             themeMode: this.themeMode,
             inputMode: this.inputMode,
             voiceState: this.voiceState,
+            voiceError: this.voiceError,
             query: this.controller.getQuery(),
             keyboardProfile: this.root.dataset.keyboardProfile,
             keyboardPage: this.keyboardPage,
@@ -1143,7 +1171,7 @@ export class JamOSWebSearchCardRail {
             document.body.classList.remove('jamos-search-card-rail-active');
             this.onPresentationReleased(this.closeReason);
         }
-        try { this.recognition?.abort?.(); } catch { }
+        this.voice.cancel();
         try { window.removeEventListener('resize', this.onWindowGeometryChanged); } catch { }
         try { window.removeEventListener('orientationchange', this.onWindowGeometryChanged); } catch { }
         try { this.activatorAnchor?.removeEventListener?.('load', this.onWindowGeometryChanged); } catch { }
@@ -1156,3 +1184,4 @@ export class JamOSWebSearchCardRail {
 }
 
 export { JAMOS_SEARCH_TX_EFFECT };
+
