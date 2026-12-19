@@ -8,7 +8,7 @@ import { JAMOS_SEARCH_INPUT_EVENT, JamOSSearchController } from '../../search/Ja
 import { JAMOS_SEARCH_STATUS } from '../../search/JamOSSearchResolver.js?v=section-search-7';
 import { JAMOS_SEARCH_TX_EFFECT } from '../../search/JamOSSearchTransaction.js';
 import { JamOSVoiceSearchSession, VOICE_STATE } from './JamOSVoiceSearchSession.js?v=voice-search-6';
-import { resolveCenteredWindow, resolveWebSearchCardRailPose, resolveSearchDepthArch } from './WebSearchCardRailPoseResolver.js?v=spatial-search-9';
+import { resolveCenteredWindow, resolveWebSearchCardRailPose, resolveSearchDepthArch } from './WebSearchCardRailPoseResolver.js?v=spatial-search-9.1';
 import {
     WEB_SEARCH_RAIL_EFFECT,
     WEB_SEARCH_RAIL_EVENT,
@@ -852,7 +852,8 @@ export class JamOSWebSearchCardRail {
         // offsetLeft/offsetWidth ignore CSS transforms; never derive the new
         // pose from the old projected pose. In grid, columns share the same X.
         const centers = cards.map(card => card.offsetLeft + card.offsetWidth * 0.5);
-        const poses = resolveSearchDepthArch(centers, this.railViewport.clientWidth, this.root.dataset.keyboardProfile === 'compact');
+        const maxCardWidth = cards.reduce((width, card) => Math.max(width, card.offsetWidth), 0);
+        const poses = resolveSearchDepthArch(centers, this.railViewport.clientWidth, this.root.dataset.keyboardProfile === 'compact', maxCardWidth);
         cards.forEach((card, index) => {
             card.style.setProperty('--arch-z', `${poses[index].z.toFixed(2)}px`);
             card.style.setProperty('--arch-yaw', `${poses[index].yawDeg.toFixed(2)}deg`);
