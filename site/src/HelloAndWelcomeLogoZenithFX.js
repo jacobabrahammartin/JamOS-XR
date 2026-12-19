@@ -35,43 +35,35 @@ function rgbToHue01(r, g, b) {
 }
 async function fetchImageBitmap(url) {
     const res = await fetch(url, { cache: "force-cache" });
-    if (!res.ok)
-        throw new Error(`HTTP ${res.status} for ${url}`);
+    if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
     const blob = await res.blob();
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const g = globalThis;
-    if (typeof g.createImageBitmap !== "function") {
-        const img = document.createElement("img");
-        img.decoding = "async";
-        img.crossOrigin = "anonymous";
-        img.src = URL.createObjectURL(blob);
+    // Some mobile browser decoders reject bitmap options or fail bitmap creation.
+    // A decoded HTMLImageElement is also a valid drawImage source.
+    try {
+        if (typeof globalThis.createImageBitmap === "function")
+            return await globalThis.createImageBitmap(blob, { imageOrientation: "none", premultiplyAlpha: "none", colorSpaceConversion: "none" });
+    } catch (error) { console.warn("[JamOS welcome] bitmap decode retry", error); }
+    const urlObject = URL.createObjectURL(blob);
+    try {
+        const img = new Image();
         await new Promise((resolve, reject) => {
-            img.onload = () => resolve();
+            img.onload = resolve;
             img.onerror = () => reject(new Error(`Image decode failed for ${url}`));
+            img.src = urlObject;
         });
-        const canvas = makeOffscreenCanvas(img.naturalWidth, img.naturalHeight);
-        const ctx = get2D(canvas);
-        ctx.drawImage(img, 0, 0);
-        URL.revokeObjectURL(img.src);
-        if (typeof g.OffscreenCanvas !== "undefined" && canvas instanceof g.OffscreenCanvas) {
-            return await canvas.transferToImageBitmap();
-        }
-        if (typeof g.createImageBitmap === "function") {
-            return await g.createImageBitmap(canvas);
-        }
-        throw new Error(`No bitmap path available for ${url}`);
-    }
-    return await g.createImageBitmap(blob, {
-        imageOrientation: "none",
-        premultiplyAlpha: "none",
-        colorSpaceConversion: "none",
-    });
+        if (!img.naturalWidth || !img.naturalHeight) throw new Error(`Empty image: ${url}`);
+        return img;
+    } finally { URL.revokeObjectURL(urlObject); }
 }
 function makeOffscreenCanvas(w, h) {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const g = globalThis;
-    if (typeof g.OffscreenCanvas !== "undefined")
-        return new g.OffscreenCanvas(w, h);
+    try {
+        if (typeof g.OffscreenCanvas !== "undefined") {
+            const canvas = new g.OffscreenCanvas(w, h);
+            if (canvas.getContext("2d", { willReadFrequently: true })) return canvas;
+        }
+    } catch { /* use DOM canvas on older mobile browsers */ }
     const c = document.createElement("canvas");
     c.width = w;
     c.height = h;
@@ -620,8 +612,10 @@ export class HelloAndWelcomeLogoZenithFX {
             contentH = availH;
             contentW = contentH * contentAspect;
         }
-        contentW *= scale;
-        contentH *= scale;
+        // Fit artwork (including authored scaling) inside the safe camera bounds.
+        const fittedScale = Math.min(Math.max(0.01, scale), availW / contentW, availH / contentH);
+        contentW *= fittedScale;
+        contentH *= fittedScale;
         return {
             planeW: contentW / Math.max(1e-6, bounds.width),
             planeH: contentH / Math.max(1e-6, bounds.height),
@@ -782,27 +776,18 @@ export class HelloAndWelcomeLogoZenithFX {
         for (const url of urls) {
             try {
                 const bmp = await fetchImageBitmap(url);
-                return this.packRainbowMap(bmp);
+                try { return this.packRainbowMap(bmp); } finally { bmp.close?.(); }
             }
             catch (e) {
                 lastErr = e;
             }
         }
         console.error("[HelloAndWelcomeLogoZenithFX] Failed to load maps:", urls, lastErr);
-        const data = new Uint8Array([0, 0, 0, 0]);
-        const tex = new THREE.DataTexture(data, 1, 1, THREE.RGBAFormat);
-        tex.needsUpdate = true;
-        return {
-            tex,
-            w: 1,
-            h: 1,
-            texel: new THREE.Vector2(1, 1),
-            contentBounds: { minX: 0, minY: 0, maxX: 1, maxY: 1, width: 1, height: 1, centerX: 0.5, centerY: 0.5 },
-        };
+        throw new Error("No usable wordmark texture: " + String(lastErr?.message ?? lastErr ?? "unknown")); 
     }
     packRainbowMap(bmp) {
-        const w = bmp.width;
-        const h = bmp.height;
+        const w = bmp.naturalWidth || bmp.width;
+        const h = bmp.naturalHeight || bmp.height;
         const canvas = makeOffscreenCanvas(w, h);
         const ctx = get2D(canvas);
         ctx.clearRect(0, 0, w, h);
@@ -835,6 +820,7 @@ export class HelloAndWelcomeLogoZenithFX {
                 totalW += m;
             }
         }
+        if (!(totalW > 0)) throw new Error("Wordmark image has no visible coverage");
         const eps = totalW * 0.0005;
         let bestGapLen = -1;
         let bestGapStart = 0;

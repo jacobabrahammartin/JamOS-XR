@@ -42,7 +42,7 @@ import { AgentScanningShield } from "./systems/AgentScanningShield.js";
 import { Router, isHome } from "./router.js";
 import { SECTIONS } from "./sections.js";
 import { buildJamOSSearchCardIndex, buildJamOSSearchSectionIndex } from "./search/JamOSSearchIndex.js?v=section-search-7";
-import { JamOSWebSearchCardRail, JAMOS_SEARCH_TX_EFFECT, JAMOS_SEARCH_SELECTION_DISPOSITION } from "./web/search-card-rail/JamOSWebSearchCardRail.js?v=search-selection-10.1";
+import { JamOSWebSearchCardRail, JAMOS_SEARCH_TX_EFFECT, JAMOS_SEARCH_SELECTION_DISPOSITION } from "./web/search-card-rail/JamOSWebSearchCardRail.js?v=welcome-11";
 // Pass 69.19: web badge animation is atlas-owned, not direct GIF-owned.
 // Legacy GIF imports intentionally removed from runtime badge ownership.
 import { VoxelCloudSystem } from "./VoxelClouds.js";
@@ -65,9 +65,9 @@ import { JamOSCursor } from "./CursorSystem.js";
 import { ENABLE_EXPERIMENTAL_MAGNIFIER, shouldAllowExperimentalMagnifierRuntimeForMode, shouldAllowMagnifierReadingModeForMode, shouldAllowStandardWebCursorDomEffectsForMode, } from "./experimental/magnifier/MagnifierOwnershipGate.js";
 import { MouseWaterRippleEffect } from "./MouseWaterRippleEffect.js";
 import { FlyingBadgeSystem } from "./FlyingBadgeSystem.js";
-import { JamosLogoZenithFX } from "./JamosLogoZenithFX.js";
-import { HelloAndWelcomeLogoZenithFX } from "./HelloAndWelcomeLogoZenithFX.js";
-import { DigitalRippleScene } from "./DigitalRippleScene.js";
+import { JamosLogoZenithFX } from "./JamosLogoZenithFX.js?v=welcome-11";
+import { HelloAndWelcomeLogoZenithFX } from "./HelloAndWelcomeLogoZenithFX.js?v=welcome-11";
+import { DigitalRippleScene } from "./DigitalRippleScene.js?v=welcome-11";
 import { BootBiosLogoPresenter } from "./BootBiosLogoPresenter.js";
 import { TetrisGateway } from "./TetrisGateway.js";
 import { PlaylistUI } from "./PlaylistUI.js";
@@ -28882,6 +28882,9 @@ class BootVisuals {
             autocomplete="off"
             spellcheck="false"
             maxlength="20"
+            inputmode="none"
+            readonly
+            aria-label="Enter name with JamOS keyboard"
           />
         </div>
         <button id="boot-enter-btn" class="boot-btn">ENTER SYSTEM</button>
@@ -28907,6 +28910,8 @@ class BootVisuals {
         };
         const input = this.loginContainer.querySelector("#boot-user-input");
         const btn = this.loginContainer.querySelector("#boot-enter-btn");
+        input.disabled = true;
+        btn.disabled = true;
         const biosWrap = this.loginContainer.querySelector(".boot-bios-wrap");
         const biosLogoHost = this.loginContainer.querySelector("#boot-bios-logo-host");
         const biosEnter = this.loginContainer.querySelector("#boot-bios-enter");
@@ -28946,6 +28951,8 @@ class BootVisuals {
         let titleFallbackScheduled = false;
         let titleFontReady = !titleEl;
         let titlePrerenderReady = !titleEl;
+        // Completion events, not wall-clock guesses, advance the visible entrance.
+        let welcomeEntranceState = "wordmarks";
         let helloWarmReady = USE_LEGACY_BOOT_WELCOME_TEXT;
         let logoWarmReady = false;
         let rippleWarmReady = false;
@@ -29161,11 +29168,11 @@ class BootVisuals {
         const syncBootLogoFxOwnershipForMode = () => {
             const allowTopLevelWebFx = !isImmersiveOwnershipModeActive();
             try {
-                helloWelcomeFx?.setEnabled?.(allowTopLevelWebFx);
+                helloWelcomeFx?.setEnabled?.(allowTopLevelWebFx && !helloFallbackCommitted);
             }
             catch { }
             try {
-                logoFx?.setEnabled?.(allowTopLevelWebFx);
+                logoFx?.setEnabled?.(allowTopLevelWebFx && !logoFallbackCommitted);
             }
             catch { }
         };
@@ -29237,19 +29244,53 @@ class BootVisuals {
         };
         const getBootLayout = () => {
             const surface = getJamOSBrowserSurface();
-            const mobileLandscape = surface.policy.useHandheldMobileLayout && window.innerWidth > window.innerHeight;
             const xrBrowserWelcome = surface.policy.useXRBrowserLayout;
+            const mobile = !xrBrowserWelcome && (surface.policy.useHandheldMobileLayout ||
+                window.matchMedia("(pointer: coarse) and (max-height: 540px)").matches);
+            const viewport = window.visualViewport;
+            const width = Math.max(1, viewport?.width || window.innerWidth);
+            const height = Math.max(1, viewport?.height || window.innerHeight);
+            const mobileLandscape = mobile && width > height;
+            if (!mobile) return {
+                mobileLandscape: false, handheld: false,
+                layout: xrBrowserWelcome ? WELCOME_SCREEN_TUNING.xrBrowser : WELCOME_SCREEN_TUNING.desktop,
+                ripple: WELCOME_SCREEN_TUNING.ripple.desktop,
+            };
+            const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+            const titleReserve = clamp(height * 0.10, 22, 52);
+            const helloHeightPx = Math.round(clamp(height * 0.115, 24, 70));
+            const jamosHeightPx = Math.round(clamp(height * 0.13, 27, 82));
+            const stageHeightPx = Math.round(clamp(height * 0.34, 60, 245));
+            const stageWidth = Math.round(Math.min(width * 0.86, 660));
             return {
-                mobileLandscape,
-                layout: mobileLandscape ? WELCOME_SCREEN_TUNING.mobileLandscape : xrBrowserWelcome ? WELCOME_SCREEN_TUNING.xrBrowser : WELCOME_SCREEN_TUNING.desktop,
-                ripple: mobileLandscape ? WELCOME_SCREEN_TUNING.ripple.mobileLandscape : WELCOME_SCREEN_TUNING.ripple.desktop,
+                mobileLandscape, handheld: true,
+                viewport: { width, height, left: viewport?.offsetLeft || 0, top: viewport?.offsetTop || 0 },
+                layout: {
+                    ...WELCOME_SCREEN_TUNING.mobileLandscape,
+                    titleTopPx: Math.max(4, Math.round(titleReserve * 0.12)),
+                    rootTopPercent: 50 + titleReserve / height * 50,
+                    rootWidthCss: Math.round(width * 0.96) + "px",
+                    rootGapPx: 3,
+                    helloWidthCss: Math.round(Math.min(width * 0.86, 660)) + "px",
+                    helloHeightPx, jamosWidthCss: Math.round(Math.min(width * 0.53, 380)) + "px",
+                    jamosHeightPx, jamosOffsetYPx: -4,
+                    controlsMaxWidthPx: Math.round(Math.min(width * 0.75, 340)),
+                    controlsOffsetYPx: -2,
+                    stageWidthCss: stageWidth + "px", stageHeightPx, stageOffsetYPx: -4, jamosScale: 1,
+                },
+                ripple: { ...WELCOME_SCREEN_TUNING.ripple.mobileLandscape,
+                    yOffsetPx: 0, visibleWidth: stageWidth, visibleHeight: stageHeightPx,
+                    overscanScale: 1.15, visualScale: 1,
+                },
             };
         };
         const applyWelcomeScreenLayout = () => {
             if (!this.loginContainer)
                 return;
-            const { layout, ripple: rippleLayout } = getBootLayout();
-            this.loginContainer.style.top = `${layout.rootTopPercent}%`;
+            const { layout, ripple: rippleLayout, handheld, viewport } = getBootLayout();
+            this.loginContainer.dataset.welcomeHandheld = String(handheld);
+            this.loginContainer.style.top = handheld ? `${viewport.top + viewport.height * layout.rootTopPercent / 100}px` : `${layout.rootTopPercent}%`;
+            this.loginContainer.style.left = handheld ? `${viewport.left + viewport.width * 0.5}px` : "50%";
             this.loginContainer.style.width = layout.rootWidthCss;
             this.loginContainer.style.maxWidth = layout.rootWidthCss;
             this.loginContainer.style.gap = `${layout.rootGapPx}px`;
@@ -29269,11 +29310,11 @@ class BootVisuals {
                 titleEl.style.top = `${layout.titleTopPx}px`;
             }
             if (ripple) {
-                const safeW = mobileLandscapeBootWidth(rippleLayout.widthMinPx, rippleLayout.widthMaxPx, rippleLayout.safeWidthFactor);
-                const safeH = Math.min(rippleLayout.heightMaxPx, Math.max(rippleLayout.heightMinPx, Math.floor(window.innerHeight * rippleLayout.heightViewportFactor)));
+                const safeW = rippleLayout.visibleWidth ?? mobileLandscapeBootWidth(rippleLayout.widthMinPx, rippleLayout.widthMaxPx, rippleLayout.safeWidthFactor);
+                const safeH = rippleLayout.visibleHeight ?? Math.min(rippleLayout.heightMaxPx, Math.max(rippleLayout.heightMinPx, Math.floor(window.innerHeight * rippleLayout.heightViewportFactor)));
                 const drawW = Math.max(1, Math.floor(safeW * rippleLayout.overscanScale));
                 const drawH = Math.max(1, Math.floor(safeH * rippleLayout.overscanScale));
-                ripple.setSize(drawW, drawH);
+                ripple.setSize(drawW, drawH, { fitEntrance: handheld });
                 ripple.domElement.style.width = `${safeW}px`;
                 ripple.domElement.style.height = `${safeH}px`;
                 ripple.domElement.style.left = "50%";
@@ -29296,6 +29337,9 @@ class BootVisuals {
         const onResize = () => scheduleLayoutApply();
         window.addEventListener("resize", onResize, { passive: true });
         teardown.push(() => window.removeEventListener("resize", onResize));
+        window.visualViewport?.addEventListener("resize", onResize, { passive: true });
+        window.visualViewport?.addEventListener("scroll", onResize, { passive: true });
+        teardown.push(() => { window.visualViewport?.removeEventListener("resize", onResize); window.visualViewport?.removeEventListener("scroll", onResize); });
         const ensureTitleGatePolling = () => {
             if (disposed || titleTypingStarted || titleGateRaf)
                 return;
@@ -29462,40 +29506,85 @@ class BootVisuals {
                 finish();
             }
         };
-        const ensureBootWordmarkFallback = (host, kind, text) => {
-            if (!host)
-                return null;
-            const selector = `[data-jamos-boot-fallback="${kind}"]`;
-            const existing = host.querySelector(selector);
-            if (existing)
-                return existing;
+        // A failed GPU/decode path must never silently report a transparent
+        // 1x1 texture as a completed wordmark. Use the authored maps as a
+        // bounded, animated image recovery path before resorting to plain text.
+        const ensureBootWordmarkFallback = (host, kind, text, onComplete) => {
+            if (!host) { onComplete(); return; }
+            if (host.querySelector("[data-jamos-boot-fallback]")) return;
+            host.classList.add("boot-wordmark-image-recovery");
             const el = document.createElement("div");
-            el.setAttribute("data-jamos-boot-fallback", kind);
-            el.className = `boot-wordmark-fallback boot-wordmark-fallback-${kind}`;
-            el.textContent = text;
+            el.dataset.jamosBootFallback = kind;
+            el.className = `boot-wordmark-fallback boot-wordmark-fallback-${kind} boot-asset-wordmark`;
+            const urls = kind === "hello"
+                ? [HELLO_WELCOME_BORDER_TEXTURE_CANDIDATES[0], HELLO_WELCOME_FILL_TEXTURE_CANDIDATES[0]]
+                : [publicUrl("textures/jamos_border_rgba.png"), publicUrl("textures/jamos_fill_rgba.png")];
+            const images = urls.map((url, index) => {
+                const image = new Image();
+                image.alt = "";
+                image.className = index ? "boot-asset-fill" : "boot-asset-border";
+                return { image, url };
+            });
             host.appendChild(el);
-            return el;
+            let recoveryState = "loading";
+            const show = (available) => {
+                if (disposed || recoveryState !== "loading") return;
+                recoveryState = "entering";
+                if (available.length) el.append(...available.map(item => item.image));
+                else { el.classList.remove("boot-asset-wordmark"); el.textContent = text; }
+                el.classList.add("is-revealing");
+                const complete = () => {
+                    if (disposed || recoveryState !== "entering") return;
+                    recoveryState = "settled";
+                    onComplete();
+                };
+                el.addEventListener("animationend", event => {
+                    if (event.animationName === "boot-asset-wordmark-fill" || event.target === el) complete();
+                });
+                queueTask(complete, 1600);
+            };
+            const loads = images.map(item => new Promise(resolve => {
+                item.image.onload = () => resolve(item);
+                item.image.onerror = () => resolve(null);
+                item.image.src = item.url;
+            }));
+            void Promise.all(loads).then(results => show(results.filter(Boolean)));
+            queueTask(() => show(images.filter(item => item.image.complete && item.image.naturalWidth > 0)), 8500);
         };
         const commitHelloFallback = (reason = "hello-texture-unavailable") => {
-            if (disposed || helloFallbackCommitted || logoStarted)
-                return false;
+            if (disposed || helloFallbackCommitted) return false;
             helloFallbackCommitted = true;
             biosDiagnostics.helloFallbackUsed = true;
             biosDiagnostics.helloFallbackReason = String(reason);
-            ensureBootWordmarkFallback(helloWelcomeHost, "hello", "HELLO AND WELCOME TO");
-            queueTask(startLogoSequence, WELCOME_SCREEN_TUNING.sequence.jamosStartDelayAfterHelloMs);
+            helloWelcomeFx?.setEnabled?.(false);
+            ensureBootWordmarkFallback(helloWelcomeHost, "hello", "HELLO AND WELCOME TO", () => {
+                biosDiagnostics.helloEntranceCompleted = true;
+                if (!logoStarted) queueTask(startLogoSequence, WELCOME_SCREEN_TUNING.sequence.jamosStartDelayAfterHelloMs);
+            });
             return true;
         };
         const commitLogoFallback = (reason = "jamos-texture-unavailable") => {
-            if (disposed || logoFallbackCommitted || controlsRevealed)
-                return false;
+            if (disposed || logoFallbackCommitted) return false;
             logoFallbackCommitted = true;
             biosDiagnostics.jamosFallbackUsed = true;
             biosDiagnostics.jamosFallbackReason = String(reason);
-            ensureBootWordmarkFallback(logoHost, "jamos", "jamOS");
-            queueTask(revealControls, WELCOME_SCREEN_TUNING.sequence.controlsRevealDelayAfterJamosMs);
+            logoFx?.setEnabled?.(false);
+            ensureBootWordmarkFallback(logoHost, "jamos", "jamOS", () => {
+                biosDiagnostics.jamosEntranceCompleted = true;
+                if (!rippleStarted) queueTask(startRippleSequence, WELCOME_SCREEN_TUNING.sequence.controlsRevealDelayAfterJamosMs);
+            });
             return true;
         };
+        // Capture context loss even when it occurs after an earlier presenter
+        // has finished its entrance (e.g. allocating the mobile ripple composer).
+        const onHelloContextLost = () => { if (helloStarted) commitHelloFallback("hello-webgl-context-lost"); };
+        const onLogoContextLost = () => { if (logoStarted) commitLogoFallback("jamos-webgl-context-lost"); };
+        helloWelcomeHost?.addEventListener("webglcontextlost", onHelloContextLost, true);
+        logoHost?.addEventListener("webglcontextlost", onLogoContextLost, true);
+        teardown.push(() => {
+            helloWelcomeHost?.removeEventListener("webglcontextlost", onHelloContextLost, true);
+            logoHost?.removeEventListener("webglcontextlost", onLogoContextLost, true);
+        });
         const warmHelloFx = () => {
             if (disposed || helloWelcomeFx || !helloWelcomeHost || USE_LEGACY_BOOT_WELCOME_TEXT)
                 return;
@@ -29511,8 +29600,8 @@ class BootVisuals {
                     exitFillMs: 900,
                     exitBorderDelayMs: 350,
                     sweepMs: 520,
-                    desktopScale: 1.22,
-                    mobileScale: 1.06,
+                    desktopScale: 1.0,
+                    mobileScale: 1.0,
                     desktopSafePadXPx: 16,
                     desktopSafePadYPx: 8,
                     mobileSafePadXPx: 10,
@@ -29541,7 +29630,8 @@ class BootVisuals {
                 });
                 helloWelcomeFx.onEnterComplete = () => {
                     biosDiagnostics.helloTextureAssetReady = true;
-                    queueTask(startLogoSequence, WELCOME_SCREEN_TUNING.sequence.jamosStartDelayAfterHelloMs);
+                    biosDiagnostics.helloEntranceCompleted = true;
+                    if (!helloFallbackCommitted) queueTask(startLogoSequence, WELCOME_SCREEN_TUNING.sequence.jamosStartDelayAfterHelloMs);
                 };
                 void helloWelcomeFx.whenReady?.().then((ready) => {
                     biosDiagnostics.helloTextureAssetReady = ready === true;
@@ -29586,7 +29676,8 @@ class BootVisuals {
                 });
                 logoFx.onEnterComplete = () => {
                     biosDiagnostics.jamosTextureAssetReady = true;
-                    queueTask(revealControls, WELCOME_SCREEN_TUNING.sequence.controlsRevealDelayAfterJamosMs);
+                    biosDiagnostics.jamosEntranceCompleted = true;
+                    if (!logoFallbackCommitted) queueTask(startRippleSequence, WELCOME_SCREEN_TUNING.sequence.controlsRevealDelayAfterJamosMs);
                 };
                 void logoFx.whenReady?.().then((ready) => {
                     biosDiagnostics.jamosTextureAssetReady = ready === true;
@@ -29898,6 +29989,7 @@ class BootVisuals {
             syncBootLogoFxOwnershipForMode();
             void helloWrap.offsetWidth;
             helloWelcomeFx?.resize?.();
+            if (helloWelcomeFx?.renderer?.getContext?.().isContextLost?.()) { commitHelloFallback("hello-webgl-context-lost"); return; }
             biosDiagnostics.helloTexturePresenterReady = !!helloWelcomeFx;
             biosDiagnostics.helloTextureEnterInvoked = !!helloWelcomeFx;
             if (!helloWelcomeFx) {
@@ -29908,20 +30000,39 @@ class BootVisuals {
                 commitHelloFallback("hello-texture-init-already-failed");
                 return;
             }
-            helloWelcomeFx.enter();
-            // Asset-backed animation remains preferred, but boot must fail open.
-            // The supplied baseline is missing the historical HELLO/JamOS PNG
-            // maps, so a presenter init rejection may otherwise strand the user
-            // on the black curtain after BIOS selection.
+            // Arm animation watchdog only after the maps are decoded and packed.
             queueTask(() => {
-                if (!logoStarted)
-                    commitHelloFallback("hello-enter-watchdog");
-            }, 3200);
+                if (!biosDiagnostics.helloTextureAssetReady && !logoStarted)
+                    commitHelloFallback("hello-load-timeout");
+            }, 15000);
+            void helloWelcomeFx.whenReady().then(ready => {
+                if (disposed || helloFallbackCommitted || logoStarted) return;
+                if (!ready) { commitHelloFallback("hello-texture-init-failed"); return; }
+                helloWelcomeFx.resize();
+                helloWelcomeFx.enter();
+                queueTask(() => {
+                    if (!biosDiagnostics.helloEntranceCompleted && !logoStarted)
+                        commitHelloFallback("hello-enter-watchdog");
+                }, 8000);
+            });
         };
         const startHiddenWarmSequence = () => {
             if (disposed || hiddenWarmStarted)
                 return;
             hiddenWarmStarted = true;
+            // Handheld GPUs must not allocate three hidden render contexts before BIOS.
+            // Warm the source image cache without allocating renderers, then instantiate each
+            // existing presenter at its authored handoff.
+            if (getBootLayout().handheld) {
+                helloWarmReady = true;
+                logoWarmReady = true;
+                rippleWarmReady = true;
+                [HELLO_WELCOME_BORDER_TEXTURE_CANDIDATES[0], HELLO_WELCOME_FILL_TEXTURE_CANDIDATES[0],
+                    publicUrl("textures/jamos_border_rgba.png"), publicUrl("textures/jamos_fill_rgba.png")]
+                    .forEach(url => { const image = new Image(); image.src = url; });
+                checkTitleStartGate();
+                return;
+            }
             queueTask(() => {
                 queueIdleTask(() => {
                     if (USE_LEGACY_BOOT_WELCOME_TEXT)
@@ -29950,33 +30061,44 @@ class BootVisuals {
                 commitLogoFallback("jamos-presenter-unavailable");
                 return;
             }
+            if (logoFx.renderer?.getContext?.().isContextLost?.()) { commitLogoFallback("jamos-webgl-context-lost"); return; }
             if (logoFx.initState === "failed") {
                 commitLogoFallback("jamos-texture-init-already-failed");
                 return;
             }
-            logoFx.enter();
             queueTask(() => {
-                if (!controlsRevealed)
-                    commitLogoFallback("jamos-enter-watchdog");
-            }, 3200);
+                if (!biosDiagnostics.jamosTextureAssetReady && !rippleStarted)
+                    commitLogoFallback("jamos-load-timeout");
+            }, 15000);
+            void logoFx.whenReady().then(ready => {
+                if (disposed || logoFallbackCommitted || rippleStarted) return;
+                if (!ready) { commitLogoFallback("jamos-texture-init-failed"); return; }
+                logoFx.resize();
+                logoFx.enter();
+                queueTask(() => {
+                    if (!biosDiagnostics.jamosEntranceCompleted && !rippleStarted)
+                        commitLogoFallback("jamos-enter-watchdog");
+                }, 8000);
+            });
         };
         const revealControls = () => {
             if (disposed || controlsRevealed)
                 return;
             controlsRevealed = true;
+            welcomeEntranceState = "input-ready";
+            biosDiagnostics.welcomeEntranceState = welcomeEntranceState;
+            biosDiagnostics.controlsRevealedAt = performance.now();
+            input.disabled = false;
+            btn.disabled = false;
             controlsWrap.classList.add("visible");
-            queueTask(() => {
-                try {
-                    input.focus();
-                }
-                catch { }
-            }, WELCOME_SCREEN_TUNING.sequence.controlsFocusDelayMs);
-            queueTask(startRippleSequence, WELCOME_SCREEN_TUNING.sequence.rippleStartDelayAfterControlsMs);
+            // No automatic focus or keyboard. Selection is the only opening authority.
         };
         const startRippleSequence = () => {
             if (disposed || rippleStarted)
                 return;
             rippleStarted = true;
+            welcomeEntranceState = "ripple-entering";
+            biosDiagnostics.welcomeEntranceState = welcomeEntranceState;
             warmRippleScene();
             const queueCursorReveal = () => {
                 queueTask(() => {
@@ -29986,14 +30108,26 @@ class BootVisuals {
                     catch { }
                 }, WELCOME_SCREEN_TUNING.sequence.cursorRevealDelayAfterRippleStartMs);
             };
+            const completeRipple = (reason) => {
+                if (disposed || welcomeEntranceState !== "ripple-entering") return;
+                welcomeEntranceState = "ripple-settled";
+                biosDiagnostics.welcomeEntranceState = welcomeEntranceState;
+                biosDiagnostics.rippleCompletionReason = reason;
+                biosDiagnostics.rippleCompletedAt = performance.now();
+                revealControls();
+            };
             if (!ripple) {
                 queueCursorReveal();
+                completeRipple("renderer-unavailable");
                 return;
             }
+            ripple.onEntranceComplete = () => completeRipple("orb-impact-and-primary-wave-complete");
+            ripple.domElement.addEventListener("webglcontextlost", () => completeRipple("ripple-context-lost"), { once: true });
             ripple.domElement.style.visibility = "visible";
             queueTask(() => {
                 ripple?.startDrop();
                 queueCursorReveal();
+                queueTask(() => completeRipple("ripple-entrance-watchdog"), 10000);
             }, getBootLayout().ripple.dropDelayMs);
         };
         const startPostTitleSequence = () => {
@@ -30052,9 +30186,10 @@ class BootVisuals {
             typeTick();
         };
         const triggerBoot = () => {
-            if (booted)
+            if (booted || welcomeEntranceState !== "input-ready")
                 return;
             booted = true;
+            webSearchCardRail?.closeWelcomeKeyboard?.("welcome-enter-system");
             const name = input.value.trim() || "User";
             try {
                 localStorage.setItem("jam.username", name);
@@ -30103,6 +30238,11 @@ class BootVisuals {
             e.stopPropagation();
             triggerBoot();
         };
+        const openWelcomeKeyboard = () => {
+            if (welcomeEntranceState !== "input-ready" || booted) return;
+            ensureWebSearchCardRail().openForName(input);
+        };
+        input.addEventListener("click", openWelcomeKeyboard);
         input.onkeydown = (e) => {
             e.stopPropagation();
             if (e.shiftKey && e.key.toLowerCase() === "j") {
@@ -30110,8 +30250,10 @@ class BootVisuals {
                 typeName("Jacob A. Martin");
                 return;
             }
-            if (e.key === "Enter")
-                triggerBoot();
+            if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                openWelcomeKeyboard();
+            }
         };
     }
     ensureCSS() {
@@ -30595,6 +30737,30 @@ class BootVisuals {
       html[data-jamos-surface-kind="meta-quest-browser"] .boot-login-ui {
         width: min(92vw, 1100px);
         max-width: min(92vw, 1100px);
+      }
+
+      /* Pass 11: JS owns measured handheld layout; CSS owns visual transitions. */
+      .boot-login-ui[data-welcome-handheld="true"] {
+        max-height: none;
+      }
+      .boot-login-ui[data-welcome-handheld="true"] > :is(.boot-hello-wrap,.boot-jamos-wrap,.boot-stage-wrap) {
+        flex: 0 0 auto;
+      }
+      .boot-login-ui[data-welcome-handheld="true"] .boot-controls-wrap { gap: 6px; }
+      .boot-login-ui[data-welcome-handheld="true"] .boot-input { font-size: 16px; padding: 3px 0; }
+      .boot-login-ui[data-welcome-handheld="true"] .boot-btn { font-size: 11px; padding: 6px 22px; min-height: 30px; }
+      .boot-wordmark-image-recovery > :not([data-jamos-boot-fallback]) { visibility: hidden !important; }
+      .boot-asset-wordmark { position: absolute; inset: 0; overflow: hidden; }
+      .boot-asset-wordmark img {
+        position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain;
+        filter: grayscale(1) brightness(1.65) sepia(1) saturate(5) hue-rotate(138deg) drop-shadow(0 0 4px #4ce8ff);
+      }
+      .boot-asset-wordmark.is-revealing .boot-asset-border { animation: boot-asset-wordmark-border 1.1s ease-out both; }
+      .boot-asset-wordmark.is-revealing .boot-asset-fill { animation: boot-asset-wordmark-fill .9s ease-out .52s both; }
+      @keyframes boot-asset-wordmark-border { from { clip-path: inset(0 100% 0 0); opacity: .3; } to { clip-path: inset(0); opacity: 1; } }
+      @keyframes boot-asset-wordmark-fill { from { clip-path: inset(0 100% 0 0); opacity: 0; } to { clip-path: inset(0); opacity: 1; } }
+      @media (prefers-reduced-motion: reduce) {
+        .boot-asset-wordmark.is-revealing img { animation-duration: 1ms !important; animation-delay: 0ms !important; }
       }
 
       .boot-scanlines {

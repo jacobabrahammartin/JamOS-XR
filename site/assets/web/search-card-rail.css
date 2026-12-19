@@ -300,3 +300,36 @@ body.jamos-search-card-rail-active :is(#main-hud,#playlist-ui-root,#media-player
   .jamos-search-result-card { transition: none !important; }
 }
 /* #endregion */
+
+/* #region Pass 11 — shared keyboard, name-entry context */
+body.booting > #jamos-search-card-rail-open { display: none !important; }
+.jamos-web-search-card-rail[data-context="welcome"] {
+  /* Real welcome scene stays behind the keyboard; global fullscreen stays above. */
+  z-index: 100000; background: transparent; pointer-events: none;
+  overscroll-behavior: auto;
+}
+.jamos-web-search-card-rail[data-context="welcome"] .jamos-search-shell {
+  display: flex; flex-direction: column; justify-content: flex-end;
+  gap: 4px; pointer-events: none;
+}
+.jamos-web-search-card-rail[data-context="welcome"] :is(
+  .jamos-search-header, .jamos-search-rail-controls, .jamos-search-rail-viewport
+) { display: none !important; }
+.jamos-web-search-card-rail[data-context="welcome"] .jamos-search-keyboard {
+  flex: 0 0 auto; pointer-events: auto; background: #03111ef5;
+  border: 1px solid #49849b; border-radius: 10px; padding: 4px;
+  box-sizing: border-box;
+}
+.jamos-web-search-card-rail[data-context="welcome"] .jamos-welcome-system-key {
+  pointer-events: auto; align-self: flex-end; display: flex; align-items: center;
+  justify-content: center; gap: 5px; font-size: 11px; min-height: 24px; padding: 3px 8px;
+}
+.jamos-web-search-card-rail[data-context="welcome"] .jamos-welcome-system-key svg { width: 16px; height: 16px; }
+body.jamos-welcome-keyboard-active .boot-controls-wrap.visible {
+  transform: translateY(var(--welcome-input-shift,0px)) scale(1) !important;
+  z-index: 8;
+}
+.jamos-web-search-card-rail[data-context="welcome"][data-lifecycle="closing"] .jamos-welcome-system-key {
+  opacity: 0; pointer-events: none;
+}
+/* #endregion */
