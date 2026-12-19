@@ -85,3 +85,70 @@ test('trusted fullscreen entry requests the document root with hide-chrome optio
         delete globalThis.window;
     }
 });
+
+test('fullscreen edge reveal has one cancellable 3.5 second timer and suspends while native request is active', async () => {
+    const {JamOSFullscreenController,FULLSCREEN_REVEAL_MS}=await import('../site/src/web/fullscreen/JamOSFullscreenController.js');
+    const pending=new Map(); let id=0; let collapsed=0;
+    globalThis.window={
+        setTimeout(callback,delay){assert.equal(delay,FULLSCREEN_REVEAL_MS);pending.set(++id,callback);return id;},
+        clearTimeout(timer){pending.delete(timer);}
+    };
+    try {
+        const controller=Object.assign(Object.create(JamOSFullscreenController.prototype),{
+            requestState:'idle',retractTimer:null,host:{dataset:{expanded:'true'}},
+            setExpanded(expanded){this.host.dataset.expanded=String(expanded);if(!expanded)collapsed++;}
+        });
+        controller.armRetraction();
+        assert.equal(pending.size,1);
+        controller.armRetraction();
+        assert.equal(pending.size,1);
+        const [key,callback]=pending.entries().next().value;
+        pending.delete(key);
+        callback();
+        assert.equal(collapsed,1);
+        assert.equal(controller.retractTimer,null);
+        controller.host.dataset.expanded='true';
+        controller.armRetraction();
+        assert.equal(pending.size,1);
+        controller.requestState='entering';
+        controller.armRetraction();
+        assert.equal(pending.size,0);
+        controller.requestState='idle';
+        controller.armRetraction();
+        assert.equal(pending.size,1);
+        controller.cancelRetraction();
+        assert.equal(pending.size,0);
+        assert.equal(FULLSCREEN_REVEAL_MS,3500);
+    } finally {
+        delete globalThis.window;
+    }
+});
+
+test('one fullscreen control follows search ownership and returns to the document independently of route or welcome', async () => {
+    const {JamOSFullscreenController}=await import('../site/src/web/fullscreen/JamOSFullscreenController.js');
+    const host={dataset:{},parentElement:null};
+    const body={append(el){el.parentElement=this;}};
+    const search={isConnected:true,append(el){el.parentElement=this;}};
+    const detached={isConnected:false};
+    const moves=[];
+    globalThis.document={body};
+    try {
+        const controller=Object.assign(Object.create(JamOSFullscreenController.prototype),{
+            host,setExpanded(value){moves.push(value);}
+        });
+        controller.attachToWorkspace(null);
+        assert.equal(host.parentElement,body);
+        assert.equal(host.dataset.workspace,'portfolio');
+        controller.attachToWorkspace(search);
+        assert.equal(host.parentElement,search);
+        assert.equal(host.dataset.workspace,'search');
+        controller.attachToWorkspace(search);
+        assert.equal(moves.length,2);
+        controller.attachToWorkspace(detached);
+        assert.equal(host.parentElement,body);
+        assert.equal(host.dataset.workspace,'portfolio');
+        assert.deepEqual(moves,[false,false,false]);
+    } finally {
+        delete globalThis.document;
+    }
+});
