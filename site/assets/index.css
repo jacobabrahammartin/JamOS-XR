@@ -14,16 +14,17 @@ body { background: #02060c; color: #def5ff; font: 14px system-ui,sans-serif; }
 #ops-btn, #a11y-btn { position:fixed; top:max(12px,env(safe-area-inset-top)); }
 #ops-btn { right:max(12px,env(safe-area-inset-right)); }
 #a11y-btn { left:max(12px,env(safe-area-inset-left)); }
-:is(#ops-btn,#a11y-btn,#layout-toggle,#back-btn,.vc-btn,.jamos-search-rail-activator) {
+:is(#ops-btn,#a11y-btn,#layout-toggle,.vc-btn,.jamos-search-rail-activator) {
   background:rgba(3,19,32,.92); color:#adE7ff; border:1px solid #43778c;
   border-radius:30px; padding:8px 14px; font:600 clamp(11px,1.5vw,14px) system-ui; cursor:pointer;
 }
 @media (orientation:landscape) and (max-height:480px) and (pointer:coarse) {
-  body:not(.modal-active) #badge-gif { margin-top:-4vh; }
+  #back-btn { padding:0; box-sizing:border-box; }
+  #back-btn .icon { font-size:12px !important; }
 }
 /* #endregion */
 /* #region Modal player */
-body.modal-active :is(#main-hud,#a11y-btn,#ops-btn,#badge-gif,#jamos-web-badge-svg-frame-wrapper,#media-player-root,#playlist-ui-root,#jamos-search-card-rail-open),
+body.modal-active :is(.title,#main-hud,#a11y-btn,#ops-btn,#badge-gif,#jamos-web-badge-svg-frame-wrapper,#media-player-root,#playlist-ui-root,#jamos-search-card-rail-open),
 body.modal-active #main-hud * {
   visibility:hidden !important; opacity:0 !important; pointer-events:none !important;
 }
