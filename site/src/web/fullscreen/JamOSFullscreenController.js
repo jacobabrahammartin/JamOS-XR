@@ -27,7 +27,8 @@ export function resolveFullscreenMotion(previous, next, entering, mobile) {
 
 const SVG_EXPAND = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg>';
 const SVG_MINIMIZE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h5V4m6 0v5h5m0 6h-5v5m-6 0v-5H4"/></svg>';
-const SVG_CHEVRON = '<svg viewBox="0 0 24 12" aria-hidden="true"><path d="m6 3 6 6 6-6"/></svg>';
+export const FULLSCREEN_REVEAL_MS = 3500;
+const EDGE_SWIPE_PX = 12;
 const REQUEST_STATE = Object.freeze({ IDLE: 'idle', ENTERING: 'entering', EXITING: 'exiting' });
 const viewport = win => ({ width: win.innerWidth, height: win.innerHeight });
 const button = (className, label, html) => {
@@ -49,6 +50,8 @@ export class JamOSFullscreenController {
         this.lastViewport = viewport(window);
         this.requestViewport = null;
         this.animation = null;
+        this.retractTimer = null;
+        this.edgeGesture = null;
         this.build();
         this.install();
         this.syncState();
@@ -69,23 +72,47 @@ export class JamOSFullscreenController {
         slide.className = 'jamos-fullscreen-slide';
         this.action = button('jamos-fullscreen-action', 'Enter portfolio fullscreen', SVG_EXPAND);
         this.action.id = 'jamos-fullscreen-action';
-        this.handle = button('jamos-fullscreen-handle', 'Show fullscreen control', SVG_CHEVRON);
-        this.handle.setAttribute('aria-controls', this.action.id);
-        this.handle.setAttribute('aria-expanded', 'false');
+        // A transparent edge target, not a visible button or extra toolbar.
+        this.edge = button('jamos-fullscreen-edge', 'Reveal fullscreen control', '');
+        this.edge.setAttribute('aria-controls', this.action.id);
+        this.edge.setAttribute('aria-expanded', 'false');
         this.status = document.createElement('div');
         this.status.className = 'jamos-fullscreen-status';
         this.status.setAttribute('role', 'status');
         this.status.setAttribute('aria-live', 'polite');
         this.status.hidden = true;
-        slide.append(this.action, this.handle);
+        slide.append(this.action);
         clip.append(slide);
-        this.host.append(clip, this.status);
+        this.host.append(clip, this.edge, this.status);
         document.body.append(this.host);
     }
 
     install() {
         const signal = this.events.signal;
-        this.handle.addEventListener('click', () => this.setExpanded(this.host.dataset.expanded !== 'true'), { signal });
+        this.edge.addEventListener('pointermove', event => {
+            // A real pointer movement reveals; a stationary cursor must not
+            // reopen the control when its timeout changes hit testing.
+            if (event.pointerType === 'mouse' && this.host.dataset.expanded !== 'true') this.setExpanded(true);
+        }, { signal });
+        this.edge.addEventListener('pointerdown', event => {
+            if (event.pointerType === 'mouse') return;
+            this.edgeGesture = { id: event.pointerId, startY: event.clientY };
+            this.edge.setPointerCapture?.(event.pointerId);
+        }, { signal });
+        this.edge.addEventListener('pointerup', event => {
+            const gesture = this.edgeGesture;
+            this.edgeGesture = null;
+            if (gesture?.id === event.pointerId && event.clientY - gesture.startY >= EDGE_SWIPE_PX)
+                this.setExpanded(true);
+        }, { signal });
+        this.edge.addEventListener('pointercancel', () => { this.edgeGesture = null; }, { signal });
+        this.edge.addEventListener('click', () => this.setExpanded(true), { signal });
+        this.edge.addEventListener('focus', event => {
+            if (event.relatedTarget !== this.action && this.edge.matches(':focus-visible')) {
+                this.setExpanded(true);
+                this.action.focus({ preventScroll: true });
+            }
+        }, { signal });
         this.action.addEventListener('click', () => this.toggleFullscreen(), { signal });
         // Do not bubble the utility's pointer events into scene/card handlers.
         ['pointerdown', 'pointerup', 'click', 'dblclick', 'touchstart', 'touchend'].forEach(type =>
@@ -121,13 +148,29 @@ export class JamOSFullscreenController {
 
     setExpanded(expanded) {
         this.host.dataset.expanded = String(expanded);
-        this.handle.setAttribute('aria-expanded', String(expanded));
-        this.handle.setAttribute('aria-label', expanded ? 'Hide fullscreen control' : 'Show fullscreen control');
+        this.edge.setAttribute('aria-expanded', String(expanded));
+        this.edge.tabIndex = expanded ? -1 : 0;
         this.status.hidden = true;
-        if (!expanded && document.activeElement === this.action) {
-            this.handle.focus({ preventScroll: true });
-        }
+        if (!expanded && document.activeElement === this.action)
+            this.edge.focus({ preventScroll: true });
         this.syncState();
+        this.armRetraction();
+    }
+
+    cancelRetraction() {
+        if (this.retractTimer != null) window.clearTimeout(this.retractTimer);
+        this.retractTimer = null;
+    }
+
+    armRetraction() {
+        // One finite inactivity timer, independent of the renderer and any
+        // in-flight native fullscreen transaction.
+        this.cancelRetraction();
+        if (this.host.dataset.expanded !== 'true' || this.requestState !== REQUEST_STATE.IDLE) return;
+        this.retractTimer = window.setTimeout(() => {
+            this.retractTimer = null;
+            if (this.requestState === REQUEST_STATE.IDLE) this.setExpanded(false);
+        }, FULLSCREEN_REVEAL_MS);
     }
 
     syncState() {
@@ -152,6 +195,7 @@ export class JamOSFullscreenController {
         this.host.dataset.failure = reason;
         this.status.textContent = 'This browser did not allow fullscreen. Open JamOS directly in a supported browser.';
         this.status.hidden = false;
+        this.armRetraction();
     }
     // #endregion
 
@@ -170,8 +214,10 @@ export class JamOSFullscreenController {
         if (active && !exiting) {
             this.status.textContent = 'Exit the other fullscreen element first.';
             this.status.hidden = false;
+            this.armRetraction();
             return;
         }
+        this.cancelRetraction();
         this.requestViewport = viewport(window);
         const epoch = ++this.requestEpoch;
         this.requestState = exiting ? REQUEST_STATE.EXITING : REQUEST_STATE.ENTERING;
@@ -230,6 +276,7 @@ export class JamOSFullscreenController {
     }
 
     dispose() {
+        this.cancelRetraction();
         this.events.abort();
         this.animation?.cancel();
         this.host.remove();
