@@ -65,9 +65,10 @@ import { JamOSCursor } from "./CursorSystem.js";
 import { ENABLE_EXPERIMENTAL_MAGNIFIER, shouldAllowExperimentalMagnifierRuntimeForMode, shouldAllowMagnifierReadingModeForMode, shouldAllowStandardWebCursorDomEffectsForMode, } from "./experimental/magnifier/MagnifierOwnershipGate.js";
 import { MouseWaterRippleEffect } from "./MouseWaterRippleEffect.js";
 import { FlyingBadgeSystem } from "./FlyingBadgeSystem.js";
-import { JamosLogoZenithFX } from "./JamosLogoZenithFX.js?v=welcome-11";
-import { HelloAndWelcomeLogoZenithFX } from "./HelloAndWelcomeLogoZenithFX.js?v=welcome-11";
-import { DigitalRippleScene } from "./DigitalRippleScene.js?v=welcome-11";
+import { JamosLogoZenithFX } from "./JamosLogoZenithFX.js?v=welcome-111";
+import { HelloAndWelcomeLogoZenithFX } from "./HelloAndWelcomeLogoZenithFX.js?v=welcome-111";
+import { prepareWelcomeWordmark, releaseWelcomeWordmarkPreparation } from "./WelcomeWordmarkAssets.js?v=welcome-111";
+import { DigitalRippleScene } from "./DigitalRippleScene.js?v=welcome-111";
 import { BootBiosLogoPresenter } from "./BootBiosLogoPresenter.js";
 import { TetrisGateway } from "./TetrisGateway.js";
 import { PlaylistUI } from "./PlaylistUI.js";
@@ -28943,6 +28944,10 @@ class BootVisuals {
         let helloWelcomeFx = null;
         let logoFx = null;
         let ripple = null;
+        // Capture tier once for this entrance; orientation changes resize the
+        // presentation, not the already-prepared texture pair.
+        const wordmarkTier = getJamOSBrowserSurface().policy.useHandheldMobileLayout ||
+            window.matchMedia("(pointer: coarse) and (max-height: 540px)").matches ? "mobile" : "desktop";
         let helloFallbackCommitted = false;
         let logoFallbackCommitted = false;
         let titleObserver = null;
@@ -29262,6 +29267,11 @@ class BootVisuals {
             const jamosHeightPx = Math.round(clamp(height * 0.13, 27, 82));
             const stageHeightPx = Math.round(clamp(height * 0.34, 60, 245));
             const stageWidth = Math.round(Math.min(width * 0.86, 660));
+            // The visual scene spans its own viewport envelope; the flow slot
+            // only reserves space for the settled controls and pool.
+            const rippleWidth = Math.round(Math.min(width * .88, 850));
+            const rippleHeight = Math.round(height * .80);
+            const poolWidth = Math.round(Math.min(width * (mobileLandscape ? .36 : .68), height * .96));
             return {
                 mobileLandscape, handheld: true,
                 viewport: { width, height, left: viewport?.offsetLeft || 0, top: viewport?.offsetTop || 0 },
@@ -29279,8 +29289,8 @@ class BootVisuals {
                     stageWidthCss: stageWidth + "px", stageHeightPx, stageOffsetYPx: -4, jamosScale: 1,
                 },
                 ripple: { ...WELCOME_SCREEN_TUNING.ripple.mobileLandscape,
-                    yOffsetPx: 0, visibleWidth: stageWidth, visibleHeight: stageHeightPx,
-                    overscanScale: 1.15, visualScale: 1,
+                    yOffsetPx: 0, visibleWidth: rippleWidth, visibleHeight: rippleHeight,
+                    poolWidthPx: poolWidth, overscanScale: 1, visualScale: 1,
                 },
             };
         };
@@ -29314,14 +29324,21 @@ class BootVisuals {
                 const safeH = rippleLayout.visibleHeight ?? Math.min(rippleLayout.heightMaxPx, Math.max(rippleLayout.heightMinPx, Math.floor(window.innerHeight * rippleLayout.heightViewportFactor)));
                 const drawW = Math.max(1, Math.floor(safeW * rippleLayout.overscanScale));
                 const drawH = Math.max(1, Math.floor(safeH * rippleLayout.overscanScale));
-                ripple.setSize(drawW, drawH, { fitEntrance: handheld });
+                const resized = ripple.setSize(drawW, drawH, {
+                    fitEntrance: handheld, poolWidthPx: rippleLayout.poolWidthPx ?? drawW * .43
+                });
                 ripple.domElement.style.width = `${safeW}px`;
                 ripple.domElement.style.height = `${safeH}px`;
                 ripple.domElement.style.left = "50%";
-                ripple.domElement.style.top = `calc(50% + ${rippleLayout.yOffsetPx}px)`;
+                // Anchor the independent scene against the measured visual
+                // viewport bottom, not the flex slot's small height.
+                const slot = rippleWrap.getBoundingClientRect();
+                ripple.domElement.style.top = handheld
+                    ? `${viewport.top + viewport.height - 4 - safeH / 2 - slot.top}px`
+                    : `calc(50% + ${rippleLayout.yOffsetPx}px)`;
                 ripple.domElement.style.transform = `translate(-50%, -50%) scale(${rippleLayout.visualScale})`;
                 ripple.domElement.style.transformOrigin = "center center";
-                ripple.prewarm();
+                if (resized && !ripple.isStarted) ripple.prewarm();
             }
             helloWelcomeFx?.resize();
             logoFx?.resize();
@@ -29517,7 +29534,7 @@ class BootVisuals {
             el.dataset.jamosBootFallback = kind;
             el.className = `boot-wordmark-fallback boot-wordmark-fallback-${kind} boot-asset-wordmark`;
             const urls = kind === "hello"
-                ? [HELLO_WELCOME_BORDER_TEXTURE_CANDIDATES[0], HELLO_WELCOME_FILL_TEXTURE_CANDIDATES[0]]
+                ? ["./textures/welcome-v111/hello-border-fallback.png", "./textures/welcome-v111/hello-fill-fallback.png"]
                 : [publicUrl("textures/jamos_border_rgba.png"), publicUrl("textures/jamos_fill_rgba.png")];
             const images = urls.map((url, index) => {
                 const image = new Image();
@@ -29591,6 +29608,7 @@ class BootVisuals {
             try {
                 helloWelcomeFx = new HelloAndWelcomeLogoZenithFX({
                     host: helloWelcomeHost,
+                    preparedTier: wordmarkTier,
                     borderMapUrls: HELLO_WELCOME_BORDER_TEXTURE_CANDIDATES,
                     fillMapUrls: HELLO_WELCOME_FILL_TEXTURE_CANDIDATES,
                     enterBorderMs: 1100,
@@ -29656,6 +29674,7 @@ class BootVisuals {
             try {
                 logoFx = new JamosLogoZenithFX({
                     host: logoHost,
+                    preparedTier: "shared",
                     borderMapUrls: [
                         publicUrl("textures/jamos_border_rgba.png"),
                         publicUrl("jamos_border_rgba.png"),
@@ -29702,7 +29721,7 @@ class BootVisuals {
             try {
                 ripple = new DigitalRippleScene(undefined, {
                     autoStartLoop: false,
-                    pixelRatioCap: isMobile ? 1.5 : 2,
+                    pixelRatioCap: getBootLayout().handheld ? 1.25 : 2,
                 });
                 ripple.domElement.classList.add("boot-ripple-canvas");
                 ripple.domElement.style.position = "absolute";
@@ -29712,12 +29731,13 @@ class BootVisuals {
                 ripple.domElement.style.opacity = "0";
                 rippleWrap.appendChild(ripple.domElement);
                 applyWelcomeScreenLayout();
-                ripple.prewarm();
                 rippleWarmReady = true;
                 checkTitleStartGate();
             }
             catch (err) {
                 console.warn("[boot] ripple init failed", err);
+                try { ripple?.dispose(); } catch { }
+                ripple = null;
                 rippleWarmReady = true;
                 checkTitleStartGate();
             }
@@ -29839,6 +29859,9 @@ class BootVisuals {
             if (!setBiosPhase(BIOS_BOOT_PHASE.HANDOFF_HELLO, "bios-exit-settled-hello-already-running"))
                 return;
             setBiosPhase(BIOS_BOOT_PHASE.COMPLETE, "bios-retired-existing-hello-sequence-continues");
+            // Allocate secondary contexts only after the BIOS renderer retires.
+            // CPU-only asset preparation has already run before selection.
+            if (getBootLayout().handheld) queueIdleTask(warmLogoFx);
         };
         const playBiosSelectionSoundImmediate = () => {
             biosDiagnostics.audioPlayAttempted = true;
@@ -30020,16 +30043,20 @@ class BootVisuals {
             if (disposed || hiddenWarmStarted)
                 return;
             hiddenWarmStarted = true;
-            // Handheld GPUs must not allocate three hidden render contexts before BIOS.
-            // Warm the source image cache without allocating renderers, then instantiate each
-            // existing presenter at its authored handoff.
+            // The CPU-side compact maps can be fetched and unpacked before
+            // BIOS without creating a single hidden WebGL context. The visible
+            // entrance never waits for the original 6250px artwork to inflate.
+            void prepareWelcomeWordmark("hello", wordmarkTier).then(
+                () => { biosDiagnostics.helloPreparedBeforeHandoff = !helloStarted; },
+                error => { console.warn("[boot] hello preparation retry at handoff", error); });
+            void prepareWelcomeWordmark("jamos", "shared").then(
+                () => { biosDiagnostics.jamosPreparedBeforeHandoff = !logoStarted; },
+                error => { console.warn("[boot] logo preparation retry at handoff", error); });
+            teardown.push(releaseWelcomeWordmarkPreparation);
             if (getBootLayout().handheld) {
                 helloWarmReady = true;
                 logoWarmReady = true;
                 rippleWarmReady = true;
-                [HELLO_WELCOME_BORDER_TEXTURE_CANDIDATES[0], HELLO_WELCOME_FILL_TEXTURE_CANDIDATES[0],
-                    publicUrl("textures/jamos_border_rgba.png"), publicUrl("textures/jamos_fill_rgba.png")]
-                    .forEach(url => { const image = new Image(); image.src = url; });
                 checkTitleStartGate();
                 return;
             }
@@ -30075,6 +30102,9 @@ class BootVisuals {
                 if (!ready) { commitLogoFallback("jamos-texture-init-failed"); return; }
                 logoFx.resize();
                 logoFx.enter();
+                // Warm the already-authored ripple only after its preceding
+                // wordmark's GPU resources are verified, never before BIOS.
+                if (getBootLayout().handheld) queueIdleTask(warmRippleScene, 350);
                 queueTask(() => {
                     if (!biosDiagnostics.jamosEntranceCompleted && !rippleStarted)
                         commitLogoFallback("jamos-enter-watchdog");
@@ -30122,12 +30152,32 @@ class BootVisuals {
                 return;
             }
             ripple.onEntranceComplete = () => completeRipple("orb-impact-and-primary-wave-complete");
+            ripple.onEntranceError = () => completeRipple("ripple-render-error");
             ripple.domElement.addEventListener("webglcontextlost", () => completeRipple("ripple-context-lost"), { once: true });
             ripple.domElement.style.visibility = "visible";
+            // Re-anchor against the current viewport after any BIOS handoff /
+            // fullscreen or rotation change; this is not a new physics sequence.
+            applyWelcomeScreenLayout();
             queueTask(() => {
-                ripple?.startDrop();
+                try { ripple?.startDrop(); }
+                catch (error) {
+                    console.warn("[boot] ripple presentation failed", error);
+                    completeRipple("ripple-render-error");
+                }
                 queueCursorReveal();
-                queueTask(() => completeRipple("ripple-entrance-watchdog"), 10000);
+                // Watch only for lack of progress in the foreground. An
+                // intentionally paused/slow presentation is not a completed cue.
+                let previousProgress = ripple?.entranceElapsed ?? 0;
+                let stagnantChecks = 0;
+                const checkRippleProgress = () => {
+                    if (disposed || welcomeEntranceState !== "ripple-entering") return;
+                    const progress = ripple?.entranceElapsed ?? 0;
+                    stagnantChecks = document.hidden || progress > previousProgress ? 0 : stagnantChecks + 1;
+                    previousProgress = progress;
+                    if (stagnantChecks >= 10) completeRipple("ripple-entrance-watchdog");
+                    else queueTask(checkRippleProgress, 1000);
+                };
+                queueTask(checkRippleProgress, 1000);
             }, getBootLayout().ripple.dropDelayMs);
         };
         const startPostTitleSequence = () => {

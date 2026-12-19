@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { loadPreparedWelcomeWordmark } from "./WelcomeWordmarkAssets.js?v=welcome-111";
 function clamp01(x) {
     return x < 0 ? 0 : x > 1 ? 1 : x;
 }
@@ -133,6 +134,7 @@ export class HelloAndWelcomeLogoZenithFX {
         this.host = config.host;
         this.cfg = {
             host: config.host,
+            preparedTier: config.preparedTier ?? null,
             borderMapUrls: config.borderMapUrls,
             fillMapUrls: config.fillMapUrls,
             enterBorderMs: config.enterBorderMs ?? 1100,
@@ -331,17 +333,24 @@ export class HelloAndWelcomeLogoZenithFX {
     }
     async init() {
         this.ensureRenderer();
-        const [rawBorder, rawFill] = await Promise.all([
+        const [rawBorder, rawFill] = await (this.cfg.preparedTier
+            ? loadPreparedWelcomeWordmark(this.renderer, "hello", this.cfg.preparedTier)
+            : Promise.all([
             this.loadAndPackFromCandidates(this.cfg.borderMapUrls),
             this.loadAndPackFromCandidates(this.cfg.fillMapUrls),
-        ]);
-        const border = this.cfg.borderDilatePx > 0.01
+        ]));
+        const border = !this.cfg.preparedTier && this.cfg.borderDilatePx > 0.01
             ? this.inflatePackedMap(rawBorder, this.cfg.borderDilatePx)
             : rawBorder;
         if (border !== rawBorder)
             rawBorder.tex.dispose();
         this.packedBorder = border;
         this.packedFill = rawFill;
+        if (this.cfg.preparedTier) {
+            const sourceTexel = new THREE.Vector2(1 / 5946, 1 / 366);
+            border.texel.copy(sourceTexel);
+            rawFill.texel.copy(sourceTexel);
+        }
         this.masterBounds = this.cfg.registrationBoundsMode === "union"
             ? this.mergeBounds(border.contentBounds, rawFill.contentBounds)
             : { ...border.contentBounds };
@@ -742,7 +751,7 @@ export class HelloAndWelcomeLogoZenithFX {
                 }
                 dst[i] = bestProg;
                 dst[i + 1] = 0;
-                dst[i + 2] = 0;
+                dst[i + 2] = 255;
                 dst[i + 3] = Math.max(0, Math.min(255, Math.round(bestAlpha)));
             }
         }
@@ -856,7 +865,7 @@ export class HelloAndWelcomeLogoZenithFX {
                 if (a <= 0.001) {
                     dst[i] = 0;
                     dst[i + 1] = 0;
-                    dst[i + 2] = 0;
+                    dst[i + 2] = 255;
                     dst[i + 3] = 0;
                     continue;
                 }
@@ -864,7 +873,7 @@ export class HelloAndWelcomeLogoZenithFX {
                 if (m <= 0.01) {
                     dst[i] = 0;
                     dst[i + 1] = 0;
-                    dst[i + 2] = 0;
+                    dst[i + 2] = 255;
                     dst[i + 3] = 0;
                     continue;
                 }
@@ -875,7 +884,7 @@ export class HelloAndWelcomeLogoZenithFX {
                 const prog = clamp01((hueDeg - startDeg) / arcLen);
                 dst[i] = (prog * 255) | 0;
                 dst[i + 1] = 0;
-                dst[i + 2] = 0;
+                dst[i + 2] = 255;
                 dst[i + 3] = (clamp01(m) * 255) | 0;
             }
         }
@@ -1012,6 +1021,7 @@ export class HelloAndWelcomeLogoZenithFX {
           float prog = p.r;
           float mapEnergy = p.g;
           float rawAlpha = p.a;
+          if (p.b < 0.5) discard; // Invalid/incomplete sampler cannot paint the plane.
 
           if(rawAlpha <= uAlphaClip) discard;
 
@@ -1160,6 +1170,7 @@ export class HelloAndWelcomeLogoZenithFX {
           float prog = p.r;
           float mapEnergy = p.g;
           float rawAlpha = p.a;
+          if (p.b < 0.5) discard; // Invalid/incomplete sampler cannot paint the plane.
 
           if(rawAlpha <= uAlphaClip) discard;
 

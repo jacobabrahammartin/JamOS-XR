@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { createWelcomeOrbEntrance, sampleWelcomeOrbEntrance, welcomePresentationDelta } from "./WelcomeOrbEntrance.js?v=welcome-111";
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
@@ -196,9 +197,14 @@ export class DigitalRippleScene {
     sphere;
     gridMesh;
     particleSystem;
-    clock;
-    sphereVel = 0;
+    // #region --- Scene presentation clock and authored entrance ---
+    presentationTime = 0;
+    lastFrameAt = null;
+    entranceElapsed = 0;
+    entranceTimeline = createWelcomeOrbEntrance(CONFIG.physics, CONFIG.grid.radius);
     spherePos = CONFIG.physics.startHeight;
+    lastSize = "";
+    // #endregion
     hasImpacted = false;
     isStarted = false;
     isExiting = false;
@@ -219,11 +225,11 @@ export class DigitalRippleScene {
     entranceState = 'idle';
     entranceImpactTime = 0;
     onEntranceComplete = null;
+    onEntranceError = null;
     constructor(audioConfig, options) {
         this.unbindXRMode = onXRPresentationModeChange((active) => this.handleXRModeChanged(active));
         this.audioConfig = { ...DEFAULT_AUDIO, ...(audioConfig ?? {}) };
         this.options = { autoStartLoop: options?.autoStartLoop ?? true, pixelRatioCap: Math.max(1, options?.pixelRatioCap ?? 2) };
-        this.clock = new THREE.Clock();
         this.scene = new THREE.Scene();
         // Camera High Angle to see the round pool shape
         this.camera = new THREE.PerspectiveCamera(40, 1, 0.1, 200);
@@ -254,34 +260,30 @@ export class DigitalRippleScene {
         if (this.options.autoStartLoop)
             this.startLoop();
     }
+    // #region --- GPU preparation (does not advance animation time) ---
     prewarm() {
-        try {
-            this.ensureStartedClock();
-            this.renderOnce();
-        }
-        catch {
-            // ignore
+        if (this.isStarted) return;
+        // Compile all existing scene materials and bloom while hidden. No motion,
+        // impact, audio or completion event is dispatched by resource preparation.
+        this.sphere.visible = true;
+        this.particleSystem.visible = true;
+        try { this.renderOnce(); }
+        finally {
+            this.sphere.visible = false;
+            this.particleSystem.visible = false;
         }
     }
-    warmup() {
-        this.prewarm();
-    }
+    warmup() { this.prewarm(); }
     renderOnce() {
-        this.ensureStartedClock();
-        const mat = this.gridMesh.material;
-        mat.uniforms.uTime.value = this.clock.getElapsedTime();
+        this.gridMesh.material.uniforms.uTime.value = this.presentationTime;
         this.composer.render();
     }
     startLoop() {
-        if (this.raf)
-            return;
-        this.ensureStartedClock();
-        this.animate();
+        if (this.raf) return;
+        this.lastFrameAt = null;
+        this.raf = requestAnimationFrame(this.animate);
     }
-    ensureStartedClock() {
-        if (!this.clock.running)
-            this.clock.start();
-    }
+    // #endregion
     handleXRModeChanged(active) {
         this.xrModeActive = active;
         applyXRDomVisibility(this.domElement, active, "block");
@@ -414,55 +416,61 @@ export class DigitalRippleScene {
             this.particleRotations.push(new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5));
         }
     }
-    // Mobile framing fits the entire orb flight and circular pool in the
-    // existing scene, not just its initial position. Desktop remains authored.
-    setSize(width, height, { fitEntrance = false } = {}) {
+    // #region --- Responsive camera and presentation, independent of controls ---
+    setSize(width, height, { fitEntrance = false, poolWidthPx = width * .43 } = {}) {
+        const sizeKey = `${width}:${height}:${fitEntrance}:${poolWidthPx}`;
+        if (sizeKey === this.lastSize) return false;
+        this.lastSize = sizeKey;
         this.camera.aspect = width / height;
         this.camera.zoom = 1;
         this.camera.position.set(0, 35, 45);
-        this.camera.lookAt(0, fitEntrance ? 7 : 0, 0);
-        this.camera.updateMatrixWorld(true);
-        this.camera.updateProjectionMatrix();
+        this.camera.lookAt(0, 0, 0);
         if (fitEntrance) {
+            // A single camera fit against the actual independent rendering area:
+            // keep the entire pool + spawn in frame, not just the tiny layout slot.
+            this.camera.position.set(0, 40, 85);
+            this.camera.lookAt(0, 4, 0);
+            this.camera.updateMatrixWorld(true);
+            this.camera.updateProjectionMatrix();
             const radius = CONFIG.grid.radius;
-            const points = Array.from({length: 32}, (_, i) => {
-                const angle = i * Math.PI / 16;
+            const points = Array.from({ length: 64 }, (_, i) => {
+                const angle = i * Math.PI / 32;
                 return new THREE.Vector3(radius * Math.cos(angle), 0, radius * Math.sin(angle));
             });
-            points.push(new THREE.Vector3(0, CONFIG.physics.startHeight + 2, 0), new THREE.Vector3(0, 1.2, 0));
-            // The near rim may sit behind the camera; frame from a sufficient
-            // distance first, then fit the projected envelope with safe margins.
-            this.camera.position.multiplyScalar(1.65);
-            this.camera.lookAt(0, 7, 0);
-            this.camera.updateMatrixWorld(true);
-            const extent = points.reduce((max, point) => {
-                const projected = point.project(this.camera);
-                return Math.max(max, Math.abs(projected.x), Math.abs(projected.y));
-            }, 1);
-            this.camera.zoom = Math.min(1, 0.88 / extent);
-            this.camera.updateProjectionMatrix();
+            points.push(new THREE.Vector3(0, CONFIG.physics.startHeight + 3, 0), new THREE.Vector3(0, 1.2, 0));
+            const projected = points.map(point => point.project(this.camera));
+            const extent = projected.reduce((max, p) => Math.max(max, Math.abs(p.x), Math.abs(p.y)), 0.001);
+            const xs = projected.map(point => point.x);
+            const projectedPoolWidth = (Math.max(...xs) - Math.min(...xs)) * width / 2;
+            this.camera.zoom = Math.min(1, .90 / extent, poolWidthPx / projectedPoolWidth);
         }
+        this.camera.updateMatrixWorld(true);
+        this.camera.updateProjectionMatrix();
         this.renderer.setSize(width, height);
         this.composer.setSize(width, height);
+        return true;
     }
     startDrop() {
-        if (this.isStarted)
-            return;
+        if (this.isStarted) return;
         this.isStarted = true;
-        this.entranceState = 'falling';
+        this.entranceState = 'revealing';
+        this.entranceElapsed = 0;
+        this.lastFrameAt = null;
+        this.sphere.position.y = CONFIG.physics.startHeight;
         this.sphere.visible = true;
         this.domElement.style.opacity = '1';
-        this.ensureStartedClock();
-        this.clock.getDelta(); // discard the prewarm/selection wait
+        // The first visible frame remains at the spawn point. The timeline
+        // holds there throughout the authored canvas fade before gravity acts.
+        this.renderOnce();
         this.startLoop();
-        // Prime the one-shot welcome tone before the orb reaches the ripple surface.
         this.primeAudioForLater(this.impactAudio);
     }
+    // #endregion
     triggerExit() {
         if (this.isExiting)
             return;
         this.isExiting = true;
-        this.exitStartTime = this.clock.getElapsedTime();
+        this.exitStartTime = this.presentationTime;
         // Visual flare-out
         this.domElement.style.filter = 'blur(20px) brightness(2.0)';
         setTimeout(() => (this.domElement.style.opacity = '0'), 400);
@@ -487,57 +495,47 @@ export class DigitalRippleScene {
             cancelAnimationFrame(this.raf);
             this.raf = 0;
         }
+        this.scene.traverse(object => {
+            object.geometry?.dispose?.();
+            object.material?.dispose?.();
+        });
+        this.composer.passes.forEach(pass => pass.dispose?.());
+        this.composer.dispose?.();
         this.renderer.dispose();
         this.domElement.remove();
     }
-    animate = () => {
+    animate = (timestamp) => {
         this.raf = requestAnimationFrame(this.animate);
-        if (this.xrModeActive) {
-            this.domElement.style.display = "none";
+        if (this.xrModeActive || document.hidden) {
+            this.lastFrameAt = null;
             return;
         }
-        const delta = Math.min(0.1, this.clock.getDelta());
-        const elapsed = this.clock.getElapsedTime();
-        // 1. SPHERE PHYSICS
-        if (this.isStarted && !this.isExiting) {
-            if (!this.hasImpacted) {
-                // Falling
-                this.sphereVel += CONFIG.physics.gravity * delta;
-                this.spherePos += this.sphereVel * delta;
-                // Impact Logic
-                if (this.spherePos <= CONFIG.physics.floorHeight + 1.2) {
-                    this.spherePos = CONFIG.physics.floorHeight + 1.2;
-                    this.hasImpacted = true;
-                    this.entranceState = 'impact';
-                    this.entranceImpactTime = elapsed;
-                    this.sphereVel = -this.sphereVel * CONFIG.physics.bounce;
-                    // ★ TRIGGER: Start Ripples & Explosion
-                    const mat = this.gridMesh.material;
-                    mat.uniforms.uImpactTime.value = elapsed;
-                    this.particleActive = true;
-                    // ★ TRIGGER: Dedicated welcome-screen tone on first ripple contact only.
-                    this.playImpactSoundOnce();
-                }
+        const delta = welcomePresentationDelta(this.lastFrameAt, timestamp);
+        this.lastFrameAt = timestamp;
+        this.presentationTime += delta;
+        const elapsed = this.presentationTime;
+        let entranceComplete = false;
+        // #region --- Finite motion / one-shot impact ---
+        if (this.isStarted && !this.isExiting && this.entranceState !== 'settled') {
+            this.entranceElapsed += delta;
+            const sample = sampleWelcomeOrbEntrance(this.entranceTimeline, this.entranceElapsed);
+            const previousPhase = this.entranceState;
+            this.entranceState = sample.phase;
+            this.spherePos = sample.y;
+            this.sphere.position.y = sample.y;
+            this.sphere.rotation.x += delta * 4;
+            if (!this.hasImpacted && (sample.phase === 'impact' || sample.phase === 'settled')) {
+                this.hasImpacted = true;
+                this.entranceImpactTime = elapsed - sample.impactAge;
+                this.gridMesh.material.uniforms.uImpactTime.value = this.entranceImpactTime;
+                this.particleActive = true;
+                this.playImpactSoundOnce();
             }
-            else {
-                // Post-Impact Bobbing
-                this.sphereVel += CONFIG.physics.gravity * delta;
-                this.spherePos += this.sphereVel * delta;
-                if (this.spherePos <= CONFIG.physics.floorHeight + 1.2) {
-                    this.spherePos = CONFIG.physics.floorHeight + 1.2;
-                    // The visual may settle after the bounce, but no second sound is emitted.
-                    this.sphereVel = 0;
-                }
-            }
-            this.sphere.position.y = this.spherePos;
-            this.sphere.rotation.x += delta * 4.0;
+            entranceComplete = previousPhase !== 'settled' && sample.phase === 'settled';
+        } else if (this.isStarted && !this.isExiting) {
+            this.sphere.rotation.x += delta * 4;
         }
-        // The first shockwave reaches the original pool radius in 1.8 s.
-        // Continuous idle effects remain live after this one-shot entrance.
-        if (this.entranceState === 'impact' && elapsed - this.entranceImpactTime >= CONFIG.grid.radius / 25) {
-            this.entranceState = 'settled';
-            this.onEntranceComplete?.();
-        }
+        // #endregion
         // 2. FRAGMENT PARTICLES
         if (this.particleActive && !this.isExiting) {
             this.particleSystem.visible = true;
@@ -547,7 +545,7 @@ export class DigitalRippleScene {
                 // Physics Integration
                 pos.addScaledVector(vel, delta);
                 vel.y += CONFIG.physics.gravity * 0.5 * delta;
-                vel.multiplyScalar(CONFIG.particles.decay);
+                vel.multiplyScalar(Math.pow(CONFIG.particles.decay, delta * 60));
                 // Floor bounce
                 if (pos.y < 0) {
                     pos.y = 0;
@@ -566,6 +564,10 @@ export class DigitalRippleScene {
                 this.particleSystem.setMatrixAt(i, this.dummy.matrix);
             }
             this.particleSystem.instanceMatrix.needsUpdate = true;
+            if (elapsed - this.entranceImpactTime >= 2.5) {
+                this.particleActive = false;
+                this.particleSystem.visible = false;
+            }
         }
         // 3. SHADER UNIFORMS
         const mat = this.gridMesh.material;
@@ -574,6 +576,14 @@ export class DigitalRippleScene {
             const exitP = (elapsed - this.exitStartTime) * 0.8;
             mat.uniforms.uExitProgress.value = Math.min(1.0, exitP);
         }
-        this.composer.render();
+        try { this.composer.render(); }
+        catch (error) {
+            cancelAnimationFrame(this.raf);
+            this.raf = 0;
+            this.onEntranceError?.(error);
+            return;
+        }
+        // Controls reveal only after the completed shockwave frame was submitted.
+        if (entranceComplete) this.onEntranceComplete?.();
     };
 }

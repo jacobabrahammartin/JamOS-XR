@@ -8,6 +8,7 @@
   - Smart Loop: Renders only when animating (sleeps during idle waits).
 ──────────────────────────────────────────────────────────────────────────────*/
 import * as THREE from "three";
+import { loadPreparedWelcomeWordmark } from "./WelcomeWordmarkAssets.js?v=welcome-111";
 // #endregion
 // #region --- Small Utils ---
 function clamp01(x) {
@@ -150,6 +151,7 @@ export class JamosLogoZenithFX {
         this.host = config.host;
         this.cfg = {
             host: config.host,
+            preparedTier: config.preparedTier ?? null,
             borderMapUrls: config.borderMapUrls,
             fillMapUrls: config.fillMapUrls,
             colorBorder: config.colorBorder ?? 0x47e6ff,
@@ -316,10 +318,12 @@ export class JamosLogoZenithFX {
     // #region --- Init & Packing ---
     async init() {
         this.ensureRenderer();
-        const [b, f] = await Promise.all([
+        const [b, f] = await (this.cfg.preparedTier
+            ? loadPreparedWelcomeWordmark(this.renderer, "jamos", this.cfg.preparedTier)
+            : Promise.all([
             this.loadAndPackFromCandidates(this.cfg.borderMapUrls),
             this.loadAndPackFromCandidates(this.cfg.fillMapUrls),
-        ]);
+        ]));
         this.packedBorder = b;
         this.packedFill = f;
         this.buildScene();
@@ -550,7 +554,7 @@ export class JamosLogoZenithFX {
                 if (m <= 0.01) {
                     dst[i] = 0;
                     dst[i + 1] = 0;
-                    dst[i + 2] = 0;
+                    dst[i + 2] = 255;
                     dst[i + 3] = 0;
                     continue;
                 }
@@ -561,7 +565,7 @@ export class JamosLogoZenithFX {
                 const prog = clamp01((hueDeg - startDeg) / arcLen);
                 dst[i] = (prog * 255) | 0; // R: progress
                 dst[i + 1] = 0; // G: reserved
-                dst[i + 2] = 0; // B: reserved
+                dst[i + 2] = 255; // B: reserved
                 dst[i + 3] = (clamp01(m) * 255) | 0; // A: alpha mask
             }
         }
@@ -719,6 +723,7 @@ export class JamosLogoZenithFX {
           vec4 p = texture2D(uMap, vUv);
           float prog = p.r;
           float rawAlpha = p.a;
+          if (p.b < 0.5) discard; // Invalid/incomplete sampler cannot paint the plane.
 
           if(rawAlpha <= 0.01) discard;
 

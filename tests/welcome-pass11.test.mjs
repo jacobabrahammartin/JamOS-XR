@@ -54,8 +54,9 @@ assert(main.includes('welcomeEntranceState !== "input-ready"'));
 assert(main.includes('hello-load-timeout')&&main.includes('helloEntranceCompleted'));
 assert(main.includes('jamos-load-timeout')&&main.includes('jamosEntranceCompleted'));
 assert(main.includes('hello-webgl-context-lost')&&main.includes('jamos-webgl-context-lost'));
-assert(ripple.includes("this.entranceState = 'settled'"));
-assert(ripple.includes('CONFIG.grid.radius / 25'));
+assert(ripple.includes("this.entranceState = sample.phase"));
+assert(ripple.includes('createWelcomeOrbEntrance(CONFIG.physics, CONFIG.grid.radius)'));
+assert(read('src/WelcomeOrbEntrance.js').includes('poolRadius / 25'));
 assert(ripple.includes('fitEntrance'));
 for(const fx of [hello,jamos]){
  assert(fx.includes('No usable wordmark texture'));
