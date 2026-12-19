@@ -42,7 +42,7 @@ import { AgentScanningShield } from "./systems/AgentScanningShield.js";
 import { Router, isHome } from "./router.js";
 import { SECTIONS } from "./sections.js";
 import { buildJamOSSearchCardIndex } from "./search/JamOSSearchIndex.js";
-import { JamOSWebSearchCardRail, JAMOS_SEARCH_TX_EFFECT } from "./web/search-card-rail/JamOSWebSearchCardRail.js";
+import { JamOSWebSearchCardRail, JAMOS_SEARCH_TX_EFFECT } from "./web/search-card-rail/JamOSWebSearchCardRail.js?v=vertical-layout-3";
 // Pass 69.19: web badge animation is atlas-owned, not direct GIF-owned.
 // Legacy GIF imports intentionally removed from runtime badge ownership.
 import { VoxelCloudSystem } from "./VoxelClouds.js";
@@ -21957,11 +21957,9 @@ function getMobileDesktopMimicBadgeLayout() {
     const profile = layout === "grid"
         ? MOBILE_BADGE_LOCK.grid
         : MOBILE_BADGE_LOCK.rail;
-    return {
-        top: Math.max(profile.minTop, headerBottom - 10 - profile.raisePx)
-            - (layout === "rail" && window.innerWidth > window.innerHeight && window.innerHeight <= 480 ? 14 : 0),
-        width: profile.width,
-    };
+    const fallbackTop = Math.max(profile.minTop, headerBottom - 10 - profile.raisePx);
+    const width = getAlignedWebBadgeWidth(profile.width);
+    return { top: getAlignedWebBadgeTop(width, fallbackTop), width };
 }
 function applyLockedMobileBadgeStyle() {
     const locked = getMobileDesktopMimicBadgeLayout();
@@ -22018,7 +22016,8 @@ function applyBadgeStyle() {
     badgeImg.style.margin = "0";
     badgeImg.style.transformOrigin = "top center";
     // 2. Y-AXIS (Use fixed top pixel value)
-    badgeImg.style.top = `${badgeParams.offsetY}px`;
+    const desktopBadgeWidth = getAlignedWebBadgeWidth(layout === "grid" ? badgeParams.gridWidth * 2 : badgeParams.railWidth);
+    badgeImg.style.top = `${getAlignedWebBadgeTop(desktopBadgeWidth, badgeParams.offsetY)}px`;
     badgeImg.style.bottom = "auto"; // Ensure bottom doesn't conflict
     // 3. CONSTANT CENTERING
     badgeImg.style.transform = "translateX(-50%)";
@@ -22027,8 +22026,7 @@ function applyBadgeStyle() {
     // In Grid/About, we force center. In Rail, we allow offset if defined.
     const activeOffset = (layout === "grid" || isAbout) ? 0 : (badgeParams.offsetX || 0);
     badgeImg.style.marginLeft = `${activeOffset}px`;
-    const w = layout === "grid" ? badgeParams.gridWidth * 2 : badgeParams.railWidth;
-    badgeImg.style.width = `${w}px`;
+    badgeImg.style.width = `${desktopBadgeWidth}px`;
     // Keep aspect ratio (prevents squashing)
     badgeImg.style.height = "auto";
     badgeImg.style.maxHeight = "none";
@@ -22102,6 +22100,11 @@ class BadgeDockAnimator {
             targetW = Math.max(190, Math.min(280, baseW * 0.72));
             // C. Force Centered
             activeOffset = 0;
+        }
+        // Apply the shared flat-web logo placement only in the normal dock.
+        if (!isSystemOverviewOverlay && r !== "about") {
+            targetW = getAlignedWebBadgeWidth(targetW);
+            targetY = getAlignedWebBadgeTop(targetW, targetY);
         }
         // Apply Desktop Styles
         badgeImg.style.bottom = "auto"; // Clear mobile bottom property
@@ -27315,6 +27318,10 @@ function buildRailForRoute(r) {
                     scrollState.targetWorldY = rail.object3d.position.y;
                 }
             });
+        }
+        if (usesBrowserVerticalLayout() && rail) {
+            badgeDock.animateToRoute(r, true);
+            scheduleWebVerticalVerification();
         }
         // Skills Backdrop Logic
         if (skillsBackdrop) {
@@ -34148,36 +34155,191 @@ function isAboutTimelineVisible() {
 function getMobileRailLift() {
     return isMobile ? (0.18 - MOBILE_RAIL_LOWER_WORLD_Y) : 0.0;
 }
-// #region Compact landscape browser rail clearance
-const mobileRailProjectionScratch = new THREE.Vector3();
-function usesCompactLandscapeRailClearance() {
-    return isMobile && !xrModeGate.isXR() && layout === "rail"
-        && route !== "home" && route !== "about"
-        && window.innerWidth > window.innerHeight && window.innerHeight <= 480;
+// #region Browser rail/grid vertical presentation
+// The native GIF is 250 x 250. Across its 109 frames the visible alpha
+// bounds are y=100..144; the rest is transparent layout padding.
+const WEB_BADGE_ALPHA_TOP = 100 / 250;
+const WEB_BADGE_ALPHA_BOTTOM = 144 / 250;
+const webVerticalProjectionScratch = new THREE.Vector3();
+const webVerticalWorldScratch = new THREE.Vector3();
+let webVerticalVerifyTimer = 0;
+
+function usesBrowserVerticalLayout() {
+    return !xrModeGate.isXR() && !isXRBrowserWebSurfacePolicyActive()
+        && route !== "about" && (layout === "rail" || layout === "grid");
 }
-function resolveMobileLandscapeRailY(baseline) {
-    if (!usesCompactLandscapeRailClearance() || !rail || !backBtn)
-        return baseline;
-    const hudRect = backBtn.getBoundingClientRect();
+function getWebRailHudBoundary(viewport) {
+    const mobile = shouldUseDomMobileSizing();
+    const hasBack = route !== "home";
+    // Use intrinsic sizes, not animated DOM rectangles: the HUD may still be
+    // sliding in during boot or a route transition.
+    const toggleHeight = toggleBtn.offsetHeight || (mobile ? 30 : 42);
+    const backHeight = hasBack ? (backBtn.offsetHeight || (mobile ? 26 : 30)) : 0;
+    const hud = document.getElementById("main-hud");
+    const gap = hasBack ? (Number.parseFloat(getComputedStyle(hud).rowGap) || (mobile ? 6 : 12)) : 0;
+    // Compact landscape uses the Back button's top edge itself so the
+    // logo and its original 3D card size fit in the short usable viewport.
+    const compact = viewport.width > viewport.height && viewport.height <= 480;
+    return viewport.bottom - getHudBottomPx() - toggleHeight - backHeight - gap - (compact ? 0 : 6);
+}
+function getWebVerticalHeaderBottom(viewport) {
+    const titleRect = titleEl?.getBoundingClientRect();
+    const audioRect = document.getElementById("media-player-root")?.getBoundingClientRect();
+    const top = viewport.top + 24;
+    // The bottom HUD is never a header. The title and compact audio bar are
+    // the only normal DOM elements in this vertical header stack.
+    return THREE.MathUtils.clamp(Math.max(top, titleRect?.bottom || 0, audioRect?.bottom || 0),
+        top, viewport.top + viewport.height * 0.40);
+}
+function projectWebVerticalPoint(x, y, z, viewport) {
+    webVerticalProjectionScratch.set(x, y, z);
+    rail.object3d.parent?.localToWorld(webVerticalProjectionScratch);
+    webVerticalProjectionScratch.project(camera);
+    return viewport.top + (1 - webVerticalProjectionScratch.y) * viewport.height * 0.5;
+}
+function solveWebFrameY(mode, row = 0) {
+    if (!usesBrowserVerticalLayout() || !rail || !rail.length)
+        return null;
     const viewport = getRendererRect();
-    if (hudRect.height <= 0 || viewport.height <= 0)
-        return baseline;
-    // The settled spotlight card has local Y=0 and the authored frame dimensions.
-    // Sampling the authored pose avoids measuring the temporarily shrinking card
-    // during route transitions or changing the saved railPose preference.
-    const halfFrameHeight = railOpts.cardHeight * railOpts.frameScaleY * railOpts.scale * 0.5;
-    const projectBottom = (worldY) => {
-        mobileRailProjectionScratch.set(railPose.x, worldY - halfFrameHeight, railPose.z).project(camera);
-        return viewport.top + (1 - mobileRailProjectionScratch.y) * viewport.height * 0.5;
+    if (viewport.height <= 0)
+        return null;
+    // Three.js does not update the inverse camera matrix merely by setting its
+    // position. Route construction can precede the first rendered frame.
+    camera.updateMatrixWorld(true);
+    const dimensions = rail.getCardPlane?.(0)?.geometry?.parameters;
+    const uv = rail.getCardFrameUvRect?.();
+    if (!uv || !Number.isFinite(dimensions?.height))
+        return null;
+    const gridMode = mode === "grid";
+    const scale = railOpts.scale * (gridMode ? rail.gridScale : 1);
+    const bottomLocal = dimensions.height * (Math.min(uv.v0, uv.v1) - 0.5) * scale;
+    const topLocal = dimensions.height * (Math.max(uv.v0, uv.v1) - 0.5) * scale;
+    const centerOffset = gridMode ? getGridOffsetForState() - row * getGridRowHeight() : 0;
+    const { x, y, z } = rail.object3d.position;
+    const cardZ = z - (gridMode ? row * (rail.gridZStep || 0) : 0);
+    const projectBottom = (rootY) => projectWebVerticalPoint(x, rootY + centerOffset + bottomLocal, cardZ, viewport);
+    const target = getWebRailHudBoundary(viewport);
+    const base = projectBottom(y);
+    const slope = (projectBottom(y + 0.1) - base) / 0.1;
+    if (!Number.isFinite(base) || !Number.isFinite(slope) || slope >= -0.001)
+        return null;
+    const rootY = y + (target - base) / slope;
+    if (!Number.isFinite(rootY))
+        return null;
+    return {
+        rootY, targetBottom: target,
+        frameTop: projectWebVerticalPoint(x, rootY + centerOffset + topLocal, cardZ, viewport),
+        frameBottom: projectBottom(rootY),
     };
-    const bottom = projectBottom(baseline);
-    const desiredBottom = hudRect.top - 4;
-    const slope = (projectBottom(baseline + 0.1) - bottom) / 0.1;
-    if (!Number.isFinite(bottom) || !Number.isFinite(slope) || slope >= -0.001)
-        return baseline;
-    return baseline + THREE.MathUtils.clamp((desiredBottom - bottom) / slope, 0, 1.8);
 }
-// #endregion
+function getAlignedWebBadgeWidth(width) {
+    try {
+        if (!usesBrowserVerticalLayout() || !rail || rail.isZenithExpanded?.() || webSearchCardRail?.isOpen?.())
+            return width;
+        const viewport = getRendererRect();
+        if (!(viewport.width > viewport.height && viewport.height <= 480))
+            return width;
+        const frame = solveWebFrameY(layout, layout === "grid" ? scrollState.targetRow : 0);
+        if (!frame)
+            return width;
+        const available = frame.frameTop - getWebVerticalHeaderBottom(viewport) - 2;
+        // Preserve native size when there is room; only very short viewports
+        // need a smaller logo to avoid colliding with the header/card.
+        return Math.min(width, Math.max(68, available / (WEB_BADGE_ALPHA_BOTTOM - WEB_BADGE_ALPHA_TOP)));
+    }
+    catch {
+        return width;
+    }
+}
+function getAlignedWebBadgeTop(width, fallbackTop) {
+    // Normal flat web routes only. Preserve the About timeline, immersive
+    // presenters, and the dedicated search/overview/zenith animation owners.
+    try {
+        if (!usesBrowserVerticalLayout() || !rail || !Number.isFinite(width)
+            || rail.isZenithExpanded?.() || webSearchCardRail?.isOpen?.())
+            return fallbackTop;
+        const frame = solveWebFrameY(layout, layout === "grid" ? scrollState.targetRow : 0);
+        if (!frame)
+            return fallbackTop;
+        const viewport = getRendererRect();
+        const compact = viewport.width > viewport.height && viewport.height <= 480;
+        const headerBottom = getWebVerticalHeaderBottom(viewport);
+        const minimum = headerBottom + (compact ? 1 : 10);
+        const badgeHeight = width * (WEB_BADGE_ALPHA_BOTTOM - WEB_BADGE_ALPHA_TOP);
+        const searchReserve = compact ? 0 : 46;
+        const maximum = frame.frameTop - badgeHeight - searchReserve - (compact ? 1 : 12);
+        // Align the *visible* logo, not the square transparent GIF element.
+        // Saved offset remains an adjustment within the available header space.
+        const preferred = minimum + Math.max(0, maximum - minimum) * 0.5 + (badgeParams.offsetY - 130);
+        const visualTop = THREE.MathUtils.clamp(preferred, minimum, Math.max(minimum, maximum));
+        return visualTop - width * WEB_BADGE_ALPHA_TOP;
+    }
+    catch {
+        return fallbackTop;
+    }
+}
+function scheduleWebVerticalVerification() {
+    clearTimeout(webVerticalVerifyTimer);
+    if (!usesBrowserVerticalLayout())
+        return;
+    // Reconcile once after the existing route/card animations have settled.
+    // No additional render loop, no frame-by-frame DOM measurement.
+    const scheduledRoute = route;
+    const scheduledLayout = layout;
+    webVerticalVerifyTimer = setTimeout(() => {
+        webVerticalVerifyTimer = 0;
+        if (route !== scheduledRoute || layout !== scheduledLayout || !usesBrowserVerticalLayout()
+            || !rail || !rail.length || videoModalSystem?.isOpen || rail.isZenithExpanded?.()
+            || document.body.classList.contains('modal-active') || webSearchCardRail?.isOpen?.()
+            || __isAnySettingsOverlayOpenNow())
+            return;
+        const viewport = getRendererRect();
+        const expected = solveWebFrameY(layout, layout === "grid" ? scrollState.targetRow : 0);
+        if (!expected)
+            return;
+        const index = layout === "grid"
+            ? Math.min(rail.length - 1, scrollState.targetRow * Math.max(1, railOpts.gridCols))
+            : Math.max(0, Math.min(rail.length - 1, Math.round(rail.index)));
+        if (layout === "rail" && Math.abs(rail.index - index) > 0.05)
+            return;
+        // Use the exact visible frame projection (including the rounded
+        // texture inset) to verify the settled authored placement.
+        const measured = rail.getCardFramePageRect?.(index, camera)?.rect;
+        const frame = rail.getCardPlaneFrameForIndex?.(index, camera);
+        let actualBottom = measured ? measured.y + measured.h : expected.frameBottom;
+        const uv = rail.getCardFrameUvRect?.();
+        if (frame && uv && measured && measured.h > 0 && Number.isFinite(actualBottom)) {
+            webVerticalWorldScratch.copy(frame.center).addScaledVector(frame.up, frame.h * (Math.min(uv.v0, uv.v1) - 0.5));
+            const projectWorld = (point) => {
+                webVerticalProjectionScratch.copy(point).project(camera);
+                return viewport.top + (1 - webVerticalProjectionScratch.y) * viewport.height * 0.5;
+            };
+            const p0 = projectWorld(webVerticalWorldScratch);
+            webVerticalWorldScratch.y += 0.1;
+            const slope = (projectWorld(webVerticalWorldScratch) - p0) / 0.1;
+            const error = expected.targetBottom - actualBottom;
+            // At 1.2s the authored transition has converged. Reject a stale
+            // or transient geometry sample instead of jumping the scene.
+            if (Number.isFinite(slope) && slope < -0.001 && Math.abs(error) > 2 && Math.abs(error / slope) < 0.75) {
+                const corrected = rail.object3d.position.y + error / slope;
+                rail.object3d.position.y = corrected;
+                scrollState.currentWorldY = corrected;
+                scrollState.targetWorldY = corrected;
+                const after = rail.getCardFramePageRect?.(index, camera)?.rect;
+                actualBottom = after ? after.y + after.h : actualBottom;
+            }
+        }
+        badgeDock.animateToRoute(route, true);
+        webSearchCardRail?.syncActivatorAnchor?.();
+        document.documentElement.dataset.jamosVerticalLayout = JSON.stringify({
+            mode: layout, route, backBoundary: Math.round(expected.targetBottom),
+            projectedFrameBottom: Math.round(actualBottom),
+            frameTop: Math.round(rail.getCardFramePageRect?.(index, camera)?.rect?.y ?? expected.frameTop),
+            badgeVisibleTop: Math.round(Number.parseFloat(badgeImg.style.top) + badgeImg.offsetWidth * WEB_BADGE_ALPHA_TOP),
+            badgeVisibleBottom: Math.round(Number.parseFloat(badgeImg.style.top) + badgeImg.offsetWidth * WEB_BADGE_ALPHA_BOTTOM),
+        });
+    }, 1200);
+}
 function getRailBaselineY() {
     if (xrModeGate.isXR()) {
         return xrStageTuning.contentPlaneHeight + Number(xrStageTuning.immersiveRailYOffset || 0);
@@ -34185,8 +34347,10 @@ function getRailBaselineY() {
     if (isAboutTimelineVisible()) {
         return isMobile ? (railPose.y + getMobileRailLift()) : 0.5;
     }
-    return resolveMobileLandscapeRailY(railPose.y + getMobileRailLift());
+    const baseline = railPose.y + getMobileRailLift();
+    return solveWebFrameY("rail")?.rootY ?? baseline;
 }
+// #endregion
 function getGridOffsetForState() {
     if (xrModeGate.isXR()) {
         return (isAboutTimelineVisible() ? xrStageTuning.gridRowZeroAbout : xrStageTuning.gridRowZeroGeneral) + Number(xrStageTuning.gridModeYOffset || 0);
@@ -34417,6 +34581,10 @@ function setLayout(next) {
         momentumVelocity = 0;
         syncZenithExpandersForCurrentLayout();
         __scheduleMobileZenithAuxUiSync();
+        if (usesBrowserVerticalLayout()) {
+            badgeDock.animateToRoute(route, true);
+            scheduleWebVerticalVerification();
+        }
         return;
     }
     // RAIL MODE: Hard reset Y and scroll state
@@ -34437,6 +34605,10 @@ function setLayout(next) {
         momentumVelocity = 0;
         syncZenithExpandersForCurrentLayout();
         __scheduleMobileZenithAuxUiSync();
+        if (usesBrowserVerticalLayout()) {
+            badgeDock.animateToRoute(route, true);
+            scheduleWebVerticalVerification();
+        }
     }
 }
 /* #endregion */
@@ -34449,9 +34621,6 @@ const MOBILE_GRID_ANCHOR_FIRST = -0.02;
 const MOBILE_GRID_ROW0_BASE = MOBILE_GRID_ANCHOR_FIRST;
 const MOBILE_GRID_ROW1_BASE = 0.12;
 const MOBILE_GRID_ROW_STEP = 0.18;
-const MOBILE_GRID_HEADER_CLEARANCE_PX = 20;
-const MOBILE_GRID_DYNAMIC_BIAS_MIN = -1.40;
-const MOBILE_GRID_DYNAMIC_BIAS_MAX = 0.45;
 let MOBILE_GRID_GLOBAL_Y_BIAS = 0;
 let __mobileGridHeaderSyncRaf = 0;
 const MOBILE_GRID_OFFSCREEN_LIMIT = 2.65;
@@ -34521,113 +34690,20 @@ function getGridRowHeight() {
 function __useMobileGridSteppedGap() {
     return __isMobileViewportForOverlayUi() && layout === "grid" && route !== "about";
 }
-function __getMobileGridHeaderBottomPx() {
-    let bottom = 0;
-    const push = (el) => {
-        if (!(el instanceof HTMLElement))
-            return;
-        const rect = el.getBoundingClientRect();
-        if (rect.width <= 0 || rect.height <= 0)
-            return;
-        bottom = Math.max(bottom, rect.bottom);
-    };
-    push(document.querySelector('.hud'));
-    push(document.querySelector('.title'));
-    push(document.getElementById('layout-toggle'));
-    push(document.getElementById('badge-gif'));
-    return bottom + MOBILE_GRID_HEADER_CLEARANCE_PX;
-}
-const __mobileGridHeaderTopScratch = new THREE.Vector3();
-const __mobileGridHeaderProjectScratch = new THREE.Vector3();
-const __mobileGridHeaderSampleScratch = new THREE.Vector3();
-function __projectWorldToViewportY(world) {
-    const rect = getRendererRect();
-    __mobileGridHeaderProjectScratch.copy(world).project(camera);
-    const y01 = 1 - ((__mobileGridHeaderProjectScratch.y * 0.5) + 0.5);
-    return rect.top + (y01 * rect.height);
-}
-function __resolveMobileGridRow0TopPx() {
-    if (!rail || !camera || typeof rail?.getCardPlaneFrameForIndex !== 'function')
-        return null;
-    const cols = Math.max(1, railOpts.gridCols | 0);
-    const limit = Math.min(cols, rail.length);
-    let bestTop = Number.POSITIVE_INFINITY;
-    for (let i = 0; i < limit; i++) {
-        const frame = rail.getCardPlaneFrameForIndex(i, camera);
-        if (!frame || !frame.center || !frame.up || !Number.isFinite(frame.h))
-            continue;
-        __mobileGridHeaderTopScratch
-            .copy(frame.center)
-            .addScaledVector(frame.up, Math.max(0.0001, frame.h * 0.5));
-        const topPx = __projectWorldToViewportY(__mobileGridHeaderTopScratch);
-        if (Number.isFinite(topPx))
-            bestTop = Math.min(bestTop, topPx);
-    }
-    return Number.isFinite(bestTop) ? bestTop : null;
-}
-function __resolveMobileGridBiasSampleFrame() {
-    if (!rail || !camera || typeof rail?.getCardPlaneFrameForIndex !== 'function')
-        return null;
-    const cols = Math.max(1, railOpts.gridCols | 0);
-    const limit = Math.min(cols, rail.length);
-    for (let i = 0; i < limit; i++) {
-        const frame = rail.getCardPlaneFrameForIndex(i, camera);
-        if (frame && frame.center && frame.up && Number.isFinite(frame.h))
-            return frame;
-    }
-    return null;
-}
+// The visible row uses the same HUD boundary as rail mode.
+// In particular, .hud and #layout-toggle must never become header obstacles.
 function __syncMobileGridHeaderClearance(forceSnap = false) {
-    if (!rail)
+    if (!rail || !usesBrowserVerticalLayout() || layout !== "grid")
         return;
-    if (!__useMobileGridSteppedGap()) {
-        MOBILE_GRID_GLOBAL_Y_BIAS = 0;
-        return;
-    }
-    try {
-        rail.setGridOffsetY(getGridOffsetForState());
-    }
-    catch { }
-    try {
-        rail.setGridFocusRow?.(scrollState.targetRow);
-    }
-    catch { }
-    rail.object3d.position.y = scrollState.targetWorldY;
-    try {
-        rail.update(0, route, hoveredIndex ?? undefined);
-    }
-    catch { }
-    const desiredTopPx = __getMobileGridHeaderBottomPx();
-    const row0TopPx = __resolveMobileGridRow0TopPx();
-    if (!Number.isFinite(row0TopPx)) {
-        if (forceSnap) {
-            scrollState.currentWorldY = scrollState.targetWorldY;
-            rail.object3d.position.y = scrollState.currentWorldY;
-        }
-        return;
-    }
-    const overlapPx = desiredTopPx - (row0TopPx ?? desiredTopPx);
-    if (overlapPx > 0.5) {
-        const frame = __resolveMobileGridBiasSampleFrame();
-        if (frame) {
-            __mobileGridHeaderSampleScratch
-                .copy(frame.center)
-                .addScaledVector(frame.up, Math.max(0.0001, frame.h * 0.5));
-            const y0 = __projectWorldToViewportY(__mobileGridHeaderSampleScratch);
-            __mobileGridHeaderSampleScratch.y += 0.1;
-            const y1 = __projectWorldToViewportY(__mobileGridHeaderSampleScratch);
-            const pxPerWorldY = y1 - y0;
-            if (Number.isFinite(pxPerWorldY) && Math.abs(pxPerWorldY) > 0.0001) {
-                const worldDelta = overlapPx / pxPerWorldY;
-                MOBILE_GRID_GLOBAL_Y_BIAS = THREE.MathUtils.clamp(MOBILE_GRID_GLOBAL_Y_BIAS + worldDelta, MOBILE_GRID_DYNAMIC_BIAS_MIN, MOBILE_GRID_DYNAMIC_BIAS_MAX);
-                updateWorldTarget();
-            }
-        }
-    }
+    MOBILE_GRID_GLOBAL_Y_BIAS = 0;
+    updateWorldTarget();
     if (forceSnap) {
         scrollState.currentWorldY = scrollState.targetWorldY;
         rail.object3d.position.y = scrollState.currentWorldY;
     }
+    badgeDock.animateToRoute(route, true);
+    webSearchCardRail?.syncActivatorAnchor?.();
+    scheduleWebVerticalVerification();
 }
 function __scheduleMobileGridHeaderClearanceSync(forceSnap = false) {
     if (__mobileGridHeaderSyncRaf) {
@@ -34695,7 +34771,8 @@ function updateWorldTarget() {
     // We rely on standard spacing here so that future rows (Row 2, 3) maintain
     // their natural distance from the active row. The "stretch" for previous rows
     // is handled separately in the render loop.
-    scrollState.targetWorldY = activeAnchor + (scrollState.targetRow * standardRowHeight);
+    const projected = layout === "grid" ? solveWebFrameY("grid", scrollState.targetRow) : null;
+    scrollState.targetWorldY = projected?.rootY ?? (activeAnchor + scrollState.targetRow * standardRowHeight);
 }
 function stepRow(delta) {
     if (layout !== "grid")
@@ -34709,6 +34786,7 @@ function stepRow(delta) {
         scrollState.lastScrollTime = now;
         updateWorldTarget();
         sfx.playSelect();
+        scheduleWebVerticalVerification();
     }
 }
 /* #endregion */
@@ -40809,7 +40887,7 @@ function __applyViewportResize() {
                 rail.object3d.position.y = scrollState.currentWorldY;
         }
     }
-    if (isMobile && !xrModeGate.isXR() && layout === "rail" && rail) {
+    if (usesBrowserVerticalLayout() && layout === "rail" && rail) {
         const baseline = getRailBaselineY();
         rail.object3d.position.y = baseline;
         scrollState.currentWorldY = baseline;
@@ -40823,7 +40901,10 @@ function __applyViewportResize() {
         applyTimeline3DResponsiveLayout();
     }
     catch { }
-    //badgeDock.animateToRoute(route, true);
+    if (usesBrowserVerticalLayout() && rail) {
+        badgeDock.animateToRoute(route, true);
+        scheduleWebVerticalVerification();
+    }
     // ★ NEW: Trigger cursor check on resize for robust testing
     settingsUI.updateCursorVisibility();
 }
