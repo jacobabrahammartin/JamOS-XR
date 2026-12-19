@@ -91,6 +91,11 @@ export class JamOSSearchResolver {
             .map((entry) => Object.freeze({
                 ...entry,
                 normalizedTitle: entry.normalizedTitle || normalizeJamOSSearchText(entry.title),
+                // Alternative names are opt-in for section destinations only.
+                // Individual card title matching stays exactly as before.
+                normalizedAliases: Object.freeze(entry.kind === 'section'
+                    ? Array.from(new Set((entry.aliases ?? []).map(normalizeJamOSSearchText).filter(Boolean)))
+                    : []),
             }));
         return this.reset({ source: { kind: 'entries' } });
     }
@@ -126,7 +131,9 @@ export class JamOSSearchResolver {
         let entry = null;
 
         if (normalizedQuery) {
-            matches = this.entries.filter((candidate) => candidate.normalizedTitle.startsWith(normalizedQuery));
+            matches = this.entries.filter((candidate) =>
+                candidate.normalizedTitle.startsWith(normalizedQuery)
+                || candidate.normalizedAliases.some(alias => alias.startsWith(normalizedQuery)));
             status = matches.length === 0
                 ? JAMOS_SEARCH_STATUS.NO_MATCH
                 : (normalizedQuery.length < this.minimumPrefixLength || matches.length > 1)
@@ -173,3 +180,4 @@ export class JamOSSearchResolver {
             : null;
     }
 }
+
