@@ -3,7 +3,7 @@
 // All modalities dispatch semantic input into one query state.
 
 import { JamOSSearchResolver } from './JamOSSearchResolver.js?v=section-search-7';
-import { JamOSSearchTransaction, JAMOS_SEARCH_TX_EVENT } from './JamOSSearchTransaction.js';
+import { JamOSSearchTransaction, JAMOS_SEARCH_TX_EVENT, JAMOS_SEARCH_SELECTION_DISPOSITION } from './JamOSSearchTransaction.js?v=search-selection-10';
 
 export const JAMOS_SEARCH_INPUT_EVENT = Object.freeze({
     APPEND: 'append',
@@ -99,15 +99,19 @@ export class JamOSSearchController {
         return result;
     }
 
+    // #region Exact result activation
+    selectEntry(entry) {
+        return this.activateEntry(entry, JAMOS_SEARCH_SELECTION_DISPOSITION.RETAIN_SEARCH);
+    }
+
     commitEntry(entry) {
+        return this.activateEntry(entry, JAMOS_SEARCH_SELECTION_DISPOSITION.CLOSE_SEARCH);
+    }
+
+    activateEntry(entry, disposition) {
         if (!entry || !entry.route || !Number.isInteger(entry.cardIndex))
             return Object.freeze({ accepted: false, reason: 'missing-entry' });
-        // Result-card selection is already a fully resolved semantic intent. Do not
-        // round-trip through text matching (landing cards and duplicate titles are
-        // intentionally legal). Seed the exact target identity, then upgrade it to
-        // commit through the same transaction authority used by typed search.
         const current = this.resolver.getCurrentResolution();
-        const targetKey = `${entry.route}:${entry.id}:${entry.cardIndex}`;
         const target = Object.freeze({
             route: entry.route,
             sectionId: entry.sectionId ?? entry.route,
@@ -115,30 +119,19 @@ export class JamOSSearchController {
             cardIndex: entry.cardIndex,
             entryId: entry.id,
         });
-        const preview = this.transaction.dispatch({
-            type: JAMOS_SEARCH_TX_EVENT.UNIQUE_CHANGED,
+        const result = this.transaction.dispatch({
+            type: JAMOS_SEARCH_TX_EVENT.ENTRY_ACTIVATED,
             queryRevision: current.queryRevision,
-            targetKey,
+            targetKey: `${entry.route}:${entry.id}:${entry.cardIndex}`,
             target,
             activeRoute: this.getActiveRoute(),
+            disposition,
         });
-        if (preview.accepted && preview.effects.length)
-            this.onEffects(preview.effects);
-        if (!preview.accepted)
-            return preview;
-        const state = this.transaction.getState();
-        const commit = this.transaction.dispatch({
-            type: JAMOS_SEARCH_TX_EVENT.COMMIT_REQUESTED,
-            queryRevision: current.queryRevision,
-            targetKey,
-            target,
-            activeRoute: this.getActiveRoute(),
-            transactionRevision: state.transactionRevision,
-        });
-        if (commit.accepted && commit.effects.length)
-            this.onEffects(commit.effects);
-        return commit;
+        if (result.accepted && result.effects.length)
+            this.onEffects(result.effects);
+        return result;
     }
+    // #endregion
 
     notifyRouteReady(route) {
         const expectation = this.transaction.getRouteExpectation();

@@ -3156,7 +3156,7 @@ export class CardRail {
         }
         catch { }
     }
-    exitProjectsSubdirectory() {
+    exitProjectsSubdirectory({ restoreMoreIndex = true } = {}) {
         if (!this._projectsSubdirActive)
             return;
         const snap = this._projectsRootSnapshot;
@@ -3168,11 +3168,14 @@ export class CardRail {
         this._projectsSubdirActive = false;
         this._projectsSubdirKey = null;
         this.transitionTo(snap.raw, snap.layout);
-        // Land back on the More card after restore.
-        try {
-            setTimeout(() => this.setIndex(snap.moreIndex), 40);
+        // Normal folder Back returns to More. Search owns an exact result
+        // index and must not be overwritten by this delayed convenience focus.
+        if (restoreMoreIndex) {
+            try {
+                setTimeout(() => this.setIndex(snap.moreIndex), 40);
+            }
+            catch { }
         }
-        catch { }
         try {
             window.dispatchEvent(new CustomEvent("jamos:projects-subdir-exited", { detail: {} }));
         }
