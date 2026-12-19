@@ -1,0 +1,48 @@
+/* #region Pass 09 — global retractable fullscreen */
+#jamos-fullscreen-control {
+  --fullscreen-panel-height: 34px;
+  --fullscreen-handle-height: 14px;
+  position: fixed; z-index: 12060;
+  top: env(safe-area-inset-top, 0px);
+  right: max(2px, env(safe-area-inset-right, 0px));
+  width: 36px; height: calc(var(--fullscreen-panel-height) + var(--fullscreen-handle-height));
+  pointer-events: none; color: #bdefff; font: 12px/1.2 system-ui, sans-serif;
+}
+#jamos-fullscreen-control[data-workspace="search"] { position: absolute; }
+#jamos-fullscreen-control .jamos-fullscreen-clip {
+  position: absolute; inset: 0; overflow: hidden; pointer-events: none;
+}
+#jamos-fullscreen-control .jamos-fullscreen-slide {
+  display: grid; width: 100%;
+  grid-template-rows: var(--fullscreen-panel-height) var(--fullscreen-handle-height);
+  transform: translateY(calc(-1 * var(--fullscreen-panel-height)));
+  transition: transform 280ms cubic-bezier(.22,1,.36,1);
+  pointer-events: auto; border-radius: 0 0 8px 8px;
+  overflow: hidden; background: rgba(5,27,42,.96);
+  box-shadow: 0 1px 7px rgba(54,187,230,.15);
+}
+#jamos-fullscreen-control[data-expanded="true"] .jamos-fullscreen-slide { transform: translateY(0); }
+#jamos-fullscreen-control button {
+  appearance: none; box-sizing: border-box; margin: 0; width: 100%; height: 100%;
+  min-width: 0; min-height: 0; padding: 0 !important; border: 1px solid #487e96;
+  border-radius: 0; display: grid; place-items: center; color: inherit;
+  font: inherit; background: transparent; cursor: pointer; touch-action: manipulation;
+}
+#jamos-fullscreen-control button:is(:hover,:focus-visible) { background: #18445a; outline: none; border-color: #6ad9ff; }
+#jamos-fullscreen-control .jamos-fullscreen-action { border-bottom: 0; }
+#jamos-fullscreen-control .jamos-fullscreen-action:disabled { cursor: default; opacity: 1; }
+#jamos-fullscreen-control .jamos-fullscreen-handle { border-radius: 0 0 8px 8px; }
+#jamos-fullscreen-control svg { display: block; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+#jamos-fullscreen-control .jamos-fullscreen-handle svg { width: 15px; height: 10px; transition: transform 280ms cubic-bezier(.22,1,.36,1); }
+#jamos-fullscreen-control[data-expanded="true"] .jamos-fullscreen-handle svg { transform: rotate(180deg); }
+#jamos-fullscreen-control .jamos-fullscreen-status {
+  position: absolute; right: 0; top: 52px; width: min(230px, 75vw);
+  box-sizing: border-box; background: #091e2d; color: #c7efff;
+  border: 1px solid #487e96; border-radius: 7px; padding: 8px; pointer-events: none;
+}
+#jamos-fullscreen-control .jamos-fullscreen-status[hidden] { display: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  #jamos-fullscreen-control .jamos-fullscreen-slide,
+  #jamos-fullscreen-control .jamos-fullscreen-handle svg { transition: none; }
+}
+/* #endregion */
