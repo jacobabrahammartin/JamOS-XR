@@ -480,8 +480,8 @@ export class JamOSWebSearchCardRail {
         // #region Result activation: native click is the only activation authority.
         // Pointer events only qualify taps vs. scroll gestures; the same click
         // path handles touch, mouse, keyboard and assistive activation.
-        this.railDeck.addEventListener('pointerdown', (event) => {
-            const card = event.target?.closest?.('.jamos-search-result-card');
+        this.railViewport.addEventListener('pointerdown', (event) => {
+            const card = this.resolveResultCardEvent(event);
             if (!card || !this.isOpen() || event.button !== 0)
                 return;
             this.railClickGesture = null;
@@ -492,7 +492,7 @@ export class JamOSWebSearchCardRail {
                 startY: event.clientY,
             }));
         });
-        this.railDeck.addEventListener('pointermove', (event) => {
+        this.railViewport.addEventListener('pointermove', (event) => {
             const gesture = this.railPointerGestures.get(event.pointerId);
             if (!gesture || gesture.status !== 'tracking')
                 return;
@@ -500,17 +500,17 @@ export class JamOSWebSearchCardRail {
                 return;
             this.railPointerGestures.set(event.pointerId, Object.freeze({ ...gesture, status: 'cancelled' }));
         });
-        this.railDeck.addEventListener('pointerup', (event) => {
+        this.railViewport.addEventListener('pointerup', (event) => {
             const gesture = this.railPointerGestures.get(event.pointerId);
             this.railPointerGestures.delete(event.pointerId);
             if (!gesture)
                 return;
-            const card = document.elementFromPoint(event.clientX, event.clientY)?.closest?.('.jamos-search-result-card');
+            const card = this.resolveProjectedResultCard(event.clientX, event.clientY);
             const qualified = gesture.status === 'tracking' && card === gesture.card
                 && Math.hypot(event.clientX - gesture.startX, event.clientY - gesture.startY) <= 14;
             this.railClickGesture = Object.freeze({ card: gesture.card, status: qualified ? 'qualified' : 'cancelled' });
         });
-        this.railDeck.addEventListener('pointercancel', (event) => {
+        this.railViewport.addEventListener('pointercancel', (event) => {
             const gesture = this.railPointerGestures.get(event.pointerId);
             this.railPointerGestures.delete(event.pointerId);
             if (gesture)
@@ -522,8 +522,8 @@ export class JamOSWebSearchCardRail {
                 return;
             this.highlightResultCard(card);
         });
-        this.railDeck.addEventListener('click', (event) => {
-            const card = event.target?.closest?.('.jamos-search-result-card');
+        this.railViewport.addEventListener('click', (event) => {
+            const card = this.resolveResultCardEvent(event);
             const gesture = this.railClickGesture;
             this.railClickGesture = null;
             if (!card || !this.isOpen())
@@ -960,6 +960,30 @@ export class JamOSWebSearchCardRail {
     }
 
     // #region Result selection
+    resolveProjectedResultCard(x, y) {
+        if (!Number.isFinite(x) || !Number.isFinite(y))
+            return null;
+        const viewport = this.railViewport.getBoundingClientRect();
+        if (x < viewport.left || x > viewport.right || y < viewport.top || y > viewport.bottom)
+            return null;
+        // CSS preserve-3d can report the transparent z=0 deck from
+        // elementFromPoint even when painted miniatures behind it occupy the
+        // pointer. Use the browser's ordered hit stack, not unprojected boxes.
+        const hits = document.elementsFromPoint(x, y);
+        return hits.map(node => node.closest?.('.jamos-search-result-card'))
+            .find(card => card && this.railDeck.contains(card)) ?? null;
+    }
+
+    resolveResultCardEvent(event) {
+        const direct = event.target?.closest?.('.jamos-search-result-card');
+        if (direct && this.railDeck.contains(direct))
+            return direct;
+        // Native keyboard/AT clicks carry no meaningful screen coordinates.
+        if (event.type === 'click' && event.detail === 0)
+            return null;
+        return this.resolveProjectedResultCard(event.clientX, event.clientY);
+    }
+
     highlightResultCard(card) {
         const index = Number(card?.dataset?.resultIndex);
         const entry = Number.isInteger(index) ? this.visibleEntries[index] : null;
