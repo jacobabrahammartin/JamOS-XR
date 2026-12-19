@@ -33,7 +33,7 @@ import badgeGifUrl from "./3dgifmaker82186.gif.js";
 import { XRJamosBadgePresenter } from "./XRJamosBadgePresenter.js";
 import { XRBadgeScaleAnimationController } from "./xr/badge/XRBadgeScaleAnimationController.js";
 import { JamOSXRPerformanceHotPath } from "./JamOSXRPerformanceHotPath.js";
-import { CardRail } from "./CardRail.js";
+import { CardRail } from "./CardRail.js?v=mobile-grid-x-4";
 import { ReverseDockElevator } from "./ReverseDockElevator.js";
 import { MobileZenithExpander } from "./MobileZenithExpander.js";
 import { DesktopZenithExpander } from "./DesktopZenithExpander.js";
