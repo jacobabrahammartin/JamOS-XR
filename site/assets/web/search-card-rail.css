@@ -28,3 +28,9 @@
 .is-deployed .jamos-search-keyboard-wing { transform:rotateY(0deg); }
 @media (prefers-reduced-motion:reduce) { .jamos-search-keyboard-wing { transition-duration:1ms; } }
 /* #endregion */
+
+/* Compact landscape search target beside the animated badge. */
+@media (orientation: landscape) and (max-height: 480px) and (pointer: coarse) {
+  #jamos-search-card-rail-open { width:30px; height:30px; padding:5px; box-sizing:border-box; }
+  #jamos-search-card-rail-open svg { width:18px; height:18px; }
+}
