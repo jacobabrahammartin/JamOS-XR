@@ -1,0 +1,30 @@
+/* #region Search launcher and shell */
+#jamos-search-card-rail-open { position:fixed; transform:translateX(-50%); width:38px; height:38px; padding:7px; z-index:101; }
+:is(#jamos-search-card-rail-open,.jamos-web-search-card-rail) svg { display:block; width:21px; height:21px; stroke:currentColor; stroke-width:1.8; fill:none; }
+.jamos-search-card-rail-active #jamos-search-card-rail-open,
+.jamos-web-search-card-rail [hidden], .jamos-web-search-card-rail[hidden] { display:none; }
+.jamos-web-search-card-rail { position:fixed; inset:0; overflow:auto; background:#03111ef7; color:#c4f4ff; z-index:10050; pointer-events:auto; }
+.jamos-web-search-card-rail[data-theme="light"] { background:#ecfaff; color:#093953; }
+.jamos-search-shell { width:min(96%,1080px); margin:2vh auto; }
+.jamos-web-search-card-rail :is(button,input) { background:#4088ac22; color:inherit; border:1px solid #49849b; border-radius:10px; padding:5px; min-width:0; min-height:32px; }
+.jamos-web-search-card-rail button { cursor:pointer; }
+.jamos-web-search-card-rail :is(.is-active,.is-pressed,button:hover) { background:#27b8ef45; border-color:#49e5ff; }
+.jamos-search-bar,.jamos-search-rail-controls,.jamos-search-theme-control,.jamos-search-rail-deck,.jamos-search-keyboard,.jamos-search-keyboard-book-leaf,.jamos-search-key-row { display:flex; align-items:center; justify-content:center; gap:3px; margin:4px auto; }
+.jamos-search-bar input { flex:1; }
+.jamos-search-rail-viewport { overflow:auto; perspective:900px; }
+.jamos-search-rail-deck { justify-content:flex-start; transform-style:preserve-3d; padding:12px; }
+.jamos-search-result-card { flex:0 0 160px; transform:translate3d(0,var(--rail-y),var(--rail-z)) rotateY(var(--rail-yaw)) rotateZ(var(--rail-roll)) scale(var(--rail-scale)); }
+.jamos-search-result-card span { display:block; }
+[data-layout="grid"] .jamos-search-rail-deck { flex-wrap:wrap; justify-content:center; }
+[data-layout="grid"] .jamos-search-result-card { transform:none; }
+.jamos-search-status:not(.is-visible) { display:none; }
+/* #endregion */
+/* #region Keyboard */
+.jamos-search-keyboard { perspective:900px; overflow:auto; justify-content:flex-start; }
+.jamos-search-keyboard-book-leaf,.jamos-search-keyboard-panel,.jamos-search-keyboard-book-half { flex:1; }
+.jamos-search-key { flex:var(--key-units,1); }
+.jamos-search-keyboard-wing { transform:rotateY(89deg); transform-origin:right; transition:transform .32s ease; }
+.jamos-search-keyboard-wing-right { transform:rotateY(-89deg); transform-origin:left; }
+.is-deployed .jamos-search-keyboard-wing { transform:rotateY(0deg); }
+@media (prefers-reduced-motion:reduce) { .jamos-search-keyboard-wing { transition-duration:1ms; } }
+/* #endregion */
