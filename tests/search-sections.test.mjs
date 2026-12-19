@@ -208,3 +208,26 @@ test('click highlights exactly the activated miniature and rejects a stale resul
     assert.equal(view.activateResultCard(buttons[1]).id,entries[1].id);
     assert.deepEqual(buttons.map(button => button.active),[false,true,false,false,false]);
 });
+
+test('projected Arch hit stack resolves recessed cards even when the transparent deck intercepts', () => {
+    const view = Object.assign(Object.create(JamOSWebSearchCardRail.prototype), {
+        railViewport: {getBoundingClientRect: () => ({left: 0, right: 300, top: 0, bottom: 100})},
+    });
+    const card = {closest: () => card};
+    const child = {closest: () => card};
+    const deck = {closest: () => null, contains: value => value === card};
+    const outside = {closest: () => outside};
+    view.railDeck = deck;
+    const hitCalls = [];
+    globalThis.document = {
+        elementsFromPoint(x,y) {hitCalls.push([x,y]);return [deck,outside,child,card];},
+    };
+    try {
+        assert.equal(view.resolveResultCardEvent({type:'pointerdown',target:deck,clientX:125,clientY:50}),card);
+        assert.equal(view.resolveResultCardEvent({type:'click',detail:1,target:deck,clientX:125,clientY:50}),card);
+        assert.equal(view.resolveProjectedResultCard(301,50),null);
+        assert.equal(view.resolveResultCardEvent({type:'click',detail:0,target:deck,clientX:125,clientY:50}),null);
+        assert.equal(view.resolveResultCardEvent({type:'click',detail:0,target:child}),card);
+        assert.deepEqual(hitCalls,[[125,50],[125,50]]);
+    } finally { delete globalThis.document; }
+});
