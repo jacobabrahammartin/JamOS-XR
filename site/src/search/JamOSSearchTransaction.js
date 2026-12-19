@@ -20,8 +20,14 @@ export const JAMOS_SEARCH_TX_EVENT = Object.freeze({
     QUERY_NO_MATCH: 'query-no-match',
     QUERY_EMPTY: 'query-empty',
     COMMIT_REQUESTED: 'commit-requested',
+    ENTRY_ACTIVATED: 'entry-activated',
     ROUTE_READY: 'route-ready',
     CANCEL: 'cancel',
+});
+
+export const JAMOS_SEARCH_SELECTION_DISPOSITION = Object.freeze({
+    RETAIN_SEARCH: 'retain-search',
+    CLOSE_SEARCH: 'close-search',
 });
 
 export const JAMOS_SEARCH_TX_EFFECT = Object.freeze({
@@ -60,6 +66,7 @@ function makeEffect(type, state) {
         queryRevision: state.queryRevision,
         targetKey: state.targetKey,
         target: state.target,
+        disposition: state.disposition,
     });
 }
 
@@ -79,6 +86,9 @@ function makeTargetState(kind, revision, event) {
         queryRevision: Number(event.queryRevision) || 0,
         targetKey: String(event.targetKey || `${target?.route}:${target?.entryId}:${target?.cardIndex}`),
         target,
+        disposition: event.disposition === JAMOS_SEARCH_SELECTION_DISPOSITION.RETAIN_SEARCH
+            ? JAMOS_SEARCH_SELECTION_DISPOSITION.RETAIN_SEARCH
+            : JAMOS_SEARCH_SELECTION_DISPOSITION.CLOSE_SEARCH,
     });
 }
 
@@ -218,7 +228,11 @@ export class JamOSSearchTransaction {
             if (active > 0 && incoming > 0 && incoming < active)
                 return reject(this.state, typedEvent, 'stale-query-revision');
         }
-        const reducer = JAMOS_SEARCH_TX_TRANSITIONS[this.state.kind]?.[typedEvent.type];
+        // An exact result activation is one atomic transaction (not a text preview
+        // followed by a second, potentially re-entrant commit). Latest activation wins.
+        const reducer = typedEvent.type === JAMOS_SEARCH_TX_EVENT.ENTRY_ACTIVATED
+            ? (machine, nextEvent) => beginTarget(machine, nextEvent, true)
+            : JAMOS_SEARCH_TX_TRANSITIONS[this.state.kind]?.[typedEvent.type];
         if (typeof reducer !== 'function')
             return reject(this.state, typedEvent, 'illegal-transition');
         const result = reducer(this, typedEvent);
