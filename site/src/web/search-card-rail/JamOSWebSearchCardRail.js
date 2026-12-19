@@ -21,7 +21,9 @@ const SEARCH_INPUT_MODE = Object.freeze({ JAMOS: 'jamos', SYSTEM: 'system' });
 const VOICE_STATE = Object.freeze({ IDLE: 'idle', LISTENING: 'listening', UNSUPPORTED: 'unsupported' });
 const ACTIVE_LIFECYCLES = new Set([WEB_SEARCH_RAIL_LIFECYCLE.OPENING, WEB_SEARCH_RAIL_LIFECYCLE.READY]);
 const MAX_RESULT_CARDS = 7;
-const BADGE_VISIBLE_BOTTOM_RATIO = 0.64;
+// Measured alpha extent across the native GIF animation.
+const BADGE_VISIBLE_BOTTOM_RATIO = 144 / 250;
+const BADGE_VISIBLE_CENTER_RATIO = 122 / 250;
 const ACTIVATOR_ANCHOR_GAP_PX = 8;
 
 const SVG_SEARCH = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.4"></circle><path d="M15.4 15.4 21 21"></path></svg>`;
@@ -455,7 +457,7 @@ export class JamOSWebSearchCardRail {
         // Compact landscape has room beside the badge. Keep the search
         // target out of the vertical card-title and navigation stack.
         const desiredX = compactLandscape ? centerX + width * 0.5 + size * 0.5 + 6 : centerX;
-        const desiredTop = compactLandscape ? top + width * 0.4 - size * 0.5 : visibleBottom + ACTIVATOR_ANCHOR_GAP_PX;
+        const desiredTop = compactLandscape ? top + width * BADGE_VISIBLE_CENTER_RATIO - size * 0.5 : visibleBottom + ACTIVATOR_ANCHOR_GAP_PX;
         const maxTop = Math.max(6, window.innerHeight - (this.activator.offsetHeight || 40) - 6);
         const targetX = Math.max(size * 0.5 + 6, Math.min(window.innerWidth - size * 0.5 - 6, desiredX));
         const targetTop = Math.max(6, Math.min(maxTop, desiredTop));
