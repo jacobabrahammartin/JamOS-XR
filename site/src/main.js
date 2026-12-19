@@ -42,7 +42,7 @@ import { AgentScanningShield } from "./systems/AgentScanningShield.js";
 import { Router, isHome } from "./router.js";
 import { SECTIONS } from "./sections.js";
 import { buildJamOSSearchCardIndex } from "./search/JamOSSearchIndex.js";
-import { JamOSWebSearchCardRail, JAMOS_SEARCH_TX_EFFECT } from "./web/search-card-rail/JamOSWebSearchCardRail.js?v=vertical-layout-3";
+import { JamOSWebSearchCardRail, JAMOS_SEARCH_TX_EFFECT } from "./web/search-card-rail/JamOSWebSearchCardRail.js?v=search-repair-5";
 // Pass 69.19: web badge animation is atlas-owned, not direct GIF-owned.
 // Legacy GIF imports intentionally removed from runtime badge ownership.
 import { VoxelCloudSystem } from "./VoxelClouds.js";
@@ -22883,6 +22883,7 @@ let maskCard = null;
 let rail = null;
 let webSearchCardRail = null;
 let webSearchPresentationSnapshot = null;
+let webSearchPendingRestore = null;
 let systemOverviewOverlay = null;
 let mobileZenithExpander = null;
 let desktopZenithExpander = null;
@@ -26917,6 +26918,21 @@ catch { }
 // PASS69.477 — Web Search Card Rail migration boundary.
 // Search state remains renderer-neutral; this adapter owns browser routing,
 // the established Web CardRail focus target, and finite presentation handoff.
+function focusWebSearchCardIndex(index, rowOverride) {
+    if (!rail || !rail.length)
+        return;
+    const target = THREE.MathUtils.clamp(Math.round(index), 0, rail.length - 1);
+    rail.setIndex(target);
+    if (layout === 'grid') {
+        const columns = Math.max(1, railOpts.gridCols);
+        scrollState.targetRow = Number.isInteger(rowOverride) ? rowOverride : Math.floor(target / columns);
+        computeRowBounds();
+        rail.setGridFocusIndex?.(target);
+        scrollState.currentWorldY = scrollState.targetWorldY;
+        rail.object3d.position.y = scrollState.currentWorldY;
+        scheduleWebVerticalVerification();
+    }
+}
 function executeWebSearchCardRailEffects(effects = []) {
     const handlers = Object.freeze({
         [JAMOS_SEARCH_TX_EFFECT.REQUEST_ROUTE]: (effect) => {
@@ -26936,7 +26952,7 @@ function executeWebSearchCardRailEffects(effects = []) {
             const index = Number(target.cardIndex);
             if (!Number.isInteger(index) || index < 0)
                 return;
-            rail?.setIndex?.(index);
+            focusWebSearchCardIndex(index);
         },
         [JAMOS_SEARCH_TX_EFFECT.SELECT_INDEX]: (effect) => {
             const target = effect?.target;
@@ -26945,7 +26961,7 @@ function executeWebSearchCardRailEffects(effects = []) {
             const index = Number(target.cardIndex);
             if (!Number.isInteger(index) || index < 0)
                 return;
-            rail?.setIndex?.(index);
+            focusWebSearchCardIndex(index);
             webSearchCardRail?.close?.('search-result-commit');
         },
     });
@@ -26956,6 +26972,9 @@ function acquireWebSearchCardRailPresentation(reason = 'search-open') {
     webSearchPresentationSnapshot = Object.freeze({
         railVisibility: rail?.object3d?.visible === false ? 'hidden' : 'visible',
         railRoute: String(route || router.route || 'home'),
+        railPath: String(router.path || route || 'home'),
+        railLayout: layout,
+        gridRow: scrollState.targetRow,
         railIndex: (() => {
             try { return Math.max(0, Math.round(Number(rail?.getFocusedIndex?.() ?? rail?.index ?? 0) || 0)); }
             catch { return 0; }
@@ -26992,30 +27011,79 @@ function acquireWebSearchCardRailPresentation(reason = 'search-open') {
     }
     catch { }
 }
-function beginWebSearchCardRailPresentationRelease(reason = 'search-close') {
-    const snapshot = webSearchPresentationSnapshot;
-    const releaseDisposition = String(reason || '') === 'search-result-commit' ? 'commit' : 'cancel';
-    if (releaseDisposition === 'cancel' && snapshot) {
-        try {
-            if (String(route || '') !== snapshot.railRoute)
-                router.go(snapshot.railRoute);
-        }
-        catch { }
-        try { rail?.setIndex?.(snapshot.railIndex); } catch { }
-    }
+function restoreWebSearchPresentation(snapshot) {
+    if (!snapshot)
+        return;
+    // A hash navigation is asynchronous. Apply the saved index and grid row
+    // only after the original route/subdirectory has actually been rebuilt.
+    if (snapshot.railLayout !== layout)
+        setLayout(snapshot.railLayout);
+    focusWebSearchCardIndex(snapshot.railIndex, snapshot.gridRow);
     try {
         if (rail?.object3d)
-            rail.object3d.visible = snapshot?.railVisibility !== 'hidden';
+            rail.object3d.visible = snapshot.railVisibility !== 'hidden';
     }
     catch { }
     try {
-        if (snapshot?.badgeStyle != null && badgeImg)
+        if (snapshot.badgeStyle != null && badgeImg)
             badgeImg.setAttribute('style', snapshot.badgeStyle);
         badgeDock?.animateToRoute?.(route, false);
     }
     catch { }
     try {
-        if (snapshot?.mediaPresentation === 'expanded')
+        if (snapshot.mediaPresentation === 'expanded')
+            window.mediaPlayer?.expandFromMini?.({ silent: true });
+    }
+    catch { }
+}
+function flushWebSearchPendingRestore(path) {
+    const snapshot = webSearchPendingRestore;
+    if (!snapshot || String(path) !== snapshot.railPath)
+        return;
+    webSearchPendingRestore = null;
+    restoreWebSearchPresentation(snapshot);
+    try {
+        jamosInputOwnershipDirector?.markDirty?.('web-search-restore-complete');
+        jamosInputOwnershipDirector?.syncIfDirty?.('web-search-restore-complete');
+    }
+    catch { }
+}
+function beginWebSearchCardRailPresentationRelease(reason = 'search-close') {
+    const snapshot = webSearchPresentationSnapshot;
+    if (!snapshot)
+        return;
+    if (String(reason || '') !== 'search-result-commit') {
+        const currentPath = String(router.path || route || 'home');
+        const requestedPath = String(window.location.hash || '').replace(/^#\/?/, '');
+        if (currentPath !== snapshot.railPath || requestedPath !== snapshot.railPath) {
+            // Cancel any pending preview and restore the original hash. The
+            // existing router path listener will reconcile the real card state.
+            webSearchPendingRestore = snapshot;
+            router.goPath(snapshot.railPath);
+            // A queued preview hash may not yet have changed router.path. In
+            // that case the original card collection is already available.
+            if (currentPath === snapshot.railPath)
+                flushWebSearchPendingRestore(currentPath);
+        }
+        else {
+            restoreWebSearchPresentation(snapshot);
+        }
+        return;
+    }
+    // Commit keeps the selected destination; do not restore the old row.
+    try {
+        if (rail?.object3d)
+            rail.object3d.visible = String(route) !== snapshot.railRoute || snapshot.railVisibility !== 'hidden';
+    }
+    catch { }
+    try {
+        if (snapshot.badgeStyle != null && badgeImg)
+            badgeImg.setAttribute('style', snapshot.badgeStyle);
+        badgeDock?.animateToRoute?.(route, false);
+    }
+    catch { }
+    try {
+        if (snapshot.mediaPresentation === 'expanded')
             window.mediaPlayer?.expandFromMini?.({ silent: true });
     }
     catch { }
@@ -27043,8 +27111,8 @@ function ensureWebSearchCardRail() {
         onPresentationReleased: (reason) => completeWebSearchCardRailPresentationRelease(reason),
         onSound: () => { try { sfx.playSelect(); } catch { } },
         canOpen: () => {
-            try { return !pass682IsImmersiveRuntimeMode(); }
-            catch { return true; }
+            try { return !pass682IsImmersiveRuntimeMode() && !webSearchPendingRestore; }
+            catch { return !webSearchPendingRestore; }
         },
     });
     try {
@@ -42243,6 +42311,7 @@ function get3DTimelineData() {
                         }
                     }
                     try {
+                        flushWebSearchPendingRestore(_path);
                         __syncMobileSystemOverviewOverlayUi();
                     }
                     catch { }
@@ -46676,7 +46745,7 @@ function ensureJamOSInputOwnershipDirectorInstalled() {
                 return false;
             } })(),
             searchCardRailOpen: (() => { try {
-                return webSearchCardRail ? webSearchCardRail.getLifecycleState?.() !== 'closed' : false;
+                return !!webSearchPendingRestore || (webSearchCardRail ? webSearchCardRail.getLifecycleState?.() !== 'closed' : false);
             }
             catch {
                 return false;
