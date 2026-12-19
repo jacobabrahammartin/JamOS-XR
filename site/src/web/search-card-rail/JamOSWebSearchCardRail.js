@@ -4,9 +4,9 @@
 // requestAnimationFrame, update(dt), tick, frame counter, elapsed-time sampler or interval.
 
 import { buildJamOSSearchLandingEntries, JAMOS_SEARCH_ENTRY_KIND } from '../../search/JamOSSearchIndex.js?v=section-search-7';
-import { JAMOS_SEARCH_INPUT_EVENT, JamOSSearchController } from '../../search/JamOSSearchController.js?v=section-search-7';
+import { JAMOS_SEARCH_INPUT_EVENT, JamOSSearchController } from '../../search/JamOSSearchController.js?v=search-selection-10';
 import { JAMOS_SEARCH_STATUS } from '../../search/JamOSSearchResolver.js?v=section-search-7';
-import { JAMOS_SEARCH_TX_EFFECT } from '../../search/JamOSSearchTransaction.js';
+import { JAMOS_SEARCH_TX_EFFECT, JAMOS_SEARCH_SELECTION_DISPOSITION } from '../../search/JamOSSearchTransaction.js?v=search-selection-10';
 import { JamOSVoiceSearchSession, VOICE_STATE } from './JamOSVoiceSearchSession.js?v=voice-search-6';
 import { resolveCenteredWindow, resolveWebSearchCardRailPose, resolveSearchDepthArch } from './WebSearchCardRailPoseResolver.js?v=spatial-search-9.1';
 import {
@@ -174,6 +174,7 @@ export class JamOSWebSearchCardRail {
         this.voiceError = '';
         this.keyboardPointerGestures = new Map();
         this.railPointerGestures = new Map();
+        this.railClickGesture = null;
         this.keyboardPage = KEYBOARD_PAGE.LETTERS;
         this.keyboardModifier = KEYBOARD_MODIFIER.BASE;
         this.keyDefinitions = new Map();
@@ -476,13 +477,14 @@ export class JamOSWebSearchCardRail {
             }
         }, { capture: true });
 
+        // #region Result activation: native click is the only activation authority.
+        // Pointer events only qualify taps vs. scroll gestures; the same click
+        // path handles touch, mouse, keyboard and assistive activation.
         this.railDeck.addEventListener('pointerdown', (event) => {
             const card = event.target?.closest?.('.jamos-search-result-card');
-            if (!card)
+            if (!card || !this.isOpen() || event.button !== 0)
                 return;
-            const index = Number(card.dataset.resultIndex);
-            this.activeResultIndex = Number.isInteger(index) ? index : 0;
-            this.updateResultSelectionVisuals();
+            this.railClickGesture = null;
             this.railPointerGestures.set(event.pointerId, Object.freeze({
                 status: 'tracking',
                 card,
@@ -501,54 +503,36 @@ export class JamOSWebSearchCardRail {
         this.railDeck.addEventListener('pointerup', (event) => {
             const gesture = this.railPointerGestures.get(event.pointerId);
             this.railPointerGestures.delete(event.pointerId);
-            const card = event.target?.closest?.('.jamos-search-result-card');
-            if (!gesture || gesture.status !== 'tracking' || card !== gesture.card)
+            if (!gesture)
                 return;
-            const index = Number(card.dataset.resultIndex);
-            const entry = this.visibleEntries[index];
-            if (!entry)
-                return;
-            this.activeResultIndex = Number.isInteger(index) ? index : 0;
-            this.updateResultSelectionVisuals();
-            this.voice.cancel();
-            this.controller.commitEntry(entry);
+            const card = document.elementFromPoint(event.clientX, event.clientY)?.closest?.('.jamos-search-result-card');
+            const qualified = gesture.status === 'tracking' && card === gesture.card
+                && Math.hypot(event.clientX - gesture.startX, event.clientY - gesture.startY) <= 14;
+            this.railClickGesture = Object.freeze({ card: gesture.card, status: qualified ? 'qualified' : 'cancelled' });
         });
-        this.railDeck.addEventListener('pointercancel', (event) => this.railPointerGestures.delete(event.pointerId));
+        this.railDeck.addEventListener('pointercancel', (event) => {
+            const gesture = this.railPointerGestures.get(event.pointerId);
+            this.railPointerGestures.delete(event.pointerId);
+            if (gesture)
+                this.railClickGesture = Object.freeze({ card: gesture.card, status: 'cancelled' });
+        });
         this.railDeck.addEventListener('focusin', (event) => {
             const card = event.target?.closest?.('.jamos-search-result-card');
-            if (!card)
+            if (!card?.matches(':focus-visible'))
                 return;
-            const index = Number(card.dataset.resultIndex);
-            this.activeResultIndex = Number.isInteger(index) ? index : 0;
-            this.updateResultSelectionVisuals();
+            this.highlightResultCard(card);
         });
         this.railDeck.addEventListener('click', (event) => {
-            // Pointer activation is resolved by the qualified pointer gesture above.
-            // detail===0 preserves keyboard/assistive/programmatic button activation
-            // without double-committing synthesized pointer clicks.
-            if (event.detail !== 0)
-                return;
             const card = event.target?.closest?.('.jamos-search-result-card');
-            if (!card)
+            const gesture = this.railClickGesture;
+            this.railClickGesture = null;
+            if (!card || !this.isOpen())
                 return;
-            const index = Number(card.dataset.resultIndex);
-            const entry = this.visibleEntries[index];
-            if (!entry)
+            if (event.detail !== 0 && gesture && (gesture.status !== 'qualified' || card !== gesture.card))
                 return;
-            this.activeResultIndex = Number.isInteger(index) ? index : 0;
-            this.updateResultSelectionVisuals();
-            this.voice.cancel();
-            this.controller.commitEntry(entry);
+            this.activateResultCard(card);
         });
-        this.railDeck.addEventListener('pointerover', (event) => {
-            if (event.pointerType === 'touch')
-                return;
-            const card = event.target?.closest?.('.jamos-search-result-card');
-            if (!card)
-                return;
-            this.activeResultIndex = Number(card.dataset.resultIndex) || 0;
-            this.updateResultSelectionVisuals();
-        });
+        // #endregion
 
         window.addEventListener('keydown', (event) => this.handlePhysicalKeyDown(event), { capture: true, signal: this.windowEvents.signal });
         window.addEventListener('keyup', (event) => this.handlePhysicalKeyUp(event), { capture: true, signal: this.windowEvents.signal });
@@ -975,6 +959,29 @@ export class JamOSWebSearchCardRail {
         this.revealSelectedResult();
     }
 
+    // #region Result selection
+    highlightResultCard(card) {
+        const index = Number(card?.dataset?.resultIndex);
+        const entry = Number.isInteger(index) ? this.visibleEntries[index] : null;
+        // Reject stale DOM buttons from a replaced query result list.
+        if (!entry || card.dataset.entryId !== entry.id)
+            return null;
+        this.activeResultIndex = index;
+        this.updateResultSelectionVisuals();
+        return entry;
+    }
+
+    activateResultCard(card) {
+        if (!this.isOpen())
+            return null;
+        const entry = this.highlightResultCard(card);
+        if (!entry)
+            return null;
+        this.voice.cancel();
+        this.onSound('navigate');
+        return this.controller.selectEntry(entry);
+    }
+
     updateResultSelectionVisuals() {
         const cards = this.railDeck.querySelectorAll('.jamos-search-result-card');
         cards.forEach((card, index) => {
@@ -1014,6 +1021,8 @@ export class JamOSWebSearchCardRail {
         this.updateResultSelectionVisuals();
         this.revealSelectedResult();
     }
+
+    // #endregion
 
     commitActiveResult() {
         this.voice.cancel();
@@ -1129,8 +1138,13 @@ export class JamOSWebSearchCardRail {
             return;
         }
         const focusedButton = document.activeElement?.closest?.('button');
-        if (focusedButton && this.root.contains(focusedButton) && (event.key === 'Enter' || event.key === ' '))
-            return; // Native button click; key activation is handled exactly once.
+        if (focusedButton && this.root.contains(focusedButton) && (event.key === 'Enter' || event.key === ' ')) {
+            if (event.key === 'Enter' && focusedButton.matches('.jamos-search-result-card')) {
+                event.preventDefault();
+                if (this.highlightResultCard(focusedButton)) this.commitActiveResult();
+            }
+            return; // Space/native activation selects; Enter explicitly confirms a result.
+        }
         if (shortcut)
             return;
         const source = { kind: 'physical-keyboard' };
@@ -1191,6 +1205,7 @@ export class JamOSWebSearchCardRail {
         this.keyboard.querySelectorAll('.jamos-search-key.is-pressed').forEach((keyEl) => keyEl.classList.remove('is-pressed'));
         this.keyboardPointerGestures.clear();
         this.railPointerGestures.clear();
+        this.railClickGesture = null;
     }
 
     notifyRouteReady(route) {
@@ -1207,6 +1222,8 @@ export class JamOSWebSearchCardRail {
             voiceState: this.voiceState,
             voiceError: this.voiceError,
             query: this.controller.getQuery(),
+            activeResultIndex: this.activeResultIndex,
+            selectedEntryId: this.visibleEntries[this.activeResultIndex]?.id ?? null,
             keyboardProfile: this.root.dataset.keyboardProfile,
             keyboardPage: this.keyboardPage,
             keyboardModifier: this.keyboardModifier,
@@ -1248,6 +1265,6 @@ export class JamOSWebSearchCardRail {
     }
 }
 
-export { JAMOS_SEARCH_TX_EFFECT };
+export { JAMOS_SEARCH_TX_EFFECT, JAMOS_SEARCH_SELECTION_DISPOSITION };
 
 
