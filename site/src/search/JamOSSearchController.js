@@ -14,9 +14,19 @@ export const JAMOS_SEARCH_INPUT_EVENT = Object.freeze({
     CANCEL: 'cancel',
 });
 
+// Keep user-perceived characters intact, including composed Unicode text.
+const GRAPHEME_SEGMENTER = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }) : null;
+function removeLastCharacter(query) {
+    if (!query)
+        return query;
+    if (!GRAPHEME_SEGMENTER)
+        return Array.from(query).slice(0, -1).join('');
+    const segment = GRAPHEME_SEGMENTER.segment(query).containing(query.length - 1);
+    return query.slice(0, segment?.index ?? query.length - 1);
+}
 const QUERY_REDUCERS = Object.freeze({
     [JAMOS_SEARCH_INPUT_EVENT.APPEND]: (query, event) => `${query}${String(event.value ?? '')}`,
-    [JAMOS_SEARCH_INPUT_EVENT.BACKSPACE]: (query) => query.slice(0, -1),
+    [JAMOS_SEARCH_INPUT_EVENT.BACKSPACE]: (query) => removeLastCharacter(query),
     [JAMOS_SEARCH_INPUT_EVENT.CLEAR]: () => '',
     [JAMOS_SEARCH_INPUT_EVENT.REPLACE]: (_query, event) => String(event.value ?? ''),
 });
