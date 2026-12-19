@@ -7,6 +7,7 @@ import {
 } from '../site/src/search/JamOSSearchIndex.js';
 import { JamOSSearchResolver } from '../site/src/search/JamOSSearchResolver.js';
 import { JamOSSearchController, JAMOS_SEARCH_INPUT_EVENT as I } from '../site/src/search/JamOSSearchController.js';
+import { JAMOS_SEARCH_SELECTION_DISPOSITION as D, JAMOS_SEARCH_TX_EVENT as E } from '../site/src/search/JamOSSearchTransaction.js?v=search-selection-10';
 import { JamOSWebSearchCardRail } from '../site/src/web/search-card-rail/JamOSWebSearchCardRail.js';
 import { JamOSVoiceSearchSession } from '../site/src/web/search-card-rail/JamOSVoiceSearchSession.js';
 
@@ -133,4 +134,77 @@ test('voice result uses the same authoritative section resolver', () => {
     assert.equal(controller.getResolution().entry.id, section('skills').id);
     assert.equal(controller.getResolution().source.kind,'voice');
     assert.equal(voice.state,'complete');
+});
+
+test('explicit section click commits the background route without dismissing search; Enter confirms', () => {
+    let route = 'about';
+    const effects = [];
+    const controller = new JamOSSearchController(all, { getActiveRoute: () => route, onEffects: batch => effects.push(...batch) });
+    const chosen = section('skills');
+    const result = controller.selectEntry(chosen);
+    assert.equal(result.accepted, true);
+    assert.equal(result.eventType, E.ENTRY_ACTIVATED);
+    assert.equal(effects.length, 1);
+    assert.equal(effects[0].type, 'request-route');
+    assert.equal(effects[0].disposition, D.RETAIN_SEARCH);
+    assert.equal(effects[0].target.entryId, chosen.id);
+    assert.equal(controller.getQuery(), '');
+    route = 'skills';
+    controller.notifyRouteReady(route);
+    assert.deepEqual(effects.slice(1).map(effect => effect.type), ['focus-index', 'select-index']);
+    assert.ok(effects.every(effect => effect.disposition === D.RETAIN_SEARCH));
+    const next = cards.find(entry => entry.route === 'skills' && entry.cardIndex > 0);
+    assert.equal(controller.selectEntry(next).accepted, true);
+    assert.equal(effects.at(-1).target.cardIndex, next.cardIndex);
+    assert.equal(effects.at(-1).disposition, D.RETAIN_SEARCH);
+    assert.equal(controller.commitEntry(next).accepted, true);
+    assert.equal(effects.at(-1).type, 'select-index');
+    assert.equal(effects.at(-1).disposition, D.CLOSE_SEARCH);
+});
+
+test('rapid clicks supersede stale route-ready events and retain exact latest card', () => {
+    let active = 'projects';
+    const effects = [];
+    const controller = new JamOSSearchController(all, { getActiveRoute: () => active, onEffects: batch => effects.push(...batch) });
+    controller.selectEntry(section('skills'));
+    active = ''; // hash navigation is pending: a new root destination must be requested.
+    const target = cards.find(entry => entry.route === 'projects' && entry.cardIndex > 0);
+    controller.selectEntry(target);
+    assert.deepEqual(effects.map(effect => effect.target.route), ['skills', 'projects']);
+    assert.ok(effects[1].transactionRevision > effects[0].transactionRevision);
+    assert.equal(controller.notifyRouteReady('skills').accepted, false);
+    active = 'projects';
+    assert.equal(controller.notifyRouteReady('projects').accepted, true);
+    assert.equal(effects.at(-1).target.entryId, target.id);
+    assert.equal(effects.at(-1).target.cardIndex, target.cardIndex);
+    assert.equal(effects.at(-1).disposition, D.RETAIN_SEARCH);
+    assert.equal(controller.notifyRouteReady('projects').accepted, false);
+});
+
+test('click highlights exactly the activated miniature and rejects a stale result node', () => {
+    const entries = sections.filter(entry => entry.landing);
+    const selected = [];
+    const buttons = entries.map((entry,index) => ({
+        dataset: {entryId: entry.id, resultIndex: String(index)},
+        active: false, aria: '',
+        classList: {toggle(_name, value) {buttons[index].active = value;}},
+        setAttribute(name, value) {assert.equal(name, 'aria-current');this.aria = value;},
+    }));
+    const view = Object.assign(Object.create(JamOSWebSearchCardRail.prototype), {
+        visibleEntries: entries, activeResultIndex: 0, isOpen: () => true,
+        railDeck: {querySelectorAll: () => buttons},
+        voice: {cancel() {}}, onSound() {},
+        controller: {selectEntry(entry) {selected.push(entry.id);return entry;}},
+    });
+    view.updateResultSelectionVisuals();
+    assert.equal(buttons[0].active,true);
+    assert.equal(view.activateResultCard(buttons[3]).id,entries[3].id);
+    assert.equal(view.activeResultIndex,3);
+    assert.deepEqual(buttons.map(button => button.active),[false,false,false,true,false]);
+    assert.equal(buttons[3].aria,'true');
+    assert.equal(view.activateResultCard({dataset:{resultIndex:'0',entryId:'stale'}}),null);
+    assert.equal(view.activeResultIndex,3);
+    assert.deepEqual(selected,[entries[3].id]);
+    assert.equal(view.activateResultCard(buttons[1]).id,entries[1].id);
+    assert.deepEqual(buttons.map(button => button.active),[false,true,false,false,false]);
 });
