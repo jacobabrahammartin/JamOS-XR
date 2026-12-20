@@ -638,7 +638,9 @@ export class JamOSWebSearchCardRail {
                 centerX = px + inlineOffset;
         }
         const visibleBottom = top + width * BADGE_VISIBLE_BOTTOM_RATIO;
-        const compactLandscape = window.matchMedia('(orientation: landscape) and (max-height: 480px) and (pointer: coarse)').matches;
+        const aboutLandscape = document.documentElement.dataset.jamosAboutWebLayout === 'active'
+            && window.innerWidth > window.innerHeight;
+        const compactLandscape = aboutLandscape || window.matchMedia('(orientation: landscape) and (max-height: 480px) and (pointer: coarse)').matches;
         const size = this.activator.offsetWidth || 38;
         // Compact landscape has room beside the badge. Keep the search
         // target out of the vertical card-title and navigation stack.

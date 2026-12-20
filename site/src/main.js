@@ -33,7 +33,8 @@ import badgeGifUrl from "./3dgifmaker82186.gif.js";
 import { XRJamosBadgePresenter } from "./XRJamosBadgePresenter.js";
 import { XRBadgeScaleAnimationController } from "./xr/badge/XRBadgeScaleAnimationController.js";
 import { JamOSXRPerformanceHotPath } from "./JamOSXRPerformanceHotPath.js";
-import { CardRail } from "./CardRail.js?v=search-selection-10";
+import { CardRail } from "./CardRail.js?v=about-layout-13";
+import { usesAboutWebLayout, resolveAboutLayout, fitAboutTimelineScale, fitAboutProjectedCard } from "./web/about/JamOSAboutLayout.js?v=about-layout-13";
 import { ReverseDockElevator } from "./ReverseDockElevator.js";
 import { MobileZenithExpander } from "./MobileZenithExpander.js";
 import { DesktopZenithExpander } from "./DesktopZenithExpander.js";
@@ -42,7 +43,7 @@ import { AgentScanningShield } from "./systems/AgentScanningShield.js";
 import { Router, isHome } from "./router.js";
 import { SECTIONS } from "./sections.js";
 import { buildJamOSSearchCardIndex, buildJamOSSearchSectionIndex } from "./search/JamOSSearchIndex.js?v=section-search-7";
-import { JamOSWebSearchCardRail, JAMOS_SEARCH_TX_EFFECT, JAMOS_SEARCH_SELECTION_DISPOSITION } from "./web/search-card-rail/JamOSWebSearchCardRail.js?v=workspace-12";
+import { JamOSWebSearchCardRail, JAMOS_SEARCH_TX_EFFECT, JAMOS_SEARCH_SELECTION_DISPOSITION } from "./web/search-card-rail/JamOSWebSearchCardRail.js?v=about-layout-13";
 // Pass 69.19: web badge animation is atlas-owned, not direct GIF-owned.
 // Legacy GIF imports intentionally removed from runtime badge ownership.
 import { VoxelCloudSystem } from "./VoxelClouds.js";
@@ -21035,13 +21036,15 @@ class TimelineOverlay {
         return compactMobile ? 184 : (isMobile ? 196 : 200);
     }
     resetAdaptiveTimelineCardVars() {
-        const stationWidth = this.getBaseTimelineStationWidthPx();
+        this.root.style.setProperty("--tl-fit-scale", "1");
+        const aboutFit = this.root.dataset.jamosAboutFit === "active";
+        const stationWidth = aboutFit ? Math.max(224, this.getBaseTimelineStationWidthPx()) : this.getBaseTimelineStationWidthPx();
         const cardWidth = Math.max(120, stationWidth - 20);
         this.root.style.setProperty("--tl-station-width", `${stationWidth}px`);
         this.root.style.setProperty("--tl-card-width", `${cardWidth}px`);
         this.root.style.setProperty("--tl-card-pad", isMobile ? "7px" : "8px");
-        this.root.style.setProperty("--tl-work-gap", "10px");
-        this.root.style.setProperty("--tl-edu-gap", "20px");
+        this.root.style.setProperty("--tl-work-gap", aboutFit ? "8px" : "10px");
+        this.root.style.setProperty("--tl-edu-gap", aboutFit ? "12px" : "20px");
         this.root.style.setProperty("--tl-connector", "22px");
         this.root.style.setProperty("--tl-title-font", "9.5px");
         this.root.style.setProperty("--tl-org-font", "8px");
@@ -21049,7 +21052,60 @@ class TimelineOverlay {
         this.root.style.setProperty("--tl-bullets-font", "8px");
         this.root.style.setProperty("--tl-bullet-gap", "2px");
     }
+    // #region Flat-web About timeline fitting (all year cards measured; no per-frame reads)
+    applyAboutLayout(bands, { fit = true } = {}) {
+        if (!bands) return;
+        const changed = this.root.dataset.jamosAboutFit !== "active"
+            || Math.abs(this.topPx - bands.timelineTop) > 0.25
+            || Math.abs(this.heightPx - bands.timelineHeight) > 0.25;
+        this.root.dataset.jamosAboutFit = "active";
+        this.topPx = bands.timelineTop;
+        this.bottomPx = null;
+        this.heightPx = bands.timelineHeight;
+        this.scrollBarOffsetY = 0;
+        this.contentOffsetY = 0;
+        this.scale = 1;
+        if (this.track) this.track.style.transform = "none";
+        if (changed && this.inner) this.inner.style.transform = "none";
+        if (this.visible && changed) {
+            this.root.style.top = `${this.topPx}px`;
+            this.root.style.bottom = "auto";
+            this.root.style.height = `${this.heightPx}px`;
+        }
+        if (fit && changed && this.visible) this.scheduleMobileTimelineCardFit(50);
+    }
+    fitAboutTimelineCards() {
+        if (!this.visible || this.root.dataset.jamosAboutFit !== "active") return;
+        this.resetAdaptiveTimelineCardVars();
+        const cards = Array.from(this.inner.querySelectorAll(".tl-card"));
+        if (!cards.length) return;
+        // Offset dimensions are unaffected by the existing hover/PS2 transforms.
+        // Measure collapsed years too, so opening another year cannot crop content.
+        const workExtent = Math.max(0, ...cards.filter(c => c.classList.contains("is-work")).map(c => c.offsetHeight + 8));
+        const educationExtent = Math.max(0, ...cards.filter(c => c.classList.contains("is-education")).map(c => c.offsetHeight + 12));
+        const { scale: factor, spineShift } = fitAboutTimelineScale({
+            height: this.heightPx, workExtent, educationExtent,
+            hoverScale: 1.10, maxScale: isMobile ? 0.78 : 0.92,
+        });
+        const base = Math.max(224, this.getBaseTimelineStationWidthPx());
+        const variables = {
+            "station-width": base, "card-width": Math.max(120, base - 20),
+            "card-pad": isMobile ? 7 : 8, "work-gap": 8, "edu-gap": 12,
+            "connector": 12, "title-font": 9.5, "org-font": 8,
+            "dates-font": 8, "bullets-font": 8, "bullet-gap": 2,
+        };
+        this.root.style.setProperty("--tl-fit-scale", String(factor));
+        Object.entries(variables).forEach(([key, value]) =>
+            this.root.style.setProperty(`--tl-${key}`, `${value * factor}px`));
+        this.inner.style.transform = `translateY(${spineShift.toFixed(2)}px)`;
+        this.root.dataset.jamosAboutTimelineScale = factor.toFixed(3);
+    }
+    // #endregion
     fitMobileTimelineCardsIfNeeded() {
+        if (this.root.dataset.jamosAboutFit === "active") {
+            this.fitAboutTimelineCards();
+            return;
+        }
         this.resetAdaptiveTimelineCardVars();
         if (!isMobile || !this.visible)
             return;
@@ -21087,7 +21143,7 @@ class TimelineOverlay {
         }
     }
     scheduleMobileTimelineCardFit(delayMs = 0) {
-        if (!isMobile)
+        if (!isMobile && this.root.dataset.jamosAboutFit !== "active")
             return;
         if (this.adaptiveFitTimeout) {
             clearTimeout(this.adaptiveFitTimeout);
@@ -21117,6 +21173,22 @@ class TimelineOverlay {
         return this.topPx + (h / 2);
     }
     refreshResponsiveLayout(rebuildCss = false) {
+        const aboutBands = getAboutWebBands();
+        if (aboutBands) {
+            this.applyAboutLayout(aboutBands, { fit: false });
+            if (rebuildCss && this.cssTag) {
+                this.cssTag.remove();
+                this.cssTag = null;
+            }
+            if (!this.visible) {
+                this.root.style.top = `${this.spineCenterPx}px`;
+                this.root.style.bottom = "auto";
+                this.root.style.height = "0px";
+            }
+            return;
+        }
+        delete this.root.dataset.jamosAboutFit;
+        delete this.root.dataset.jamosAboutTimelineScale;
         if (isMobile) {
             const vh = Math.max(320, window.innerHeight | 0);
             const vw = Math.max(480, window.innerWidth | 0);
@@ -21265,6 +21337,33 @@ class TimelineOverlay {
         transform: translateY(-50%); z-index: 0;
       }
 
+      /* Flat-web About uses physical scaled metrics: no transform-generated
+         phantom horizontal scroll range and no fixed bottom clipping. */
+      #timeline-ui[data-jamos-about-fit="active"] .timeline-inner {
+        box-sizing: border-box; padding: 0 calc(12px * var(--tl-fit-scale)); transform: none;
+      }
+      #timeline-ui[data-jamos-about-fit="active"] .tl-year-marker { width: calc(50px * var(--tl-fit-scale)); }
+      #timeline-ui[data-jamos-about-fit="active"] .tl-year-pill {
+        font-size: calc(10px * var(--tl-fit-scale));
+        padding: calc(2px * var(--tl-fit-scale)) calc(8px * var(--tl-fit-scale));
+        border-width: calc(2px * var(--tl-fit-scale));
+      }
+      #timeline-ui[data-jamos-about-fit="active"] .tl-node {
+        width: calc(8px * var(--tl-fit-scale)); height: calc(8px * var(--tl-fit-scale));
+        border-width: calc(2px * var(--tl-fit-scale));
+      }
+      #timeline-ui[data-jamos-about-fit="active"] .tl-card {
+        border-width: calc(1px * var(--tl-fit-scale));
+        border-radius: calc(6px * var(--tl-fit-scale));
+        font-size: calc(9px * var(--tl-fit-scale));
+      }
+      #timeline-ui[data-jamos-about-fit="active"] .tl-title,
+      #timeline-ui[data-jamos-about-fit="active"] .tl-dates { margin-bottom: calc(4px * var(--tl-fit-scale)); }
+      #timeline-ui[data-jamos-about-fit="active"] .tl-org { margin-bottom: calc(2px * var(--tl-fit-scale)); }
+      #timeline-ui[data-jamos-about-fit="active"] .tl-bullets { padding-left: calc(10px * var(--tl-fit-scale)); }
+      #timeline-ui[data-jamos-about-fit="active"] .tl-station:not(.collapsed) {
+        margin-left: calc(var(--tl-nudge-x, 0px) * var(--tl-fit-scale)) !important;
+      }
       #timeline-ui .timeline-track:hover { scrollbar-color: #78c8ff transparent; }
       #timeline-ui .timeline-track::-webkit-scrollbar { height: 6px; background: transparent; }
       #timeline-ui .timeline-track::-webkit-scrollbar-track { background: transparent; margin: 0 20px; }
@@ -21426,6 +21525,7 @@ class TimelineOverlay {
             station.setAttribute("data-year", item.yearPill);
             if (item.nudgeX && item.nudgeX !== 0) {
                 station.style.marginLeft = `${item.nudgeX * 110}px`;
+                station.style.setProperty("--tl-nudge-x", station.style.marginLeft);
             }
             // Default all to collapsed, we will handle 2025 opening in setVisible
             station.classList.add("collapsed");
@@ -21632,8 +21732,13 @@ class TimelineOverlay {
         this.track.scrollLeft = max * p;
     }
     setVisible(v) {
+        const wasAboutProfile = this.root.dataset.jamosAboutFit === "active";
+        const aboutEntry = v && isAboutWebLayoutActive();
+        // Retain the outgoing bounded pose until the authored exit completes.
+        // Enter from the collapsed spine, rather than jumping immediately to full height.
+        this.visible = aboutEntry && !this.visible ? false : v;
+        if (v || !wasAboutProfile) this.refreshResponsiveLayout();
         this.visible = v;
-        this.refreshResponsiveLayout();
         // Clear any pending animations
         if (this.introTimeout) {
             clearTimeout(this.introTimeout);
@@ -21667,8 +21772,9 @@ class TimelineOverlay {
                 stations2025.forEach(el => el.classList.remove("collapsed"));
                 this.scheduleMobileTimelineCardFit(30);
             }, 150); // Small delay to let container appear first
+            if (aboutEntry) this.fitAboutTimelineCards();
             this.scheduleMobileTimelineCardFit(30);
-            if (rail)
+            if (rail && !aboutEntry)
                 rail.object3d.position.y = this.safeRailYWhenVisible;
         }
         else {
@@ -21685,12 +21791,17 @@ class TimelineOverlay {
             }
             this.root.style.opacity = "0";
             this.root.style.pointerEvents = "none";
-            this.resetAdaptiveTimelineCardVars();
-            if (rail)
+            if (!wasAboutProfile) this.resetAdaptiveTimelineCardVars();
+            if (rail && !wasAboutProfile)
                 rail.object3d.position.y = railPose.y;
             // 3. Hide display after transitions finish
             this.animationTimeout = window.setTimeout(() => {
                 this.root.style.display = "none";
+                if (wasAboutProfile) {
+                    delete this.root.dataset.jamosAboutFit;
+                    delete this.root.dataset.jamosAboutTimelineScale;
+                    this.resetAdaptiveTimelineCardVars();
+                }
             }, 800);
         }
     }
@@ -22092,7 +22203,13 @@ class BadgeDockAnimator {
             // Normal desktop stacking order.
             badgeImg.style.zIndex = "";
         }
-        if (r === "about") {
+        const aboutBands = r === "about" ? getAboutWebBands() : null;
+        if (aboutBands && !isSystemOverviewOverlay) {
+            targetY = aboutBands.badgeTop;
+            targetW = aboutBands.badgeWidth;
+            activeOffset = 0;
+        }
+        else if (r === "about") {
             const { topPx } = timelineUI.getTopAndHeight();
             // A. Force Y down slightly to clear timeline if needed in Rail mode
             if (layout !== "grid") {
@@ -24326,6 +24443,7 @@ function ensureZenithExpanders(_activeRoute) {
             __scheduleGridZenithMediaReconcile([48, 140, 320, 680, 1040, 1380]);
             __scheduleMobileZenithAuxUiSync([0, 48, 140, 320, 680, 1040, 1380]);
             __endZenithTransitionLock();
+            if (isAboutWebLayoutActive()) scheduleWebVerticalVerification();
         },
     };
     if (!mobileZenithExpander) {
@@ -27202,6 +27320,7 @@ function buildRailForRoute(r) {
         lastBrowserCardRailRebuildMode: pass682CurrentMode(),
     };
     try {
+        syncAboutWebOwnership();
         const spec = SECTIONS[r];
         if (!spec || !Array.isArray(spec.items))
             throw new Error(`SECTIONS["${r}"] missing or invalid`);
@@ -31753,6 +31872,7 @@ gCards
     if (!rail)
         return;
     rail.setScale(v);
+    if (isAboutWebLayoutActive()) scheduleWebVerticalVerification();
     saveLocal();
 });
 gCards
@@ -34547,9 +34667,102 @@ const webVerticalProjectionScratch = new THREE.Vector3();
 const webVerticalWorldScratch = new THREE.Vector3();
 let webVerticalVerifyTimer = 0;
 
+// #region About flat-web layout adapter
+function isAboutWebLayoutActive() {
+    return usesAboutWebLayout({
+        route, immersive: xrModeGate.isXR(), xrBrowser: isXRBrowserWebSurfacePolicyActive(),
+    });
+}
+function getAboutWebBands(mode) {
+    if (!isAboutWebLayoutActive()) return null;
+    // Use the layout viewport, not transformed client rectangles during the
+    // finite fullscreen animation. Fixed chrome dimensions are intrinsic.
+    const width = window.innerWidth;
+    const height = window.innerHeight;
+    const viewport = { width, height, top: 0, bottom: height };
+    const elementBottom = (el, minimumHeight = 0) => {
+        if (!el || el.style.display === "none") return 0;
+        return (Number.parseFloat(el.style.top) || el.offsetTop || 0) + Math.max(minimumHeight, el.offsetHeight);
+    };
+    const media = document.getElementById("media-player-root");
+    const playlist = document.getElementById("playlist-ui-root");
+    const temporaryMediaOverlay = media?.dataset.mpState === "expanded" || playlist?.classList.contains("expanded");
+    const compactAudio = media?.querySelector(".mp-mini-controls");
+    const audioBottom = media ? (Number.parseFloat(media.style.top) || media.offsetTop || 0)
+        + (compactAudio?.offsetHeight || 22) : 24;
+    const titleBottom = temporaryMediaOverlay ? (shouldUseDomMobileSizing() ? 66 : 76) : elementBottom(titleEl, 21);
+    const headerBottom = Math.max(24, titleBottom, audioBottom, elementBottom(a11yBtn), elementBottom(opsBtn));
+    // At construction the TimelineOverlay precedes the route/layout variables.
+    // Use the current layout when initialized, otherwise the native rail profile.
+    let resolvedMode = mode;
+    try { resolvedMode = resolvedMode || layout; } catch { resolvedMode = "rail"; }
+    const mobile = shouldUseDomMobileSizing();
+    let widthPreference = mobile ? (resolvedMode === "grid" ? 112 : 132) : (resolvedMode === "grid" ? 190 : 230);
+    try {
+        widthPreference = mobile
+            ? (resolvedMode === "grid" ? MOBILE_BADGE_LOCK.grid.width : MOBILE_BADGE_LOCK.rail.width)
+            : Math.max(190, Math.min(280, (resolvedMode === "grid" ? badgeParams.gridWidth * 2 : badgeParams.railWidth) * 0.72));
+    } catch { /* construction-time fallback */ }
+    return resolveAboutLayout({
+        width, height, headerBottom, hudTop: getWebRailHudBoundary(viewport),
+        mobile, fullscreen: document.fullscreenElement === document.documentElement,
+        mode: resolvedMode, badgeWidth: widthPreference,
+        searchHeight: document.getElementById("jamos-search-card-rail-open")?.offsetHeight || 32,
+    });
+}
+function syncAboutWebOwnership() {
+    const active = isAboutWebLayoutActive();
+    if (active) document.documentElement.dataset.jamosAboutWebLayout = "active";
+    else {
+        delete document.documentElement.dataset.jamosAboutWebLayout;
+        rail?.setAboutWebPresentationFactor?.(1);
+    }
+    return active;
+}
+function solveAboutWebFrameY(mode, row, viewport, dimensions, uv) {
+    const bands = getAboutWebBands(mode);
+    if (!bands) return null;
+    syncAboutWebOwnership();
+    timelineUI.applyAboutLayout(bands);
+    const gridMode = mode === "grid";
+    const authoredScale = rail.getAuthoredCardScale?.() ?? railOpts.scale;
+    const scale = gridMode ? authoredScale * rail.gridScale : Math.max(0.45, authoredScale);
+    const bottom = dimensions.height * (Math.min(uv.v0, uv.v1) - 0.5) * scale;
+    const top = dimensions.height * (Math.max(uv.v0, uv.v1) - 0.5) * scale;
+    const left = dimensions.width * (Math.min(uv.u0, uv.u1) - 0.5) * scale;
+    const right = dimensions.width * (Math.max(uv.u0, uv.u1) - 0.5) * scale;
+    const centerOffset = gridMode ? getGridOffsetForState() - row * getGridRowHeight() : 0;
+    const { x, y, z } = rail.object3d.position;
+    const cardZ = z - (gridMode ? row * (rail.gridZStep || 0) : 0);
+    const project = (factor, rootY) => {
+        const yTop = rootY + centerOffset + top * factor;
+        const yBottom = rootY + centerOffset + bottom * factor;
+        const topPx = projectWebVerticalPoint(x, yTop, cardZ, viewport);
+        const bottomPx = projectWebVerticalPoint(x, yBottom, cardZ, viewport);
+        const projectX = (px, py) => {
+            webVerticalProjectionScratch.set(px, py, cardZ);
+            rail.object3d.parent?.localToWorld(webVerticalProjectionScratch);
+            webVerticalProjectionScratch.project(camera);
+            return (webVerticalProjectionScratch.x + 1) * viewport.width * 0.5;
+        };
+        // Landscape grid keeps all columns inside the viewport, using exactly
+        // the CardRail stride authority (including the authored Gap X).
+        const halfGridSpan = gridMode && bands.sideSearch
+            ? Math.max(0, rail.gridCols - 1) * rail.getGridStrideX(factor) * 0.5 : 0;
+        const x0 = Math.min(projectX(x + left * factor - halfGridSpan, yTop), projectX(x + left * factor - halfGridSpan, yBottom));
+        const x1 = Math.max(projectX(x + right * factor + halfGridSpan, yTop), projectX(x + right * factor + halfGridSpan, yBottom));
+        return { top: topPx, bottom: bottomPx, width: x1 - x0 };
+    };
+    const previousFactor = rail.getAboutWebPresentationFactor?.() ?? 1;
+    const result = fitAboutProjectedCard({ bands, rootY: y, project });
+    if (!result) return null;
+    rail.setAboutWebPresentationFactor?.(result.factor);
+    return { ...result, scaleChanged: Math.abs(previousFactor - result.factor) > 0.003, bands };
+}
+// #endregion
 function usesBrowserVerticalLayout() {
     return !xrModeGate.isXR() && !isXRBrowserWebSurfacePolicyActive()
-        && route !== "about" && (layout === "rail" || layout === "grid");
+        && (layout === "rail" || layout === "grid");
 }
 function getWebRailHudBoundary(viewport) {
     const mobile = shouldUseDomMobileSizing();
@@ -34583,7 +34796,8 @@ function projectWebVerticalPoint(x, y, z, viewport) {
 function solveWebFrameY(mode, row = 0) {
     if (!usesBrowserVerticalLayout() || !rail || !rail.length)
         return null;
-    const viewport = getRendererRect();
+    const about = isAboutWebLayoutActive();
+    const viewport = about ? { width: window.innerWidth, height: window.innerHeight, top: 0, bottom: window.innerHeight } : getRendererRect();
     if (viewport.height <= 0)
         return null;
     // Three.js does not update the inverse camera matrix merely by setting its
@@ -34593,6 +34807,7 @@ function solveWebFrameY(mode, row = 0) {
     const uv = rail.getCardFrameUvRect?.();
     if (!uv || !Number.isFinite(dimensions?.height))
         return null;
+    if (about) return solveAboutWebFrameY(mode, row, viewport, dimensions, uv);
     const gridMode = mode === "grid";
     const scale = railOpts.scale * (gridMode ? rail.gridScale : 1);
     const bottomLocal = dimensions.height * (Math.min(uv.v0, uv.v1) - 0.5) * scale;
@@ -34617,6 +34832,8 @@ function solveWebFrameY(mode, row = 0) {
 }
 function getAlignedWebBadgeWidth(width) {
     try {
+        const about = getAboutWebBands();
+        if (about) return about.badgeWidth;
         if (!usesBrowserVerticalLayout() || !rail || rail.isZenithExpanded?.() || webSearchCardRail?.isOpen?.())
             return width;
         const viewport = getRendererRect();
@@ -34635,9 +34852,10 @@ function getAlignedWebBadgeWidth(width) {
     }
 }
 function getAlignedWebBadgeTop(width, fallbackTop) {
-    // Normal flat web routes only. Preserve the About timeline, immersive
-    // presenters, and the dedicated search/overview/zenith animation owners.
+    // Keep immersive, search/overview/zenith presentation ownership independent.
     try {
+        const about = getAboutWebBands();
+        if (about) return about.badgeTop;
         if (!usesBrowserVerticalLayout() || !rail || !Number.isFinite(width)
             || rail.isZenithExpanded?.() || webSearchCardRail?.isOpen?.())
             return fallbackTop;
@@ -34661,7 +34879,7 @@ function getAlignedWebBadgeTop(width, fallbackTop) {
         return fallbackTop;
     }
 }
-function scheduleWebVerticalVerification() {
+function scheduleWebVerticalVerification(retry = 0) {
     clearTimeout(webVerticalVerifyTimer);
     if (!usesBrowserVerticalLayout())
         return;
@@ -34680,6 +34898,16 @@ function scheduleWebVerticalVerification() {
         const expected = solveWebFrameY(layout, layout === "grid" ? scrollState.targetRow : 0);
         if (!expected)
             return;
+        if (expected.scaleChanged || (expected.bands && Math.abs(rail.object3d.position.y - expected.rootY) > 0.05)) {
+            // Do not sample the previous card size while the authored damping settles.
+            rail.object3d.position.y = expected.rootY;
+            scrollState.currentWorldY = expected.rootY;
+            scrollState.targetWorldY = expected.rootY;
+            badgeDock.animateToRoute(route, true);
+            webSearchCardRail?.syncActivatorAnchor?.();
+            if (retry < 1) scheduleWebVerticalVerification(retry + 1);
+            return;
+        }
         const index = layout === "grid"
             ? Math.min(rail.length - 1, scrollState.targetRow * Math.max(1, railOpts.gridCols))
             : Math.max(0, Math.min(rail.length - 1, Math.round(rail.index)));
@@ -34720,6 +34948,8 @@ function scheduleWebVerticalVerification() {
             frameTop: Math.round(rail.getCardFramePageRect?.(index, camera)?.rect?.y ?? expected.frameTop),
             badgeVisibleTop: Math.round(Number.parseFloat(badgeImg.style.top) + badgeImg.offsetWidth * WEB_BADGE_ALPHA_TOP),
             badgeVisibleBottom: Math.round(Number.parseFloat(badgeImg.style.top) + badgeImg.offsetWidth * WEB_BADGE_ALPHA_BOTTOM),
+            ...(expected.bands ? { aboutFactor: expected.factor, timelineTop: expected.bands.timelineTop,
+                timelineBottom: expected.bands.timelineBottom, identityBottom: expected.bands.identityBottom } : {}),
         });
     }, 1200);
 }
@@ -34728,7 +34958,8 @@ function getRailBaselineY() {
         return xrStageTuning.contentPlaneHeight + Number(xrStageTuning.immersiveRailYOffset || 0);
     }
     if (isAboutTimelineVisible()) {
-        return isMobile ? (railPose.y + getMobileRailLift()) : 0.5;
+        const projected = isAboutWebLayoutActive() ? solveWebFrameY("rail") : null;
+        return projected?.rootY ?? (isMobile ? (railPose.y + getMobileRailLift()) : 0.5);
     }
     const baseline = railPose.y + getMobileRailLift();
     return solveWebFrameY("rail")?.rootY ?? baseline;
@@ -34746,6 +34977,7 @@ function getGridOffsetForState() {
 function applyRailAnchorsForState() {
     if (!rail)
         return;
+    syncAboutWebOwnership();
     // Always keep spotlight parameters coherent with the current layout.
     try {
         applySpotTarget();
@@ -41294,10 +41526,25 @@ function __applyViewportResize() {
 // ★ PERF: debounce the heavy viewport-resize pass to a single trailing call so the mobile
 // URL-bar show/hide (which fires 'resize' repeatedly) doesn't rebuild the bloom targets +
 // relayout on every event. Runs ~150ms after the viewport settles; final result identical.
-addEventListener("resize", () => {
-    if (_viewportResizeDebounceT)
-        clearTimeout(_viewportResizeDebounceT);
+function scheduleViewportResize() {
+    if (_viewportResizeDebounceT) clearTimeout(_viewportResizeDebounceT);
     _viewportResizeDebounceT = setTimeout(__applyViewportResize, 150);
+}
+addEventListener("resize", scheduleViewportResize, { passive: true });
+document.addEventListener("fullscreenchange", () => {
+    if (isAboutWebLayoutActive()) scheduleViewportResize();
+});
+window.addEventListener("media-player-layout", () => {
+    if (isAboutWebLayoutActive()) scheduleWebVerticalVerification();
+}, { passive: true });
+window.addEventListener("jamxr:a11y", () => {
+    if (isAboutWebLayoutActive()) scheduleWebVerticalVerification();
+}, { passive: true });
+window.addEventListener("jamos:search-workspace-ownership", (event) => {
+    if (!event.detail?.root && isAboutWebLayoutActive()) scheduleWebVerticalVerification();
+}, { passive: true });
+window.addEventListener("jamos:xr-session-phase-change", () => {
+    if (rail) syncAboutWebOwnership();
 }, { passive: true });
 /* #endregion */
 /* #region Modal video */
@@ -43601,7 +43848,8 @@ function tick() {
             rail.getCardWorldPosition(targetIndex, tmp);
             maskCard.position.copy(tmp);
             const layoutScaleMult = layout === "grid" ? railOpts.gridScale : 1.0;
-            maskCard.scale.set(railOpts.cardWidth * railOpts.scale * layoutScaleMult * 1.1, railOpts.cardHeight * railOpts.scale * layoutScaleMult, 1);
+            const aboutFactor = rail?.getAboutWebPresentationFactor?.() ?? 1;
+            maskCard.scale.set(railOpts.cardWidth * railOpts.scale * layoutScaleMult * aboutFactor * 1.1, railOpts.cardHeight * railOpts.scale * layoutScaleMult * aboutFactor, 1);
         }
         maskCard.translateZ(-0.025);
         maskCard.update(dt);

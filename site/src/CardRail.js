@@ -631,6 +631,8 @@ export class CardRail {
     _moreMenuCyan = new THREE.Color("#00E6FF");
     _moreMenuA11y = new THREE.Color("#FF8A00");
     _lastSpotlightIndex = -1;
+    // Browser About presentation is a transient multiplier, not a persisted card setting.
+    _aboutWebPresentationFactor = 1;
     gridCols;
     gridGapX;
     gridGapY;
@@ -1073,6 +1075,7 @@ export class CardRail {
         if (this._runtimeMode === next)
             return;
         this._runtimeMode = next;
+        if (next !== "web") this.setAboutWebPresentationFactor(1);
         this._cachedTouchLike = null;
         this._cachedTouchLikeTs = -1;
         if (this._runtimeMode === 'xr-vr' || this._runtimeMode === 'xr-ar') {
@@ -1223,9 +1226,9 @@ export class CardRail {
     // main.ts must page rows using the *exact* spacing CardRail uses internally,
     // otherwise the last partial row (e.g. Projects "More") can end up unreachable.
     // -------------------------------------------------------------------------
-    getGridStrideX() {
+    getGridStrideX(factor = this.getAboutWebPresentationFactor()) {
         const o = this.#opts;
-        const sc = this.gridScale * o.scale;
+        const sc = this.gridScale * o.scale * factor;
         const planeWidth = (o.cardWidth * o.frameScaleX) * sc;
         const legacyStride = planeWidth + 0.12;
         // Handheld grid: use the visible stroke rather than the transparent glow
@@ -1236,9 +1239,9 @@ export class CardRail {
             const { u0, u1 } = this.getCardFrameUvRect();
             const visibleWidth = planeWidth * Math.abs(u1 - u0);
             const mobileVisibleGapX = 0.22;
-            return Math.max(this.gridGapX, Math.min(legacyStride, visibleWidth + mobileVisibleGapX));
+            return Math.max(this.gridGapX * factor, Math.min(legacyStride, visibleWidth + mobileVisibleGapX * factor));
         }
-        return Math.max(legacyStride, this.gridGapX);
+        return Math.max(legacyStride, this.gridGapX * factor);
     }
     getGridStrideY() {
         const o = this.#opts;
@@ -1559,6 +1562,15 @@ export class CardRail {
     setGridOffsetY(v) { this.gridYOffset = v; }
     setSpacing(v) { this.#opts.spacing = v; }
     setScale(v) { this.#opts.scale = v; }
+    // #region About web presentation — affects only normal flat-web card poses
+    setAboutWebPresentationFactor(factor = 1) {
+        this._aboutWebPresentationFactor = Number.isFinite(factor) ? THREE.MathUtils.clamp(factor, 0.12, 1) : 1;
+    }
+    getAboutWebPresentationFactor() {
+        return this._runtimeMode === "web" ? this._aboutWebPresentationFactor : 1;
+    }
+    getAuthoredCardScale() { return this.#opts.scale; }
+    // #endregion
     setCornersRounded(on) { this.#opts.roundedCorners = on; this.#refreshPanels(); }
     setCornerRadius(v) { this.#opts.cornerRadius = v; this.#refreshPanels(); }
     setTextGlow(v) { this.#opts.textGlow = v; this.#refreshText(); }
@@ -4378,11 +4390,11 @@ export class CardRail {
             target.z = -o.depthStep * Math.pow(Math.abs(t), o.depthPow);
             const absT = Math.abs(t);
             target.y = -absT * o.yStep;
-            target.x = t * o.spacing;
+            target.x = t * o.spacing * this.getAboutWebPresentationFactor();
             const tilt = this._frameTiltRad * clamp01(Math.min(1, absT));
             target.ry = -Math.sign(t) * tilt;
             const sc = o.scale * (1.0 - o.scaleDrop * Math.pow(absT, o.scalePow));
-            target.scale = Math.max(0.45, sc);
+            target.scale = Math.max(0.45, sc) * this.getAboutWebPresentationFactor();
             const baseAlpha = 1.0 - clamp01(o.alphaFalloff * absT);
             const dimK = isHovered ? 1.0 : (1.0 - o.spotDim);
             target.opacity = clamp01(baseAlpha * dimK);
@@ -4403,7 +4415,7 @@ export class CardRail {
             const row = Math.floor(i / this.gridCols);
             // The stride is resolved once for this grid update. Y spacing,
             // row paging, and the authored scale remain unchanged.
-            const sc = this.gridScale * o.scale;
+            const sc = this.gridScale * o.scale * this.getAboutWebPresentationFactor();
             const strideX = gridStrideX;
             const strideY = this.getGridStrideY();
             // Center partial final rows (e.g. a single trailing "More" card) so they don't
@@ -6182,15 +6194,16 @@ export class CardRail {
         const mobileLike = this.#isTouchLikeDevice();
         const isRailMode = this.layout === "rail";
         // Rail mode gets MUCH bigger scaling; grid mode keeps current sizing.
-        const maxScaleMul = isRailMode
+        const inversePresentation = 1 / this.getAboutWebPresentationFactor();
+        const maxScaleMul = (isRailMode
             ? (mobileLike ? 2.10 : 3.60)
-            : (mobileLike ? 1.58 : 2.34);
-        const minScaleMul = isRailMode
+            : (mobileLike ? 1.58 : 2.34)) * inversePresentation;
+        const minScaleMul = (isRailMode
             ? (mobileLike ? 1.50 : 2.20)
-            : (mobileLike ? 1.18 : 1.76);
-        let scaleMul = isRailMode
+            : (mobileLike ? 1.18 : 1.76)) * inversePresentation;
+        let scaleMul = (isRailMode
             ? (mobileLike ? 1.80 : 2.90)
-            : (mobileLike ? 1.34 : 1.94);
+            : (mobileLike ? 1.34 : 1.94)) * inversePresentation;
         // Card stays in its natural rail/grid flow position Ã¢â‚¬â€ no viewport recentering.
         let targetX = baseTarget.x;
         let targetY = baseTarget.y;
