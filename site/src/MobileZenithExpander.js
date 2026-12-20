@@ -194,10 +194,12 @@ export class MobileZenithExpander extends ZenithExpanderCore {
     canUseController() {
         if (!super.canUseController())
             return false;
-        const widthOkay = window.innerWidth <= this.mobileOpts.mobileBreakpoint;
+        const aboutDevice = this.rail?.getAboutZenithDevice?.();
+        const widthOkay = aboutDevice === null || aboutDevice === undefined
+            ? window.innerWidth <= this.mobileOpts.mobileBreakpoint : aboutDevice === "mobile";
         if (!widthOkay)
             return false;
-        if (!this.mobileOpts.coarsePointerOnly)
+        if (aboutDevice === "mobile" || !this.mobileOpts.coarsePointerOnly)
             return true;
         try {
             return window.matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0;
@@ -230,6 +232,7 @@ export class MobileZenithExpander extends ZenithExpanderCore {
         };
     }
     handleViewportResize() {
+        if (this.rail?.getAboutZenithDevice?.() === "desktop") return;
         super.handleViewportResize();
         if (this.gestureMode === "pinch-candidate") {
             if (this.isExpandedLike()) {
@@ -242,11 +245,11 @@ export class MobileZenithExpander extends ZenithExpanderCore {
     }
     syncMobileZenithScalePolicy() {
         const railAny = this.rail;
-        if (!railAny)
+        if (!railAny || railAny.getAboutZenithDevice?.() === "desktop")
             return;
         try {
             if (this.canUseController()) {
-                railAny.setZenithConstrainedResizeMaxMul?.(this.computeDynamicMobileCustomScaleMul());
+                railAny.setZenithConstrainedResizeMaxMul?.((railAny.getAboutZenithDevice?.() === "mobile" ? railAny.getAboutZenithResizeCap() : this.computeDynamicMobileCustomScaleMul()));
             }
             else {
                 railAny.setZenithConstrainedResizeMaxMul?.(1.24);
@@ -941,3 +944,4 @@ export class MobileZenithExpander extends ZenithExpanderCore {
         this.finishTouchSequence(e);
     };
 }
+

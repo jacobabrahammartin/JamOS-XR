@@ -33,11 +33,12 @@ import badgeGifUrl from "./3dgifmaker82186.gif.js";
 import { XRJamosBadgePresenter } from "./XRJamosBadgePresenter.js";
 import { XRBadgeScaleAnimationController } from "./xr/badge/XRBadgeScaleAnimationController.js";
 import { JamOSXRPerformanceHotPath } from "./JamOSXRPerformanceHotPath.js";
-import { CardRail } from "./CardRail.js?v=about-layout-13";
+import { CardRail } from "./CardRail.js?v=about-zenith-14";
 import { usesAboutWebLayout, resolveAboutLayout, fitAboutTimelineScale, fitAboutProjectedCard } from "./web/about/JamOSAboutLayout.js?v=about-layout-13";
+import { resolveAboutZenithProfile, buildAboutTimelineClip } from "./web/about/JamOSAboutZenith.js?v=about-zenith-14";
 import { ReverseDockElevator } from "./ReverseDockElevator.js";
-import { MobileZenithExpander } from "./MobileZenithExpander.js";
-import { DesktopZenithExpander } from "./DesktopZenithExpander.js";
+import { MobileZenithExpander } from "./MobileZenithExpander.js?v=about-zenith-14";
+import { DesktopZenithExpander } from "./DesktopZenithExpander.js?v=about-zenith-14";
 import { AgentInputShield } from "./AgentInputShield.js";
 import { AgentScanningShield } from "./systems/AgentScanningShield.js";
 import { Router, isHome } from "./router.js";
@@ -23000,6 +23001,14 @@ Object.assign(window, { exportSiteDefaultsFile, importSiteDefaultsFromFile });
 /* #region Build Rail per route */
 let maskCard = null;
 let rail = null;
+let aboutZenithClip = "";
+let aboutZenithPresentation = "browsing";
+let aboutZenithFallbackPath = null;
+const aboutZenithClipSupported = CSS.supports("clip-path", 'path(evenodd, "M0 0 H10 V10 Z")');
+let aboutZenithInsetsCache = null;
+let aboutZenithLastPose = "";
+let aboutZenithLayoutStamp = "";
+let aboutZenithLayoutSettleUntil = 0;
 let webSearchCardRail = null;
 let webSearchPresentationSnapshot = null;
 let webSearchPendingRestore = null;
@@ -23767,7 +23776,7 @@ function __setMobileRailBadgeAndTitleFaded(hidden) {
     badgeImg.style.zIndex = "";
 }
 function __isActualAboutTimelineSuppressionCase() {
-    if (!__isAboutRouteActive() || layout !== "grid" || !__isMobileViewportForOverlayUi())
+    if (isAboutWebLayoutActive() || !__isAboutRouteActive() || layout !== "grid" || !__isMobileViewportForOverlayUi())
         return false;
     if (__shouldHoldAboutTimelineVisible())
         return false;
@@ -23819,6 +23828,12 @@ function __setMobileAboutTimelineSuppressed(hidden) {
     timelineRoot.style.pointerEvents = timelineRoot.dataset.jamosMobileZenithBasePointerEvents || "auto";
 }
 function __syncMobileZenithAuxUi(ms = 1000) {
+    // Pass 14: About uses timeline occlusion instead of closing years, and
+    // its auxiliary chrome is owned by the projected Zenith presentation.
+    if (isAboutWebLayoutActive()) {
+        __restackMobileHudMedia(ms);
+        return;
+    }
     const mobile = __isMobileViewportForOverlayUi();
     if (!mobile) {
         __setMobileRailBadgeAndTitleFaded(false);
@@ -23946,7 +23961,7 @@ function __syncTimelineVisibilityReliably() {
         // ★ FIX: Only apply suppression/unsuppression when on the about route.
         //   Calling __setMobileAboutTimelineSuppressed(false) while on other routes
         //   is unnecessary and could capture stale base values.
-        if (shouldShowTimeline) {
+        if (shouldShowTimeline && !isAboutWebLayoutActive()) {
             try {
                 __setMobileAboutTimelineSuppressed(shouldSuppressTimeline);
             }
@@ -34710,15 +34725,100 @@ function getAboutWebBands(mode) {
         searchHeight: document.getElementById("jamos-search-card-rail-open")?.offsetHeight || 32,
     });
 }
+function getAboutZenithInsets() {
+    const key = [window.innerWidth, window.innerHeight, document.fullscreenElement === document.documentElement].join("|");
+    const previous = aboutZenithInsetsCache;
+    if (previous?.key === key) return previous.insets;
+    const css = getComputedStyle(document.documentElement);
+    const insets = Object.fromEntries(["left", "right", "top", "bottom"].map(side =>
+        [side, Number.parseFloat(css.getPropertyValue("--jamos-zenith-safe-" + side)) || 0]));
+    aboutZenithInsetsCache = { key, insets };
+    return insets;
+}
 function syncAboutWebOwnership() {
     const active = isAboutWebLayoutActive();
+    const profile = active ? resolveAboutZenithProfile({
+        device: shouldUseHandheldMobileViewportUi() ? "mobile" : "desktop",
+        width: window.innerWidth, height: window.innerHeight,
+        presentation: document.fullscreenElement === document.documentElement ? "fullscreen" : "windowed",
+    }) : null;
+    rail?.setAboutZenithProfile?.(profile, active ? getAboutZenithInsets() : null);
     if (active) document.documentElement.dataset.jamosAboutWebLayout = "active";
     else {
         delete document.documentElement.dataset.jamosAboutWebLayout;
         rail?.setAboutWebPresentationFactor?.(1);
+        releaseAboutZenithCompositing();
     }
     return active;
 }
+// #region About Zenith DOM/WebGL occlusion
+// The existing frame host calls this after rail.update(). Only one active
+// card contributes a contour; the track and its scroll/year state stay intact.
+
+function applyAboutZenithClip(clip) {
+    const root = timelineUI.root;
+    const cssClip = aboutZenithClipSupported ? clip : clip && resolveAboutZenithSvgClip(clip);
+    root.style.clipPath = cssClip;
+    root.style.webkitClipPath = cssClip;
+}
+function resolveAboutZenithSvgClip(clip) {
+    // Native SVG clipPath fallback for older Chrome; same pointer hit-test
+    // semantics as CSS clip-path, no additional canvas or rendering context.
+    const ns = "http://www.w3.org/2000/svg";
+    const create = name => document.createElementNS(ns, name);
+    const initialize = () => {
+        const svg = create("svg"), defs = create("defs"), clipPath = create("clipPath"), path = create("path");
+        svg.setAttribute("aria-hidden", "true");
+        svg.style.cssText = "position:fixed;width:0;height:0;pointer-events:none";
+        clipPath.id = "jamos-about-zenith-timeline-cutout";
+        clipPath.setAttribute("clipPathUnits", "userSpaceOnUse");
+        path.setAttribute("clip-rule", "evenodd");
+        clipPath.append(path); defs.append(clipPath); svg.append(defs); document.body.append(svg);
+        return path;
+    };
+    aboutZenithFallbackPath ??= initialize();
+    aboutZenithFallbackPath.setAttribute("d", clip.slice('path(evenodd, "'.length, -2));
+    return 'url("#jamos-about-zenith-timeline-cutout")';
+}
+function releaseAboutZenithCompositing() {
+    aboutZenithClip && applyAboutZenithClip("");
+    aboutZenithClip = "";
+    aboutZenithPresentation !== "browsing" && delete document.documentElement.dataset.jamosAboutZenith;
+    aboutZenithPresentation = "browsing";
+    aboutZenithLastPose = "";
+    aboutZenithLayoutStamp = "";
+    aboutZenithLayoutSettleUntil = 0;
+}
+function syncAboutZenithCompositing() {
+    const state = document.documentElement.dataset.jamosAboutWebLayout === "active"
+        ? rail?.getAboutZenithPresentationState?.() ?? "browsing" : "browsing";
+    if (state === "browsing") {
+        releaseAboutZenithCompositing();
+        return;
+    }
+    // Use the animation's real rendered rectangles. In particular a document
+    // fullscreen WAAPI scale affects both canvas and DOM coordinate spaces.
+    const root = timelineUI.root;
+    const layoutStamp = [state, window.innerWidth, window.innerHeight, root.style.top, root.style.height,
+        root.style.transform, document.fullscreenElement === document.documentElement].join("|");
+    const now = performance.now();
+    layoutStamp !== aboutZenithLayoutStamp && (aboutZenithLayoutSettleUntil = now + 800);
+    aboutZenithLayoutStamp = layoutStamp;
+    const pose = rail.getAboutZenithPoseStamp(camera);
+    if (pose === aboutZenithLastPose && now >= aboutZenithLayoutSettleUntil) return;
+    aboutZenithLastPose = pose;
+    const rect = root.getBoundingClientRect();
+    const width = root.offsetWidth, height = root.offsetHeight;
+    const sx = rect.width / Math.max(1, width), sy = rect.height / Math.max(1, height);
+    const contour = sx > 0 && sy > 0
+        ? rail.getAboutZenithTimelineContour(camera, getRendererRect(), rect, sx, sy) : null;
+    const clip = contour ? buildAboutTimelineClip(contour, width, height) : "";
+    clip !== aboutZenithClip && applyAboutZenithClip(clip);
+    aboutZenithClip = clip;
+    state !== aboutZenithPresentation && (document.documentElement.dataset.jamosAboutZenith = state);
+    aboutZenithPresentation = state;
+}
+// #endregion
 function solveAboutWebFrameY(mode, row, viewport, dimensions, uv) {
     const bands = getAboutWebBands(mode);
     if (!bands) return null;
@@ -41435,6 +41535,10 @@ window.addEventListener("keydown", (e) => {
 // pass below. (Mobile layout is unchanged: the final computed layout is the same.)
 let _viewportResizeDebounceT = null;
 function __applyViewportResize() {
+    const aboutZenithIndex = isAboutWebLayoutActive() ? rail?.getZenithExpandedIndex?.() ?? -1 : -1;
+    const aboutZenithGroup = aboutZenithIndex >= 0 ? rail?.getCardGroup?.(aboutZenithIndex) : null;
+    const aboutZenithRootY = rail?.object3d.position.y ?? 0;
+    syncAboutWebOwnership();
     // ★ PERF: Invalidate shared renderer rect cache on resize
     invalidateRendererRectCache();
     try {
@@ -41520,6 +41624,9 @@ function __applyViewportResize() {
         badgeDock.animateToRoute(route, true);
         scheduleWebVerticalVerification();
     }
+    // Preserve the live card's center when the browsing rail baseline changes;
+    // the existing damping moves it toward the new projected destination.
+    aboutZenithGroup && (aboutZenithGroup.position.y += aboutZenithRootY - rail.object3d.position.y);
     // ★ NEW: Trigger cursor check on resize for robust testing
     settingsUI.updateCursorVisibility();
 }
@@ -43811,6 +43918,7 @@ function tick() {
     if (sectionVisuals)
         sectionVisuals.update(dt);
     __syncTimelineVisibilityReliably();
+    syncAboutZenithCompositing();
     if (timeline3D) {
         const shouldActivateTimeline3D = __shouldActivateAboutTimeline3D();
         const shouldRenderTimeline3D = shouldActivateTimeline3D && __shouldRenderAboutTimeline3DVisual();

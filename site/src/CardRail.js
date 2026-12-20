@@ -18,6 +18,7 @@ import { resolveProjectOverlayLayout } from './projects/ProjectOverlayLayoutReso
 import { resolveJamOSMediaUrlAsync, resolveJamOSMediaUrlSync } from './JamOSProductionMediaResolver.js';
 import { findWebHostedVideoRoute, bindWebHostedVideo, recoverWebHostedVideo, hasActiveWebHostedVideoBinding, releaseWebHostedVideo } from './JamOSWebMediaAuthority.js';
 import { CardRailGlassWrapper } from "./CardRailGlassWrapper.js";
+import { resolveAboutZenithBounds, fitAboutZenithScale, resolveAboutZenithScale, roundedAboutFrameContour } from "./web/about/JamOSAboutZenith.js?v=about-zenith-14";
 let lastProjectOverlayLayoutSnapshot = null;
 try {
     if (typeof window !== 'undefined') {
@@ -633,6 +634,18 @@ export class CardRail {
     _lastSpotlightIndex = -1;
     // Browser About presentation is a transient multiplier, not a persisted card setting.
     _aboutWebPresentationFactor = 1;
+    // #region About Zenith projection scratch and presentation cache
+    _aboutZenithProfile = null;
+    _aboutZenithInsets = null;
+    _aboutZenithMaskIndex = -1;
+    _aboutZenithCache = null;
+    _aboutZenithMatrix = new THREE.Matrix4();
+    _aboutZenithInverse = new THREE.Matrix4();
+    _aboutZenithNear = new THREE.Vector3();
+    _aboutZenithFar = new THREE.Vector3();
+    _aboutZenithProjected = new THREE.Vector3();
+    _aboutZenithContourCache = null;
+    // #endregion
     gridCols;
     gridGapX;
     gridGapY;
@@ -1076,6 +1089,7 @@ export class CardRail {
             return;
         this._runtimeMode = next;
         if (next !== "web") this.setAboutWebPresentationFactor(1);
+        next !== "web" && this.setAboutZenithProfile(null);
         this._cachedTouchLike = null;
         this._cachedTouchLikeTs = -1;
         if (this._runtimeMode === 'xr-vr' || this._runtimeMode === 'xr-ar') {
@@ -1569,6 +1583,110 @@ export class CardRail {
     getAboutWebPresentationFactor() {
         return this._runtimeMode === "web" ? this._aboutWebPresentationFactor : 1;
     }
+    // #region About Zenith — no authored setting mutations
+    setAboutZenithProfile(profile, insets = null) {
+        const next = this._runtimeMode === "web" ? profile : null;
+        (this._aboutZenithProfile !== next || this._aboutZenithInsets !== insets) && (this._aboutZenithCache = null);
+        this._aboutZenithInsets = insets;
+        this._aboutZenithProfile = next;
+        next === null && (this._aboutZenithMaskIndex = -1);
+    }
+    getAboutZenithDevice() {
+        return this._aboutZenithProfile?.split("-")[0] ?? null;
+    }
+    getAboutZenithResizeCap() {
+        return this._aboutZenithCache ? 1 / this._aboutZenithCache.fraction : 1.24;
+    }
+    #computeAboutZenithTarget(i, base, cam) {
+        const plane = this.#cards[i]?.plane;
+        const dimensions = plane?.geometry?.parameters;
+        const uv = this.getCardFrameUvRect();
+        const width = window.innerWidth, height = window.innerHeight;
+        const zLift = .035;
+        const z = base.z + zLift;
+        this.object3d.updateWorldMatrix(true, false);
+        cam.updateMatrixWorld(true);
+        const matrix = this._aboutZenithMatrix.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)
+            .multiply(this.object3d.matrixWorld);
+        const key = [this._aboutZenithProfile, this.layout, width, height, z,
+            dimensions.width, dimensions.height, uv.u0, uv.v0, uv.u1, uv.v1].join("|");
+        const previous = this._aboutZenithCache;
+        const cached = previous?.key === key && previous.matrix.equals(matrix)
+            ? previous : this.#solveAboutZenithProjection(matrix, key, dimensions, uv, z, width, height);
+        this._aboutZenithCache = cached;
+        this._aboutZenithMaskIndex = i;
+        const authoredScale = Math.max(.0001, base.scale);
+        const defaultScale = cached.maximum * cached.fraction;
+        this._zenithDefaultScaleMul = defaultScale / authoredScale;
+        const custom = this.layout === "rail" ? this._zenithCustomScaleMul : 1;
+        const scale = resolveAboutZenithScale(cached.maximum, cached.fraction, custom);
+        return { pos: cached.pos, scaleMul: scale / authoredScale, zLift };
+    }
+    #solveAboutZenithProjection(matrix, key, dimensions, uv, z, width, height) {
+        const bounds = resolveAboutZenithBounds({
+            profile: this._aboutZenithProfile, layout: this.layout, width, height, insets: this._aboutZenithInsets ?? {},
+        });
+        const inverse = this._aboutZenithInverse.copy(matrix).invert();
+        const nx = bounds.cx * 2 / width - 1, ny = 1 - bounds.cy * 2 / height;
+        const near = this._aboutZenithNear.set(nx, ny, -1).applyMatrix4(inverse);
+        const far = this._aboutZenithFar.set(nx, ny, 1).applyMatrix4(inverse);
+        const t = (z - near.z) / (far.z - near.z);
+        const x = near.x + (far.x - near.x) * t;
+        const y = near.y + (far.y - near.y) * t;
+        const center = new THREE.Vector4(x, y, z, 1).applyMatrix4(matrix);
+        const directions = [uv.u0, uv.u1].flatMap(u => [uv.v0, uv.v1].map(v =>
+            new THREE.Vector4((u - .5) * dimensions.width, (v - .5) * dimensions.height, 0, 0)
+                .applyMatrix4(matrix)));
+        const maximum = fitAboutZenithScale({ center, directions, bounds });
+        return { key, matrix: matrix.clone(), pos: new THREE.Vector3(x, y, z), maximum, fraction: bounds.fraction };
+    }
+    // Actual rendered rounded outline, not the target pose or the padded texture.
+    // The caller uses it only while an existing Zenith transition owns the card.
+    getAboutZenithPoseStamp(camera) {
+        const group = this.#cards[this._aboutZenithMaskIndex]?.group;
+        const snap = n => Math.round(n * 10000);
+        return group?.visible ? [
+            this._aboutZenithMaskIndex, ...group.position.toArray(), group.rotation.y, group.scale.x,
+            ...this.object3d.position.toArray(), ...this.object3d.quaternion.toArray(),
+            ...camera.position.toArray(), ...camera.quaternion.toArray(), camera.aspect,
+            this.#opts.cardWidth, this.#opts.cardHeight, this.#opts.frameScaleX, this.#opts.frameScaleY,
+            this.#opts.cornerRadius, this.#opts.cardGlow, this.#opts.glowGain,
+            Number(this.#opts.roundedCorners), camera.fov, camera.zoom,
+        ].map(snap).join("|") : "";
+    }
+    getAboutZenithTimelineContour(camera, canvas, targetRect, scaleX, scaleY) {
+        const index = this._aboutZenithMaskIndex;
+        const plane = this.#cards[index]?.plane;
+        return this._aboutZenithProfile && plane?.parent?.visible
+            ? this.#projectAboutZenithContour(plane, camera, canvas, targetRect, scaleX, scaleY)
+            : null;
+    }
+    #projectAboutZenithContour(plane, camera, canvas, targetRect, scaleX, scaleY) {
+        const { uvRect: uv, cornerRel } = this._a11yCardFrameUvAndCornerRel();
+        const { width, height } = plane.geometry.parameters;
+        const key = [width, height, uv.u0, uv.v0, uv.u1, uv.v1, cornerRel].join("|");
+        const previous = this._aboutZenithContourCache;
+        const cache = previous?.key === key ? previous : {
+            key, points: roundedAboutFrameContour({ width, height, uv, cornerRel }), output: []
+        };
+        this._aboutZenithContourCache = cache;
+        plane.updateWorldMatrix(true, false);
+        camera.updateMatrixWorld(true);
+        const projected = this._aboutZenithProjected;
+        cache.points.forEach((point, index) => {
+            projected.set(point.x, point.y, 0).applyMatrix4(plane.matrixWorld).project(camera);
+            const local = cache.output[index] ?? (cache.output[index] = { x: 0, y: 0 });
+            local.x = (canvas.left + (projected.x + 1) * canvas.width * .5 - targetRect.left) / scaleX;
+            local.y = (canvas.top + (1 - projected.y) * canvas.height * .5 - targetRect.top) / scaleY;
+        });
+        return cache.output;
+    }
+    getAboutZenithPresentationState() {
+        return this._aboutZenithProfile === null ? "browsing"
+            : this.isZenithExpanded() ? "presenting"
+            : this._aboutZenithMaskIndex >= 0 ? "collapsing" : "browsing";
+    }
+    // #endregion
     getAuthoredCardScale() { return this.#opts.scale; }
     // #endregion
     setCornersRounded(on) { this.#opts.roundedCorners = on; this.#refreshPanels(); }
@@ -2819,6 +2937,8 @@ export class CardRail {
             }
         }
         this.#cards.length = 0;
+        this._aboutZenithMaskIndex = -1;
+        this._aboutZenithCache = null;
         const disposedMats = new Set();
         const disposedMaps = new Set();
         const children = this.object3d.children;
@@ -4318,6 +4438,7 @@ export class CardRail {
         const justBecameVisible = isVisible && !wasVisible;
         // If completely off-screen, hide main group and skip everything
         g.visible = isVisible;
+        !isVisible && this._aboutZenithMaskIndex === i && (this._aboutZenithMaskIndex = -1);
         if (!isVisible)
             return;
         // 2. LAZY LOADING
@@ -4484,6 +4605,13 @@ export class CardRail {
         g.position.z = damp(g.position.z, target.z, speed, dt);
         g.rotation.set(0, damp(g.rotation.y, target.ry, speed, dt), 0);
         g.scale.setScalar(damp(g.scale.x, target.scale, speed, dt));
+        // The outgoing silhouette remains owned until the live transform has
+        // converged on the browsing pose; no second animation or timer.
+        this._aboutZenithMaskIndex === i && zenithTarget === 0 &&
+            Math.abs(g.scale.x - target.scale) < .003 &&
+            Math.abs(g.position.y - target.y) < .003 &&
+            Math.abs(g.position.x - target.x) < .003 &&
+            (this._aboutZenithMaskIndex = -1);
         const _planeMat = c.plane.material;
         _planeMat.opacity = damp(_planeMat.opacity, target.opacity, speed * 1.5, dt);
         // Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
@@ -6191,6 +6319,8 @@ export class CardRail {
             return null;
         const fit = this._zenithFitRect;
         const cam = this._zenithCamera || window.__JAMOS_CAMERA__ || null;
+        if (this._aboutZenithProfile && cam)
+            return this.#computeAboutZenithTarget(i, baseTarget, cam);
         const mobileLike = this.#isTouchLikeDevice();
         const isRailMode = this.layout === "rail";
         // Rail mode gets MUCH bigger scaling; grid mode keeps current sizing.

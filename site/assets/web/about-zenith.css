@@ -1,0 +1,37 @@
+/* Pass 14 — scoped About maximization chrome. The timeline is never faded or
+   collapsed here: the projected silhouette alone determines its occlusion. */
+html[data-jamos-about-zenith] :is(
+    [data-jamos-dom-presenter="dom-typewriter-title"], #badge-gif,
+    #a11y-btn, #ops-btn, #jamos-search-card-rail-open, #main-hud
+) {
+    opacity: 0 !important;
+    filter: blur(8px) !important;
+    pointer-events: none !important;
+    visibility: hidden;
+    transition: opacity .32s ease, filter .36s ease, visibility 0s linear .36s !important;
+}
+/* Inert children even where the normal HUD has explicitly opted into hit testing. */
+html[data-jamos-about-zenith] :is(#main-hud, #jamos-search-card-rail-open) * {
+    pointer-events: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+    html[data-jamos-about-zenith] :is(
+        [data-jamos-dom-presenter="dom-typewriter-title"], #badge-gif,
+        #a11y-btn, #ops-btn, #jamos-search-card-rail-open, #main-hud
+    ) { transition: none !important; }
+}
+
+/* Browser/OS safe-area values are resolved once per viewport change. */
+html {
+    --jamos-zenith-safe-left: env(safe-area-inset-left, 0px);
+    --jamos-zenith-safe-right: env(safe-area-inset-right, 0px);
+    --jamos-zenith-safe-top: env(safe-area-inset-top, 0px);
+    --jamos-zenith-safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+html[data-jamos-about-web-layout="active"] #jamos-search-card-rail-open {
+    transition: opacity .32s ease, filter .36s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+    html[data-jamos-about-web-layout="active"] #jamos-search-card-rail-open { transition: none; }
+}

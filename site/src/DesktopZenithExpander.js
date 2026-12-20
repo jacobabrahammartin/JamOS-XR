@@ -125,7 +125,9 @@ export class DesktopZenithExpander extends ZenithExpanderCore {
         }
     }
     canUseController() {
-        return super.canUseController() && window.innerWidth >= this.desktopOpts.desktopMinWidthPx;
+        const aboutDevice = this.rail?.getAboutZenithDevice?.();
+        return super.canUseController() && (aboutDevice == null
+            ? window.innerWidth >= this.desktopOpts.desktopMinWidthPx : aboutDevice === "desktop");
     }
     computeExpandedRect() {
         const vw = window.innerWidth;
@@ -146,6 +148,7 @@ export class DesktopZenithExpander extends ZenithExpanderCore {
         };
     }
     handleViewportResize() {
+        if (this.rail?.getAboutZenithDevice?.() === "mobile") return;
         super.handleViewportResize();
         if (!this.canUseController())
             this.hideExpandButtonNow();
@@ -632,3 +635,4 @@ export class DesktopZenithExpander extends ZenithExpanderCore {
         this.hideExpandButtonSoon();
     };
 }
+
