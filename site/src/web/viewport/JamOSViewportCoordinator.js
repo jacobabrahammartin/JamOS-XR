@@ -1,0 +1,237 @@
+// #region Immutable layout geometry and presentation policy
+export const VIEWPORT_PHASE = Object.freeze({
+    STABLE: 'stable',
+    PORTRAIT_BLOCKED: 'portrait-blocked',
+    SETTLING: 'settling',
+    COMMITTING: 'committing',
+    VALIDATING: 'validating',
+    SUSPENDED: 'suspended',
+    FAILED: 'failed',
+});
+export const VIEWPORT_POLICY = Object.freeze({
+    HANDHELD_LANDSCAPE: 'handheld-landscape',
+    DESKTOP: 'desktop',
+    XR_BROWSER: 'xr-browser',
+    IMMERSIVE: 'immersive',
+});
+
+const positive = value => Number.isFinite(value) && value > 0;
+const dimension = value => positive(value) ? Math.round(value) : 0;
+const aspectOrientation = (w, h) => !positive(w) || !positive(h) ? 'unknown'
+    : w > h ? 'landscape' : h > w ? 'portrait' : 'square';
+
+export function resolveNativeOrientation(type, legacyAngle) {
+    const prefix = String(type ?? '').split('-')[0];
+    return prefix === 'portrait' || prefix === 'landscape' ? prefix
+        : Number.isFinite(legacyAngle) ? Math.abs(legacyAngle) % 180 === 90 ? 'landscape' : 'portrait'
+        : 'unknown';
+}
+
+/** CSS canvas size is independent of drawing-buffer pixels and WAAPI transforms.
+ * VisualViewport is deliberately not the camera viewport (IME/pinch zoom).
+ */
+export function createViewportSnapshot({
+    innerWidth, innerHeight, canvasWidth, canvasHeight, pixelRatio,
+    nativeOrientation = 'unknown', nativeType = '', angle = 0,
+    policy = VIEWPORT_POLICY.DESKTOP, presentation = 'windowed',
+}) {
+    const width = dimension(positive(canvasWidth) ? canvasWidth : innerWidth);
+    const height = dimension(positive(canvasHeight) ? canvasHeight : innerHeight);
+    const innerW = dimension(innerWidth), innerH = dimension(innerHeight);
+    const orientation = aspectOrientation(width, height);
+    const innerOrientation = aspectOrientation(innerW, innerH);
+    const valid = positive(width) && positive(height) && positive(innerW) && positive(innerH);
+    const handheld = policy === VIEWPORT_POLICY.HANDHELD_LANDSCAPE;
+    const blocked = handheld && (nativeOrientation === 'portrait' || (valid && (orientation !== 'landscape' || innerOrientation !== 'landscape')));
+    const settledPortrait = handheld && orientation === 'portrait' && innerOrientation === 'portrait' && nativeOrientation !== 'landscape';
+    const ready = valid && (!handheld || (orientation === 'landscape' && innerOrientation === 'landscape' && nativeOrientation !== 'portrait'));
+    const ratio = positive(pixelRatio) ? pixelRatio : 1;
+    const key = [width, height, innerW, innerH, ratio, policy, presentation,
+        handheld ? nativeOrientation : '', handheld ? nativeType : '', handheld ? angle : 0].join('|');
+    return Object.freeze({
+        width, height, top: 0, left: 0, right: width, bottom: height,
+        innerWidth: innerW, innerHeight: innerH, pixelRatio: ratio, orientation,
+        nativeOrientation, policy, presentation, key, blocked, settledPortrait, ready,
+    });
+}
+// #endregion
+
+// #region Single finite transaction scheduler
+// No perpetual polling. Only genuine geometry revisions wake the scheduler;
+// quiet ordinary resizes retain the existing trailing debounce.
+const STABLE_SAMPLES = 2;
+const MAX_SETTLE_SAMPLES = 12;
+const MAX_VALIDATION_ATTEMPTS = 3;
+const RESIZE_QUIET_MS = 150;
+const forcedReasons = new Set(['initial', 'pageshow', 'resume', 'immersive-exit', 'boot-complete']);
+const transitionReasons = new Set(['orientation', 'screen-orientation', 'fullscreen']);
+
+export class JamOSViewportCoordinator {
+    constructor({ read, apply, validate, present, invalidate = () => {}, publish = () => {},
+        requestFrame, cancelFrame, setTimer, clearTimer }) {
+        Object.assign(this, { read, apply, validate, present, invalidate, publish,
+            requestFrame, cancelFrame, setTimer, clearTimer });
+        this.phase = VIEWPORT_PHASE.SUSPENDED;
+        this.revision = 0;
+        this.committed = null;
+        this.candidate = null;
+        this.applying = null;
+        this.applied = null;
+        this.frame = null;
+        this.timer = null;
+        this.cover = 'hidden';
+        this.samples = 0;
+        this.matches = 0;
+        this.reason = 'initial';
+        this.error = null;
+        this.validationAttempts = 0;
+    }
+
+    get geometry() { return this.applying ?? this.applied ?? this.committed; }
+    get report() {
+        return Object.freeze({ phase: this.phase, revision: this.revision, reason: this.reason,
+            cover: this.cover, committed: this.committed, pending: this.candidate, error: this.error });
+    }
+
+    status(phase, cover = this.cover) {
+        this.phase = phase;
+        this.cover = cover;
+        this.present(cover, this.candidate ?? this.committed);
+        this.publish(this.report);
+    }
+    cancel() {
+        this.frame !== null && this.cancelFrame(this.frame);
+        this.timer !== null && this.clearTimer(this.timer);
+        this.frame = this.timer = null;
+    }
+    fresh(snapshot, reason) {
+        this.cancel();
+        this.revision += 1;
+        this.reason = reason;
+        this.candidate = snapshot;
+        this.applied = null;
+        this.matches = this.samples = this.validationAttempts = 0;
+        this.error = null;
+        this.invalidate(this.revision);
+        return this.revision;
+    }
+
+    notify(reason = 'resize') {
+        const snapshot = this.read();
+        const action = snapshot.policy === VIEWPORT_POLICY.IMMERSIVE ? 'suspend'
+            : snapshot.settledPortrait ? 'block'
+            : this.phase === VIEWPORT_PHASE.STABLE && snapshot.key === this.committed?.key && !forcedReasons.has(reason) && !transitionReasons.has(reason) ? 'ignore'
+            : this.phase === VIEWPORT_PHASE.SETTLING && snapshot.key === this.candidate?.key && !forcedReasons.has(reason) && !transitionReasons.has(reason) ? 'ignore'
+            : this.phase === VIEWPORT_PHASE.VALIDATING && snapshot.key === this.candidate?.key && !forcedReasons.has(reason) ? 'ignore'
+            : 'settle';
+        return ({
+            suspend: () => {
+                this.phase !== VIEWPORT_PHASE.SUSPENDED && this.fresh(snapshot, reason);
+                this.status(VIEWPORT_PHASE.SUSPENDED, 'hidden');
+            },
+            block: () => {
+                (this.phase !== VIEWPORT_PHASE.PORTRAIT_BLOCKED || snapshot.key !== this.candidate?.key)
+                    && this.fresh(snapshot, reason);
+                this.status(VIEWPORT_PHASE.PORTRAIT_BLOCKED, snapshot.nativeOrientation === 'landscape' ? 'restoring' : 'portrait');
+            },
+            ignore: () => undefined,
+            settle: () => this.begin(snapshot, reason),
+        })[action]();
+    }
+
+    begin(snapshot, reason) {
+        const covered = this.cover !== 'hidden' || snapshot.blocked;
+        const urgent = covered || transitionReasons.has(reason) || forcedReasons.has(reason);
+        const revision = this.fresh(snapshot, reason);
+        this.status(VIEWPORT_PHASE.SETTLING, covered ? 'restoring' : 'hidden');
+        const sample = () => this.queueSample(revision);
+        urgent ? sample() : (this.timer = this.setTimer(() => {
+            revision === this.revision && (this.timer = null, sample());
+        }, RESIZE_QUIET_MS));
+    }
+
+    queueSample(revision) {
+        this.frame = this.requestFrame(() => {
+            revision === this.revision && (this.frame = null, this.sample(revision));
+        });
+    }
+
+    sample(revision) {
+        const next = this.read();
+        const action = next.policy === VIEWPORT_POLICY.IMMERSIVE || next.settledPortrait ? 'notify'
+            : next.key !== this.candidate?.key ? 'replace'
+            : next.ready && this.matches + 1 >= STABLE_SAMPLES ? 'commit'
+            : this.samples + 1 >= MAX_SETTLE_SAMPLES ? 'wait'
+            : 'continue';
+        return ({
+            notify: () => this.notify(this.reason),
+            replace: () => this.replaceCandidate(next),
+            commit: () => this.commit(revision, next),
+            wait: () => (this.error = 'geometry-not-settled', this.status(next.blocked ? VIEWPORT_PHASE.PORTRAIT_BLOCKED : VIEWPORT_PHASE.FAILED)),
+            continue: () => {
+                this.samples += 1;
+                this.matches = next.ready ? this.matches + 1 : 0;
+                this.queueSample(revision);
+            },
+        })[action]();
+    }
+
+    replaceCandidate(next) {
+        // A browser can update native orientation/box metrics without another
+        // notification. Bound sampling across these intermediate candidates.
+        const samples = this.samples + 1;
+        const revision = this.fresh(next, this.reason);
+        this.samples = samples;
+        this.status(VIEWPORT_PHASE.SETTLING, next.blocked || this.cover !== 'hidden' ? 'restoring' : 'hidden');
+        return samples >= MAX_SETTLE_SAMPLES
+            ? (this.error = 'geometry-not-settled', this.status(VIEWPORT_PHASE.FAILED))
+            : this.queueSample(revision);
+    }
+
+    commit(revision, snapshot) {
+        this.applying = snapshot;
+        this.status(VIEWPORT_PHASE.COMMITTING);
+        try {
+            this.apply(snapshot, { revision, covered: this.cover !== 'hidden' });
+        } catch (error) {
+            this.applying = null;
+            this.error = String(error?.message ?? error);
+            return this.status(VIEWPORT_PHASE.FAILED);
+        }
+        this.applying = null;
+        // The next paint must still represent precisely the applied revision.
+        // Keep the applied snapshot available to route solvers until validation.
+        this.applied = snapshot;
+        this.status(VIEWPORT_PHASE.VALIDATING);
+        this.queueValidation(revision, snapshot);
+    }
+
+    queueValidation(revision, snapshot) {
+        this.frame = this.requestFrame(() => {
+            revision === this.revision && (this.frame = null, this.finish(revision, snapshot));
+        });
+    }
+
+    finish(revision, snapshot) {
+        const current = this.read();
+        const changed = current.key !== snapshot.key || current.blocked || !current.ready;
+        try {
+            return changed ? this.notify('validation-change')
+                : this.validate(snapshot, revision)
+                    ? (this.committed = snapshot, this.applied = null, this.candidate = null, this.status(VIEWPORT_PHASE.STABLE, 'hidden'))
+                    : ++this.validationAttempts < MAX_VALIDATION_ATTEMPTS
+                        ? this.queueValidation(revision, snapshot)
+                        : (this.error = 'layout-validation-failed', this.status(VIEWPORT_PHASE.FAILED));
+        } catch (error) {
+            this.error = String(error?.message ?? error);
+            return this.status(VIEWPORT_PHASE.FAILED);
+        }
+    }
+
+    dispose() {
+        this.cancel();
+        this.revision += 1;
+        this.status(VIEWPORT_PHASE.SUSPENDED, 'hidden');
+    }
+}
+// #endregion

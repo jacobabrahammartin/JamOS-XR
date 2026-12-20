@@ -156,6 +156,7 @@ export class JamOSWebSearchCardRail {
         this.onSound = options.onSound ?? (() => undefined);
         this.canOpen = options.canOpen ?? (() => true);
         this.activatorAnchor = options.activatorAnchor ?? null;
+        this.getLayoutViewport = options.getLayoutViewport ?? (() => null);
         this.onWindowGeometryChanged = () => {
             if (this.lifecycle.getState() === WEB_SEARCH_RAIL_LIFECYCLE.CLOSED)
                 this.syncActivatorAnchor();
@@ -618,6 +619,9 @@ export class JamOSWebSearchCardRail {
     syncActivatorAnchor() {
         if (!this.activator || !this.activatorAnchor)
             return Object.freeze({ accepted: false, reason: 'missing-activator-anchor' });
+        const geometry = this.getLayoutViewport();
+        const viewportWidth = geometry?.width ?? window.innerWidth;
+        const viewportHeight = geometry?.height ?? window.innerHeight;
         const anchor = this.activatorAnchor;
         const rect = anchor.getBoundingClientRect?.();
         const inlineTop = Number.parseFloat(anchor.style?.top || '');
@@ -630,7 +634,7 @@ export class JamOSWebSearchCardRail {
         if (inlineLeft.endsWith('%')) {
             const percentage = Number.parseFloat(inlineLeft);
             if (Number.isFinite(percentage))
-                centerX = window.innerWidth * percentage / 100 + inlineOffset;
+                centerX = viewportWidth * percentage / 100 + inlineOffset;
         }
         else if (inlineLeft.endsWith('px')) {
             const px = Number.parseFloat(inlineLeft);
@@ -639,15 +643,15 @@ export class JamOSWebSearchCardRail {
         }
         const visibleBottom = top + width * BADGE_VISIBLE_BOTTOM_RATIO;
         const aboutLandscape = document.documentElement.dataset.jamosAboutWebLayout === 'active'
-            && window.innerWidth > window.innerHeight;
-        const compactLandscape = aboutLandscape || window.matchMedia('(orientation: landscape) and (max-height: 480px) and (pointer: coarse)').matches;
+            && viewportWidth > viewportHeight;
+        const compactLandscape = aboutLandscape || (viewportWidth > viewportHeight && viewportHeight <= 480 && window.matchMedia('(pointer: coarse)').matches);
         const size = this.activator.offsetWidth || 38;
         // Compact landscape has room beside the badge. Keep the search
         // target out of the vertical card-title and navigation stack.
         const desiredX = compactLandscape ? centerX + width * 0.5 + size * 0.5 + 6 : centerX;
         const desiredTop = compactLandscape ? top + width * BADGE_VISIBLE_CENTER_RATIO - size * 0.5 : visibleBottom + ACTIVATOR_ANCHOR_GAP_PX;
-        const maxTop = Math.max(6, window.innerHeight - (this.activator.offsetHeight || 40) - 6);
-        const targetX = Math.max(size * 0.5 + 6, Math.min(window.innerWidth - size * 0.5 - 6, desiredX));
+        const maxTop = Math.max(6, viewportHeight - (this.activator.offsetHeight || 40) - 6);
+        const targetX = Math.max(size * 0.5 + 6, Math.min(viewportWidth - size * 0.5 - 6, desiredX));
         const targetTop = Math.max(6, Math.min(maxTop, desiredTop));
         this.activator.style.left = `${Math.round(targetX)}px`;
         this.activator.style.top = `${Math.round(targetTop)}px`;

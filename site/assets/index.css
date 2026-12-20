@@ -190,3 +190,9 @@ body.modal-active #main-hud * {
   #jam-video-dock #vc-seek { appearance: auto; }
 }
 /* #endregion */
+
+/* #region Pass 16 — hidden orientation recovery geometry only */
+html[data-jamos-viewport-rebase] :is(#timeline-ui, #badge-gif, #jamos-search-card-rail-open) {
+  transition-property: opacity, filter, transform !important;
+}
+/* #endregion */

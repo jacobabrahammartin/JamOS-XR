@@ -77,8 +77,8 @@ const main=read('site/src/main.js'), rail=read('site/src/CardRail.js');
 const css=read('site/assets/web/about-zenith.css');
 test('About scope uses authoritative handheld classification and native fullscreen state',()=>{
     assert.match(main,/device: shouldUseHandheldMobileViewportUi\(\) \? "mobile" : "desktop"/);
-    assert.match(main,/presentation: document\.fullscreenElement === document\.documentElement \? "fullscreen" : "windowed"/);
-    assert.match(main,/rail\?\.setAboutZenithProfile\?\.\(profile, active \? getAboutZenithInsets\(\) : null\)/);
+    assert.match(main,/presentation: viewport\.presentation/);
+    assert.match(main,/rail\?\.setAboutZenithProfile\?\.\(profile, active \? getAboutZenithInsets\(\) : null, active \? viewport : null\)/);
     assert.match(rail,/next !== "web" && this\.setAboutZenithProfile\(null\)/);
 });
 test('existing Zenith transform interpolation and scale settings remain authoritative',()=>{

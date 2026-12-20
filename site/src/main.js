@@ -15,6 +15,7 @@ import { addXRDeveloperModeListener, isXRDeveloperModeEnabled, resetXRDeveloperM
 import { PASS66_BROWSER_ANIMATION_OWNER_NAMES, pauseBrowserAnimationOwner, resumeBrowserAnimationOwner, cancelBrowserAnimationOwnerFrames, getReadOnlyBrowserAnimationGateDiagnostics } from "./BrowserAnimationOwnershipGate.js";
 import { dispatchOfficialDOMPresenterPause, dispatchOfficialDOMPresenterResume } from "./DOMPresenterEventGuard.js";
 import { VideoModalSystem } from "./VideoModalSystem.js?v=video-glass-15";
+import { JamOSViewportCoordinator, VIEWPORT_PHASE, VIEWPORT_POLICY, createViewportSnapshot, resolveNativeOrientation } from "./web/viewport/JamOSViewportCoordinator.js?v=viewport-16";
 import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
@@ -33,7 +34,7 @@ import badgeGifUrl from "./3dgifmaker82186.gif.js";
 import { XRJamosBadgePresenter } from "./XRJamosBadgePresenter.js";
 import { XRBadgeScaleAnimationController } from "./xr/badge/XRBadgeScaleAnimationController.js";
 import { JamOSXRPerformanceHotPath } from "./JamOSXRPerformanceHotPath.js";
-import { CardRail } from "./CardRail.js?v=about-zenith-14";
+import { CardRail } from "./CardRail.js?v=viewport-16";
 import { usesAboutWebLayout, resolveAboutLayout, fitAboutTimelineScale, fitAboutProjectedCard } from "./web/about/JamOSAboutLayout.js?v=about-layout-13";
 import { resolveAboutZenithProfile, buildAboutTimelineClip } from "./web/about/JamOSAboutZenith.js?v=about-zenith-14";
 import { ReverseDockElevator } from "./ReverseDockElevator.js";
@@ -44,7 +45,7 @@ import { AgentScanningShield } from "./systems/AgentScanningShield.js";
 import { Router, isHome } from "./router.js";
 import { SECTIONS } from "./sections.js";
 import { buildJamOSSearchCardIndex, buildJamOSSearchSectionIndex } from "./search/JamOSSearchIndex.js?v=section-search-7";
-import { JamOSWebSearchCardRail, JAMOS_SEARCH_TX_EFFECT, JAMOS_SEARCH_SELECTION_DISPOSITION } from "./web/search-card-rail/JamOSWebSearchCardRail.js?v=about-layout-13";
+import { JamOSWebSearchCardRail, JAMOS_SEARCH_TX_EFFECT, JAMOS_SEARCH_SELECTION_DISPOSITION } from "./web/search-card-rail/JamOSWebSearchCardRail.js?v=viewport-16";
 // Pass 69.19: web badge animation is atlas-owned, not direct GIF-owned.
 // Legacy GIF imports intentionally removed from runtime badge ownership.
 import { VoxelCloudSystem } from "./VoxelClouds.js";
@@ -411,10 +412,10 @@ try {
 catch { }
 const setTimeout = window.setTimeout.bind(window);
 const clearTimeout = window.clearTimeout.bind(window);
-function getHudBottomPx() {
+function getHudBottomPx(height = window.innerHeight) {
     if (!isMobile)
         return 14;
-    const vh = Math.max(320, window.innerHeight | 0);
+    const vh = Math.max(320, height | 0);
     return vh <= 460 ? 2 : 4;
 }
 // ─────────────────────────────────────────────────────────────────────────────
@@ -588,12 +589,12 @@ const maxPixelRatio = isMobile
 const MOBILE_MAX_PIXEL_RATIO = 1.25; // mobile ceiling (XR/desktop stay 2). 1.0 = fastest.
 const MOBILE_MIN_PIXEL_RATIO = 1.0; // never below this (keeps text/edges crisp)
 const MOBILE_PIXEL_BUDGET = 1_500_000; // max drawing-buffer px; scales large screens down
-function computeAdaptivePixelRatio() {
-    const dpr = Math.max(1, window.devicePixelRatio || 1);
+function computeAdaptivePixelRatio(viewport = null) {
+    const dpr = Math.max(1, viewport?.pixelRatio || window.devicePixelRatio || 1);
     if (!isMobile)
         return Math.min(dpr, maxPixelRatio); // desktop / xr-browser-web: unchanged
-    const w = Math.max(1, Math.floor(window.innerWidth));
-    const h = Math.max(1, Math.floor(window.innerHeight));
+    const w = Math.max(1, Math.floor(viewport?.width ?? window.innerWidth));
+    const h = Math.max(1, Math.floor(viewport?.height ?? window.innerHeight));
     const budgetRatio = Math.sqrt(MOBILE_PIXEL_BUDGET / (w * h));
     return Math.max(MOBILE_MIN_PIXEL_RATIO, Math.min(dpr, MOBILE_MAX_PIXEL_RATIO, budgetRatio));
 }
@@ -2715,8 +2716,8 @@ scene.add(environmentGroup);
 /* #region Strategy 1: Landscape Enforcer */
 class OrientationEnforcer {
     overlay;
-    scheduledFrame = 0;
-    boundScheduleCheck = () => this.scheduleCheck();
+    title;
+    description;
     constructor() {
         this.overlay = document.createElement("div");
         this.overlay.id = "orientation-lock";
@@ -2758,35 +2759,16 @@ class OrientationEnforcer {
         this.overlay.appendChild(title);
         this.overlay.appendChild(sub);
         document.body.appendChild(this.overlay);
-        window.addEventListener("resize", this.boundScheduleCheck, { passive: true });
-        window.addEventListener("orientationchange", this.boundScheduleCheck, { passive: true });
-        try {
-            window.visualViewport?.addEventListener("resize", this.boundScheduleCheck, { passive: true });
-        }
-        catch { }
-        try {
-            screen.orientation?.addEventListener("change", this.boundScheduleCheck);
-        }
-        catch { }
-        // Device/surface evidence can settle after the first viewport pass. Recheck
-        // immediately and again after boot without freezing the result in a const.
-        this.scheduleCheck();
-        window.setTimeout(this.boundScheduleCheck, 250);
-        window.setTimeout(this.boundScheduleCheck, 1000);
-    }
-    scheduleCheck() {
-        if (this.scheduledFrame)
-            cancelAnimationFrame(this.scheduledFrame);
-        this.scheduledFrame = requestAnimationFrame(() => {
-            this.scheduledFrame = 0;
-            this.check();
-        });
+        this.title = title;
+        this.description = sub;
+        // Initial construction only gates portrait. All subsequent releases
+        // belong exclusively to the validated viewport transaction.
+        const handheld = this.shouldEnforceHandheldLandscape();
+        const orientation = resolveNativeOrientation(screen.orientation?.type, window.orientation);
+        this.present(handheld && (orientation === "portrait" || window.innerHeight > window.innerWidth)
+            ? "portrait" : "hidden", handheld ? VIEWPORT_POLICY.HANDHELD_LANDSCAPE : VIEWPORT_POLICY.DESKTOP);
     }
     shouldEnforceHandheldLandscape() {
-        try {
-            refreshJamOSBrowserSurfaceForViewport("orientation-enforcer");
-        }
-        catch { }
         // Primary authority: the live browser-surface policy. Quest Browser remains
         // explicitly excluded because its flat HMD surface owns a different layout.
         try {
@@ -2815,20 +2797,48 @@ class OrientationEnforcer {
             return false;
         }
     }
-    check() {
-        const enforceLandscape = this.shouldEnforceHandheldLandscape();
-        const isPortrait = window.innerHeight > window.innerWidth;
-        const show = enforceLandscape && isPortrait;
+    present(cover, policy) {
+        const show = cover !== "hidden";
+        const title = cover === "restoring" ? "Restoring landscape" : "Please Rotate Device";
+        const text = cover === "restoring" ? "Synchronizing the JamOS viewport." : "This experience is designed for Landscape orientation.";
+        this.title.textContent !== title && (this.title.textContent = title);
+        this.description.textContent !== text && (this.description.textContent = text);
         this.overlay.style.display = show ? "flex" : "none";
         this.overlay.setAttribute("aria-hidden", show ? "false" : "true");
-        try {
-            document.documentElement.dataset.jamosOrientationPrompt = show ? "visible" : "hidden";
-            document.documentElement.dataset.jamosOrientationHandheld = enforceLandscape ? "true" : "false";
-        }
-        catch { }
+        document.documentElement.dataset.jamosOrientationPrompt = show ? "visible" : "hidden";
+        document.documentElement.dataset.jamosOrientationHandheld = String(policy === VIEWPORT_POLICY.HANDHELD_LANDSCAPE);
     }
 }
-new OrientationEnforcer();
+const orientationEnforcer = new OrientationEnforcer();
+let viewportCoordinator = null;
+let viewportApplySnapshot = null;
+function readJamOSViewport() {
+    const policy = isImmersiveOwnershipModeActive() ? VIEWPORT_POLICY.IMMERSIVE
+        : isXRBrowserWebSurfacePolicyActive() ? VIEWPORT_POLICY.XR_BROWSER
+        : orientationEnforcer.shouldEnforceHandheldLandscape() ? VIEWPORT_POLICY.HANDHELD_LANDSCAPE
+        : VIEWPORT_POLICY.DESKTOP;
+    const native = screen.orientation;
+    const canvas = renderer.domElement;
+    return createViewportSnapshot({
+        innerWidth: window.innerWidth, innerHeight: window.innerHeight,
+        canvasWidth: canvas.clientWidth, canvasHeight: canvas.clientHeight,
+        pixelRatio: window.devicePixelRatio,
+        nativeOrientation: resolveNativeOrientation(native?.type, window.orientation),
+        nativeType: native?.type, angle: native?.angle ?? window.orientation ?? 0, policy,
+        presentation: document.fullscreenElement === document.documentElement ? "fullscreen" : "windowed",
+    });
+}
+function getWebLayoutViewport() {
+    const geometry = viewportApplySnapshot ?? viewportCoordinator?.geometry;
+    return geometry ?? { width: window.innerWidth, height: window.innerHeight, top: 0, left: 0,
+        right: window.innerWidth, bottom: window.innerHeight,
+        presentation: document.fullscreenElement === document.documentElement ? "fullscreen" : "windowed" };
+}
+function getViewportRevision() { return viewportCoordinator?.revision ?? 0; }
+function viewportWorkIsCurrent(revision) {
+    return revision === getViewportRevision() && ![VIEWPORT_PHASE.PORTRAIT_BLOCKED, VIEWPORT_PHASE.SETTLING,
+        VIEWPORT_PHASE.SUSPENDED, VIEWPORT_PHASE.FAILED].includes(viewportCoordinator?.phase);
+}
 /* #endregion */
 /* #region Composer & Bloom Optimization */
 const composer = new EffectComposer(renderer);
@@ -14347,7 +14357,7 @@ function isXRBrowserWebOwnershipActive() {
     }
 }
 function shouldAllowBrowserShellInput() {
-    return !isImmersiveOwnershipModeActive();
+    return !isImmersiveOwnershipModeActive() && document.documentElement.dataset.jamosOrientationPrompt !== "visible";
 }
 const xrSelectedInputOwnershipRuntime = {
     phase: 'inactive',
@@ -20672,8 +20682,9 @@ try {
 catch { }
 function applyResponsiveHudLayout() {
     const hudRoot = document.querySelector(".hud");
-    const mobileCompact = shouldUseDomMobileSizing() && window.innerHeight <= 520;
-    const hudBottom = `${getHudBottomPx()}px`;
+    const { height } = getWebLayoutViewport();
+    const mobileCompact = shouldUseDomMobileSizing() && height <= 520;
+    const hudBottom = `${getHudBottomPx(height)}px`;
     if (hudRoot) {
         hudRoot.style.bottom = hudBottom;
         hudRoot.style.gap = mobileCompact ? "6px" : (shouldUseDomMobileSizing() ? "8px" : "12px");
@@ -21068,12 +21079,14 @@ class TimelineOverlay {
         this.scale = 1;
         if (this.track) this.track.style.transform = "none";
         if (changed && this.inner) this.inner.style.transform = "none";
-        if (this.visible && changed) {
+        const geometryChanged = changed || Math.abs(Number.parseFloat(this.root.style.top) - this.topPx) > .25
+            || Math.abs(Number.parseFloat(this.root.style.height) - this.heightPx) > .25 || this.root.style.bottom !== "auto";
+        if (this.visible && geometryChanged) {
             this.root.style.top = `${this.topPx}px`;
             this.root.style.bottom = "auto";
             this.root.style.height = `${this.heightPx}px`;
         }
-        if (fit && changed && this.visible) this.scheduleMobileTimelineCardFit(50);
+        if (fit && geometryChanged && this.visible) this.scheduleMobileTimelineCardFit(50);
     }
     fitAboutTimelineCards() {
         if (!this.visible || this.root.dataset.jamosAboutFit !== "active") return;
@@ -21154,12 +21167,13 @@ class TimelineOverlay {
             cancelAnimationFrame(this.adaptiveFitRaf);
             this.adaptiveFitRaf = 0;
         }
+        const revision = getViewportRevision();
+        const fit = () => viewportWorkIsCurrent(revision) && this.fitMobileTimelineCardsIfNeeded();
         const run = () => {
             this.adaptiveFitRaf = requestAnimationFrame(() => {
-                this.fitMobileTimelineCardsIfNeeded();
-                window.setTimeout(() => {
-                    requestAnimationFrame(() => this.fitMobileTimelineCardsIfNeeded());
-                }, 220);
+                this.adaptiveFitRaf = 0;
+                fit();
+                window.setTimeout(() => requestAnimationFrame(fit), 220);
             });
         };
         if (delayMs > 0) {
@@ -27267,6 +27281,7 @@ function ensureWebSearchCardRail() {
         return webSearchCardRail;
     const searchEntries = buildJamOSSearchCardIndex(SECTIONS);
     webSearchCardRail = new JamOSWebSearchCardRail({
+        getLayoutViewport: getWebLayoutViewport,
         entries: searchEntries,
         sectionEntries: buildJamOSSearchSectionIndex(SECTIONS, searchEntries),
         activatorAnchor: badgeImg,
@@ -27531,8 +27546,10 @@ function buildRailForRoute(r) {
             // One extra frame later, re-assert the same anchors after all route/timeline
             // UI updates settle. This keeps mobile grid from inheriting stale rail/header
             // composition while leaving rail mode isolated.
+            const routeLayoutRevision = getViewportRevision();
+            const routeLayoutRail = rail;
             requestAnimationFrame(() => {
-                if (!rail)
+                if (!rail || rail !== routeLayoutRail || route !== r || !viewportWorkIsCurrent(routeLayoutRevision))
                     return;
                 try {
                     rail.setGridOffsetY(getGridOffsetForState());
@@ -34692,9 +34709,8 @@ function getAboutWebBands(mode) {
     if (!isAboutWebLayoutActive()) return null;
     // Use the layout viewport, not transformed client rectangles during the
     // finite fullscreen animation. Fixed chrome dimensions are intrinsic.
-    const width = window.innerWidth;
-    const height = window.innerHeight;
-    const viewport = { width, height, top: 0, bottom: height };
+    const viewport = getWebLayoutViewport();
+    const { width, height } = viewport;
     const elementBottom = (el, minimumHeight = 0) => {
         if (!el || el.style.display === "none") return 0;
         return (Number.parseFloat(el.style.top) || el.offsetTop || 0) + Math.max(minimumHeight, el.offsetHeight);
@@ -34720,13 +34736,14 @@ function getAboutWebBands(mode) {
     } catch { /* construction-time fallback */ }
     return resolveAboutLayout({
         width, height, headerBottom, hudTop: getWebRailHudBoundary(viewport),
-        mobile, fullscreen: document.fullscreenElement === document.documentElement,
+        mobile, fullscreen: viewport.presentation === "fullscreen",
         mode: resolvedMode, badgeWidth: widthPreference,
         searchHeight: document.getElementById("jamos-search-card-rail-open")?.offsetHeight || 32,
     });
 }
 function getAboutZenithInsets() {
-    const key = [window.innerWidth, window.innerHeight, document.fullscreenElement === document.documentElement].join("|");
+    const viewport = getWebLayoutViewport();
+    const key = viewport.key ?? [viewport.width, viewport.height, viewport.presentation].join("|");
     const previous = aboutZenithInsetsCache;
     if (previous?.key === key) return previous.insets;
     const css = getComputedStyle(document.documentElement);
@@ -34737,12 +34754,13 @@ function getAboutZenithInsets() {
 }
 function syncAboutWebOwnership() {
     const active = isAboutWebLayoutActive();
+    const viewport = getWebLayoutViewport();
     const profile = active ? resolveAboutZenithProfile({
         device: shouldUseHandheldMobileViewportUi() ? "mobile" : "desktop",
-        width: window.innerWidth, height: window.innerHeight,
-        presentation: document.fullscreenElement === document.documentElement ? "fullscreen" : "windowed",
+        width: viewport.width, height: viewport.height,
+        presentation: viewport.presentation,
     }) : null;
-    rail?.setAboutZenithProfile?.(profile, active ? getAboutZenithInsets() : null);
+    rail?.setAboutZenithProfile?.(profile, active ? getAboutZenithInsets() : null, active ? viewport : null);
     if (active) document.documentElement.dataset.jamosAboutWebLayout = "active";
     else {
         delete document.documentElement.dataset.jamosAboutWebLayout;
@@ -34876,15 +34894,18 @@ function getWebRailHudBoundary(viewport) {
     // Compact landscape uses the Back button's top edge itself so the
     // logo and its original 3D card size fit in the short usable viewport.
     const compact = viewport.width > viewport.height && viewport.height <= 480;
-    return viewport.bottom - getHudBottomPx() - toggleHeight - backHeight - gap - (compact ? 0 : 6);
+    return viewport.bottom - getHudBottomPx(viewport.height) - toggleHeight - backHeight - gap - (compact ? 0 : 6);
 }
 function getWebVerticalHeaderBottom(viewport) {
     const titleRect = titleEl?.getBoundingClientRect();
     const audioRect = document.getElementById("media-player-root")?.getBoundingClientRect();
     const top = viewport.top + 24;
-    // The bottom HUD is never a header. The title and compact audio bar are
-    // the only normal DOM elements in this vertical header stack.
-    return THREE.MathUtils.clamp(Math.max(top, titleRect?.bottom || 0, audioRect?.bottom || 0),
+    // Measure in layout CSS pixels even during the native fullscreen WAAPI
+    // presentation scale. Hit testing still uses the actual transformed rect.
+    const rendered = getRendererRect();
+    const bottomInLayout = rect => rect && rendered.height > 0
+        ? viewport.top + (rect.bottom - rendered.top) * viewport.height / rendered.height : 0;
+    return THREE.MathUtils.clamp(Math.max(top, bottomInLayout(titleRect), bottomInLayout(audioRect)),
         top, viewport.top + viewport.height * 0.40);
 }
 function projectWebVerticalPoint(x, y, z, viewport) {
@@ -34897,7 +34918,7 @@ function solveWebFrameY(mode, row = 0) {
     if (!usesBrowserVerticalLayout() || !rail || !rail.length)
         return null;
     const about = isAboutWebLayoutActive();
-    const viewport = about ? { width: window.innerWidth, height: window.innerHeight, top: 0, bottom: window.innerHeight } : getRendererRect();
+    const viewport = getWebLayoutViewport();
     if (viewport.height <= 0)
         return null;
     // Three.js does not update the inverse camera matrix merely by setting its
@@ -34936,7 +34957,7 @@ function getAlignedWebBadgeWidth(width) {
         if (about) return about.badgeWidth;
         if (!usesBrowserVerticalLayout() || !rail || rail.isZenithExpanded?.() || webSearchCardRail?.isOpen?.())
             return width;
-        const viewport = getRendererRect();
+        const viewport = getWebLayoutViewport();
         if (!(viewport.width > viewport.height && viewport.height <= 480))
             return width;
         const frame = solveWebFrameY(layout, layout === "grid" ? scrollState.targetRow : 0);
@@ -34962,7 +34983,7 @@ function getAlignedWebBadgeTop(width, fallbackTop) {
         const frame = solveWebFrameY(layout, layout === "grid" ? scrollState.targetRow : 0);
         if (!frame)
             return fallbackTop;
-        const viewport = getRendererRect();
+        const viewport = getWebLayoutViewport();
         const compact = viewport.width > viewport.height && viewport.height <= 480;
         const headerBottom = getWebVerticalHeaderBottom(viewport);
         const minimum = headerBottom + (compact ? 1 : 10);
@@ -34987,14 +35008,23 @@ function scheduleWebVerticalVerification(retry = 0) {
     // No additional render loop, no frame-by-frame DOM measurement.
     const scheduledRoute = route;
     const scheduledLayout = layout;
+    const scheduledRail = rail;
+    const scheduledRow = scrollState.targetRow;
+    const revision = getViewportRevision();
     webVerticalVerifyTimer = setTimeout(() => {
         webVerticalVerifyTimer = 0;
-        if (route !== scheduledRoute || layout !== scheduledLayout || !usesBrowserVerticalLayout()
+        if (!viewportWorkIsCurrent(revision) || rail !== scheduledRail || scrollState.targetRow !== scheduledRow
+            || route !== scheduledRoute || layout !== scheduledLayout || !usesBrowserVerticalLayout()
             || !rail || !rail.length || videoModalSystem?.isOpen || rail.isZenithExpanded?.()
             || document.body.classList.contains('modal-active') || webSearchCardRail?.isOpen?.()
             || __isAnySettingsOverlayOpenNow())
             return;
-        const viewport = getRendererRect();
+        const viewport = getWebLayoutViewport();
+        const rendered = getRendererRect();
+        // The measured frame below lives in rendered CSS pixels. Do not correct
+        // world coordinates from an in-flight fullscreen presentation scale.
+        if (Math.abs(rendered.width - viewport.width) > 1 || Math.abs(rendered.height - viewport.height) > 1
+            || Math.abs(rendered.top - viewport.top) > 1) return;
         const expected = solveWebFrameY(layout, layout === "grid" ? scrollState.targetRow : 0);
         if (!expected)
             return;
@@ -35421,21 +35451,19 @@ function __syncMobileGridHeaderClearance(forceSnap = false) {
     scheduleWebVerticalVerification();
 }
 function __scheduleMobileGridHeaderClearanceSync(forceSnap = false) {
-    if (__mobileGridHeaderSyncRaf) {
-        try {
-            cancelAnimationFrame(__mobileGridHeaderSyncRaf);
-        }
-        catch { }
+    __mobileGridHeaderSyncRaf && cancelAnimationFrame(__mobileGridHeaderSyncRaf);
+    const revision = getViewportRevision();
+    const scheduledRail = rail;
+    const scheduledRoute = route;
+    const scheduledRow = scrollState.targetRow;
+    const run = () => {
         __mobileGridHeaderSyncRaf = 0;
-    }
+        const current = viewportWorkIsCurrent(revision) && rail === scheduledRail &&
+            route === scheduledRoute && scrollState.targetRow === scheduledRow && layout === "grid";
+        current && __syncMobileGridHeaderClearance(forceSnap);
+    };
     __mobileGridHeaderSyncRaf = requestAnimationFrame(() => {
-        __mobileGridHeaderSyncRaf = 0;
-        requestAnimationFrame(() => {
-            try {
-                __syncMobileGridHeaderClearance(forceSnap);
-            }
-            catch { }
-        });
+        __mobileGridHeaderSyncRaf = requestAnimationFrame(run);
     });
 }
 // ★ LOGIC UPGRADE: Adaptive Gap Calculation
@@ -41525,122 +41553,128 @@ window.addEventListener("keydown", (e) => {
         router.go("home");
 });
 /* #endregion */
-/* #region Resize */
-// ★ PERF: this viewport-resize work is heavy — renderer.setSize + composer.setSize (which
-// rebuilds the UnrealBloom render-target mip chain), each visual system's .resize(), and a
-// full HUD/badge/grid/timeline relayout. On mobile the URL bar show/hide fires 'resize'
-// repeatedly during its animation, so running all of this on every event rebuilds the whole
-// pipeline many times — a prime cause of the mobile post-welcome lag. The settled end-state
-// is identical whether it runs once or many times, so it is debounced to a single trailing
-// pass below. (Mobile layout is unchanged: the final computed layout is the same.)
-let _viewportResizeDebounceT = null;
-function __applyViewportResize() {
+/* #region Resize — Pass 16: one committed CSS viewport revision */
+const viewportRendererSize = new THREE.Vector2();
+function invalidateWebViewportWork() {
+    invalidateRendererRectCache();
+    clearTimeout(webVerticalVerifyTimer);
+    webVerticalVerifyTimer = 0;
+    __mobileGridHeaderSyncRaf && cancelAnimationFrame(__mobileGridHeaderSyncRaf);
+    __mobileGridHeaderSyncRaf = 0;
+}
+function __applyViewportResize(snapshot = readJamOSViewport(), options = {}) {
+    // Immersive exit also uses the existing synchronous restoration entrypoint.
+    // Scope the immutable geometry to both direct and scheduled calls.
+    viewportApplySnapshot = snapshot;
+    try { return applyWebViewportGeometry(snapshot, options); }
+    finally { viewportApplySnapshot = null; }
+}
+function applyWebViewportGeometry(snapshot, { covered = false } = {}) {
+    const { width, height } = snapshot;
     const aboutZenithIndex = isAboutWebLayoutActive() ? rail?.getZenithExpandedIndex?.() ?? -1 : -1;
     const aboutZenithGroup = aboutZenithIndex >= 0 ? rail?.getCardGroup?.(aboutZenithIndex) : null;
     const aboutZenithRootY = rail?.object3d.position.y ?? 0;
-    syncAboutWebOwnership();
-    // ★ PERF: Invalidate shared renderer rect cache on resize
+    applyXRBrowserWebViewportStability("window-resize-handler");
+    // Refresh all projected geometry from one untransformed CSS viewport.
     invalidateRendererRectCache();
-    try {
-        applyXRBrowserWebViewportStability('window-resize-handler');
-    }
-    catch { }
-    // ★ PERF: Force recompute cached slide pixel values on next sync call
-    _cachedMp3SlidePx = 0;
-    _cachedPlaylistSlidePx = 0;
-    _cachedLayoutSlidePx = 0;
-    _cachedBackSlidePx = 0;
-    // FIX: Use floor to ensure integer values for WebGL
-    const width = Math.floor(innerWidth);
-    const height = Math.floor(innerHeight);
+    _cachedMp3SlidePx = _cachedPlaylistSlidePx = _cachedLayoutSlidePx = _cachedBackSlidePx = 0;
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
-    // Pass 69.11: keep the XR reference camera's projection consistent for any
-    // non-presenting reference render. During an active session WebXR overrides
-    // per-eye projection, so this is only a safe default, never headset control.
     xrReferenceCamera.aspect = width / height;
     xrReferenceCamera.updateProjectionMatrix();
-    renderer.setPixelRatio(computeAdaptivePixelRatio());
-    renderer.setSize(width, height, false);
-    composer.setSize(width, height);
+    const ratio = computeAdaptivePixelRatio(snapshot);
+    const ratioChanged = Math.abs(renderer.getPixelRatio() - ratio) > .0001;
+    ratioChanged && renderer.setPixelRatio(ratio);
+    renderer.getSize(viewportRendererSize);
+    const sizeChanged = viewportRendererSize.x !== width || viewportRendererSize.y !== height;
+    sizeChanged && renderer.setSize(width, height, false);
+    ratioChanged && composer.setPixelRatio(ratio);
+    (sizeChanged || ratioChanged) && composer.setSize(width, height);
+    invalidateRendererRectCache();
     syncTTSOrbOverlayCanvasBounds(true);
-    // Keep global canvas pointer accurate across hot reload / DOM swaps.
-    try {
-        window.__JAMOS_CANVAS__ = renderer.domElement;
-    }
-    catch { }
-    if (isMobile) {
-        bloom.resolution.set(Math.floor(width / 2), Math.floor(height / 2));
-    }
-    else {
-        bloom.resolution.set(width, height);
-    }
-    if (skillsBackdrop) {
-        skillsBackdrop.resize(width, height);
-    }
-    if (sectionVisuals) {
-        sectionVisuals.resize(width, height);
-    }
+    window.__JAMOS_CANVAS__ = renderer.domElement;
+    // Keep the authored mobile half-resolution bloom and existing visual systems.
+    bloom.resolution.set(isMobile ? Math.floor(width / 2) : width, isMobile ? Math.floor(height / 2) : height);
+    skillsBackdrop?.resize(width, height);
+    sectionVisuals?.resize(width, height);
     applyResponsiveHudLayout();
-    applyBadgeStyle();
-    try {
-        applyXRBrowserWebShellFit('window-resize-post-layout');
-    }
-    catch { }
-    try {
-        badgeDock.animateToRoute(route, true);
-    }
-    catch { }
-    if (layout === "grid") {
-        computeRowBounds();
-        if (__isMobileViewportForOverlayUi() && route !== "about") {
-            MOBILE_GRID_GLOBAL_Y_BIAS = 0;
-            try {
-                __scheduleMobileGridHeaderClearanceSync(true);
-            }
-            catch { }
-        }
-        else {
-            scrollState.currentWorldY = scrollState.targetWorldY;
-            if (rail)
-                rail.object3d.position.y = scrollState.currentWorldY;
-        }
-    }
-    if (usesBrowserVerticalLayout() && layout === "rail" && rail) {
+    applyXRBrowserWebShellFit("window-resize-post-layout");
+    syncAboutWebOwnership();
+    // Timeline bands are resolved after HUD and projection, before card layout.
+    timelineUI.handleViewportChange();
+    applyTimeline3DResponsiveLayout();
+    // Both grid target and current pose are committed together. There is no
+    // delayed grid-only write with old portrait geometry after the prompt exits.
+    __useMobileGridSteppedGap() && (MOBILE_GRID_GLOBAL_Y_BIAS = 0);
+    layout === "grid" && (computeRowBounds(),
+        scrollState.currentWorldY = scrollState.targetWorldY,
+        rail && (rail.object3d.position.y = scrollState.currentWorldY));
+    usesBrowserVerticalLayout() && layout === "rail" && rail && (() => {
         const baseline = getRailBaselineY();
         rail.object3d.position.y = baseline;
-        scrollState.currentWorldY = baseline;
-        scrollState.targetWorldY = baseline;
-    }
-    try {
-        timelineUI.handleViewportChange();
-    }
-    catch { }
-    try {
-        applyTimeline3DResponsiveLayout();
-    }
-    catch { }
-    if (usesBrowserVerticalLayout() && rail) {
-        badgeDock.animateToRoute(route, true);
-        scheduleWebVerticalVerification();
-    }
-    // Preserve the live card's center when the browsing rail baseline changes;
-    // the existing damping moves it toward the new projected destination.
+        scrollState.currentWorldY = scrollState.targetWorldY = baseline;
+    })();
+    // Preserve the live Zenith center while the existing damping converges.
     aboutZenithGroup && (aboutZenithGroup.position.y += aboutZenithRootY - rail.object3d.position.y);
-    // ★ NEW: Trigger cursor check on resize for robust testing
+    applyBadgeStyle();
+    badgeDock.animateToRoute(route, true);
+    try { webBadgeFramePlayer.syncOverlayNow(); } catch { }
+    webSearchCardRail?.syncActivatorAnchor?.();
+    webSearchCardRail?.isOpen?.() && webSearchCardRail.syncWorkspaceGeometry();
+    covered && isAboutWebLayoutActive() && timelineUI.fitAboutTimelineCards();
+    usesBrowserVerticalLayout() && rail && scheduleWebVerticalVerification();
     settingsUI.updateCursorVisibility();
 }
-// ★ PERF: debounce the heavy viewport-resize pass to a single trailing call so the mobile
-// URL-bar show/hide (which fires 'resize' repeatedly) doesn't rebuild the bloom targets +
-// relayout on every event. Runs ~150ms after the viewport settles; final result identical.
-function scheduleViewportResize() {
-    if (_viewportResizeDebounceT) clearTimeout(_viewportResizeDebounceT);
-    _viewportResizeDebounceT = setTimeout(__applyViewportResize, 150);
+function validateWebViewport(snapshot) {
+    renderer.getSize(viewportRendererSize);
+    const dimensionsMatch = viewportRendererSize.x === snapshot.width && viewportRendererSize.y === snapshot.height;
+    const projectionMatches = Math.abs(camera.aspect - snapshot.width / snapshot.height) < 1e-8;
+    const railMatches = !rail || !usesBrowserVerticalLayout() ||
+        (Number.isFinite(rail.object3d.position.y) && Number.isFinite(scrollState.currentWorldY) &&
+            Number.isFinite(scrollState.targetWorldY));
+    const timelineMatches = !isAboutWebLayoutActive() || !timelineUI.isVisible() ||
+        (Math.abs(Number.parseFloat(timelineUI.root.style.top) - timelineUI.topPx) <= .25 &&
+            Math.abs(Number.parseFloat(timelineUI.root.style.height) - timelineUI.heightPx) <= .25 &&
+            timelineUI.topPx >= 0 && timelineUI.topPx + timelineUI.heightPx <= snapshot.height + .5);
+    return dimensionsMatch && projectionMatches && railMatches && timelineMatches;
 }
-addEventListener("resize", scheduleViewportResize, { passive: true });
-document.addEventListener("fullscreenchange", () => {
-    if (isAboutWebLayoutActive()) scheduleViewportResize();
+viewportCoordinator = new JamOSViewportCoordinator({
+    read: readJamOSViewport, apply: __applyViewportResize, validate: validateWebViewport,
+    invalidate: invalidateWebViewportWork,
+    present: (cover, snapshot) => orientationEnforcer.present(cover, snapshot?.policy),
+    publish: report => {
+        const root = document.documentElement;
+        root.dataset.jamosViewportPhase = report.phase;
+        root.dataset.jamosViewportRevision = String(report.revision);
+        const rebase = report.cover !== "hidden" && [VIEWPORT_PHASE.COMMITTING, VIEWPORT_PHASE.VALIDATING].includes(report.phase);
+        rebase ? root.setAttribute("data-jamos-viewport-rebase", "") : root.removeAttribute("data-jamos-viewport-rebase");
+    },
+    requestFrame: callback => requestAnimationFrame(callback),
+    cancelFrame: id => cancelAnimationFrame(id),
+    setTimer: (callback, delay) => setTimeout(callback, delay),
+    clearTimer: id => clearTimeout(id),
 });
+window.__JAMOS_VIEWPORT_REPORT__ = () => viewportCoordinator.report;
+function scheduleViewportResize(reason = "resize") { viewportCoordinator.notify(reason); }
+// Native orientation, window layout, visual-viewport and fullscreen events all
+// rendezvous here. The observed CSS box is a backstop for orientation event
+// sequences with no final window.resize. Duplicate/IME-only observations do not
+// rebuild render targets. XR rendering remains owned by its own session.
+const observeViewport = reason => () => scheduleViewportResize(reason);
+window.addEventListener("resize", observeViewport("resize"), { passive: true });
+window.addEventListener("orientationchange", observeViewport("orientation"), { passive: true });
+screen.orientation?.addEventListener?.("change", observeViewport("screen-orientation"), { passive: true });
+window.visualViewport?.addEventListener("resize", observeViewport("visual-viewport"), { passive: true });
+document.addEventListener("fullscreenchange", observeViewport("fullscreen"));
+window.addEventListener("pageshow", observeViewport("pageshow"), { passive: true });
+document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && scheduleViewportResize("resume"));
+window.addEventListener("jamos:boot-sequence-complete", observeViewport("boot-complete"), { once: true });
+const viewportBoxObserver = typeof ResizeObserver === "function"
+    ? new ResizeObserver(observeViewport("canvas-box")) : null;
+viewportBoxObserver?.observe(renderer.domElement);
+// Keep an initial portrait prompt covered until the first genuine valid layout.
+viewportCoordinator.cover = orientationEnforcer.overlay.style.display === "flex" ? "portrait" : "hidden";
+scheduleViewportResize("initial");
 window.addEventListener("media-player-layout", () => {
     if (isAboutWebLayoutActive()) scheduleWebVerticalVerification();
 }, { passive: true });
@@ -41652,6 +41686,7 @@ window.addEventListener("jamos:search-workspace-ownership", (event) => {
 }, { passive: true });
 window.addEventListener("jamos:xr-session-phase-change", () => {
     if (rail) syncAboutWebOwnership();
+    scheduleViewportResize(isImmersiveOwnershipModeActive() ? "xr-session" : "immersive-exit");
 }, { passive: true });
 /* #endregion */
 /* #region Modal video */

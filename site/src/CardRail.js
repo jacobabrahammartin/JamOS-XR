@@ -636,6 +636,7 @@ export class CardRail {
     _aboutWebPresentationFactor = 1;
     // #region About Zenith projection scratch and presentation cache
     _aboutZenithProfile = null;
+    _aboutZenithViewport = null;
     _aboutZenithInsets = null;
     _aboutZenithMaskIndex = -1;
     _aboutZenithCache = null;
@@ -1584,9 +1585,10 @@ export class CardRail {
         return this._runtimeMode === "web" ? this._aboutWebPresentationFactor : 1;
     }
     // #region About Zenith — no authored setting mutations
-    setAboutZenithProfile(profile, insets = null) {
+    setAboutZenithProfile(profile, insets = null, viewport = null) {
         const next = this._runtimeMode === "web" ? profile : null;
-        (this._aboutZenithProfile !== next || this._aboutZenithInsets !== insets) && (this._aboutZenithCache = null);
+        (this._aboutZenithProfile !== next || this._aboutZenithInsets !== insets || this._aboutZenithViewport?.key !== viewport?.key) && (this._aboutZenithCache = null);
+        this._aboutZenithViewport = next === null ? null : viewport;
         this._aboutZenithInsets = insets;
         this._aboutZenithProfile = next;
         next === null && (this._aboutZenithMaskIndex = -1);
@@ -1601,7 +1603,8 @@ export class CardRail {
         const plane = this.#cards[i]?.plane;
         const dimensions = plane?.geometry?.parameters;
         const uv = this.getCardFrameUvRect();
-        const width = window.innerWidth, height = window.innerHeight;
+        const width = this._aboutZenithViewport?.width ?? window.innerWidth;
+        const height = this._aboutZenithViewport?.height ?? window.innerHeight;
         const zLift = .035;
         const z = base.z + zLift;
         this.object3d.updateWorldMatrix(true, false);
