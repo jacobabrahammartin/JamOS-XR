@@ -333,3 +333,131 @@ body.jamos-welcome-keyboard-active .boot-controls-wrap.visible {
   opacity: 0; pointer-events: none;
 }
 /* #endregion */
+
+/* #region Pass 12 — coordinated workspace choreography
+   Layout and geometry remain owned by the existing shell/rail/grid rules.
+   Only the independent scrim, individual controls and visual depth channel
+   participate; never transform the full-screen dialog or its global portal. */
+.jamos-web-search-card-rail { background: transparent; }
+.jamos-search-scrim {
+  position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: var(--search-bg); opacity: 0;
+  transition: opacity 160ms ease-in 460ms;
+}
+.jamos-web-search-card-rail.is-deployed .jamos-search-scrim {
+  opacity: 1; transition: opacity 180ms ease-out;
+}
+.jamos-web-search-card-rail[data-input-mode="system"]:not(.is-deployed) .jamos-search-scrim {
+  transition-delay: 160ms;
+}
+.jamos-web-search-card-rail[data-context="welcome"] .jamos-search-scrim { display: none; }
+
+.jamos-web-search-card-rail [data-search-motion] {
+  --motion-x: 0px; --motion-y: 0px; --motion-scale-x: .91; --motion-scale-y: .91;
+  --motion-rotate-y: 0deg;
+  --motion-enter-delay: 100ms; --motion-exit-delay: 100ms;
+  opacity: 0;
+  transform: perspective(600px) translate3d(var(--motion-x),var(--motion-y),0)
+             rotateY(var(--motion-rotate-y)) scale(var(--motion-scale-x),var(--motion-scale-y));
+  transition: transform 180ms cubic-bezier(.4,0,1,1) var(--motion-exit-delay),
+              opacity 160ms ease-in var(--motion-exit-delay);
+}
+.jamos-web-search-card-rail.is-deployed [data-search-motion] {
+  opacity: 1; transform: none;
+  transition: transform 220ms cubic-bezier(.22,1,.36,1) var(--motion-enter-delay),
+              opacity 180ms ease-out var(--motion-enter-delay);
+}
+.jamos-web-search-card-rail.is-deployed [data-search-motion]:disabled { opacity: .42; }
+/* Local notices enter on their own, not by reopening the workspace. */
+@keyframes jamos-search-notice-in {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: none; }
+}
+.jamos-web-search-card-rail[data-lifecycle="ready"] :is(.jamos-search-voice-notice:not([hidden]),.jamos-search-status.is-visible) {
+  animation: jamos-search-notice-in 180ms ease-out both;
+}
+/* The field expands within its own reserved geometry. No grid/flex reflow. */
+.jamos-web-search-card-rail [data-search-motion="field"] {
+  --motion-scale-x: .6; --motion-scale-y: 1;
+  --motion-enter-delay: 40ms; --motion-exit-delay: 130ms;
+  transform-origin: left center;
+}
+.jamos-web-search-card-rail [data-search-motion="prefix"] {
+  --motion-x: 8px; --motion-enter-delay: 40ms; --motion-exit-delay: 130ms;
+}
+.jamos-web-search-card-rail [data-search-motion="mic"] {
+  --motion-x: -8px; --motion-enter-delay: 90ms; --motion-exit-delay: 100ms;
+}
+.jamos-web-search-card-rail [data-search-motion="system"] {
+  --motion-x: -10px; --motion-enter-delay: 115ms; --motion-exit-delay: 80ms;
+}
+.jamos-web-search-card-rail [data-search-motion="clear"] {
+  --motion-scale-x: .65; --motion-scale-y: .65;
+  --motion-enter-delay: 140ms; --motion-exit-delay: 60ms;
+}
+.jamos-web-search-card-rail [data-search-motion="back"] {
+  --motion-x: -12px; --motion-enter-delay: 110ms; --motion-exit-delay: 80ms;
+}
+.jamos-web-search-card-rail [data-search-motion="previous"] {
+  --motion-x: 8px; --motion-enter-delay: 135ms; --motion-exit-delay: 70ms;
+}
+.jamos-web-search-card-rail [data-search-motion="layout"] {
+  --motion-scale-x: .72; --motion-scale-y: .95;
+  --motion-enter-delay: 110ms; --motion-exit-delay: 100ms;
+}
+.jamos-web-search-card-rail [data-search-motion="next"] {
+  --motion-x: -8px; --motion-enter-delay: 135ms; --motion-exit-delay: 70ms;
+}
+.jamos-web-search-card-rail [data-search-motion="arch"] {
+  --motion-scale-x: .76; --motion-scale-y: .92; --motion-rotate-y: -58deg;
+  --motion-enter-delay: 150ms; --motion-exit-delay: 55ms;
+  transform-origin: left center;
+}
+.jamos-web-search-card-rail [data-search-motion="moon"] {
+  --motion-x: 10px; --motion-enter-delay: 125ms; --motion-exit-delay: 70ms;
+}
+.jamos-web-search-card-rail [data-search-motion="sun"] {
+  --motion-x: 12px; --motion-enter-delay: 150ms; --motion-exit-delay: 55ms;
+}
+.jamos-web-search-card-rail :is([data-search-motion="notice"],[data-search-motion="status"]) {
+  --motion-y: 5px; --motion-enter-delay: 140ms; --motion-exit-delay: 20ms;
+}
+.jamos-web-search-card-rail [data-search-motion="welcome-system"] {
+  --motion-y: 7px; --motion-enter-delay: 90ms; --motion-exit-delay: 20ms;
+}
+
+/* CSS individual translate composes with the original pose transform. It does
+   not replace X/Y, yaw, roll, scale, or the inverted Z arch in either layout. */
+.jamos-web-search-card-rail .jamos-search-rail-deck > .jamos-search-result-card {
+  opacity: 0; translate: 0 0 -28px;
+  transition: transform 320ms cubic-bezier(.22,1,.36,1),
+              opacity 180ms ease-in var(--card-exit-delay,0ms),
+              translate 200ms cubic-bezier(.4,0,1,1) var(--card-exit-delay,0ms);
+}
+.jamos-web-search-card-rail.is-deployed .jamos-search-rail-deck > .jamos-search-result-card {
+  opacity: 1; translate: 0 0 0px;
+  transition: transform 320ms cubic-bezier(.22,1,.36,1),
+              opacity 220ms ease-out calc(170ms + var(--card-enter-delay,0ms)),
+              translate 240ms cubic-bezier(.22,1,.36,1) calc(170ms + var(--card-enter-delay,0ms));
+}
+
+/* Local search replacements retire outside the actual grid/rail. They cannot
+   modify selection, scroll extent, the arch resolver, or receive pointer input. */
+.jamos-search-result-retirement {
+  position: absolute; inset: 0; z-index: 1; overflow: hidden;
+  contain: strict; pointer-events: none;
+}
+.jamos-web-search-card-rail .jamos-search-result-retirement > .jamos-search-result-card {
+  position: absolute; margin: 0; flex: none; min-width: 0;
+  transform: none; translate: none; transition: none;
+  pointer-events: none; cursor: default;
+}
+.jamos-web-search-card-rail .jamos-search-result-retirement > .jamos-search-result-card * {
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .jamos-web-search-card-rail :is(.jamos-search-scrim,[data-search-motion],.jamos-search-result-card) {
+    transition: none !important; animation: none !important;
+  }
+}
+/* #endregion */

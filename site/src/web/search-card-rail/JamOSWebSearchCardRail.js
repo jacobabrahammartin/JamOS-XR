@@ -123,7 +123,9 @@ const COMPACT_ROWS = Object.freeze({
         [compact('NumpadDivide','NumpadMultiply','NumpadSubtract'),compact('NumpadAdd','Delete'),compact(['Backspace','⌫',1.2]),compact(['Enter','ENTER',1])],
     ]),
 });
-const KEYBOARD_TRANSITION_LIMIT_MS = 760;
+const WORKSPACE_TRANSITION_LIMIT_MS = 760;
+const RESULT_MOTION_MS = 180;
+const WORKSPACE_TRANSITION_TARGETS = '[data-search-motion], .jamos-search-scrim, .jamos-search-keyboard, .jamos-search-keyboard-book-leaf, .jamos-search-keyboard-wing, .jamos-search-result-card';
 // #endregion
 
 function createButton(className, label, html) {
@@ -157,8 +159,10 @@ export class JamOSWebSearchCardRail {
         this.onWindowGeometryChanged = () => {
             if (this.lifecycle.getState() === WEB_SEARCH_RAIL_LIFECYCLE.CLOSED)
                 this.syncActivatorAnchor();
-            else
+            else {
+                this.clearRetiringCards();
                 this.syncWorkspaceGeometry();
+            }
         };
         this.onActivatorAnchorTransition = () => this.syncActivatorAnchor();
         this.lifecycle = new WebSearchCardRailLifecycleMachine();
@@ -180,6 +184,8 @@ export class JamOSWebSearchCardRail {
         this.keyDefinitions = new Map();
         this.transitionEpoch = 0;
         this.transitionTimer = 0;
+        this.resultMotion = new Map();
+        this.retiringCards = new Set();
         this.closeReason = 'close';
         this.returnFocus = null;
         this.welcomeTarget = null;
@@ -217,6 +223,13 @@ export class JamOSWebSearchCardRail {
         this.root.setAttribute('aria-modal', 'true');
         this.root.setAttribute('aria-label', 'JamOS Search Card Rail');
         this.root.tabIndex = -1;
+
+        // The scrim is independently animated. Never transform the dialog root:
+        // it also hosts the global fullscreen control and owns viewport geometry.
+        this.scrim = document.createElement('div');
+        this.scrim.className = 'jamos-search-scrim';
+        this.scrim.setAttribute('aria-hidden', 'true');
+        this.root.appendChild(this.scrim);
 
         const shell = document.createElement('div');
         shell.className = 'jamos-search-shell';
@@ -278,7 +291,11 @@ export class JamOSWebSearchCardRail {
         this.searchStatus = document.createElement('div');
         this.searchStatus.className = 'jamos-search-status';
         this.searchStatus.innerHTML = `<span class="jamos-search-status-glyph">${SVG_SEARCH}</span><span class="jamos-search-status-text"></span>`;
-        this.railViewport.append(this.railDeck, this.searchStatus);
+        this.resultRetirement = document.createElement('div');
+        this.resultRetirement.className = 'jamos-search-result-retirement';
+        this.resultRetirement.setAttribute('aria-hidden', 'true');
+        this.resultRetirement.inert = true;
+        this.railViewport.append(this.railDeck, this.searchStatus, this.resultRetirement);
         shell.appendChild(this.railViewport);
 
         this.backButton = createButton('jamos-search-back-control', 'Close Search Card Rail', SVG_BACK);
@@ -309,6 +326,18 @@ export class JamOSWebSearchCardRail {
         this.welcomeSystemKey = createButton('jamos-welcome-system-key', 'Use system keyboard', SVG_KEYBOARD + '<span>System keyboard</span>');
         this.welcomeSystemKey.hidden = true;
         shell.appendChild(this.welcomeSystemKey);
+
+        // Motion roles affect presentation only, never control size or layout.
+        [
+            [searchBar.querySelector('.jamos-search-prefix'), 'prefix'],
+            [this.searchInput, 'field'], [this.micButton, 'mic'],
+            [this.systemKeyboardButton, 'system'], [this.clearButton, 'clear'],
+            [this.backButton, 'back'], [this.previousButton, 'previous'],
+            [this.layoutButton, 'layout'], [this.nextButton, 'next'],
+            [this.archButton, 'arch'], [this.moonButton, 'moon'],
+            [this.sunButton, 'sun'], [this.voiceNotice, 'notice'],
+            [this.searchStatus, 'status'], [this.welcomeSystemKey, 'welcome-system'],
+        ].forEach(([node, role]) => { node.dataset.searchMotion = role; });
         document.body.appendChild(this.root);
         this.setupVoiceRecognition();
     }
@@ -482,6 +511,8 @@ export class JamOSWebSearchCardRail {
             }
         }, { capture: true });
 
+        // A local retirement must not linger at obsolete scroll coordinates.
+        this.railViewport.addEventListener('scroll', () => this.clearRetiringCards(), { passive: true });
         // #region Result activation: native click is the only activation authority.
         // Pointer events only qualify taps vs. scroll gestures; the same click
         // path handles touch, mouse, keyboard and assistive activation.
@@ -549,7 +580,6 @@ export class JamOSWebSearchCardRail {
         this.activatorAnchor?.addEventListener?.('transitionrun', this.onActivatorAnchorTransition);
         this.activatorAnchor?.addEventListener?.('transitionend', this.onActivatorAnchorTransition);
         this.activatorAnchor?.addEventListener?.('transitioncancel', this.onActivatorAnchorTransition);
-        this.keyboard.addEventListener('transitionend', (event) => this.handleKeyboardTransitionEnd(event));
         this.syncActivatorAnchor();
         // Only actual layout changes recalculate column centers. Transforms do
         // not affect ResizeObserver geometry and cannot create a feedback loop.
@@ -643,6 +673,10 @@ export class JamOSWebSearchCardRail {
     setVoiceState({ state, message, error, active, fallback }) {
         this.voiceState = state;
         this.voiceError = error;
+        // Keep the last painted notice through exit; the microphone is still
+        // cancelled synchronously by the existing lifecycle.
+        if (this.lifecycle.getState() === WEB_SEARCH_RAIL_LIFECYCLE.CLOSING)
+            return;
         this.micButton.dataset.voiceState = state;
         this.micButton.setAttribute('aria-pressed', String(active));
         const label = state === VOICE_STATE.LISTENING ? 'Stop voice search'
@@ -774,19 +808,26 @@ export class JamOSWebSearchCardRail {
                 this.inputMode = SEARCH_INPUT_MODE.JAMOS;
                 this.syncInputMode();
                 if (!this.welcomeTarget) this.onPresentationAcquire(reason);
-                void this.keyboard.offsetWidth;
+                void this.root.offsetWidth;
             },
             [WEB_SEARCH_RAIL_EFFECT.ACTIVATE]: () => {
                 this.root.inert = false;
+                const reversing = this.root.classList.contains('is-closing');
+                this.root.dataset.lifecycle = WEB_SEARCH_RAIL_LIFECYCLE.OPENING;
+                if (reversing && !this.welcomeTarget) {
+                    this.voiceNotice.hidden = true;
+                    this.voice.setState(VOICE_STATE.IDLE);
+                    this.renderResolution({ resolution: this.controller.getResolution() });
+                }
                 this.root.classList.remove('is-closing');
                 if (!this.welcomeTarget) window.dispatchEvent(new CustomEvent('jamos:search-workspace-ownership', { detail: { root: this.root } }));
                 this.root.classList.add('is-deployed');
-                this.root.dataset.lifecycle = WEB_SEARCH_RAIL_LIFECYCLE.OPENING;
                 this.armLifecycleCompletion(WEB_SEARCH_RAIL_LIFECYCLE.OPENING);
             },
             [WEB_SEARCH_RAIL_EFFECT.BEGIN_CLOSE]: () => {
                 this.closeReason = reason;
                 this.root.dataset.lifecycle = WEB_SEARCH_RAIL_LIFECYCLE.CLOSING;
+                this.cancelResultMotion();
                 this.root.classList.add('is-closing');
                 this.root.classList.remove('is-deployed');
                 this.clearPressedKeys();
@@ -796,11 +837,12 @@ export class JamOSWebSearchCardRail {
                 if (this.welcomeTarget) { this.welcomeTarget.readOnly = true; this.welcomeTarget.inputMode = 'none'; this.welcomeTarget.blur(); }
                 else window.dispatchEvent(new CustomEvent('jamos:search-workspace-ownership', { detail: { root: null } }));
                 this.root.inert = true;
-                // The portfolio remains suppressed until the final book fold.
+                // Keep base presentation suppressed until every owned exit settles.
                 this.armLifecycleCompletion(WEB_SEARCH_RAIL_LIFECYCLE.CLOSING);
             },
             [WEB_SEARCH_RAIL_EFFECT.UNMOUNT]: () => {
                 this.cancelLifecycleCompletion();
+                this.cancelResultMotion();
                 try { if (!this.welcomeTarget) this.onPresentationReleaseStart(this.closeReason); }
                 catch (error) { console.warn("[JamOS Search] presentation release", error); }
                 this.root.hidden = true;
@@ -821,9 +863,11 @@ export class JamOSWebSearchCardRail {
             handlers[effect]?.();
     }
 
-    // A browser transition can be interrupted by orientation, reduced motion,
-    // a system keyboard switch or rapid reopen. The terminal container transform
-    // owns completion; a single bounded fallback makes every transaction finite.
+    // #region Finite workspace motion completion
+    // CSS interpolates all existing hinges and new chrome. One epoch-scoped
+    // barrier owns only lifecycle transitions, excluding card pose/query motion,
+    // fullscreen and unrelated global animations. The deadline is a safety net,
+    // not a second animation clock. Reversed transitions settle their own epoch.
     cancelLifecycleCompletion() {
         this.transitionEpoch += 1;
         if (this.transitionTimer)
@@ -842,28 +886,31 @@ export class JamOSWebSearchCardRail {
                 : () => this.finishCloseTransition();
             complete();
         };
-        if (matchMedia('(prefers-reduced-motion: reduce)').matches || this.inputMode === SEARCH_INPUT_MODE.SYSTEM) {
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
             finish();
             return;
         }
-        this.transitionTimer = window.setTimeout(finish, KEYBOARD_TRANSITION_LIMIT_MS);
-    }
-
-    handleKeyboardTransitionEnd(event) {
-        if (event.propertyName !== 'transform')
+        this.transitionTimer = window.setTimeout(finish, WORKSPACE_TRANSITION_LIMIT_MS);
+        // Force style resolution once after each lifecycle action, not per frame.
+        void this.root.offsetWidth;
+        if (typeof this.root.getAnimations !== 'function')
             return;
-        const state = this.lifecycle.getState();
-        const openingSentinel = event.target?.classList?.contains('jamos-search-keyboard-wing-right');
-        const closingSentinel = event.target === this.keyboard;
-        // The wing unfolds last on entry; the complete keyboard book folds
-        // last on exit. Ignore terminal events from an interrupted direction.
-        const transform = getComputedStyle(event.target).transform;
-        const scale = transform === 'none' ? 1 : new DOMMatrixReadOnly(transform).m11;
-        if (state === WEB_SEARCH_RAIL_LIFECYCLE.OPENING && openingSentinel && scale > 0.99)
-            this.finishOpenTransition();
-        else if (state === WEB_SEARCH_RAIL_LIFECYCLE.CLOSING && closingSentinel && scale < 0.10)
-            this.finishCloseTransition();
+        let active;
+        try { active = this.root.getAnimations({ subtree: true }); }
+        catch { return; }
+        const motion = active.filter(animation => {
+            const target = animation.effect?.target;
+            const property = animation.transitionProperty;
+            if (!target?.matches?.(WORKSPACE_TRANSITION_TARGETS) || this.resultRetirement.contains(target))
+                return false;
+            // The authored rail/arch transform is a distinct geometry channel.
+            if (target.classList.contains('jamos-search-result-card'))
+                return property === 'opacity' || property === 'translate';
+            return property === 'opacity' || property === 'transform';
+        });
+        Promise.allSettled(motion.map(animation => animation.finished)).then(finish);
     }
+    // #endregion
 
     finishOpenTransition() {
         this.cancelLifecycleCompletion();
@@ -980,6 +1027,10 @@ export class JamOSWebSearchCardRail {
     }
 
     renderResolution(result) {
+        // Cancellation still clears the transaction, but the outgoing UI is a
+        // stable snapshot until the shared exit lifecycle unmounts it.
+        if (this.lifecycle?.getState() === WEB_SEARCH_RAIL_LIFECYCLE.CLOSING)
+            return;
         const resolution = result?.resolution ?? this.controller.getResolution();
         this.searchInput.value = this.controller.getQuery();
         const status = resolution?.status ?? JAMOS_SEARCH_STATUS.EMPTY;
@@ -1028,40 +1079,150 @@ export class JamOSWebSearchCardRail {
             textEl.textContent = text;
     }
 
+    // #region Keyed result presentation and bounded local transitions
+    resultMotionEnabled() {
+        return this.lifecycle.getState() === WEB_SEARCH_RAIL_LIFECYCLE.READY
+            && !this.welcomeTarget && typeof Element.prototype.animate === 'function'
+            && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    }
+
+    cancelCardMotion(card) {
+        const motion = this.resultMotion.get(card);
+        this.resultMotion.delete(card);
+        motion?.cancel();
+    }
+
+    clearRetiringCards() {
+        this.retiringCards.forEach(card => {
+            this.cancelCardMotion(card);
+            card.remove();
+        });
+        this.retiringCards.clear();
+    }
+
+    cancelResultMotion() {
+        this.clearRetiringCards();
+        this.resultMotion.forEach(motion => motion.cancel());
+        this.resultMotion.clear();
+    }
+
+    trackCardMotion(card, frames, options, retire = false) {
+        this.cancelCardMotion(card);
+        let motion;
+        try { motion = card.animate(frames, options); }
+        catch {
+            if (retire) {
+                this.retiringCards.delete(card);
+                card.remove();
+            }
+            return;
+        }
+        this.resultMotion.set(card, motion);
+        const settle = () => {
+            if (this.resultMotion.get(card) !== motion)
+                return;
+            this.resultMotion.delete(card);
+            if (retire) {
+                this.retiringCards.delete(card);
+                card.remove();
+            }
+        };
+        void motion.finished.then(settle, settle);
+    }
+
+    retireResultCards(cards, animate) {
+        if (!cards.length) return;
+        this.clearRetiringCards();
+        if (!animate) {
+            cards.forEach(card => { this.cancelCardMotion(card); card.remove(); });
+            return;
+        }
+        const viewport = this.railViewport.getBoundingClientRect();
+        const offsetX = this.railViewport.scrollLeft;
+        const offsetY = this.railViewport.scrollTop;
+        // Read all projected boxes before detaching any live layout item. Retired
+        // nodes are inert, separate from the real rail/grid, and never hit tested.
+        const snapshots = cards.map(card => ({
+            card, rect: card.getBoundingClientRect(),
+            opacity: Number(getComputedStyle(card).opacity),
+        }));
+        snapshots.forEach(({card, rect, opacity}) => {
+            this.cancelCardMotion(card);
+            const visible = rect.right > viewport.left && rect.left < viewport.right
+                && rect.bottom > viewport.top && rect.top < viewport.bottom;
+            if (!visible || opacity <= 0.01) {
+                card.remove();
+                return;
+            }
+            card.inert = true;
+            card.tabIndex = -1;
+            card.setAttribute('aria-hidden', 'true');
+            card.style.left = (rect.left - viewport.left + offsetX) + 'px';
+            card.style.top = (rect.top - viewport.top + offsetY) + 'px';
+            card.style.width = rect.width + 'px';
+            card.style.height = rect.height + 'px';
+            this.resultRetirement.appendChild(card);
+            this.retiringCards.add(card);
+            this.trackCardMotion(card,
+                [{ opacity, transform: 'scale(1)' }, { opacity: 0, transform: 'translateZ(-28px) scale(.94)' }],
+                { duration: RESULT_MOTION_MS, easing: 'ease-in', fill: 'both' }, true);
+        });
+    }
+
+    createResultCard(entry) {
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'jamos-search-result-card';
+        card.dataset.entryId = entry.id;
+        card.dataset.entryKind = entry.kind ?? JAMOS_SEARCH_ENTRY_KIND.CARD;
+        card.setAttribute('aria-label', Array.from(new Set([entry.title, entry.sectionTitle || entry.route])).join(', '));
+        const labels = [entry.sectionTitle || entry.route, entry.title, entry.subTitle || entry.description || '']
+            .map(value => String(value ?? '').trim());
+        const title = labels[1];
+        const section = labels[0].toLowerCase() === title.toLowerCase() ? '' : labels[0];
+        const sub = labels[2].toLowerCase() === title.toLowerCase() || labels[2].toLowerCase() === section.toLowerCase() ? '' : labels[2];
+        card.innerHTML = `
+            ${section ? '<span class="jamos-search-card-section">' + this.escape(section) + '</span>' : ''}
+            <span class="jamos-search-card-title">${this.escape(title)}</span>
+            ${sub ? '<span class="jamos-search-card-sub">' + this.escape(sub) + '</span>' : ''}
+        `;
+        return card;
+    }
+
     renderVisibleEntries() {
-        const fragment = document.createDocumentFragment();
+        const animate = this.resultMotionEnabled();
+        const existing = new Map(Array.from(this.railDeck.children, card => [card.dataset.entryId, card]));
+        const desired = new Set(this.visibleEntries.map(entry => entry.id));
+        this.retireResultCards(Array.from(existing.values()).filter(card => !desired.has(card.dataset.entryId)), animate);
         const count = this.visibleEntries.length;
+        const inserted = [];
         this.visibleEntries.forEach((entry, index) => {
-            const card = document.createElement('button');
-            card.type = 'button';
-            card.className = 'jamos-search-result-card';
+            const previous = existing.get(entry.id);
+            const card = previous ?? this.createResultCard(entry);
+            if (!previous) inserted.push(card);
             card.dataset.resultIndex = String(index);
-            card.dataset.entryId = entry.id;
-            card.dataset.entryKind = entry.kind ?? JAMOS_SEARCH_ENTRY_KIND.CARD;
-            card.setAttribute('aria-label', Array.from(new Set([entry.title, entry.sectionTitle || entry.route])).join(', '));
             const pose = resolveWebSearchCardRailPose(index, count, { maxVisible: Math.max(count, MAX_RESULT_CARDS) });
             card.style.setProperty('--rail-z', `${pose.z.toFixed(2)}px`);
             card.style.setProperty('--rail-y', `${pose.y.toFixed(2)}px`);
             card.style.setProperty('--rail-yaw', `${pose.yawDeg.toFixed(2)}deg`);
             card.style.setProperty('--rail-roll', `${pose.rollDeg.toFixed(2)}deg`);
             card.style.setProperty('--rail-scale', pose.scale.toFixed(4));
-            const labels = [entry.sectionTitle || entry.route, entry.title, entry.subTitle || entry.description || '']
-                .map(value => String(value ?? '').trim());
-            const title = labels[1];
-            const section = labels[0].toLowerCase() === title.toLowerCase() ? '' : labels[0];
-            const sub = labels[2].toLowerCase() === title.toLowerCase() || labels[2].toLowerCase() === section.toLowerCase() ? '' : labels[2];
-            card.innerHTML = `
-                ${section ? '<span class="jamos-search-card-section">' + this.escape(section) + '</span>' : ''}
-                <span class="jamos-search-card-title">${this.escape(title)}</span>
-                ${sub ? '<span class="jamos-search-card-sub">' + this.escape(sub) + '</span>' : ''}
-            `;
-            fragment.appendChild(card);
+            card.style.setProperty('--card-enter-delay', Math.min(index * 10, 60) + 'ms');
+            card.style.setProperty('--card-exit-delay', Math.min((count - 1 - index) * 8, 56) + 'ms');
+            const atIndex = this.railDeck.children[index];
+            if (card !== atIndex)
+                this.railDeck.insertBefore(card, atIndex ?? null);
         });
-        this.railDeck.replaceChildren(fragment);
         this.syncDepthArch();
         this.updateResultSelectionVisuals();
         this.revealSelectedResult();
+        if (animate) inserted.forEach((card, index) => {
+            this.trackCardMotion(card,
+                [{ opacity: 0, translate: '0 0 -28px' }, { opacity: 1, translate: '0 0 0px' }],
+                { duration: RESULT_MOTION_MS, delay: Math.min(index * 12, 60), easing: 'cubic-bezier(.22,1,.36,1)', fill: 'backwards' });
+        });
     }
+    // #endregion
 
     // #region Result selection
     resolveProjectedResultCard(x, y) {
@@ -1405,6 +1566,7 @@ export class JamOSWebSearchCardRail {
 
     dispose() {
         this.cancelLifecycleCompletion();
+        this.cancelResultMotion();
         const wasWelcome = !!this.welcomeTarget;
         this.releaseWelcomeContext();
         this.windowEvents.abort();
