@@ -29,21 +29,164 @@ body.modal-active #main-hud * {
   visibility:hidden !important; opacity:0 !important; pointer-events:none !important;
 }
 #jam-video-dock {
-  position:fixed; left:50%; transform:translateX(-50%);
-  width:min(620px,calc(var(--video-width,96vw) - 16px));
-  bottom:max(env(safe-area-inset-bottom),calc((100% - var(--video-height,96vh)) / 2 + 8px));
-  box-sizing:border-box; container-type:inline-size;
+  --dock-inset: clamp(5px, 1.2vmin, 10px);
+  --dock-safe-x: max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+  --jamos-glass: 0;
+  --jamos-glass-inverse: 1;
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max(0px, min(calc(var(--video-width, 96%) - 2 * var(--dock-inset)),
+    calc(100% - 2 * max(var(--dock-safe-x), var(--dock-inset)))));
+  bottom: max(calc(env(safe-area-inset-bottom, 0px) + var(--dock-inset)),
+    calc((100% - var(--video-height, 96%)) / 2 + var(--dock-inset)));
+  box-sizing: border-box;
+  container: jamos-video-dock / inline-size;
+  align-items: stretch;
 }
-.video-controls-bar {
-  display:flex; align-items:center; gap:6px; padding:4px;
-  background:rgba(1,10,19,.88); border:1px solid #417589; border-radius:24px;
+#jam-video-dock .video-controls-bar {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto max-content minmax(0, 1fr) auto auto;
+  grid-template-areas: "play time seek glass close";
+  width: 100%;
+  min-width: 0;
+  flex: 1 1 0%;
+  box-sizing: border-box;
+  align-items: center;
+  gap: clamp(4px, .85vw, 10px);
+  padding: 5px;
+  border: 1px solid rgba(117, 206, 241, calc(.52 + var(--jamos-glass) * .37));
+  border-radius: 26px;
+  color: #dff7ff;
+  background:
+    linear-gradient(180deg, rgba(157, 222, 250, calc(var(--jamos-glass) * .20)),
+      rgba(6, 34, 53, calc(var(--jamos-glass) * .26)) 45%,
+      rgba(65, 177, 215, calc(var(--jamos-glass) * .12))),
+    rgba(1, 10, 19, calc(.92 - var(--jamos-glass) * .48));
+  box-shadow:
+    inset 0 1px 1px rgba(219, 249, 255, calc(.12 + var(--jamos-glass) * .52)),
+    inset 0 -3px 8px rgba(33, 183, 227, calc(var(--jamos-glass) * .25)),
+    0 1px 5px rgba(0, 0, 0, .35);
+  isolation: isolate;
 }
-.vc-time { white-space:nowrap; font:12px system-ui; font-variant-numeric:tabular-nums; }
-.vc-slider { flex:1; width:0; min-width:0; accent-color:#52e4ff; }
-.vc-btn { padding:6px 10px; min-height:34px; }
-@container (max-width:310px) {
-  .video-controls-bar { flex-wrap:wrap; justify-content:space-between; }
-  .vc-slider { order:4; flex-basis:100%; }
-  .vc-time { font-size:10px; }
+#jam-video-dock .video-controls-bar::before {
+  content: "";
+  position: absolute;
+  inset: 1px;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: -1;
+  background: linear-gradient(103deg, transparent 0%, transparent 44%,
+    rgba(209, 248, 255, .22) 49%, rgba(148, 223, 255, .1) 52%, transparent 57%);
+  background-size: 240% 100%;
+  background-position: calc(100% - var(--jamos-glass) * 100%) center;
+  opacity: calc(4 * var(--jamos-glass) * var(--jamos-glass-inverse));
+}
+#jam-video-dock .vc-btn {
+  appearance: none;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 6px 10px;
+  margin: 0;
+  border: 1px solid rgba(140, 211, 240, calc(.44 + var(--jamos-glass) * .3));
+  border-radius: 22px;
+  background: linear-gradient(180deg,
+    rgba(154, 219, 247, calc(.05 + var(--jamos-glass) * .22)),
+    rgba(3, 19, 32, calc(.91 - var(--jamos-glass) * .66)));
+  color: #e2f9ff;
+  font: 600 clamp(11px, 1.8vw, 14px)/1.1 system-ui, sans-serif;
+  text-shadow: 0 1px 3px rgba(0, 8, 15, .9);
+  white-space: nowrap;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+#jam-video-dock .vc-btn:is(:hover, :focus-visible) {
+  outline: 2px solid #adf2ff;
+  outline-offset: 1px;
+}
+#jam-video-dock #vc-play { grid-area: play; font-size: 15px; padding-inline: 8px; }
+#jam-video-dock #vc-time {
+  grid-area: time;
+  min-width: 0;
+  white-space: nowrap;
+  font: 500 clamp(10px, 1.65vw, 14px)/1.2 system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: #e7f9ff;
+  text-shadow: 0 1px 4px #00101a, 0 0 4px #00101a;
+}
+#jam-video-dock #vc-glass { grid-area: glass; padding-inline: 9px; }
+#jam-video-dock #vc-glass[aria-pressed="true"] { border-color: #a5edff; }
+#jam-video-dock #vc-glass svg {
+  width: 22px; height: 22px; display: block;
+  stroke: #c8f3ff; stroke-width: 1.25; stroke-linecap: round; stroke-linejoin: round;
+  fill: rgba(105, 216, 250, calc(.12 + var(--jamos-glass) * .34));
+}
+#jam-video-dock #vc-close { grid-area: close; }
+#jam-video-dock #vc-seek {
+  grid-area: seek;
+  appearance: none;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 32px;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  accent-color: #69e8ff;
+  cursor: pointer;
+  touch-action: none;
+}
+#jam-video-dock #vc-seek::-webkit-slider-runnable-track {
+  height: 5px;
+  border-radius: 4px;
+  background: linear-gradient(to right, #68e8ff 0 var(--vc-progress, 0%), rgba(153,197,215,.42) var(--vc-progress, 0%) 100%);
+  box-shadow: inset 0 1px 2px rgba(0, 12, 21, .7);
+}
+#jam-video-dock #vc-seek::-webkit-slider-thumb {
+  appearance: none;
+  width: 17px; height: 17px;
+  margin-top: -6px;
+  border-radius: 50%;
+  border: 1px solid #d4f9ff;
+  background: #a9edff;
+  box-shadow: 0 0 calc(2px + var(--jamos-glass) * 5px) rgba(96, 224, 255, .85);
+}
+#jam-video-dock #vc-seek::-moz-range-track { height: 5px; border-radius: 4px; background: rgba(153,197,215,.42); }
+#jam-video-dock #vc-seek::-moz-range-progress { height: 5px; border-radius: 4px; background: #68e8ff; }
+#jam-video-dock #vc-seek::-moz-range-thumb { width: 17px; height: 17px; border: 1px solid #d4f9ff; border-radius: 50%; background: #a9edff; }
+#jam-video-dock #vc-seek:focus-visible { outline: 2px solid #adf2ff; outline-offset: 1px; border-radius: 7px; }
+@container jamos-video-dock (max-width: 354px) {
+  #jam-video-dock .video-controls-bar {
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    grid-template-areas: "play time glass close" "seek seek seek seek";
+    gap: 3px 5px;
+    padding: 5px 7px 2px;
+  }
+  #jam-video-dock #vc-time { text-align: center; }
+  #jam-video-dock #vc-seek { min-height: 28px; }
+}
+@container jamos-video-dock (max-width: 245px) {
+  #jam-video-dock .video-controls-bar {
+    grid-template-columns: repeat(3, minmax(0,1fr));
+    grid-template-areas: "play glass close" "time time time" "seek seek seek";
+    border-radius: 18px;
+    gap: 2px 4px;
+  }
+  #jam-video-dock .vc-btn { min-width: 0; min-height: 36px; padding-inline: 4px; }
+  #jam-video-dock .vc-close-label { display: none; }
+}
+@media (prefers-contrast: more) {
+  #jam-video-dock .video-controls-bar { background: rgba(1,10,19,.96); border-color: #d3f8ff; }
+  #jam-video-dock .vc-btn { background: #062033; border-color: #b9ecff; }
+}
+@media (forced-colors: active) {
+  #jam-video-dock .video-controls-bar, #jam-video-dock .vc-btn { forced-color-adjust: auto; border: 1px solid ButtonText; }
+  #jam-video-dock #vc-seek { appearance: auto; }
 }
 /* #endregion */

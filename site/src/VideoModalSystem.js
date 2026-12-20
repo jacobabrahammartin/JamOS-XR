@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import { RoundedVideoMaterial } from "./RoundedVideoMaterial.js";
+import { JamOSGlassVideoMaterial } from "./web/video/JamOSGlassVideoMaterial.js?v=video-glass-15";
+import { JamOSVideoGlassController } from "./web/video/JamOSVideoGlassController.js?v=video-glass-15";
 import { applyXRDomVisibility, isXRPresentationMode, onXRPresentationModeChange } from "./XRModeHooks.js";
 const PASS66_VIDEO_MODAL_OWNER = 'dom-video-modal-system';
 function pass66VideoModalPaused() { try {
@@ -53,6 +54,7 @@ export class VideoModalSystem {
     seekSlider = null;
     timeDisplay = null;
     closeBtn = null;
+    glassController = null;
     activeVideoEl = null;
     modalLayerStyleEl = null;
     lastUiUpdate = 0;
@@ -88,7 +90,10 @@ export class VideoModalSystem {
         this.scene.add(this.backdropMesh);
         // --- Video Mesh ---
         const placeholder = new THREE.Texture(); // prevents black flash before real video texture attaches
-        this.modalMat = new RoundedVideoMaterial(placeholder, 0.12, 0.0);
+        const surfaceClass = document.documentElement.dataset.jamosDeviceClass;
+        const glassProfile = surfaceClass === "handheld-mobile" || window.matchMedia("(pointer: coarse)").matches
+            ? "compact" : "optical";
+        this.modalMat = new JamOSGlassVideoMaterial(placeholder, 0.12, 0.0, glassProfile);
         this.modalMat.depthTest = false;
         this.modalMat.depthWrite = false;
         this.modalMat.transparent = true;
@@ -107,6 +112,7 @@ export class VideoModalSystem {
         if (!active)
             this.xrFrozenTargets = null;
         applyXRDomVisibility(this.dockContainer, active);
+        this.setDockInteractionActive(!active && this.isOpen && !this.isAnimating);
     }
     releaseOwnershipForImmersive(reason = "pass65-immersive-entry") {
         this.pass66DomPresenterPaused = true;
@@ -127,6 +133,7 @@ export class VideoModalSystem {
         }
         try {
             applyXRDomVisibility(this.dockContainer, true);
+            this.setDockInteractionActive(false);
         }
         catch { }
         try {
@@ -144,6 +151,7 @@ export class VideoModalSystem {
         this.xrFrozenTargets = null;
         try {
             applyXRDomVisibility(this.dockContainer, false);
+            this.setDockInteractionActive(this.isOpen && !this.isAnimating);
         }
         catch { }
         try {
@@ -214,6 +222,7 @@ export class VideoModalSystem {
             this.dockContainer.setAttribute("aria-hidden", enabled ? "false" : "true");
         }
         catch { }
+        this.glassController?.setPresentation(enabled ? "visible" : "hidden");
         const controls = this.dockContainer.querySelector(".video-controls-bar");
         try {
             if (controls)
@@ -240,47 +249,40 @@ export class VideoModalSystem {
         }
         catch { }
     }
+    // #region Video dock — one DOM owner and one modal material
     buildControls() {
-        if (document.getElementById("jam-video-dock")) {
-            this.dockContainer = document.getElementById("jam-video-dock");
-            this.playBtn = this.dockContainer.querySelector("#vc-play");
-            this.seekSlider = this.dockContainer.querySelector("#vc-seek");
-            this.timeDisplay = this.dockContainer.querySelector("#vc-time");
-            this.closeBtn = this.dockContainer.querySelector("#vc-close");
-            if (this.closeBtn)
-                this.closeBtn.onclick = () => this.close();
-            this.dockContainer.onpointerdown = (e) => e.stopPropagation();
-            this.dockContainer.onclick = (e) => e.stopPropagation();
-            this.setDockInteractionActive(false);
-            return;
-        }
-        this.dockContainer = document.createElement("div");
+        const existing = document.getElementById("jam-video-dock");
+        this.dockContainer = existing ?? document.createElement("div");
         this.dockContainer.id = "jam-video-dock";
         this.dockContainer.className = "video-dock-container";
         this.dockContainer.style.display = "none";
         this.dockContainer.style.pointerEvents = "none";
         this.dockContainer.setAttribute("aria-hidden", "true");
-        // NOTE: data-tts enables your AccessibilityManager focus/hover speech + orange highlight.
         this.dockContainer.innerHTML = `
       <div class="video-controls-bar" role="group" aria-label="Video controls">
-        <button class="vc-btn" id="vc-play" data-tts="true" data-a11y-shape="pill" aria-label="Play or pause">⏸</button>
+        <button type="button" class="vc-btn" id="vc-play" data-tts="true" data-a11y-shape="pill" aria-label="Play or pause">⏸</button>
         <span class="vc-time" id="vc-time" data-tts="true" aria-label="Video time">0:00 / 0:00</span>
         <input type="range" class="vc-slider" id="vc-seek" data-tts="true" aria-label="Seek video"
                min="0" max="100" value="0" step="0.1">
-        <button class="vc-btn vc-close" id="vc-close" data-tts="true" data-a11y-shape="pill" aria-label="Close video">✕ CLOSE</button>
-      </div>
-    `;
-        document.body.appendChild(this.dockContainer);
+        <button type="button" class="vc-btn" id="vc-glass" data-tts="true" data-a11y-shape="pill"
+          aria-label="JamOS Glass" aria-pressed="false" title="JamOS Glass">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 21 7v10l-9 5-9-5V7Z M3 7l9 5 9-5 M12 12v10"/></svg>
+        </button>
+        <button type="button" class="vc-btn vc-close" id="vc-close" data-tts="true" data-a11y-shape="pill" aria-label="Close video">✕ <span class="vc-close-label">CLOSE</span></button>
+      </div>`;
+        existing ?? document.body.appendChild(this.dockContainer);
         this.playBtn = this.dockContainer.querySelector("#vc-play");
         this.seekSlider = this.dockContainer.querySelector("#vc-seek");
         this.timeDisplay = this.dockContainer.querySelector("#vc-time");
         this.closeBtn = this.dockContainer.querySelector("#vc-close");
-        if (this.closeBtn)
-            this.closeBtn.onclick = () => this.close();
-        // Stop clicks inside the controls from bubbling into your 3D click handlers.
-        this.dockContainer.onpointerdown = (e) => e.stopPropagation();
-        this.dockContainer.onclick = (e) => e.stopPropagation();
+        this.closeBtn.onclick = () => this.close();
+        this.dockContainer.onpointerdown = event => event.stopPropagation();
+        this.dockContainer.onclick = event => event.stopPropagation();
+        this.glassController?.dispose();
+        this.glassController = new JamOSVideoGlassController(this.dockContainer, this.modalMat,
+            document.getElementById("app") ?? document.documentElement);
     }
+    // #endregion
     bindVideo(video) {
         this.activeVideoEl = video;
         // Modal playback should respect audio. Some browsers block unmuted autoplay; we don't force play here.
@@ -317,10 +319,11 @@ export class VideoModalSystem {
             this.seekSlider.oninput = (e) => {
                 e.stopPropagation();
                 const val = parseFloat(e.target.value);
-                const dur = video.duration || 0;
+                const dur = Number.isFinite(video.duration) ? video.duration : 0;
                 if (dur <= 0)
                     return;
                 video.currentTime = (val / 100) * dur;
+                this.seekSlider.style.setProperty("--vc-progress", `${val}%`);
             };
             this.seekSlider.onpointerdown = (e) => e.stopPropagation();
             this.seekSlider.onclick = (e) => e.stopPropagation();
@@ -329,10 +332,11 @@ export class VideoModalSystem {
     updateUI() {
         if (!this.activeVideoEl || !this.timeDisplay || !this.seekSlider)
             return;
-        const cur = this.activeVideoEl.currentTime || 0;
-        const dur = this.activeVideoEl.duration || 0;
-        const pct = dur > 0 ? (cur / dur) * 100 : 0;
+        const cur = Math.max(0, this.activeVideoEl.currentTime || 0);
+        const dur = Number.isFinite(this.activeVideoEl.duration) ? Math.max(0, this.activeVideoEl.duration) : 0;
+        const pct = dur > 0 ? Math.min(100, (cur / dur) * 100) : 0;
         this.seekSlider.value = pct.toFixed(2);
+        this.seekSlider.style.setProperty("--vc-progress", `${pct.toFixed(2)}%`);
         const fmt = (t) => {
             const m = Math.floor(t / 60);
             const s = Math.floor(t % 60).toString().padStart(2, "0");
@@ -382,6 +386,7 @@ export class VideoModalSystem {
         if (style && w > 0 && h > 0) {
             const width = (100 * videoW / w).toFixed(4) + "%";
             const height = (100 * videoH / h).toFixed(4) + "%";
+            this.glassController?.setProjection(Number.parseFloat(width) / 100, Number.parseFloat(height) / 100);
             if (style.getPropertyValue("--video-width") !== width)
                 style.setProperty("--video-width", width);
             if (style.getPropertyValue("--video-height") !== height)
@@ -428,7 +433,7 @@ export class VideoModalSystem {
             if (data.texture && data.texture.image instanceof HTMLVideoElement) {
                 boundVideoEl = data.texture.image;
                 this.bindVideo(boundVideoEl);
-                this.setDockInteractionActive(true);
+                // The dock is presented at the existing Zenith open completion.
                 const hasAudio = this.hasAudioTrack(boundVideoEl);
                 this.onVideoStart(hasAudio);
                 if (boundVideoEl.readyState >= HTMLMediaElement.HAVE_METADATA) {
@@ -446,7 +451,7 @@ export class VideoModalSystem {
             else {
                 this.modalMat.setTexture(data.texture);
                 this.onVideoStart(false);
-                this.setDockInteractionActive(true);
+                // The dock is presented at the existing Zenith open completion.
             }
             // 3) Start Transform (from card)
             const geomW = data.width || 1.0;
@@ -498,11 +503,8 @@ export class VideoModalSystem {
                 if (!this.pass66DomPresenterPaused && !pass66VideoModalPaused())
                     window.addEventListener("keydown", this.escHandler);
             }
-            // Focus the controls for Accessibility Mode users
-            if (!this.pass66DomPresenterPaused && !pass66VideoModalPaused()) {
-                this.pass66FocusRaf = requestAnimationFrame(() => { this.pass66FocusRaf = null; if (!this.pass66DomPresenterPaused && !pass66VideoModalPaused())
-                    (this.playBtn ?? this.closeBtn)?.focus?.(); });
-            }
+            // The first focus is transferred at open completion, when the
+            // projected dock is visible and its controls can receive focus.
             return true;
         }
         catch (error) {
@@ -656,16 +658,16 @@ export class VideoModalSystem {
         if (this.xrModeActive) {
             this.setDockInteractionActive(false);
         }
+        const now = performance.now();
         // UI updates while open
         if (this.isOpen && this.activeVideoEl) {
-            const now = performance.now();
             if (now - this.lastUiUpdate > 200) {
                 this.updateUI();
                 this.lastUiUpdate = now;
             }
         }
         const hasAnim = this.isAnimating;
-        const nowS = performance.now() / 1000;
+        const nowS = now / 1000;
         // Keep fullscreen placement locked to camera when open (even if camera animates slightly)
         if (this.isOpen && !hasAnim) {
             const aspect = this.getBestVideoAspect(this.activeVideoEl);
@@ -679,6 +681,7 @@ export class VideoModalSystem {
             this.backdropMesh.quaternion.copy(targets.rot);
             this.backdropMesh.scale.copy(targets.bgScale);
             this.backdropMat.opacity = this.backdropOpacityTarget;
+            this.glassController?.update(now);
             return;
         }
         if (!hasAnim)
@@ -746,8 +749,12 @@ export class VideoModalSystem {
                 this.activeCardIndex = -1;
             }
             else {
-                // Fully open
+                // Fully open — now the dock is inside the settled projected video.
                 this.backdropMat.opacity = this.backdropOpacityTarget;
+                this.setDockInteractionActive(true);
+                this.glassController?.update(now);
+                this.pass66DomPresenterPaused || pass66VideoModalPaused() || this.xrModeActive ||
+                    (this.playBtn ?? this.closeBtn)?.focus?.({ preventScroll: true });
             }
         }
     }
@@ -759,6 +766,8 @@ export class VideoModalSystem {
             this.escHandler = null;
         }
         this.activeVideoEl = null;
+        this.glassController?.dispose();
+        this.glassController = null;
         if (this.dockContainer) {
             try {
                 this.dockContainer.remove();
@@ -803,3 +812,4 @@ export class VideoModalSystem {
         return raycaster.intersectObject(this.modalMesh);
     }
 }
+
