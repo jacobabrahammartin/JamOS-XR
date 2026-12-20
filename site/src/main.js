@@ -68,6 +68,7 @@ import { FlyingBadgeSystem } from "./FlyingBadgeSystem.js";
 import { JamosLogoZenithFX } from "./JamosLogoZenithFX.js?v=welcome-111";
 import { HelloAndWelcomeLogoZenithFX } from "./HelloAndWelcomeLogoZenithFX.js?v=welcome-112";
 import { prepareWelcomeWordmark, releaseWelcomeWordmarkPreparation } from "./WelcomeWordmarkAssets.js?v=welcome-111";
+import { resolveWelcomeHeaderPlacement } from "./WelcomeHeaderLayout.js?v=welcome-113";
 import { DigitalRippleScene } from "./DigitalRippleScene.js?v=welcome-111";
 import { BootBiosLogoPresenter } from "./BootBiosLogoPresenter.js";
 import { TetrisGateway } from "./TetrisGateway.js";
@@ -28924,6 +28925,10 @@ class BootVisuals {
         const helloWelcomeHost = this.loginContainer.querySelector("#hello-and-welcome-logo-fx-host");
         const logoHost = this.loginContainer.querySelector("#jamos-logo-fx-host");
         const titleEl = document.querySelector(".title");
+        const helloHeaderContent = helloWelcomeHost ?? helloWrap.querySelector(".boot-header");
+        // Authored border aspect until the selected prepared map is available.
+        // Both registered maps keep this original artwork proportion.
+        let welcomeHeaderAspect = 5910 / 334;
         const bootTitleText = WELCOME_SCREEN_TUNING.sequence.titleRestartText;
         const bootPromptOpenedAt = performance.now();
         if (titleEl) {
@@ -29225,6 +29230,8 @@ class BootVisuals {
             if (titleEl) {
                 titleEl.style.visibility = "";
                 titleEl.style.opacity = "";
+                delete titleEl.dataset.jamosWelcomeHeader;
+                titleEl.style.removeProperty("--jamos-welcome-title-top");
             }
             disconnectTitleObserver();
             while (teardown.length) {
@@ -29294,6 +29301,45 @@ class BootVisuals {
                 },
             };
         };
+        // #region --- Welcome header: independent vertical alignment ---
+        const alignWelcomeHeader = (layout, handheld, viewport) => {
+            const root = this.loginContainer;
+            if (!root || !titleEl || !helloHeaderContent || booted ||
+                !helloWrap.offsetHeight || !helloWrap.offsetWidth || !root.offsetHeight)
+                return;
+            // The direct child's layout slot stays in normal flow. Measure its
+            // settled center without the authored blur/translation animation.
+            // The root's centered scale does not change that center.
+            const rootRect = root.getBoundingClientRect();
+            const settledRootTop = rootRect.top + rootRect.height / 2 - root.offsetHeight / 2;
+            const slotCenterY = settledRootTop + helloWrap.offsetTop + helloWrap.offsetHeight / 2;
+            const viewportTop = viewport?.top ?? window.visualViewport?.offsetTop ?? 0;
+            const placement = resolveWelcomeHeaderPlacement({
+                viewportTop, slotCenterY,
+                slotWidth: helloWrap.clientWidth,
+                slotHeight: helloWrap.clientHeight,
+                artworkAspect: welcomeHeaderAspect,
+                padX: handheld ? 10 : 16,
+                padY: handheld ? 6 : 8,
+                preferredTitleTop: viewportTop + (handheld ? Math.max(48, layout.titleTopPx) : layout.titleTopPx),
+                gapPx: handheld ? 8 : 10,
+                safeInsetPx: 4,
+            });
+            // Route/playlist code still owns ordinary titles; this boot-only
+            // override prevents its inline top updates from racing the header.
+            titleEl.style.setProperty("--jamos-welcome-title-top", `${placement.titleTop}px`);
+            titleEl.dataset.jamosWelcomeHeader = "active";
+            // Move only the visual content of the existing hello slot.
+            // The JamOS badge, controls and ripple do not move with it.
+            helloHeaderContent.style.top = `${placement.wordmarkOffsetY}px`;
+            biosDiagnostics.welcomeHeaderPlacement = {
+                titleTop: placement.titleTop,
+                wordmarkTop: placement.wordmarkTop,
+                wordmarkBottom: placement.wordmarkBottom,
+                gapPx: placement.titleTop - placement.wordmarkBottom,
+            };
+        };
+        // #endregion
         const applyWelcomeScreenLayout = () => {
             if (!this.loginContainer)
                 return;
@@ -29319,6 +29365,7 @@ class BootVisuals {
             if (titleEl) {
                 titleEl.style.top = `${layout.titleTopPx}px`;
             }
+            alignWelcomeHeader(layout, handheld, viewport);
             if (ripple) {
                 const safeW = rippleLayout.visibleWidth ?? mobileLandscapeBootWidth(rippleLayout.widthMinPx, rippleLayout.widthMaxPx, rippleLayout.safeWidthFactor);
                 const safeH = rippleLayout.visibleHeight ?? Math.min(rippleLayout.heightMaxPx, Math.max(rippleLayout.heightMinPx, Math.floor(window.innerHeight * rippleLayout.heightViewportFactor)));
@@ -29998,6 +30045,12 @@ class BootVisuals {
             if (disposed || helloStarted)
                 return;
             helloStarted = true;
+            // Resume the already-typed portfolio title at the handoff; do not
+            // restart the typewriter or let the BIOS hide state persist.
+            if (titleEl) {
+                titleEl.style.visibility = "visible";
+                titleEl.style.opacity = "0.8";
+            }
             helloWrap.classList.add("visible");
             if (USE_LEGACY_BOOT_WELCOME_TEXT) {
                 queueTask(startLogoSequence, WELCOME_SCREEN_TUNING.sequence.jamosStartDelayAfterHelloMs);
@@ -30047,7 +30100,13 @@ class BootVisuals {
             // BIOS without creating a single hidden WebGL context. The visible
             // entrance never waits for the original 6250px artwork to inflate.
             void prepareWelcomeWordmark("hello", wordmarkTier).then(
-                () => { biosDiagnostics.helloPreparedBeforeHandoff = !helloStarted; },
+                ([border]) => {
+                    if (disposed) return;
+                    biosDiagnostics.helloPreparedBeforeHandoff = !helloStarted;
+                    const bounds = border.contentBounds;
+                    welcomeHeaderAspect = (bounds.width * border.w) / (bounds.height * border.h);
+                    scheduleLayoutApply();
+                },
                 error => { console.warn("[boot] hello preparation retry at handoff", error); });
             void prepareWelcomeWordmark("jamos", "shared").then(
                 () => { biosDiagnostics.jamosPreparedBeforeHandoff = !logoStarted; },
@@ -30328,6 +30387,15 @@ class BootVisuals {
         /* PASS69.462: the typed welcome title is intentionally the first
            visible boot presentation. The black curtain sits at z=10005. */
         z-index: 10006 !important;
+      }
+
+      /* Only the welcome transaction owns this title coordinate. The existing
+         typewriter, opacity/filter animations and normal HUD styling remain. */
+      .title[data-jamos-welcome-header="active"] {
+        top: var(--jamos-welcome-title-top) !important;
+      }
+      .boot-hello-wrap > .boot-header {
+        position: relative;
       }
 
       .boot-wordmark-fallback {
