@@ -15,7 +15,7 @@ import { addXRDeveloperModeListener, isXRDeveloperModeEnabled, resetXRDeveloperM
 import { PASS66_BROWSER_ANIMATION_OWNER_NAMES, pauseBrowserAnimationOwner, resumeBrowserAnimationOwner, cancelBrowserAnimationOwnerFrames, getReadOnlyBrowserAnimationGateDiagnostics } from "./BrowserAnimationOwnershipGate.js";
 import { dispatchOfficialDOMPresenterPause, dispatchOfficialDOMPresenterResume } from "./DOMPresenterEventGuard.js";
 import { VideoModalSystem } from "./VideoModalSystem.js?v=video-glass-15";
-import { JamOSViewportCoordinator, VIEWPORT_PHASE, VIEWPORT_POLICY, createViewportSnapshot, resolveNativeOrientation } from "./web/viewport/JamOSViewportCoordinator.js?v=viewport-16";
+import { JamOSViewportCoordinator, VIEWPORT_PHASE, VIEWPORT_POLICY, createViewportSnapshot, resolveNativeOrientation } from "./web/viewport/JamOSViewportCoordinator.js?v=viewport-17";
 import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
@@ -34,7 +34,7 @@ import badgeGifUrl from "./3dgifmaker82186.gif.js";
 import { XRJamosBadgePresenter } from "./XRJamosBadgePresenter.js";
 import { XRBadgeScaleAnimationController } from "./xr/badge/XRBadgeScaleAnimationController.js";
 import { JamOSXRPerformanceHotPath } from "./JamOSXRPerformanceHotPath.js";
-import { CardRail } from "./CardRail.js?v=viewport-16";
+import { CardRail } from "./CardRail.js?v=viewport-17";
 import { usesAboutWebLayout, resolveAboutLayout, fitAboutTimelineScale, fitAboutProjectedCard } from "./web/about/JamOSAboutLayout.js?v=about-layout-13";
 import { resolveAboutZenithProfile, buildAboutTimelineClip } from "./web/about/JamOSAboutZenith.js?v=about-zenith-14";
 import { ReverseDockElevator } from "./ReverseDockElevator.js";
@@ -45,7 +45,7 @@ import { AgentScanningShield } from "./systems/AgentScanningShield.js";
 import { Router, isHome } from "./router.js";
 import { SECTIONS } from "./sections.js";
 import { buildJamOSSearchCardIndex, buildJamOSSearchSectionIndex } from "./search/JamOSSearchIndex.js?v=section-search-7";
-import { JamOSWebSearchCardRail, JAMOS_SEARCH_TX_EFFECT, JAMOS_SEARCH_SELECTION_DISPOSITION } from "./web/search-card-rail/JamOSWebSearchCardRail.js?v=viewport-16";
+import { JamOSWebSearchCardRail, JAMOS_SEARCH_TX_EFFECT, JAMOS_SEARCH_SELECTION_DISPOSITION } from "./web/search-card-rail/JamOSWebSearchCardRail.js?v=viewport-17";
 // Pass 69.19: web badge animation is atlas-owned, not direct GIF-owned.
 // Legacy GIF imports intentionally removed from runtime badge ownership.
 import { VoxelCloudSystem } from "./VoxelClouds.js";
@@ -2812,6 +2812,36 @@ class OrientationEnforcer {
 const orientationEnforcer = new OrientationEnforcer();
 let viewportCoordinator = null;
 let viewportApplySnapshot = null;
+let webPresentationGeneration = 0;
+let pendingWebPresentation = null;
+let committedWebAnchor = null;
+let webLayoutDiagnostic = null;
+let pendingWebCardSample = null;
+
+function requestWebPresentation() {
+    return usesBrowserVerticalLayout() && advanceWebPresentation();
+}
+
+function advanceWebPresentation() {
+    webPresentationGeneration += 1;
+    pendingWebPresentation ??= queueWebPresentation();
+}
+
+function queueWebPresentation() {
+    queueMicrotask(() => {
+        pendingWebPresentation = null;
+        viewportCoordinator?.notify("presentation");
+    });
+    return "queued";
+}
+
+function getWebPresentationWork() {
+    return { revision: getViewportRevision(), generation: webPresentationGeneration };
+}
+
+function webPresentationWorkIsCurrent({ revision, generation }) {
+    return generation === webPresentationGeneration && viewportWorkIsCurrent(revision);
+}
 function readJamOSViewport() {
     const policy = isImmersiveOwnershipModeActive() ? VIEWPORT_POLICY.IMMERSIVE
         : isXRBrowserWebSurfacePolicyActive() ? VIEWPORT_POLICY.XR_BROWSER
@@ -2826,6 +2856,7 @@ function readJamOSViewport() {
         nativeOrientation: resolveNativeOrientation(native?.type, window.orientation),
         nativeType: native?.type, angle: native?.angle ?? window.orientation ?? 0, policy,
         presentation: document.fullscreenElement === document.documentElement ? "fullscreen" : "windowed",
+        presentationGeneration: webPresentationGeneration,
     });
 }
 function getWebLayoutViewport() {
@@ -21167,8 +21198,8 @@ class TimelineOverlay {
             cancelAnimationFrame(this.adaptiveFitRaf);
             this.adaptiveFitRaf = 0;
         }
-        const revision = getViewportRevision();
-        const fit = () => viewportWorkIsCurrent(revision) && this.fitMobileTimelineCardsIfNeeded();
+        const work = getWebPresentationWork();
+        const fit = () => webPresentationWorkIsCurrent(work) && this.fitMobileTimelineCardsIfNeeded();
         const run = () => {
             this.adaptiveFitRaf = requestAnimationFrame(() => {
                 this.adaptiveFitRaf = 0;
@@ -21789,7 +21820,7 @@ class TimelineOverlay {
             }, 150); // Small delay to let container appear first
             if (aboutEntry) this.fitAboutTimelineCards();
             this.scheduleMobileTimelineCardFit(30);
-            if (rail && !aboutEntry)
+            if (rail && !aboutEntry && !usesBrowserVerticalLayout())
                 rail.object3d.position.y = this.safeRailYWhenVisible;
         }
         else {
@@ -21807,7 +21838,7 @@ class TimelineOverlay {
             this.root.style.opacity = "0";
             this.root.style.pointerEvents = "none";
             if (!wasAboutProfile) this.resetAdaptiveTimelineCardVars();
-            if (rail && !wasAboutProfile)
+            if (rail && !wasAboutProfile && !usesBrowserVerticalLayout())
                 rail.object3d.position.y = railPose.y;
             // 3. Hide display after transitions finish
             this.animationTimeout = window.setTimeout(() => {
@@ -24472,7 +24503,7 @@ function ensureZenithExpanders(_activeRoute) {
             __scheduleGridZenithMediaReconcile([48, 140, 320, 680, 1040, 1380]);
             __scheduleMobileZenithAuxUiSync([0, 48, 140, 320, 680, 1040, 1380]);
             __endZenithTransitionLock();
-            if (isAboutWebLayoutActive()) scheduleWebVerticalVerification();
+            if (isAboutWebLayoutActive()) requestWebPresentation();
         },
     };
     if (!mobileZenithExpander) {
@@ -27075,11 +27106,8 @@ function focusWebSearchCardIndex(index, rowOverride) {
     if (layout === 'grid') {
         const columns = Math.max(1, railOpts.gridCols);
         scrollState.targetRow = Number.isInteger(rowOverride) ? rowOverride : Math.floor(target / columns);
-        computeRowBounds();
         rail.setGridFocusIndex?.(target);
-        scrollState.currentWorldY = scrollState.targetWorldY;
-        rail.object3d.position.y = scrollState.currentWorldY;
-        scheduleWebVerticalVerification();
+        usesBrowserVerticalLayout() ? requestWebPresentation() : restoreLegacyRouteAnchors();
     }
 }
 // #region Search selection routing
@@ -27359,6 +27387,7 @@ function buildRailForRoute(r) {
         // ─────────────────────────────────────────────────────────────
         if (rail) {
             // 1. HOT SWAP: Reuse existing heavy instance.
+            rail.resetProjectsSubdirectory();
             rail.transitionTo(spec.items, layout);
             try {
                 window.__JAMOS_RAIL__ = rail;
@@ -27379,14 +27408,16 @@ function buildRailForRoute(r) {
             catch { }
             xrCore.setRoute(r);
             xrCore.setActiveCardIndex(Math.round(rail.index));
-            // 2. Reset Position to top/center (prevents starting scrolled down)
-            rail.object3d.position.set(railPose.x, railPose.y, railPose.z);
+            // Keep the last browser anchor through the card-list handoff.
+            const rootPosition = rail.object3d.position;
+            rootPosition.set(railPose.x, usesBrowserVerticalLayout() ? rootPosition.y : railPose.y, railPose.z);
             // 3. Reset Grid/Rail offsets from current state (About vs other sections)
             rail.setGridOffsetY(getGridOffsetForState());
         }
         else {
             // 1. COLD BOOT: Create fresh instance (Runs once on app load)
             rail = new CardRail(spec.items, { ...railOpts, ...stackParams });
+            rail.onPresentationContentChange = onBrowserCardContentChange;
             rail.setLayout(layout);
             rail.object3d.position.set(railPose.x, railPose.y, railPose.z);
             scene.add(rail.object3d);
@@ -27507,74 +27538,10 @@ function buildRailForRoute(r) {
             }
         }
         badgeDock.animateToRoute(r, false);
-        // Reset Scroll State
-        computeRowBounds();
         scrollState.targetRow = 0;
-        updateWorldTarget();
-        scrollState.currentWorldY = scrollState.targetWorldY;
-        if (layout === "grid" && rail) {
-            try {
-                rail.setGridFocusIndex?.(0);
-            }
-            catch { }
-        }
-        // Apply Section-Specific Positioning Overrides
-        if (rail) {
-            // Always derive anchors from the same helpers used by layout toggles so
-            // mobile lands in the correct position on first entry, without needing a
-            // grid ⇄ rail round-trip to "fix" the spotlight/button stack.
-            rail.setGridOffsetY(getGridOffsetForState());
-            if (layout === 'grid') {
-                if (__isMobileViewportForOverlayUi() && r !== 'about') {
-                    MOBILE_GRID_GLOBAL_Y_BIAS = 0;
-                }
-                rail.object3d.position.y = scrollState.currentWorldY;
-                try {
-                    __scheduleMobileGridHeaderClearanceSync(true);
-                }
-                catch { }
-            }
-            else {
-                rail.object3d.position.y = getRailBaselineY();
-                scrollState.currentWorldY = rail.object3d.position.y;
-                scrollState.targetWorldY = rail.object3d.position.y;
-            }
-            try {
-                applyRailAnchorsForState();
-            }
-            catch { }
-            // One extra frame later, re-assert the same anchors after all route/timeline
-            // UI updates settle. This keeps mobile grid from inheriting stale rail/header
-            // composition while leaving rail mode isolated.
-            const routeLayoutRevision = getViewportRevision();
-            const routeLayoutRail = rail;
-            requestAnimationFrame(() => {
-                if (!rail || rail !== routeLayoutRail || route !== r || !viewportWorkIsCurrent(routeLayoutRevision))
-                    return;
-                try {
-                    rail.setGridOffsetY(getGridOffsetForState());
-                }
-                catch { }
-                if (layout === 'grid') {
-                    try {
-                        __scheduleMobileGridHeaderClearanceSync(true);
-                    }
-                    catch { }
-                }
-                else {
-                    try {
-                        rail.object3d.position.y = getRailBaselineY();
-                    }
-                    catch { }
-                    scrollState.currentWorldY = rail.object3d.position.y;
-                    scrollState.targetWorldY = rail.object3d.position.y;
-                }
-            });
-        }
-        if (usesBrowserVerticalLayout() && rail) {
-            badgeDock.animateToRoute(r, true);
-            scheduleWebVerticalVerification();
-        }
+        rail?.setGridFocusIndex?.(0);
+        // The browser projection commits after the route/path and HUD settle.
+        syncBrowserRouteAnchors();
         // Skills Backdrop Logic
         if (skillsBackdrop) {
             const isSkills = r === "skills";
@@ -27620,6 +27587,53 @@ function resolveGridLineMat() {
 function setGridColors(c1) {
     resolveGridLineMat().color.set(c1);
 }
+// #region Browser section and card collection commits
+function syncBrowserRouteAnchors() {
+    const commit = usesBrowserVerticalLayout() ? requestWebPresentation : restoreLegacyRouteAnchors;
+    commit();
+}
+
+function restoreLegacyRouteAnchors() {
+    computeRowBounds();
+    scrollState.currentWorldY = scrollState.targetWorldY;
+    layout === "grid" && rail && (rail.object3d.position.y = scrollState.currentWorldY);
+    applyRailAnchorsForState();
+    layout === "rail" && rail && (scrollState.currentWorldY = scrollState.targetWorldY = rail.object3d.position.y);
+}
+
+function onBrowserCardContentChange(mode, focusIndex) {
+    return usesBrowserVerticalLayout() && syncBrowserCardContent(mode, focusIndex);
+}
+
+function syncBrowserCardContent(mode, focusIndex) {
+    mode !== layout && setLayout(mode);
+    scrollState.targetRow = mode === "grid" ? Math.floor(focusIndex / rail.gridCols) : 0;
+    lastGridItemCount = rail.length;
+    requestWebPresentation();
+}
+
+function syncBrowserProjectsPath(subdirectory) {
+    const sub = String(subdirectory ?? "").trim();
+    const current = rail?.getActiveProjectsSubdirKey();
+    return rail && sub !== (current ?? "") && commitBrowserProjectsPath(sub, current);
+}
+
+function commitBrowserProjectsPath(sub, current) {
+    try {
+        const hadBrowserVideoOwnership = videoModalSystem?.isOpen;
+        videoModalSystem?.prepareForRailRebuild?.("projects", sub ? "projects-subdirectory-enter" : "projects-subdirectory-exit");
+        hadBrowserVideoOwnership && music.onModalClose();
+        __syncRailInputLock();
+        current && rail.exitProjectsSubdirectory({
+            restoreMoreIndex: !sub && !(webSearchCardRail?.isOpen?.() || webSearchPendingRestore),
+        });
+        sub && rail.enterProjectsSubdirectory(sub);
+    } catch (error) {
+        console.warn("[Projects] Card collection could not be changed", error);
+    }
+}
+
+// #endregion
 function updateBackVisibility() {
     const home = String(route || 'home').replace(/^\/+/, '') === 'home';
     backBtn.style.display = home ? 'none' : 'inline-flex';
@@ -31904,7 +31918,7 @@ gCards
     if (!rail)
         return;
     rail.setScale(v);
-    if (isAboutWebLayoutActive()) scheduleWebVerticalVerification();
+    if (isAboutWebLayoutActive()) requestWebPresentation();
     saveLocal();
 });
 gCards
@@ -34696,8 +34710,7 @@ function getMobileRailLift() {
 const WEB_BADGE_ALPHA_TOP = 100 / 250;
 const WEB_BADGE_ALPHA_BOTTOM = 144 / 250;
 const webVerticalProjectionScratch = new THREE.Vector3();
-const webVerticalWorldScratch = new THREE.Vector3();
-let webVerticalVerifyTimer = 0;
+
 
 // #region About flat-web layout adapter
 function isAboutWebLayoutActive() {
@@ -34887,7 +34900,7 @@ function getWebRailHudBoundary(viewport) {
     const hasBack = route !== "home";
     // Use intrinsic sizes, not animated DOM rectangles: the HUD may still be
     // sliding in during boot or a route transition.
-    const toggleHeight = toggleBtn.offsetHeight || (mobile ? 30 : 42);
+    const toggleHeight = document.getElementById("layout-toggle")?.offsetHeight || (mobile ? 30 : 42);
     const backHeight = hasBack ? (backBtn.offsetHeight || (mobile ? 26 : 30)) : 0;
     const hud = document.getElementById("main-hud");
     const gap = hasBack ? (Number.parseFloat(getComputedStyle(hud).rowGap) || (mobile ? 6 : 12)) : 0;
@@ -34924,13 +34937,14 @@ function solveWebFrameY(mode, row = 0) {
     // Three.js does not update the inverse camera matrix merely by setting its
     // position. Route construction can precede the first rendered frame.
     camera.updateMatrixWorld(true);
-    const dimensions = rail.getCardPlane?.(0)?.geometry?.parameters;
+    const dimensions = rail.getCardPlane?.(getWebLayoutCardIndex(mode, row))?.geometry?.parameters;
     const uv = rail.getCardFrameUvRect?.();
     if (!uv || !Number.isFinite(dimensions?.height))
         return null;
     if (about) return solveAboutWebFrameY(mode, row, viewport, dimensions, uv);
     const gridMode = mode === "grid";
-    const scale = railOpts.scale * (gridMode ? rail.gridScale : 1);
+    const authoredScale = rail.getAuthoredCardScale?.() ?? railOpts.scale;
+    const scale = gridMode ? authoredScale * rail.gridScale : Math.max(0.45, authoredScale);
     const bottomLocal = dimensions.height * (Math.min(uv.v0, uv.v1) - 0.5) * scale;
     const topLocal = dimensions.height * (Math.max(uv.v0, uv.v1) - 0.5) * scale;
     const centerOffset = gridMode ? getGridOffsetForState() - row * getGridRowHeight() : 0;
@@ -35000,88 +35014,25 @@ function getAlignedWebBadgeTop(width, fallbackTop) {
         return fallbackTop;
     }
 }
-function scheduleWebVerticalVerification(retry = 0) {
-    clearTimeout(webVerticalVerifyTimer);
-    if (!usesBrowserVerticalLayout())
-        return;
-    // Reconcile once after the existing route/card animations have settled.
-    // No additional render loop, no frame-by-frame DOM measurement.
-    const scheduledRoute = route;
-    const scheduledLayout = layout;
-    const scheduledRail = rail;
-    const scheduledRow = scrollState.targetRow;
-    const revision = getViewportRevision();
-    webVerticalVerifyTimer = setTimeout(() => {
-        webVerticalVerifyTimer = 0;
-        if (!viewportWorkIsCurrent(revision) || rail !== scheduledRail || scrollState.targetRow !== scheduledRow
-            || route !== scheduledRoute || layout !== scheduledLayout || !usesBrowserVerticalLayout()
-            || !rail || !rail.length || videoModalSystem?.isOpen || rail.isZenithExpanded?.()
-            || document.body.classList.contains('modal-active') || webSearchCardRail?.isOpen?.()
-            || __isAnySettingsOverlayOpenNow())
-            return;
-        const viewport = getWebLayoutViewport();
-        const rendered = getRendererRect();
-        // The measured frame below lives in rendered CSS pixels. Do not correct
-        // world coordinates from an in-flight fullscreen presentation scale.
-        if (Math.abs(rendered.width - viewport.width) > 1 || Math.abs(rendered.height - viewport.height) > 1
-            || Math.abs(rendered.top - viewport.top) > 1) return;
-        const expected = solveWebFrameY(layout, layout === "grid" ? scrollState.targetRow : 0);
-        if (!expected)
-            return;
-        if (expected.scaleChanged || (expected.bands && Math.abs(rail.object3d.position.y - expected.rootY) > 0.05)) {
-            // Do not sample the previous card size while the authored damping settles.
-            rail.object3d.position.y = expected.rootY;
-            scrollState.currentWorldY = expected.rootY;
-            scrollState.targetWorldY = expected.rootY;
-            badgeDock.animateToRoute(route, true);
-            webSearchCardRail?.syncActivatorAnchor?.();
-            if (retry < 1) scheduleWebVerticalVerification(retry + 1);
-            return;
-        }
-        const index = layout === "grid"
-            ? Math.min(rail.length - 1, scrollState.targetRow * Math.max(1, railOpts.gridCols))
-            : Math.max(0, Math.min(rail.length - 1, Math.round(rail.index)));
-        if (layout === "rail" && Math.abs(rail.index - index) > 0.05)
-            return;
-        // Use the exact visible frame projection (including the rounded
-        // texture inset) to verify the settled authored placement.
-        const measured = rail.getCardFramePageRect?.(index, camera)?.rect;
-        const frame = rail.getCardPlaneFrameForIndex?.(index, camera);
-        let actualBottom = measured ? measured.y + measured.h : expected.frameBottom;
-        const uv = rail.getCardFrameUvRect?.();
-        if (frame && uv && measured && measured.h > 0 && Number.isFinite(actualBottom)) {
-            webVerticalWorldScratch.copy(frame.center).addScaledVector(frame.up, frame.h * (Math.min(uv.v0, uv.v1) - 0.5));
-            const projectWorld = (point) => {
-                webVerticalProjectionScratch.copy(point).project(camera);
-                return viewport.top + (1 - webVerticalProjectionScratch.y) * viewport.height * 0.5;
-            };
-            const p0 = projectWorld(webVerticalWorldScratch);
-            webVerticalWorldScratch.y += 0.1;
-            const slope = (projectWorld(webVerticalWorldScratch) - p0) / 0.1;
-            const error = expected.targetBottom - actualBottom;
-            // At 1.2s the authored transition has converged. Reject a stale
-            // or transient geometry sample instead of jumping the scene.
-            if (Number.isFinite(slope) && slope < -0.001 && Math.abs(error) > 2 && Math.abs(error / slope) < 0.75) {
-                const corrected = rail.object3d.position.y + error / slope;
-                rail.object3d.position.y = corrected;
-                scrollState.currentWorldY = corrected;
-                scrollState.targetWorldY = corrected;
-                const after = rail.getCardFramePageRect?.(index, camera)?.rect;
-                actualBottom = after ? after.y + after.h : actualBottom;
-            }
-        }
-        badgeDock.animateToRoute(route, true);
-        webSearchCardRail?.syncActivatorAnchor?.();
-        document.documentElement.dataset.jamosVerticalLayout = JSON.stringify({
-            mode: layout, route, backBoundary: Math.round(expected.targetBottom),
-            projectedFrameBottom: Math.round(actualBottom),
-            frameTop: Math.round(rail.getCardFramePageRect?.(index, camera)?.rect?.y ?? expected.frameTop),
-            badgeVisibleTop: Math.round(Number.parseFloat(badgeImg.style.top) + badgeImg.offsetWidth * WEB_BADGE_ALPHA_TOP),
-            badgeVisibleBottom: Math.round(Number.parseFloat(badgeImg.style.top) + badgeImg.offsetWidth * WEB_BADGE_ALPHA_BOTTOM),
-            ...(expected.bands ? { aboutFactor: expected.factor, timelineTop: expected.bands.timelineTop,
-                timelineBottom: expected.bands.timelineBottom, identityBottom: expected.bands.identityBottom } : {}),
-        });
-    }, 1200);
+function getWebLayoutCardIndex(mode, row) {
+    const index = mode === "grid"
+        ? row * Math.max(1, rail.gridCols) + (rail.getGridFocusColumn?.() ?? 0)
+        : Math.round(rail.index);
+    return THREE.MathUtils.clamp(index, 0, Math.max(0, rail.length - 1));
+}
+
+function commitWebCardAnchor(snapshot) {
+    const view = {
+        rail: () => {
+            const frame = solveWebFrameY("rail");
+            scrollState.targetWorldY = frame?.rootY ?? railPose.y + getMobileRailLift();
+            return frame;
+        },
+        grid: computeRowBounds,
+    };
+    const frame = view[layout]?.();
+    rail.object3d.position.y = scrollState.currentWorldY = scrollState.targetWorldY;
+    return { frame, key: snapshot.key, row: scrollState.targetRow, rootY: scrollState.targetWorldY };
 }
 function getRailBaselineY() {
     if (xrModeGate.isXR()) {
@@ -35119,9 +35070,7 @@ function applyRailAnchorsForState() {
     }
     catch { }
     // Rail baseline is constant per section (About vs everything else).
-    if (layout === "rail") {
-        rail.object3d.position.y = getRailBaselineY();
-    }
+    layout === "rail" && !usesBrowserVerticalLayout() && (rail.object3d.position.y = getRailBaselineY());
 }
 function prepareConfiguredSpatialLayoutForCommit(next, reason = 'layout-request') {
     const requested = next === 'grid' ? 'grid' : 'rail';
@@ -35188,6 +35137,7 @@ function setLayout(next) {
     // the owner resolver is allowed to hide or reveal either presenter.
     const spatialLayoutPreparation = prepareConfiguredSpatialLayoutForCommit(next, `layout-precommit:${layout}-to-${next}`);
     layout = next;
+    requestWebPresentation();
     try {
         document.body.dataset.jamosXRGridTransformOwner = next === 'grid'
             ? (getConfiguredXRRailPresenterOwner() === 'spatial-alternate' ? 'SpatialCardRailXR-or-ImmersiveFallback' : 'ImmersiveCardRailXR')
@@ -35294,30 +35244,14 @@ function setLayout(next) {
         const cols = Math.max(1, railOpts.gridCols || 1);
         scrollState.targetRow = Math.floor(activeIndex / cols);
         // Compute bounds + clamp + compute target world Y
-        computeRowBounds();
-        // ★ CRITICAL: Ensure world target is recomputed for the current route/state.
-        // (Prevents stale targetWorldY from a prior section from shifting the first grid row.)
-        updateWorldTarget();
+        !usesBrowserVerticalLayout() && computeRowBounds();
         // Track the current card count for grid-bound recompute safeguards
         lastGridItemCount = rail.length;
         // Reset input accumulators (but keep computed aboutGapStretch)
         scrollState.wheelAccum = 0;
         scrollState.lastScrollTime = 0;
-        // Snap grid world position to the computed target
-        scrollState.currentWorldY = scrollState.targetWorldY;
-        // Grid offset is state-derived (About vs all other sections).
         rail.setGridOffsetY(getGridOffsetForState());
-        rail.object3d.position.y = scrollState.currentWorldY;
-        // Mobile non-About grid needs a dedicated post-toggle clearance solve so
-        // row 0 starts below the GIF badge / header stack instead of inheriting
-        // the rail composition.
-        if (__isMobileViewportForOverlayUi() && route !== "about") {
-            MOBILE_GRID_GLOBAL_Y_BIAS = 0;
-            try {
-                __scheduleMobileGridHeaderClearanceSync(true);
-            }
-            catch { }
-        }
+        !usesBrowserVerticalLayout() && (rail.object3d.position.y = scrollState.currentWorldY = scrollState.targetWorldY);
         // Inform CardRail which row is currently focused so grid culling stays correct
         try {
             rail.setGridFocusIndex?.(activeIndex);
@@ -35326,20 +35260,14 @@ function setLayout(next) {
         momentumVelocity = 0;
         syncZenithExpandersForCurrentLayout();
         __scheduleMobileZenithAuxUiSync();
-        if (usesBrowserVerticalLayout()) {
-            badgeDock.animateToRoute(route, true);
-            scheduleWebVerticalVerification();
-        }
         return;
     }
     // RAIL MODE: Hard reset Y and scroll state
     if (next === "rail" && rail) {
         // Restore constant rail baseline (About vs everything else) and state-derived grid offset.
-        rail.object3d.position.y = getRailBaselineY();
         rail.setGridOffsetY(getGridOffsetForState());
-        // Lock scroll states strictly to the new baseline Y to prevent grid bleed-over
-        scrollState.currentWorldY = rail.object3d.position.y;
-        scrollState.targetWorldY = rail.object3d.position.y;
+        !usesBrowserVerticalLayout() && (rail.object3d.position.y = scrollState.currentWorldY
+            = scrollState.targetWorldY = getRailBaselineY());
         scrollState.targetRow = 0;
         scrollState.wheelAccum = 0;
         scrollState.lastScrollTime = 0;
@@ -35350,10 +35278,6 @@ function setLayout(next) {
         momentumVelocity = 0;
         syncZenithExpandersForCurrentLayout();
         __scheduleMobileZenithAuxUiSync();
-        if (usesBrowserVerticalLayout()) {
-            badgeDock.animateToRoute(route, true);
-            scheduleWebVerticalVerification();
-        }
     }
 }
 /* #endregion */
@@ -35366,8 +35290,6 @@ const MOBILE_GRID_ANCHOR_FIRST = -0.02;
 const MOBILE_GRID_ROW0_BASE = MOBILE_GRID_ANCHOR_FIRST;
 const MOBILE_GRID_ROW1_BASE = 0.12;
 const MOBILE_GRID_ROW_STEP = 0.18;
-let MOBILE_GRID_GLOBAL_Y_BIAS = 0;
-let __mobileGridHeaderSyncRaf = 0;
 const MOBILE_GRID_OFFSCREEN_LIMIT = 2.65;
 const MOBILE_GRID_REQUIRED_CLEARANCE = MOBILE_GRID_OFFSCREEN_LIMIT - MOBILE_GRID_ROW1_BASE;
 // ★ ABOUT SECTION SPECIFIC ANCHORS & CLEARANCE
@@ -35391,11 +35313,10 @@ const ROW_SCROLL = {
 };
 let lastGridItemCount = -1;
 function getNonAboutMobileGridAnchorForRow(row) {
-    const bias = MOBILE_GRID_GLOBAL_Y_BIAS;
     if (row <= 0)
-        return MOBILE_GRID_ROW0_BASE + bias;
+        return MOBILE_GRID_ROW0_BASE;
     const seqIndex = row - 1;
-    return MOBILE_GRID_ROW1_BASE + (seqIndex * MOBILE_GRID_ROW_STEP) + bias;
+    return MOBILE_GRID_ROW1_BASE + seqIndex * MOBILE_GRID_ROW_STEP;
 }
 const scrollState = {
     targetRow: 0,
@@ -35419,7 +35340,7 @@ function computeRowBounds() {
     const rows = Math.ceil(count / cols);
     scrollState.maxRow = Math.max(0, rows - 1);
     scrollState.targetRow = THREE.MathUtils.clamp(scrollState.targetRow, 0, scrollState.maxRow);
-    updateWorldTarget();
+    return updateWorldTarget();
 }
 function getGridRowHeight() {
     // CardRail clamps its internal grid stride (esp. in Projects with many cards)
@@ -35434,37 +35355,6 @@ function getGridRowHeight() {
 }
 function __useMobileGridSteppedGap() {
     return __isMobileViewportForOverlayUi() && layout === "grid" && route !== "about";
-}
-// The visible row uses the same HUD boundary as rail mode.
-// In particular, .hud and #layout-toggle must never become header obstacles.
-function __syncMobileGridHeaderClearance(forceSnap = false) {
-    if (!rail || !usesBrowserVerticalLayout() || layout !== "grid")
-        return;
-    MOBILE_GRID_GLOBAL_Y_BIAS = 0;
-    updateWorldTarget();
-    if (forceSnap) {
-        scrollState.currentWorldY = scrollState.targetWorldY;
-        rail.object3d.position.y = scrollState.currentWorldY;
-    }
-    badgeDock.animateToRoute(route, true);
-    webSearchCardRail?.syncActivatorAnchor?.();
-    scheduleWebVerticalVerification();
-}
-function __scheduleMobileGridHeaderClearanceSync(forceSnap = false) {
-    __mobileGridHeaderSyncRaf && cancelAnimationFrame(__mobileGridHeaderSyncRaf);
-    const revision = getViewportRevision();
-    const scheduledRail = rail;
-    const scheduledRoute = route;
-    const scheduledRow = scrollState.targetRow;
-    const run = () => {
-        __mobileGridHeaderSyncRaf = 0;
-        const current = viewportWorkIsCurrent(revision) && rail === scheduledRail &&
-            route === scheduledRoute && scrollState.targetRow === scheduledRow && layout === "grid";
-        current && __syncMobileGridHeaderClearance(forceSnap);
-    };
-    __mobileGridHeaderSyncRaf = requestAnimationFrame(() => {
-        __mobileGridHeaderSyncRaf = requestAnimationFrame(run);
-    });
 }
 // ★ LOGIC UPGRADE: Adaptive Gap Calculation
 function updateWorldTarget() {
@@ -35516,6 +35406,7 @@ function updateWorldTarget() {
     // is handled separately in the render loop.
     const projected = layout === "grid" ? solveWebFrameY("grid", scrollState.targetRow) : null;
     scrollState.targetWorldY = projected?.rootY ?? (activeAnchor + scrollState.targetRow * standardRowHeight);
+    return projected;
 }
 function stepRow(delta) {
     if (layout !== "grid")
@@ -35529,7 +35420,8 @@ function stepRow(delta) {
         scrollState.lastScrollTime = now;
         updateWorldTarget();
         sfx.playSelect();
-        scheduleWebVerticalVerification();
+        badgeDock.animateToRoute(route, true);
+        webSearchCardRail?.syncActivatorAnchor?.();
     }
 }
 /* #endregion */
@@ -40846,12 +40738,6 @@ function activateBrowserCardRailSemanticHit(hit) {
             console.warn("[main] failed to dispatch jamos:more-menu-select", err);
         }
         try {
-            rail?.enterProjectsSubdirectory?.(hit.key);
-        }
-        catch (err) {
-            console.warn("[main] rail.enterProjectsSubdirectory failed", err);
-        }
-        try {
             router?.goPath?.(`projects/${hit.key}`);
         }
         catch { }
@@ -41557,16 +41443,13 @@ window.addEventListener("keydown", (e) => {
 const viewportRendererSize = new THREE.Vector2();
 function invalidateWebViewportWork() {
     invalidateRendererRectCache();
-    clearTimeout(webVerticalVerifyTimer);
-    webVerticalVerifyTimer = 0;
-    __mobileGridHeaderSyncRaf && cancelAnimationFrame(__mobileGridHeaderSyncRaf);
-    __mobileGridHeaderSyncRaf = 0;
+    pendingWebCardSample = null;
 }
 function __applyViewportResize(snapshot = readJamOSViewport(), options = {}) {
     // Immersive exit also uses the existing synchronous restoration entrypoint.
     // Scope the immutable geometry to both direct and scheduled calls.
     viewportApplySnapshot = snapshot;
-    try { return applyWebViewportGeometry(snapshot, options); }
+    try { return snapshot.ready && applyWebViewportGeometry(snapshot, options); }
     finally { viewportApplySnapshot = null; }
 }
 function applyWebViewportGeometry(snapshot, { covered = false } = {}) {
@@ -41603,17 +41486,11 @@ function applyWebViewportGeometry(snapshot, { covered = false } = {}) {
     // Timeline bands are resolved after HUD and projection, before card layout.
     timelineUI.handleViewportChange();
     applyTimeline3DResponsiveLayout();
-    // Both grid target and current pose are committed together. There is no
-    // delayed grid-only write with old portrait geometry after the prompt exits.
-    __useMobileGridSteppedGap() && (MOBILE_GRID_GLOBAL_Y_BIAS = 0);
-    layout === "grid" && (computeRowBounds(),
-        scrollState.currentWorldY = scrollState.targetWorldY,
-        rail && (rail.object3d.position.y = scrollState.currentWorldY));
-    usesBrowserVerticalLayout() && layout === "rail" && rail && (() => {
-        const baseline = getRailBaselineY();
-        rail.object3d.position.y = baseline;
-        scrollState.currentWorldY = scrollState.targetWorldY = baseline;
-    })();
+    const browserRail = rail && usesBrowserVerticalLayout();
+    browserRail && rail.setGridOffsetY(getGridOffsetForState());
+    committedWebAnchor = browserRail ? commitWebCardAnchor(snapshot) : null;
+    !browserRail && layout === "grid" && rail && (computeRowBounds(),
+        rail.object3d.position.y = scrollState.currentWorldY = scrollState.targetWorldY);
     // Preserve the live Zenith center while the existing damping converges.
     aboutZenithGroup && (aboutZenithGroup.position.y += aboutZenithRootY - rail.object3d.position.y);
     applyBadgeStyle();
@@ -41622,21 +41499,79 @@ function applyWebViewportGeometry(snapshot, { covered = false } = {}) {
     webSearchCardRail?.syncActivatorAnchor?.();
     webSearchCardRail?.isOpen?.() && webSearchCardRail.syncWorkspaceGeometry();
     covered && isAboutWebLayoutActive() && timelineUI.fitAboutTimelineCards();
-    usesBrowserVerticalLayout() && rail && scheduleWebVerticalVerification();
     settingsUI.updateCursorVisibility();
 }
+// Target placement and rendered placement are separate: the existing card
+// animation can still be in flight when the viewport transaction commits.
+function readWebCardPlacement(snapshot) {
+    const anchor = committedWebAnchor;
+    const index = getWebLayoutCardIndex(layout, scrollState.targetRow);
+    const pose = rail.getWebBrowsingPoseState(index);
+    const bounds = rail.getCardFramePageRect(index, camera, snapshot)?.rect ?? null;
+    const rootY = rail.object3d.position.y;
+    const rootMatches = [rootY, scrollState.currentWorldY, scrollState.targetWorldY]
+        .every(y => Math.abs(y - anchor?.rootY) <= .001);
+    const screenBottom = bounds ? bounds.y + bounds.h : NaN;
+    const expectedBottom = anchor?.frame?.frameBottom;
+    const frameMatches = bounds && bounds.h > 0 && screenBottom > 0
+        && bounds.y < snapshot.height && Math.abs(screenBottom - expectedBottom) <= 6;
+    const badgeTop = Number.parseFloat(badgeImg.style.top);
+    const badgeWidth = Number.parseFloat(badgeImg.style.width);
+    const badgeVisibleTop = badgeTop + badgeWidth * WEB_BADGE_ALPHA_TOP;
+    const badgeVisibleBottom = badgeTop + badgeWidth * WEB_BADGE_ALPHA_BOTTOM;
+    const ordinaryBadge = badgeImg.style.display !== "none" && pose !== "zenith"
+        && !badgeDock.systemOverviewActive && !webSearchCardRail?.isOpen?.();
+    const badgeMatches = badgeVisibleTop >= -1 && badgeVisibleBottom <= snapshot.height + 1;
+    const expectedToggle = layout === "grid" ? "Switch to Rail" : "Switch to Grid";
+    const result = [
+        [layout !== rail.layout || document.getElementById("layout-toggle")?.textContent !== expectedToggle, "layout-mode-disagreement"],
+        [anchor?.key !== snapshot.key || anchor?.row !== scrollState.targetRow, "card-anchor-superseded"],
+        [!rootMatches, "card-root-mismatch"],
+        [pose === "settled" && !frameMatches, "card-projection-mismatch"],
+        [ordinaryBadge && !badgeMatches, "badge-viewport-mismatch"],
+    ].find(([failed]) => failed)?.[1] ?? "valid";
+    return { result, path: router.path, layout, cardLayout: rail.layout, index,
+        row: scrollState.targetRow, rootY, expectedBottom, bounds, pose, badgeVisibleTop, badgeVisibleBottom };
+}
+
 function validateWebViewport(snapshot) {
     renderer.getSize(viewportRendererSize);
     const dimensionsMatch = viewportRendererSize.x === snapshot.width && viewportRendererSize.y === snapshot.height;
     const projectionMatches = Math.abs(camera.aspect - snapshot.width / snapshot.height) < 1e-8;
-    const railMatches = !rail || !usesBrowserVerticalLayout() ||
-        (Number.isFinite(rail.object3d.position.y) && Number.isFinite(scrollState.currentWorldY) &&
-            Number.isFinite(scrollState.targetWorldY));
+    const placement = rail?.length && usesBrowserVerticalLayout() ? readWebCardPlacement(snapshot) : null;
     const timelineMatches = !isAboutWebLayoutActive() || !timelineUI.isVisible() ||
         (Math.abs(Number.parseFloat(timelineUI.root.style.top) - timelineUI.topPx) <= .25 &&
             Math.abs(Number.parseFloat(timelineUI.root.style.height) - timelineUI.heightPx) <= .25 &&
             timelineUI.topPx >= 0 && timelineUI.topPx + timelineUI.heightPx <= snapshot.height + .5);
-    return dimensionsMatch && projectionMatches && railMatches && timelineMatches;
+    const result = [
+        [!dimensionsMatch, "renderer-viewport-mismatch"],
+        [!projectionMatches, "camera-projection-mismatch"],
+        [!timelineMatches, "timeline-bounds-mismatch"],
+    ].find(([failed]) => failed)?.[1] ?? placement?.result ?? "valid";
+    webLayoutDiagnostic = { ...placement, result, generation: snapshot.presentationGeneration };
+    result === "valid" && placement?.pose === "animating" && (pendingWebCardSample = {
+        snapshot, work: getWebPresentationWork(), index: placement.index, row: placement.row,
+        deadline: performance.now() + 2200,
+    });
+    return result;
+}
+
+function sampleSettledWebCard(now) {
+    const { snapshot, work, index, row, deadline } = pendingWebCardSample;
+    const current = webPresentationWorkIsCurrent(work) && usesBrowserVerticalLayout()
+        && rail?.length && row === scrollState.targetRow && index === getWebLayoutCardIndex(layout, row);
+    const pose = current && rail.getWebBrowsingPoseState(index);
+    switch (pose) {
+        case "settled":
+            webLayoutDiagnostic = { ...readWebCardPlacement(snapshot), generation: work.generation };
+            pendingWebCardSample = null;
+            return;
+        case "animating":
+            now >= deadline && (pendingWebCardSample = null);
+            return;
+        default:
+            pendingWebCardSample = null;
+    }
 }
 viewportCoordinator = new JamOSViewportCoordinator({
     read: readJamOSViewport, apply: __applyViewportResize, validate: validateWebViewport,
@@ -41654,7 +41589,7 @@ viewportCoordinator = new JamOSViewportCoordinator({
     setTimer: (callback, delay) => setTimeout(callback, delay),
     clearTimer: id => clearTimeout(id),
 });
-window.__JAMOS_VIEWPORT_REPORT__ = () => viewportCoordinator.report;
+window.__JAMOS_VIEWPORT_REPORT__ = () => ({ ...viewportCoordinator.report, layout: webLayoutDiagnostic });
 function scheduleViewportResize(reason = "resize") { viewportCoordinator.notify(reason); }
 // Native orientation, window layout, visual-viewport and fullscreen events all
 // rendezvous here. The observed CSS box is a backstop for orientation event
@@ -41676,13 +41611,13 @@ viewportBoxObserver?.observe(renderer.domElement);
 viewportCoordinator.cover = orientationEnforcer.overlay.style.display === "flex" ? "portrait" : "hidden";
 scheduleViewportResize("initial");
 window.addEventListener("media-player-layout", () => {
-    if (isAboutWebLayoutActive()) scheduleWebVerticalVerification();
+    if (isAboutWebLayoutActive()) requestWebPresentation();
 }, { passive: true });
 window.addEventListener("jamxr:a11y", () => {
-    if (isAboutWebLayoutActive()) scheduleWebVerticalVerification();
+    if (isAboutWebLayoutActive()) requestWebPresentation();
 }, { passive: true });
 window.addEventListener("jamos:search-workspace-ownership", (event) => {
-    if (!event.detail?.root && isAboutWebLayoutActive()) scheduleWebVerticalVerification();
+    if (!event.detail?.root && isAboutWebLayoutActive()) requestWebPresentation();
 }, { passive: true });
 window.addEventListener("jamos:xr-session-phase-change", () => {
     if (rail) syncAboutWebOwnership();
@@ -42685,6 +42620,11 @@ function get3DTimelineData() {
             setPlaylistVisible(true);
             requestAnimationFrame(() => trackOverlay(1000));
         };
+        const presentBrowserProjectsPath = (subdirectory) => {
+            const sub = String(subdirectory ?? "").trim();
+            sub ? warmProjectsSubdirectoryEntryOnly(sub) : warmProjectsSectionEntryOnly();
+            syncBrowserProjectsPath(sub);
+        };
         const activatePostEntryCore = () => {
             if (postEntryCoreActivated)
                 return;
@@ -42988,37 +42928,8 @@ function get3DTimelineData() {
                     }
                     if (r === "settings")
                         ensureSystemOverviewOverlay();
-                    if (r === "projects") {
-                        const sub = String(params?.subdir ?? "").trim();
-                        if (sub)
-                            warmProjectsSubdirectoryEntryOnly(sub);
-                        else
-                            warmProjectsSectionEntryOnly();
-                        if (rail) {
-                            try {
-                                const hadBrowserVideoOwnership = !!videoModalSystem?.isOpen;
-                                videoModalSystem?.prepareForRailRebuild?.('projects', sub ? 'projects-subdirectory-enter' : 'projects-subdirectory-exit');
-                                if (hadBrowserVideoOwnership)
-                                    music.onModalClose();
-                                __syncRailInputLock();
-                            }
-                            catch { }
-                            if (sub) {
-                                try {
-                                    rail?.enterProjectsSubdirectory?.(sub);
-                                }
-                                catch { }
-                            }
-                            else {
-                                try {
-                                    rail?.exitProjectsSubdirectory?.({
-                                        restoreMoreIndex: !(webSearchCardRail?.isOpen?.() || webSearchPendingRestore),
-                                    });
-                                }
-                                catch { }
-                            }
-                        }
-                    }
+                    r === "projects" && presentBrowserProjectsPath(params?.subdir);
+                    requestWebPresentation();
                     try {
                         flushWebSearchPendingRestore(_path);
                         if (resolveWebSearchActiveRoute() === r)
@@ -43031,6 +42942,7 @@ function get3DTimelineData() {
                     }
                     catch { } });
                 });
+                route === "projects" && presentBrowserProjectsPath(router.params?.subdir);
                 updateBackVisibility();
                 accessibilityManager.init();
                 accessibilityManager.attach(document.body);
@@ -43860,7 +43772,7 @@ function tick() {
             // partial row remains reachable.
             if (rail.length !== lastGridItemCount) {
                 lastGridItemCount = rail.length;
-                computeRowBounds();
+                usesBrowserVerticalLayout() ? requestWebPresentation() : computeRowBounds();
             }
             scrollState.currentWorldY = THREE.MathUtils.damp(scrollState.currentWorldY, scrollState.targetWorldY, ROW_SCROLL.smoothLambda, dt);
             if (Math.abs(scrollState.currentWorldY - scrollState.targetWorldY) < ROW_SCROLL.snapEpsilon) {
@@ -43920,6 +43832,7 @@ function tick() {
             rail.update(dt, route, hoveredIndex ?? undefined);
             scrollState.currentWorldY = rail.object3d.position.y;
         }
+        pendingWebCardSample && sampleSettledWebCard(now);
         // ★ PERF: Hoisted from both grid/rail branches – called once instead of duplicated
         try {
             ensureSystemOverviewOverlay()?.update();

@@ -224,9 +224,10 @@ test('About band geometry after repeated rotation is identical to a direct lands
 // systems. This catches out-of-order integration and verifies no state reset.
 const main = readFileSync(new URL('../site/src/main.js',import.meta.url),'utf8');
 const adapter = main.slice(main.indexOf('function applyWebViewportGeometry('),main.indexOf('function validateWebViewport('));
+const anchorAdapter = main.slice(main.indexOf('function commitWebCardAnchor('),main.indexOf('function getRailBaselineY('));
 const sourceHarness = mode => {
     const order = [], scrollState={targetRow:2,targetWorldY:-5,currentWorldY:-7};
-    const rail={object3d:{position:{y:-7}},getZenithExpandedIndex:()=>-1};
+    const rail={object3d:{position:{y:-7}},getZenithExpandedIndex:()=>-1,setGridOffsetY(){}};
     const ctx=vm.createContext({order,scrollState,rail,layout:mode,route:'about',isMobile:true,
         isAboutWebLayoutActive:()=>true,applyXRBrowserWebViewportStability:()=>order.push('surface'),
         invalidateRendererRectCache:()=>{},_cachedMp3SlidePx:0,_cachedPlaylistSlidePx:0,_cachedLayoutSlidePx:0,_cachedBackSlidePx:0,
@@ -237,14 +238,14 @@ const sourceHarness = mode => {
         skillsBackdrop:null,sectionVisuals:null,applyResponsiveHudLayout:()=>order.push('hud'),
         applyXRBrowserWebShellFit(){},syncAboutWebOwnership(){order.push('zenith-profile')},
         timelineUI:{handleViewportChange(){order.push('timeline')},fitAboutTimelineCards(){order.push('timeline-fit')}},
-        applyTimeline3DResponsiveLayout(){},__useMobileGridSteppedGap:()=>false,MOBILE_GRID_GLOBAL_Y_BIAS:0,
+        applyTimeline3DResponsiveLayout(){},getGridOffsetForState:()=>.11,committedWebAnchor:null,
         computeRowBounds(){order.push('grid');scrollState.targetWorldY=2.3},
-        usesBrowserVerticalLayout:()=>true,getRailBaselineY:()=> (order.push('rail'),1.8),
+        usesBrowserVerticalLayout:()=>true,solveWebFrameY:()=> (order.push('rail'),{rootY:1.8}),
         applyBadgeStyle:()=>order.push('badge'),badgeDock:{animateToRoute(){order.push('dock')}},webBadgeFramePlayer:{syncOverlayNow(){}},
         webSearchCardRail:{syncActivatorAnchor(){order.push('search')},isOpen:()=>true,syncWorkspaceGeometry(){order.push('keyboard')}},
-        scheduleWebVerticalVerification(){order.push('verification')},settingsUI:{updateCursorVisibility(){}},
+        settingsUI:{updateCursorVisibility(){}},
     });
-    vm.runInContext(adapter+'\napplyWebViewportGeometry({width:805,height:333},{covered:true})',ctx);
+    vm.runInContext(anchorAdapter+adapter+'\napplyWebViewportGeometry({width:805,height:333},{covered:true})',ctx);
     return {order,rail,scrollState,ctx};
 };
 ['rail','grid'].forEach(mode=>test(`actual adapter: ${mode} synchronizes projection, HUD, timeline, card and search in dependency order`,()=>{
@@ -263,8 +264,8 @@ test('all orientation sources rendezvous at one coordinator and deferred work is
     assert.match(main,/observeViewport\("visual-viewport"\)/);
     assert.match(main,/observeViewport\("fullscreen"\)/);
     assert.match(main,/new ResizeObserver\(observeViewport\("canvas-box"\)\)/);
-    assert.match(main,/viewportWorkIsCurrent\(routeLayoutRevision\)/);
-    assert.match(main,/!viewportWorkIsCurrent\(revision\) \|\| rail !== scheduledRail/);
+    assert.match(main,/generation === webPresentationGeneration && viewportWorkIsCurrent\(revision\)/);
+    assert.match(main,/webPresentationWorkIsCurrent\(work\) && this\.fitMobileTimelineCardsIfNeeded\(\)/);
     assert.doesNotMatch(main,/this\.boundScheduleCheck|_viewportResizeDebounceT/);
 });
 test('only hidden orientation recovery disables layout geometry transitions; search still owns the IME viewport',()=>{
