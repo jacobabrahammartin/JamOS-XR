@@ -209,6 +209,15 @@ export class MobileZenithExpander extends ZenithExpanderCore {
         }
     }
     computeExpandedRect() {
+        const portrait = this.rail?.getPortraitProfile?.();
+        switch (portrait == null) {
+            case false: {
+                const top = Math.max(142, portrait.top * .80), bottom = portrait.bottom;
+                const side = Math.max(12, portrait.viewportWidth * .035);
+                return {x: side, y: top, width: portrait.viewportWidth - side * 2,
+                    height: Math.max(1, bottom - top)};
+            }
+        }
         const vw = window.innerWidth;
         const vh = window.innerHeight;
         const left = Math.max(this.mobileOpts.expandedInsetLeftPx, Math.round(vw * 0.02));

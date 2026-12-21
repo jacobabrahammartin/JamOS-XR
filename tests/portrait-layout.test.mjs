@@ -17,8 +17,8 @@ test("only the handheld browser/PWA authority activates portrait, not aspect rat
         assert.equal(isPortraitWebViewport(snapshot(360, 720, "portrait", { policy })), false);
     });
     assert(snapshot(360, 720, "portrait", {allowPortrait: false}).blocked);
-    assert(!snapshot(360, 720, "landscape").ready);
-    assert(!snapshot(360, 720, "portrait", {canvasWidth: 720, canvasHeight: 360}).ready);
+    assert(snapshot(360, 720, "landscape").ready);
+    assert.equal(snapshot(360, 720, "portrait", {canvasWidth: 720, canvasHeight: 360}).orientation, "landscape");
     const visible = snapshot(360, 720, "portrait", {startupVisualViewport: {width:360,height:630,offsetTop:20,scale:1}});
     assert.equal(visible.startup.height, 630);
     assert.equal(visible.startup.top, 20);
@@ -54,7 +54,7 @@ test("interrupted orientations fence stale work without a rotate cover", () => {
     current = snapshot(720,360,"landscape"); coordinator.notify("screen-orientation"); flush();
     assert.equal(coordinator.report.committed.key,current.key);
     assert(covers.every(cover => cover === "hidden"));
-    assert.equal(applied.length,42);
+    assert.equal(applied.length,82);
 });
 test("grid uses exactly one centered column, fitted frame and non-overlapping vertical stride", () => {
     [320,360,412,480].forEach(width => [480,640,800,960].forEach(height => {

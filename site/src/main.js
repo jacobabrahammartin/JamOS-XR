@@ -15,8 +15,8 @@ import { addXRDeveloperModeListener, isXRDeveloperModeEnabled, resetXRDeveloperM
 import { PASS66_BROWSER_ANIMATION_OWNER_NAMES, pauseBrowserAnimationOwner, resumeBrowserAnimationOwner, cancelBrowserAnimationOwnerFrames, getReadOnlyBrowserAnimationGateDiagnostics } from "./BrowserAnimationOwnershipGate.js";
 import { dispatchOfficialDOMPresenterPause, dispatchOfficialDOMPresenterResume } from "./DOMPresenterEventGuard.js";
 import { VideoModalSystem } from "./VideoModalSystem.js?v=video-glass-15";
-import { JamOSViewportCoordinator, VIEWPORT_PHASE, VIEWPORT_POLICY, createViewportSnapshot, resolveNativeOrientation } from "./web/viewport/JamOSViewportCoordinator.js?v=portrait-1";
-import { isPortraitWebViewport, resolvePortraitWelcome, resolvePortraitCardProfile, remapGridFocus } from "./web/portrait/JamOSPortraitLayout.js?v=portrait-1";
+import { JamOSViewportCoordinator, VIEWPORT_PHASE, VIEWPORT_POLICY, createViewportSnapshot, resolveNativeOrientation } from "./web/viewport/JamOSViewportCoordinator.js?v=portrait-2";
+import { isPortraitWebViewport, resolvePortraitWelcome, resolvePortraitCardProfile, remapGridFocus } from "./web/portrait/JamOSPortraitLayout.js?v=portrait-2";
 import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
@@ -34,18 +34,18 @@ import badgeGifUrl from "./3dgifmaker82186.gif.js";
 import { XRJamosBadgePresenter } from "./XRJamosBadgePresenter.js";
 import { XRBadgeScaleAnimationController } from "./xr/badge/XRBadgeScaleAnimationController.js";
 import { JamOSXRPerformanceHotPath } from "./JamOSXRPerformanceHotPath.js";
-import { CardRail } from "./CardRail.js?v=portrait-1";
+import { CardRail } from "./CardRail.js?v=portrait-2";
 import { usesAboutWebLayout, resolveAboutLayout, fitAboutTimelineScale, fitAboutProjectedCard } from "./web/about/JamOSAboutLayout.js?v=about-layout-13";
 import { resolveAboutZenithProfile, buildAboutTimelineClip } from "./web/about/JamOSAboutZenith.js?v=about-zenith-14";
 import { ReverseDockElevator } from "./ReverseDockElevator.js";
-import { MobileZenithExpander } from "./MobileZenithExpander.js?v=about-zenith-14";
+import { MobileZenithExpander } from "./MobileZenithExpander.js?v=portrait-2";
 import { DesktopZenithExpander } from "./DesktopZenithExpander.js?v=about-zenith-14";
 import { AgentInputShield } from "./AgentInputShield.js";
 import { AgentScanningShield } from "./systems/AgentScanningShield.js";
 import { Router, isHome } from "./router.js";
 import { SECTIONS } from "./sections.js";
 import { buildJamOSSearchCardIndex, buildJamOSSearchSectionIndex } from "./search/JamOSSearchIndex.js?v=section-search-7";
-import { JamOSWebSearchCardRail, JAMOS_SEARCH_TX_EFFECT, JAMOS_SEARCH_SELECTION_DISPOSITION } from "./web/search-card-rail/JamOSWebSearchCardRail.js?v=viewport-17";
+import { JamOSWebSearchCardRail, JAMOS_SEARCH_TX_EFFECT, JAMOS_SEARCH_SELECTION_DISPOSITION } from "./web/search-card-rail/JamOSWebSearchCardRail.js?v=portrait-2";
 // Pass 69.19: web badge animation is atlas-owned, not direct GIF-owned.
 // Legacy GIF imports intentionally removed from runtime badge ownership.
 import { VoxelCloudSystem } from "./VoxelClouds.js";
@@ -2784,6 +2784,8 @@ function readJamOSViewport() {
         presentation: document.fullscreenElement === document.documentElement ? "fullscreen" : "windowed",
         presentationGeneration: webPresentationGeneration,
         startupVisualViewport: window.bootVis?.loginContainer ? window.visualViewport : null,
+        previousGeometry: viewportCoordinator?.geometry,
+        inputViewport: document.activeElement?.matches?.("input:not([type=button]):not([type=range]),textarea,[contenteditable=true]") ? "editing" : "scene",
     });
 }
 function getWebLayoutViewport() {
@@ -43648,6 +43650,14 @@ const _a11yClearEvents = _a11yClearSlots.map(slot => new CustomEvent("a11y:manua
     detail: { action: "leave", slot, id: "" },
 }));
 function tick() {
+    // A resize can reach the render host before ResizeObserver. One inexpensive
+    // box comparison on handheld web closes that ordering gap; no new clock.
+    const liveViewport = viewportCoordinator?.geometry;
+    const canvas = renderer.domElement;
+    liveViewport?.allowPortrait && !isImmersiveOwnershipModeActive()
+        && canvas.clientWidth > 0 && canvas.clientHeight > 0
+        && (canvas.clientWidth !== liveViewport.width || canvas.clientHeight !== liveViewport.height)
+        && viewportCoordinator.notify("render-box");
     // Desktop/Mobile loop
     const now = performance.now();
     pass68LastWebLoopTimestampMs = now;

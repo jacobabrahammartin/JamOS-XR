@@ -22,6 +22,9 @@ function computeFolderOpenScale(input) {
  * authority and guarantees the real folder bottom remains inside the frame.
  */
 export function resolveProjectOverlayLayout(input) {
+    switch (input.viewportKind) {
+        case "mobile-portrait": return resolvePortraitProjectOverlay(input);
+    }
     const viewportKind = input.viewportKind;
     const frameTopY = finite(input.frameTopY, finite(input.cardHeight, 2) * 0.5);
     const frameBottomY = finite(input.frameBottomY, -finite(input.cardHeight, 2) * 0.5);
@@ -93,3 +96,30 @@ export function resolveProjectOverlayLayout(input) {
         },
     };
 }
+
+
+// #region Portrait top-down folder composition
+function resolvePortraitProjectOverlay(input) {
+    const top = finite(input.frameTopY, 1), bottom = finite(input.frameBottomY, -1);
+    const width = Math.max(.01, finite(input.cardWidth, 3));
+    const height = Math.max(.01, top - bottom);
+    const gap = width * .015;
+    const dockHeight = Math.max(.001, finite(input.dockHeight, .08));
+    const folderHeight = Math.max(.01, finite(input.folderBaseHeight, .9))
+        * Math.max(.1, finite(input.folderOpenVisualHeightMultiplier, 2));
+    const folderScale = Math.min(width * .92 / Math.max(.01, finite(input.folderBaseWidth, 5)),
+        height * .45 / folderHeight);
+    const folderVisualHeight = folderHeight * folderScale;
+    const videoH = Math.max(.001, finite(input.videoBaseHeight, 1));
+    const videoW = Math.max(.001, finite(input.videoBaseWidth, 1));
+    const available = Math.max(.001, height - folderVisualHeight - dockHeight - gap * 4);
+    const videoScale = Math.min(width * .94 / videoW, available / videoH);
+    const videoY = top - gap - videoH * videoScale / 2;
+    const dockY = videoY - videoH * videoScale / 2 - gap - dockHeight / 2;
+    const folderY = dockY - dockHeight / 2 - gap;
+    return { videoOpenScale: videoScale, videoOpenCenterY: videoY,
+        dockOpenCenterY: dockY, folderOpenRootY: folderY, folderOpenScale: folderScale,
+        folderBottomTargetY: folderY - folderVisualHeight,
+        debug: {frameTopY: top, frameBottomY: bottom, folderOpenVisualHeight: folderVisualHeight} };
+}
+// #endregion

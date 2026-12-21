@@ -36,21 +36,27 @@ export function createViewportSnapshot({
     nativeOrientation = 'unknown', nativeType = '', angle = 0,
     policy = VIEWPORT_POLICY.DESKTOP, presentation = 'windowed', presentationGeneration = 0,
     startupVisualViewport = null, allowPortrait = false,
+    previousGeometry = null, inputViewport = "scene",
 }) {
     const width = dimension(positive(canvasWidth) ? canvasWidth : innerWidth);
     const height = dimension(positive(canvasHeight) ? canvasHeight : innerHeight);
     const innerW = dimension(innerWidth), innerH = dimension(innerHeight);
-    const orientation = aspectOrientation(width, height);
+    const boxOrientation = aspectOrientation(width, height);
     const innerOrientation = aspectOrientation(innerW, innerH);
     const valid = positive(width) && positive(height) && positive(innerW) && positive(innerH);
     const handheld = policy === VIEWPORT_POLICY.HANDHELD_LANDSCAPE;
     const portraitEnabled = handheld && allowPortrait;
+    // The canvas box, not possibly delayed native orientation metadata, owns
+    // the pixels being presented. A same-width editing resize is not rotation.
+    const editingAxis = inputViewport === "editing" && previousGeometry?.allowPortrait
+        && Math.abs(width - previousGeometry.width) <= 2 ? previousGeometry.orientation : null;
+    const orientation = portraitEnabled
+        ? editingAxis ?? (boxOrientation === "square" ? previousGeometry?.orientation ?? (nativeOrientation === "unknown" ? "portrait" : nativeOrientation) : boxOrientation)
+        : boxOrientation;
     const blocked = handheld && !portraitEnabled && (nativeOrientation === 'portrait' || (valid && (orientation !== 'landscape' || innerOrientation !== 'landscape')));
     const settledPortrait = handheld && !portraitEnabled && orientation === 'portrait' && innerOrientation === 'portrait' && nativeOrientation !== 'landscape';
-    const ready = valid && (!handheld || (portraitEnabled
-        ? orientation === innerOrientation && orientation !== 'square'
-            && (nativeOrientation === 'unknown' || nativeOrientation === orientation)
-        : orientation === 'landscape' && innerOrientation === 'landscape' && nativeOrientation !== 'portrait'));
+    const ready = valid && (!handheld || portraitEnabled
+        || (orientation === 'landscape' && innerOrientation === 'landscape' && nativeOrientation !== 'portrait'));
     const ratio = positive(pixelRatio) ? pixelRatio : 1;
     const visual = handheld && startupVisualViewport;
     const visualWidth = dimension(visual?.width);
@@ -64,12 +70,12 @@ export function createViewportSnapshot({
         width: Math.min(width, innerW), height: visibleBottom - visibleTop,
         left: 0, right: Math.min(width, innerW), top: visibleTop, bottom: visibleBottom,
     }) : null;
-    const key = [width, height, innerW, innerH, ratio, policy, portraitEnabled, presentation, presentationGeneration,
+    const key = [width, height, innerW, innerH, ratio, policy, portraitEnabled, orientation, presentation, presentationGeneration,
         startup?.top ?? 0, startup?.bottom ?? 0,
         handheld ? nativeOrientation : '', handheld ? nativeType : '', handheld ? angle : 0].join('|');
     return Object.freeze({
         width, height, top: 0, left: 0, right: width, bottom: height,
-        innerWidth: innerW, innerHeight: innerH, pixelRatio: ratio, orientation,
+        innerWidth: innerW, innerHeight: innerH, pixelRatio: ratio, orientation, boxOrientation,
         nativeOrientation, policy, allowPortrait: portraitEnabled, presentation, presentationGeneration, startup, key, blocked, settledPortrait, ready,
     });
 }
@@ -112,7 +118,7 @@ export class JamOSViewportCoordinator {
     get geometry() { return this.applying ?? this.applied ?? this.committed; }
     get report() {
         return Object.freeze({ phase: this.phase, revision: this.revision, reason: this.reason,
-            cover: this.cover, committed: this.committed, pending: this.candidate, error: this.error });
+            cover: this.cover, committed: this.committed, applied: this.geometry, pending: this.candidate, error: this.error });
     }
 
     status(phase, cover = this.cover) {
@@ -132,7 +138,9 @@ export class JamOSViewportCoordinator {
         this.reason = reason;
         this.candidate = snapshot;
         this.confirmedKey = null;
-        this.applied = null;
+        // A superseded validation does not undo the camera/renderer write.
+        // Preserve the last applied geometry until a newer transaction writes it.
+        this.applied = snapshot.allowPortrait ? this.applied : null;
         this.matches = this.samples = this.validationAttempts = 0;
         this.error = null;
         this.invalidate(this.revision);
@@ -164,11 +172,23 @@ export class JamOSViewportCoordinator {
     }
 
     begin(snapshot, reason) {
+        const live = this.geometry;
+        const immediate = snapshot.allowPortrait && snapshot.ready && live
+            && (live.width !== snapshot.width || live.height !== snapshot.height
+                || live.orientation !== snapshot.orientation || live.pixelRatio !== snapshot.pixelRatio);
         const covered = this.cover !== 'hidden' || snapshot.blocked ||
             (snapshot.policy === VIEWPORT_POLICY.HANDHELD_LANDSCAPE && !snapshot.allowPortrait && transitionReasons.has(reason));
         const urgent = covered || transitionReasons.has(reason) || forcedReasons.has(reason);
         const revision = this.fresh(snapshot, reason);
-        this.status(VIEWPORT_PHASE.SETTLING, covered ? 'restoring' : 'hidden');
+        // Do not expose an old drawing buffer while a new CSS box is painted.
+        // Initial boot still uses the established deferred initialization path.
+        switch (immediate ? "apply" : "settle") {
+            case "apply":
+                this.cover = 'hidden';
+                return this.commit(revision, snapshot);
+            default:
+                this.status(VIEWPORT_PHASE.SETTLING, covered ? 'restoring' : 'hidden');
+        }
         const sample = () => this.queueSample(revision);
         urgent ? sample() : (this.timer = this.setTimer(() => {
             revision === this.revision && (this.timer = null, sample());
@@ -183,7 +203,7 @@ export class JamOSViewportCoordinator {
 
     sample(revision) {
         const next = this.read();
-        const needsConfirmation = (this.cover !== 'hidden' || (next.allowPortrait && transitionReasons.has(this.reason))) && next.policy === VIEWPORT_POLICY.HANDHELD_LANDSCAPE
+        const needsConfirmation = this.cover !== 'hidden' && !next.allowPortrait && next.policy === VIEWPORT_POLICY.HANDHELD_LANDSCAPE
             && this.confirmedKey !== next.key;
         const action = next.policy === VIEWPORT_POLICY.IMMERSIVE || next.settledPortrait ? 'notify'
             : next.key !== this.candidate?.key ? 'replace'
@@ -225,6 +245,12 @@ export class JamOSViewportCoordinator {
     replaceCandidate(next) {
         // A browser can update native orientation/box metrics without another
         // notification. Bound sampling across these intermediate candidates.
+        const live = this.geometry;
+        const changed = next.allowPortrait && next.ready && live
+            && (live.width !== next.width || live.height !== next.height || live.orientation !== next.orientation);
+        switch (changed) {
+            case true: return this.begin(next, this.reason);
+        }
         const samples = this.samples + 1;
         const revision = this.fresh(next, this.reason);
         this.samples = samples;

@@ -15,3 +15,13 @@ Source: feature/handheld-portrait, based on feature/pwa-installation at c0219064
 5. About timeline, Projects subfolders, search, and settings: verify layouts and keyboard. Test normal desktop, Quest flat browser, immersive AR/VR exclusion.
 
 The automated tests cover the viewport scheduler, policy, fitted portrait geometry, PWA installation/preview isolation, prepared map dimensions and existing layout contracts. GPU/real-device visual acceptance is separate; this is an experimental preview, not a production merge.
+# Pass 2 verification and developer trial
+
+The handheld viewport coordinator applies changed canvas dimensions immediately and retains applied geometry through interrupted validation. Native orientation metadata remains diagnostic on supported handheld portrait; a same-width editing resize preserves its composition orientation. The existing render host checks the canvas box before updating.
+
+Portrait Zenith resolves an absolute projected fit. Frame height morphs in the existing CardRail update. Media retains its aspect ratio; the top-rooted folder and dock consume the current visible frame. The existing glass wrapper and mobile expander follow the same presentation. The video modal lifecycle is unchanged.
+
+Developer-only Rail experiment: in `site/src/web/portrait/JamOSPortraitLayout.js`, change `PORTRAIT_RAIL_COMPOSITION.focusAnchor` from `"lower"` to `"center"` to raise the active Rail card toward the screen midpoint. Its position is clamped below the header/timeline and above the HUD. Default: `"lower"`. There is no UI toggle or persisted preference. Grid, depth settings, card size and landscape do not change.
+
+Run `node --test tests/*.test.mjs`. Physical-device visual acceptance is still required for interrupted rotation, Zenith, open folders, search/native keyboard, About timeline and video-close restoration. Geometry tests cannot certify GPU rendering or browser event ordering on the Note 9.
+

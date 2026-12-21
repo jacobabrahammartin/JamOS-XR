@@ -600,6 +600,9 @@ export class JamOSWebSearchCardRail {
         this.root.style.setProperty('--search-vh', height + 'px');
         this.root.style.setProperty('--search-left', (visual?.offsetLeft || 0) + 'px');
         this.root.style.setProperty('--search-top', (visual?.offsetTop || 0) + 'px');
+        const geometry = this.getLayoutViewport();
+        this.root.dataset.orientation = geometry?.policy === "handheld-landscape"
+            && geometry.allowPortrait && geometry.orientation === "portrait" ? "portrait" : "landscape";
         this.root.dataset.keyboardProfile = width < 900 || height < 480 ? 'compact' : 'full';
         this.root.dataset.short = height < 340 ? 'true' : 'false';
         this.syncKeyboardPage();
@@ -973,9 +976,10 @@ export class JamOSWebSearchCardRail {
         const cards = Array.from(this.railDeck.querySelectorAll('.jamos-search-result-card'));
         // offsetLeft/offsetWidth ignore CSS transforms; never derive the new
         // pose from the old projected pose. In grid, columns share the same X.
-        const centers = cards.map(card => card.offsetLeft + card.offsetWidth * 0.5);
+        const portrait = this.root.dataset.orientation === "portrait";
+        const centers = cards.map(card => portrait ? card.offsetTop + card.offsetHeight * .5 : card.offsetLeft + card.offsetWidth * .5);
         const maxCardWidth = cards.reduce((width, card) => Math.max(width, card.offsetWidth), 0);
-        const poses = resolveSearchDepthArch(centers, this.railViewport.clientWidth, this.root.dataset.keyboardProfile === 'compact', maxCardWidth);
+        const poses = resolveSearchDepthArch(centers, portrait ? this.railViewport.clientHeight : this.railViewport.clientWidth, this.root.dataset.keyboardProfile === 'compact', maxCardWidth);
         cards.forEach((card, index) => {
             card.style.setProperty('--arch-z', `${poses[index].z.toFixed(2)}px`);
             card.style.setProperty('--arch-yaw', `${poses[index].yawDeg.toFixed(2)}deg`);

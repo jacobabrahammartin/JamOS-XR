@@ -12,10 +12,10 @@
 Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬*/
 // #region Imports
 import * as THREE from "three";
-import { resolvePortraitRailY, resolvePortraitVisibility } from "./web/portrait/JamOSPortraitLayout.js?v=portrait-1";
+import { resolvePortraitRailY, resolvePortraitVisibility, resolvePortraitZenithFrame, resolvePortraitInterior } from "./web/portrait/JamOSPortraitLayout.js?v=portrait-2";
 import { createAndAttachJamosDock } from './JamosDock.js';
 import { JamOSFolder } from './JamOSFolder.js';
-import { resolveProjectOverlayLayout } from './projects/ProjectOverlayLayoutResolver.js';
+import { resolveProjectOverlayLayout } from './projects/ProjectOverlayLayoutResolver.js?v=portrait-2';
 import { resolveJamOSMediaUrlAsync, resolveJamOSMediaUrlSync } from './JamOSProductionMediaResolver.js';
 import { findWebHostedVideoRoute, bindWebHostedVideo, recoverWebHostedVideo, hasActiveWebHostedVideoBinding, releaseWebHostedVideo } from './JamOSWebMediaAuthority.js';
 import { CardRailGlassWrapper } from "./CardRailGlassWrapper.js";
@@ -651,6 +651,7 @@ export class CardRail {
     gridCols;
     _authoredGridCols;
     _portraitProfile = null;
+    _portraitZenithCache = null;
     _portraitRoute = "";
     gridGapX;
     gridGapY;
@@ -4617,9 +4618,11 @@ export class CardRail {
         const zenithTarget = (i === zenithActiveIndex && this._zenithExpandedTarget) ? 1.0 : 0.0;
         zenithUd.__zenithT = damp(Number(zenithUd.__zenithT || 0), zenithTarget, 12.5, dt);
         const zenithT = THREE.MathUtils.clamp(Number(zenithUd.__zenithT || 0), 0, 1);
+        let presentationFrameY = this._portraitProfile?.frameY ?? 1;
         if (zenithT > 0.001) {
             const zt = this.#computeZenithTargetLocal(i, target, gridStrideX);
             if (zt) {
+                presentationFrameY = THREE.MathUtils.lerp(presentationFrameY, zt.frameY ?? presentationFrameY, zenithT);
                 target.x = THREE.MathUtils.lerp(target.x, zt.pos.x, zenithT);
                 target.y = THREE.MathUtils.lerp(target.y, zt.pos.y, zenithT);
                 target.z = THREE.MathUtils.lerp(target.z, target.z + zt.zLift, zenithT);
@@ -4663,7 +4666,7 @@ export class CardRail {
         g.scale.setScalar(damp(g.scale.x, target.scale, speed, dt));
         // Morph the holographic frame, not the media or lettering. Never
         // rebuild shared plane geometry or stretch the video aspect ratio.
-        const frameY = this._portraitProfile?.frameY ?? 1;
+        const frameY = presentationFrameY;
         if (c.plane.scale.y !== frameY) {
             const liveFrameY = damp(c.plane.scale.y, frameY, speed, dt);
             c.plane.scale.y = Math.abs(liveFrameY - frameY) < .0001 ? frameY : liveFrameY;
@@ -4699,6 +4702,7 @@ export class CardRail {
                 c.mediaPlane.position.y = baseY;
                 c.mediaPlane.scale.setScalar(1.0);
             }
+            this.#applyPortraitInterior(c, dt);
             return; // Ã¢Ëœâ€¦ EXIT EARLY -> SAVES CPU
         }
         // --- IF WE ARE HERE, THE CARD IS ACTIVE (Hovered OR Animating) ---
@@ -4981,6 +4985,7 @@ export class CardRail {
             c.descBg.scale.set(1, reverseDescScaleY, 1);
         if (c.descSprite)
             c.descSprite.scale.set(1, reverseDescTextScaleY, 1);
+        this.#applyPortraitInterior(c, dt);
     }
     // #endregion
     #setProjectDockSpotlightState(c, isActive) {
@@ -6392,6 +6397,127 @@ export class CardRail {
             return null;
         return this.#cards[idx]?.group || null;
     }
+    // #region Portrait contents. The existing host owns animation and lazy assets.
+    #resolvePortraitInterior(c) {
+        const p = this._portraitProfile;
+        switch (p === null) { case true: return null; }
+        const dims = c.plane.geometry.parameters, uv = this.getCardFrameUvRect();
+        const width = dims.width * Math.abs(uv.u1 - uv.u0);
+        const top = dims.height * (Math.max(uv.v0, uv.v1) - .5) * c.plane.scale.y;
+        const bottom = dims.height * (Math.min(uv.v0, uv.v1) - .5) * c.plane.scale.y;
+        return resolvePortraitInterior({width, top, bottom,
+            labelHeight: c.label?.geometry.parameters.height ?? .18,
+            subtitleHeight: c.sub?.geometry.parameters.height ?? 0,
+            iconCount: c.iconSprites?.length ?? 0, iconSize: c.iconH ?? .26,
+            mediaWidth: c.mediaPlane?.geometry.parameters.width ?? width,
+            mediaHeight: c.mediaPlane?._stackH ?? 1,
+            descriptionHeight: c.descSprite?.geometry.parameters.height ?? .25,
+            folderProgress: c.folderOpenFactor});
+    }
+    #applyPortraitInterior(c, dt) {
+        switch (this._portraitProfile === null && c.__portraitContentPose == null) { case true: return; }
+        const interior = this.#resolvePortraitInterior(c);
+        const media = c.mediaPlane;
+        const mediaPose = media ? c.__portraitMediaPose ??= {y: media.position.y, scale: media.scale.x} : null;
+        const animateMedia = (y, scale) => {
+            switch (mediaPose === null) { case true: return; }
+            mediaPose.y = damp(mediaPose.y, y, 12, dt);
+            mediaPose.scale = damp(mediaPose.scale, scale, 12, dt);
+            media.position.y = mediaPose.y;
+            media.scale.setScalar(mediaPose.scale);
+        };
+        const authored = c.__portraitContentPose ?? new Map();
+        switch (interior === null && authored.size === 0) { case true: return; }
+        c.__portraitContentPose = authored;
+        const place = (node, y, scale = 1) => {
+            switch (node == null) { case true: return; }
+            const original = authored.get(node) ?? {y: node.position.y, scale: node.scale.x, scaleY: node.scale.y, scaleZ: node.scale.z};
+            authored.set(node, original);
+            const targetY = interior ? y : original.y;
+            const targetScale = interior ? scale : original.scale;
+            node.position.y = damp(node.position.y, targetY, 12, dt);
+            node.scale.set(damp(node.scale.x, targetScale, 12, dt),
+                damp(node.scale.y, interior ? scale : original.scaleY, 12, dt),
+                damp(node.scale.z, interior ? scale : original.scaleZ, 12, dt));
+        };
+        place(c.label, interior?.titleY);
+        place(c.sub, interior?.subtitleY);
+        c.iconSprites?.forEach(icon => place(icon, interior?.iconsY));
+        const descriptionY = interior?.descriptionY;
+        place(c.descSprite, descriptionY);
+        place(c.descBg, descriptionY);
+        // The More chooser uses the same available content band, preserving its
+        // own child animations and hit objects.
+        place(c.moreMenu?.group, interior ? (interior.mediaTop + interior.mediaBottom) / 2 : 0,
+            interior ? Math.min(1.25, (interior.mediaTop - interior.mediaBottom) / Math.max(.01, this.#frameHeight() * .6)) : 1);
+        switch (interior === null) {
+            case true:
+                const legacyY = media?.position.y ?? 0, legacyScale = media?.scale.x ?? 1;
+                animateMedia(legacyY, legacyScale);
+                const mediaSettled = mediaPose === null || (Math.abs(mediaPose.y - legacyY) < .0001 && Math.abs(mediaPose.scale - legacyScale) < .0001);
+                mediaSettled && [...authored.entries()].every(([node, pose]) =>
+                    Math.abs(node.position.y - pose.y) < .0001 && Math.abs(node.scale.x - pose.scale) < .0001
+                    && Math.abs(node.scale.y - pose.scaleY) < .0001 && Math.abs(node.scale.z - pose.scaleZ) < .0001)
+                    && (authored.forEach((pose, node) => {node.position.y = pose.y;node.scale.set(pose.scale, pose.scaleY, pose.scaleZ);}), delete c.__portraitContentPose, delete c.__portraitMediaPose);
+                return;
+        }
+        // Active folder choreography already owns the media and dock at open.
+        // Its closed endpoint is now the portrait interior, so no two owners fight.
+        const progress = c.folderOpenFactor;
+        const frameTop = interior.mediaTop, frameBottom = interior.mediaBottom;
+        const open = resolveProjectOverlayLayout({viewportKind: "mobile-portrait",
+            cardWidth: interior.innerWidth, cardHeight: frameTop - frameBottom,
+            frameTopY: frameTop, frameBottomY: interior.descriptionY + .06,
+            folderBaseWidth: 5, folderBaseHeight: .9, folderOpenVisualHeightMultiplier: 2,
+            dockHeight: c.jamosDock?.geometry.parameters.height ?? .08,
+            videoBaseWidth: c.mediaPlane?.geometry.parameters.width ?? 1,
+            videoBaseHeight: c.mediaPlane?._stackH ?? 1});
+        const mediaScale = THREE.MathUtils.lerp(interior.mediaScale, open.videoOpenScale, progress);
+        animateMedia(THREE.MathUtils.lerp(interior.mediaY, open.videoOpenCenterY, progress), mediaScale);
+        c.jamosDock && (c.jamosDock.position.y = THREE.MathUtils.lerp(interior.dockY, open.dockOpenCenterY, progress));
+        c.dockIcon && c.jamosDock && (c.dockIcon.position.y = c.jamosDock.position.y);
+        c.docFolder && c.jamosDock && (
+            c.docFolder.position.y = THREE.MathUtils.lerp(c.jamosDock.position.y + (c.docFolderOffsetY ?? 0), open.folderOpenRootY, progress),
+            c.docFolder.scale.setScalar(THREE.MathUtils.lerp((c.dockIconSize ?? .12) / 2, open.folderOpenScale, progress)));
+    }
+    // #endregion
+    // #region Portrait Zenith: absolute projective fit, independent of live group scale
+    #computePortraitZenithTarget(i, base, cam) {
+        const dimensions = this.#cards[i].plane.geometry.parameters;
+        const uv = this.getCardFrameUvRect();
+        const bounds = resolvePortraitZenithFrame(this._portraitProfile,
+            dimensions.width * Math.abs(uv.u1 - uv.u0), dimensions.height * Math.abs(uv.v1 - uv.v0));
+        const zLift = .035, z = base.z + zLift;
+        this.object3d.updateWorldMatrix(true, false);
+        cam.updateMatrixWorld(true);
+        const matrix = this._aboutZenithMatrix.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)
+            .multiply(this.object3d.matrixWorld);
+        const key = [i, this.layout, bounds.width, bounds.height, bounds.top, bounds.bottom,
+            dimensions.width, dimensions.height, bounds.frameY, z].join("|");
+        const previous = this._portraitZenithCache;
+        const solve = () => {
+            const inverse = this._aboutZenithInverse.copy(matrix).invert();
+            const nx = bounds.cx * 2 / bounds.width - 1, ny = 1 - bounds.cy * 2 / bounds.height;
+            const near = this._aboutZenithNear.set(nx, ny, -1).applyMatrix4(inverse);
+            const far = this._aboutZenithFar.set(nx, ny, 1).applyMatrix4(inverse);
+            const t = (z - near.z) / (far.z - near.z);
+            const pos = new THREE.Vector3(near.x + (far.x - near.x) * t, near.y + (far.y - near.y) * t, z);
+            const center = new THREE.Vector4(pos.x, pos.y, z, 1).applyMatrix4(matrix);
+            const directions = [uv.u0, uv.u1].flatMap(u => [uv.v0, uv.v1].map(v =>
+                new THREE.Vector4((u - .5) * dimensions.width,
+                    (v - .5) * dimensions.height * bounds.frameY, 0, 0).applyMatrix4(matrix)));
+            return { key, matrix: matrix.clone(), pos, maximum: fitAboutZenithScale({center, directions, bounds}), bounds };
+        };
+        const cached = previous?.key === key && previous.matrix.equals(matrix) ? previous : solve();
+        this._portraitZenithCache = cached;
+        this._aboutZenithProfile && (this._aboutZenithMaskIndex = i);
+        const authored = Math.max(.0001, base.scale);
+        this._zenithDefaultScaleMul = cached.maximum * bounds.fraction / authored;
+        const custom = this.layout === "rail" ? this._zenithCustomScaleMul : 1;
+        const scale = Math.min(cached.maximum, cached.maximum * bounds.fraction * Math.max(1, custom));
+        return { pos: cached.pos, scaleMul: scale / authored, zLift, frameY: bounds.frameY };
+    }
+    // #endregion
     #computeZenithTargetLocal(i, baseTarget, gridStrideX) {
         if (i !== this.#getZenithActiveIndex())
             return null;
@@ -6400,6 +6526,7 @@ export class CardRail {
             return null;
         const fit = this._zenithFitRect;
         const cam = this._zenithCamera || window.__JAMOS_CAMERA__ || null;
+        if (this._portraitProfile && cam) return this.#computePortraitZenithTarget(i, baseTarget, cam);
         if (this._aboutZenithProfile && cam)
             return this.#computeAboutZenithTarget(i, baseTarget, cam);
         const mobileLike = this.#isTouchLikeDevice();
