@@ -24,6 +24,9 @@ export class BootBiosLogoPresenter {
     loadError = null;
     disposed = false;
     resizeObserver = null;
+    layoutWidth = 0;
+    layoutHeight = 0;
+    layoutPixelRatio = 0;
 
     constructor({ host, modelUrl, pixelRatioCap = DEFAULT_PIXEL_RATIO_CAP } = {}) {
         if (!host)
@@ -122,8 +125,7 @@ export class BootBiosLogoPresenter {
             this.resizeObserver = new ResizeObserver(() => {
                 if (this.disposed)
                     return;
-                this.resize();
-                this.renderOnce();
+                this.resize() && this.renderOnce();
             });
             this.resizeObserver.observe(this.host);
         }
@@ -153,17 +155,26 @@ export class BootBiosLogoPresenter {
     }
 
     resize() {
-        if (!this.renderer || !this.camera)
-            return;
-        const rect = this.host.getBoundingClientRect();
-        const width = Math.max(1, Math.round(rect.width || 1));
-        const height = Math.max(1, Math.round(rect.height || 1));
+        const width = this.host.clientWidth;
+        const height = this.host.clientHeight;
+        const ratio = Math.min(window.devicePixelRatio || 1, this.pixelRatioCap);
+        const available = this.renderer && this.camera && width > 0 && height > 0;
+        const changed = width !== this.layoutWidth || height !== this.layoutHeight || ratio !== this.layoutPixelRatio;
+        return available && changed && this.applyProjection(width, height, ratio);
+    }
+
+    applyProjection(width, height, ratio) {
+        ratio !== this.layoutPixelRatio && this.renderer.setPixelRatio(ratio);
         this.renderer.setSize(width, height, false);
         const aspect = width / height;
         const verticalHalf = Math.max(0.001, this.camera.top);
         this.camera.left = -verticalHalf * aspect;
         this.camera.right = verticalHalf * aspect;
         this.camera.updateProjectionMatrix();
+        this.layoutWidth = width;
+        this.layoutHeight = height;
+        this.layoutPixelRatio = ratio;
+        return true;
     }
 
     renderOnce() {
