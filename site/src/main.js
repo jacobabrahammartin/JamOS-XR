@@ -15,7 +15,7 @@ import { addXRDeveloperModeListener, isXRDeveloperModeEnabled, resetXRDeveloperM
 import { PASS66_BROWSER_ANIMATION_OWNER_NAMES, pauseBrowserAnimationOwner, resumeBrowserAnimationOwner, cancelBrowserAnimationOwnerFrames, getReadOnlyBrowserAnimationGateDiagnostics } from "./BrowserAnimationOwnershipGate.js";
 import { dispatchOfficialDOMPresenterPause, dispatchOfficialDOMPresenterResume } from "./DOMPresenterEventGuard.js";
 import { VideoModalSystem } from "./VideoModalSystem.js?v=video-glass-15";
-import { JamOSViewportCoordinator, VIEWPORT_PHASE, VIEWPORT_POLICY, createViewportSnapshot, resolveNativeOrientation } from "./web/viewport/JamOSViewportCoordinator.js?v=boot-viewport-19";
+import { JamOSViewportCoordinator, VIEWPORT_PHASE, VIEWPORT_POLICY, createViewportSnapshot, resolveNativeOrientation } from "./web/viewport/JamOSViewportCoordinator.js?v=boot-viewport-20";
 import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
@@ -29508,7 +29508,8 @@ class BootVisuals {
             };
         };
         // #endregion
-        const applyWelcomeScreenLayout = (snapshot = getWebLayoutViewport()) => {
+        const applyWelcomeScreenLayout = () => requestWebPresentation();
+        const commitWelcomeScreenLayout = (snapshot) => {
             const bootLayout = getBootLayout(snapshot);
             const eligible = this.loginContainer && !booted && (!bootLayout.handheld || bootLayout.mobileLandscape);
             return eligible && layoutBootPrompt(bootLayout);
@@ -29582,7 +29583,14 @@ class BootVisuals {
                 applyWelcomeScreenLayout();
             });
         };
-        this.applyPromptViewport = applyWelcomeScreenLayout;
+        this.applyPromptViewport = commitWelcomeScreenLayout;
+        const bootGeometryObserver = typeof ResizeObserver === "function"
+            ? new ResizeObserver(() => requestWebPresentation()) : null;
+        [this.loginContainer, biosWrap, biosLogoHost, controlsWrap].forEach(node => bootGeometryObserver?.observe(node));
+        const bootStageObserver = new MutationObserver(() => requestWebPresentation());
+        [this.loginContainer, biosWrap, biosLogoHost, biosEnter, helloWrap, controlsWrap, jamosWrap]
+            .forEach(node => bootStageObserver.observe(node, { attributes: true, attributeFilter: ["class"] }));
+        teardown.push(() => bootGeometryObserver?.disconnect(), () => bootStageObserver.disconnect());
         this.validatePromptViewport = snapshot => snapshot.policy === VIEWPORT_POLICY.HANDHELD_LANDSCAPE
             && this.loginContainer && !booted ? validateBootPrompt(snapshot, this.loginContainer) : "valid";
         const validateBootPrompt = (snapshot, root) => {

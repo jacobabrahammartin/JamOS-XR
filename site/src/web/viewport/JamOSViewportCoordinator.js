@@ -100,6 +100,7 @@ export class JamOSViewportCoordinator {
         this.error = null;
         this.recoveryRevision = null;
         this.validationAttempts = 0;
+        this.confirmedKey = null;
     }
 
     get geometry() { return this.applying ?? this.applied ?? this.committed; }
@@ -124,6 +125,7 @@ export class JamOSViewportCoordinator {
         this.revision += 1;
         this.reason = reason;
         this.candidate = snapshot;
+        this.confirmedKey = null;
         this.applied = null;
         this.matches = this.samples = this.validationAttempts = 0;
         this.error = null;
@@ -155,7 +157,8 @@ export class JamOSViewportCoordinator {
     }
 
     begin(snapshot, reason) {
-        const covered = this.cover !== 'hidden' || snapshot.blocked;
+        const covered = this.cover !== 'hidden' || snapshot.blocked ||
+            (snapshot.policy === VIEWPORT_POLICY.HANDHELD_LANDSCAPE && transitionReasons.has(reason));
         const urgent = covered || transitionReasons.has(reason) || forcedReasons.has(reason);
         const revision = this.fresh(snapshot, reason);
         this.status(VIEWPORT_PHASE.SETTLING, covered ? 'restoring' : 'hidden');
@@ -173,15 +176,18 @@ export class JamOSViewportCoordinator {
 
     sample(revision) {
         const next = this.read();
+        const needsConfirmation = this.cover !== 'hidden' && next.policy === VIEWPORT_POLICY.HANDHELD_LANDSCAPE
+            && this.confirmedKey !== next.key;
         const action = next.policy === VIEWPORT_POLICY.IMMERSIVE || next.settledPortrait ? 'notify'
             : next.key !== this.candidate?.key ? 'replace'
-            : next.ready && this.matches + 1 >= STABLE_SAMPLES ? 'commit'
+            : next.ready && this.matches + 1 >= STABLE_SAMPLES ? (needsConfirmation ? 'confirm' : 'commit')
             : this.samples + 1 >= MAX_SETTLE_SAMPLES ? 'wait'
             : 'continue';
         return ({
             notify: () => this.notify(this.reason),
             replace: () => this.replaceCandidate(next),
             commit: () => this.commit(revision, next),
+            confirm: () => this.confirm(revision, next),
             wait: () => (this.error = 'geometry-not-settled', this.status(next.blocked ? VIEWPORT_PHASE.PORTRAIT_BLOCKED : VIEWPORT_PHASE.FAILED)),
             continue: () => {
                 this.samples += 1;
@@ -189,6 +195,24 @@ export class JamOSViewportCoordinator {
                 this.queueSample(revision);
             },
         })[action]();
+    }
+
+    confirm(revision, snapshot) {
+        this.timer = this.setTimer(() => {
+            revision === this.revision && this.confirmCurrentCandidate(revision, snapshot);
+        }, RESIZE_QUIET_MS);
+    }
+
+    confirmCurrentCandidate(revision, snapshot) {
+        this.timer = null;
+        const current = this.read();
+        switch (current.key) {
+            case snapshot.key:
+                this.confirmedKey = current.key;
+                return this.sample(revision);
+            default:
+                return this.replaceCandidate(current);
+        }
     }
 
     replaceCandidate(next) {
