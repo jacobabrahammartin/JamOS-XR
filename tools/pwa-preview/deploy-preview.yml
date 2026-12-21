@@ -1,0 +1,82 @@
+name: Deploy JamOS XR PWA Preview
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: jamos-xr-pwa-preview
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.repository == 'jacobabrahammartin/JamOS-XR-PWA-Preview' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Check out the PWA feature branch
+        uses: actions/checkout@v6
+        with:
+          repository: jacobabrahammartin/JamOS-XR
+          ref: feature/pwa-installation
+          path: source
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Validate PWA installation contract
+        run: |
+          node --check source/site/src/main.js
+          node --check source/site/sw.js
+          node --test source/tests/pwa-installation.test.mjs source/tests/pwa-preview.test.mjs
+      - name: Prepare isolated preview distribution
+        run: |
+          set -euo pipefail
+          commit="$(git -C source rev-parse HEAD)"
+          node source/tools/pwa-preview/prepare.mjs source/site "$commit"
+          test -s source/site/preview-info.json
+          test -s source/site/index.html
+          test -s source/site/manifest.webmanifest
+          test -s source/site/sw.js
+          test -s source/site/assets/web/pwa/icon-192.png
+          test -s source/site/assets/web/pwa/icon-512.png
+      - name: Configure preview Pages
+        uses: actions/configure-pages@v5
+      - name: Upload preview distribution
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: source/site
+          name: github-pages-${{ github.run_attempt }}
+      - name: Wait for Pages artifact metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_NAME: github-pages-${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          for attempt in {1..12}; do
+            if names=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?per_page=100" --jq '.artifacts[] | select(.expired == false) | .name'); then
+              if grep -Fxq "$ARTIFACT_NAME" <<< "$names"; then
+                exit 0
+              fi
+            fi
+            sleep 5
+          done
+          echo "::error::Preview Pages artifact metadata did not become available"
+          exit 1
+      - name: Deploy preview
+        id: deployment
+        uses: actions/deploy-pages@v4
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
