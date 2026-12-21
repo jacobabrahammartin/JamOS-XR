@@ -34,7 +34,7 @@ function harness(initial = landscape, validate = () => true) {
     const flush = map => { const pending = [...map.values()]; map.clear(); pending.forEach(fn => fn()); };
     const frame = () => flush(frames);
     const timer = () => flush(timers);
-    const settle = () => { timer(); Array.from({length:8},frame); };
+    const settle = () => { Array.from({length:8},()=>{ timer(); frame(); }); };
     const change = (data, reason = 'resize') => { input = data; coordinator.notify(reason); };
     return { coordinator, frames, timers, retired, applied, presented, invalidated, states, frame, timer, settle, change,
         sample: data => { input = data; }, start: () => { coordinator.notify('initial'); settle(); } };
@@ -82,6 +82,9 @@ test('orientation-only notification reproduces and fixes the original missing-wi
     h.frame();
     assert.equal(h.applied.length,0);
     h.frame();
+    assert.equal(h.applied.length,0);
+    assert.equal(h.coordinator.cover,'restoring');
+    h.timer();
     assert.equal(h.applied.length,1);
     assert.equal(h.coordinator.phase,P.VALIDATING);
     assert.equal(h.coordinator.committed,null);
@@ -123,7 +126,7 @@ test('rapid rotation cancels a queued transaction even when its old callback exe
 });
 test('portrait interruption after apply but before validation never exposes the rejected landscape revision', () => {
     const h = harness(portrait); h.start(); h.change(landscape,'screen-orientation');
-    h.frame(); h.frame();
+    h.frame(); h.frame(); h.timer();
     assert.equal(h.coordinator.phase,P.VALIDATING);
     const obsolete = [...h.frames.keys()][0];
     h.change(portrait,'orientation');
@@ -159,7 +162,8 @@ test('fullscreen enter/exit with equal layout dimensions is still a distinct pre
     h.change({...landscape,presentation:'fullscreen'},'fullscreen'); h.settle();
     h.change(landscape,'fullscreen'); h.settle();
     assert.deepEqual(h.applied.map(a=>a.snapshot.presentation),['windowed','fullscreen','windowed']);
-    assert.ok(h.presented.every(p=>p.cover==='hidden'));
+    assert.ok(h.presented.some(p=>p.cover==='restoring'));
+    assert.equal(h.coordinator.cover,'hidden');
 });
 test('landscape-primary to secondary refreshes even without a size change (safe-area ownership)', () => {
     const h = harness({...landscape,nativeType:'landscape-primary',angle:90}); h.start();
@@ -306,4 +310,37 @@ test('startup accepts coherent toolbar geometry and rejects stale portrait or pi
     assert.deepEqual(pinch.startup, baseline.startup);
     assert.equal(stale.key, baseline.key);
     assert.equal(pinch.key, baseline.key);
+});
+
+test('forty interrupted rotations never commit an obsolete quiet-window callback', () => {
+    const h = harness();
+    h.start();
+    Array.from({length:40}, (_, index) => {
+        h.change(portrait, 'orientation');
+        h.change(handset(805, 333 + index), 'orientation');
+        h.frame(); h.frame();
+        const obsolete = [...h.timers.keys()][0];
+        assert.equal(h.applied.length, 1);
+        h.change(portrait, 'orientation');
+        h.retired.get(obsolete)?.();
+        assert.equal(h.applied.length, 1);
+        assert.equal(h.coordinator.cover, 'portrait');
+    });
+    h.change(landscape, 'orientation');
+    h.settle();
+    assert.equal(h.coordinator.cover, 'hidden');
+    assert.deepEqual(h.applied.map(a => a.snapshot.height), [333, 333]);
+});
+
+test('a silent late geometry change restarts confirmation before revealing landscape', () => {
+    const h = harness(portrait); h.start();
+    h.change(landscape,'orientation');
+    h.frame(); h.frame();
+    h.sample(handset(805, 400));
+    h.timer();
+    assert.equal(h.applied.length,0);
+    assert.equal(h.coordinator.cover,'restoring');
+    h.settle();
+    assert.equal(h.coordinator.committed.height,400);
+    assert.equal(h.applied.length,1);
 });
