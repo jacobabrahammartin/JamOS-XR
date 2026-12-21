@@ -72,6 +72,7 @@ import { HelloAndWelcomeLogoZenithFX } from "./HelloAndWelcomeLogoZenithFX.js?v=
 import { prepareWelcomeWordmark, releaseWelcomeWordmarkPreparation } from "./WelcomeWordmarkAssets.js?v=welcome-111";
 import { resolveWelcomeHeaderPlacement } from "./WelcomeHeaderLayout.js?v=welcome-113";
 import { DigitalRippleScene } from "./DigitalRippleScene.js?v=welcome-111";
+import { isInstalledJamOSLaunch, mountJamOSInstallChoice } from "./web/pwa/JamOSPwaLaunch.js";
 import { BootBiosLogoPresenter } from "./BootBiosLogoPresenter.js?v=boot-viewport-19";
 import { TetrisGateway } from "./TetrisGateway.js";
 import { PlaylistUI } from "./PlaylistUI.js";
@@ -28843,6 +28844,7 @@ class BootVisuals {
         this.ensureOverlay();
         this.loginContainer = document.createElement("div");
         this.loginContainer.className = "boot-login-ui";
+        const installedLaunch = isInstalledJamOSLaunch();
         const welcomeHeaderHtml = USE_LEGACY_BOOT_WELCOME_TEXT
             ? `<h1 class="boot-header">HELLO AND WELCOME TO <span style="color:#fff">jamOS</span></h1>`
             : `<div id="hello-and-welcome-logo-fx-host" class="hello-and-welcome-logo-fx-host"></div>`;
@@ -29064,7 +29066,7 @@ class BootVisuals {
                 (error) => finish({ ok: false, error, watchdog: false }),
             );
         });
-        if (biosLogoHost) {
+        if (biosLogoHost && !installedLaunch) {
             biosLogoHost.style.setProperty("--bios-logo-enter-ms", `${WELCOME_SCREEN_TUNING.sequence.biosLogoEnterMs}ms`);
             biosLogoHost.style.setProperty("--bios-logo-exit-ms", `${WELCOME_SCREEN_TUNING.sequence.biosLogoExitMs}ms`);
             try {
@@ -29097,6 +29099,7 @@ class BootVisuals {
         // trusted-gesture path. A pre-decoded Web Audio buffer is a fallback only
         // if that direct play is rejected; it never competes with a successful
         // HTMLAudio start.
+        !installedLaunch && (() => {
         try {
             biosSelectionAudio = new Audio();
             biosSelectionAudio.preload = "auto";
@@ -29138,6 +29141,7 @@ class BootVisuals {
             biosDiagnostics.audioBufferPreloadError = String(error?.message ?? error ?? "unknown");
             biosSelectionAudioContext = null;
         }
+        })();
         teardown.push(() => {
             try { biosPresenter?.dispose?.(); } catch { }
             biosPresenter = null;
@@ -29489,8 +29493,10 @@ class BootVisuals {
                 titleFallbackScheduled = true;
                 queueTask(resolveTitleSequence, WELCOME_SCREEN_TUNING.sequence.titleCompleteFallbackMs);
             }
-            startWelcomeTitleTyping();
-            queueTask(checkTitleComplete, 0);
+            const startTitle = installedLaunch
+                ? () => { typewriter.setTextImmediate(bootTitleText); resolveTitleSequence(); }
+                : () => { startWelcomeTitleTyping(); queueTask(checkTitleComplete, 0); };
+            startTitle();
         };
         const startTitlePrerender = () => {
             if (!titleEl || titlePrerenderReady || disposed) {
@@ -30054,17 +30060,24 @@ class BootVisuals {
 
             void completeBiosExitAndHandoff();
         };
+        const installChoice = mountJamOSInstallChoice({
+            onContinue: commitBiosSelection,
+            enabled: !installedLaunch && !/\bOculusBrowser\b/i.test(navigator.userAgent),
+            canOpen: () => !disposed && biosPhase === BIOS_BOOT_PHASE.WAITING_FOR_SELECTION,
+        });
+        teardown.push(installChoice.dispose);
+        const selectBiosExperience = (event) => installChoice.intercept(event) || commitBiosSelection(event);
         if (biosWrap) {
             // The complete settled BIOS presentation is the activation surface.
             // pointerdown covers touch, mouse/pen and XR-browser pointer input and
             // preserves the trusted gesture for immediate audio playback. click
             // remains as the keyboard/synthetic-click fallback. The phase gate
             // above makes the pair exactly-once.
-            biosWrap.addEventListener("pointerdown", commitBiosSelection, { passive: false });
-            biosWrap.addEventListener("click", commitBiosSelection, { passive: false });
+            biosWrap.addEventListener("pointerdown", selectBiosExperience, { passive: false });
+            biosWrap.addEventListener("click", selectBiosExperience, { passive: false });
             teardown.push(() => {
-                try { biosWrap.removeEventListener("pointerdown", commitBiosSelection); } catch { }
-                try { biosWrap.removeEventListener("click", commitBiosSelection); } catch { }
+                try { biosWrap.removeEventListener("pointerdown", selectBiosExperience); } catch { }
+                try { biosWrap.removeEventListener("click", selectBiosExperience); } catch { }
             });
         }
         const startHelloSequence = () => {
@@ -30265,8 +30278,18 @@ class BootVisuals {
                 queueTask(checkRippleProgress, 1000);
             }, getBootLayout().ripple.dropDelayMs);
         };
+        const startInstalledWelcome = () => {
+            biosWrap?.classList.add("complete");
+            biosWrap?.setAttribute("aria-hidden", "true");
+            setBiosPhase(BIOS_BOOT_PHASE.COMPLETE, "installed-launch");
+            biosDiagnostics.helloHandoffCount += 1;
+            applyWelcomeScreenLayout();
+            startHelloSequence();
+            getBootLayout().handheld && queueIdleTask(warmLogoFx);
+        };
         const startPostTitleSequence = () => {
             revealBootShell();
+            if (installedLaunch) { startInstalledWelcome(); return; }
             const settleDelayMs = Math.max(0, Number(WELCOME_SCREEN_TUNING.sequence.titleSettleDelayMs) || 0);
             if (settleDelayMs > 0) {
                 queueTask(() => { void startBiosSequence(); }, settleDelayMs);

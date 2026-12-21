@@ -1,0 +1,34 @@
+.jamos-pwa-choice {
+    box-sizing: border-box;
+    width: min(460px, calc(100vw - 32px));
+    max-height: calc(100dvh - 24px);
+    overflow: auto;
+    padding: clamp(16px, 4vw, 28px);
+    border: 1px solid #478b9c;
+    border-radius: 12px;
+    background: #07121e;
+    color: #d4f5ff;
+    box-shadow: 0 0 32px #43c6ed33;
+    font: 14px/1.5 system-ui, sans-serif;
+    text-align: center;
+    color-scheme: dark;
+}
+.jamos-pwa-choice::backdrop { background: #000b; }
+.jamos-pwa-choice h2 { margin: 0 0 10px; font-size: clamp(18px, 4vw, 24px); letter-spacing: .04em; }
+.jamos-pwa-choice p { margin: 10px 0; }
+.jamos-pwa-choice [data-pwa-status]:empty { display: none; }
+.jamos-pwa-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+.jamos-pwa-actions button {
+    flex: 1 1 150px;
+    min-height: 44px;
+    padding: 10px 12px;
+    border: 1px solid #478b9c;
+    border-radius: 6px;
+    background: #102c3a;
+    color: #e1f9ff;
+    font: inherit;
+    cursor: pointer;
+}
+.jamos-pwa-actions button[data-pwa-install] { background: #bff0ff; color: #07121e; }
+.jamos-pwa-actions button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+.jamos-pwa-actions button:disabled { opacity: .5; cursor: default; }
