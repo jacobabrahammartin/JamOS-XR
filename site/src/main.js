@@ -28896,6 +28896,8 @@ class BootVisuals {
     // ───────────────────────────────────────────────────────────────────────────
     overlay = null;
     loginContainer = null;
+    applyPromptViewport = null;
+    validatePromptViewport = null;
     cssTag = null;
     raf = 0;
     detachTimer = 0;
@@ -29111,6 +29113,7 @@ class BootVisuals {
         let rippleStarted = false;
         let titleSequenceResolved = false;
         let layoutRaf = 0;
+        let biosLayoutSize = "";
         let helloWelcomeFx = null;
         let logoFx = null;
         let ripple = null;
@@ -29406,6 +29409,8 @@ class BootVisuals {
                 }
                 catch { }
             }
+            this.applyPromptViewport = null;
+            this.validatePromptViewport = null;
             if (layoutRaf) {
                 cancelAnimationFrame(layoutRaf);
                 layoutRaf = 0;
@@ -29419,17 +29424,16 @@ class BootVisuals {
                 titleTypingRaf = 0;
             }
         };
-        const getBootLayout = () => {
+        const getBootLayout = (viewport = getWebLayoutViewport()) => {
             const surface = getJamOSBrowserSurface();
             const xrBrowserWelcome = surface.policy.useXRBrowserLayout;
-            const mobile = !xrBrowserWelcome && (surface.policy.useHandheldMobileLayout ||
+            const handheldPolicy = viewport.policy === VIEWPORT_POLICY.HANDHELD_LANDSCAPE;
+            const mobile = !xrBrowserWelcome && (handheldPolicy || surface.policy.useHandheldMobileLayout ||
                 window.matchMedia("(pointer: coarse) and (max-height: 540px)").matches);
-            const viewport = window.visualViewport;
-            const width = Math.max(1, viewport?.width || window.innerWidth);
-            const height = Math.max(1, viewport?.height || window.innerHeight);
+            const { width, height } = viewport;
             const mobileLandscape = mobile && width > height;
             if (!mobile) return {
-                mobileLandscape: false, handheld: false,
+                mobileLandscape: false, handheld: false, viewport,
                 layout: xrBrowserWelcome ? WELCOME_SCREEN_TUNING.xrBrowser : WELCOME_SCREEN_TUNING.desktop,
                 ripple: WELCOME_SCREEN_TUNING.ripple.desktop,
             };
@@ -29446,7 +29450,7 @@ class BootVisuals {
             const poolWidth = Math.round(Math.min(width * (mobileLandscape ? .36 : .68), height * .96));
             return {
                 mobileLandscape, handheld: true,
-                viewport: { width, height, left: viewport?.offsetLeft || 0, top: viewport?.offsetTop || 0 },
+                viewport,
                 layout: {
                     ...WELCOME_SCREEN_TUNING.mobileLandscape,
                     titleTopPx: Math.max(4, Math.round(titleReserve * 0.12)),
@@ -29478,7 +29482,7 @@ class BootVisuals {
             const rootRect = root.getBoundingClientRect();
             const settledRootTop = rootRect.top + rootRect.height / 2 - root.offsetHeight / 2;
             const slotCenterY = settledRootTop + helloWrap.offsetTop + helloWrap.offsetHeight / 2;
-            const viewportTop = viewport?.top ?? window.visualViewport?.offsetTop ?? 0;
+            const viewportTop = viewport.top;
             const placement = resolveWelcomeHeaderPlacement({
                 viewportTop, slotCenterY,
                 slotWidth: helloWrap.clientWidth,
@@ -29505,16 +29509,29 @@ class BootVisuals {
             };
         };
         // #endregion
-        const applyWelcomeScreenLayout = () => {
-            if (!this.loginContainer)
-                return;
-            const { layout, ripple: rippleLayout, handheld, viewport } = getBootLayout();
-            this.loginContainer.dataset.welcomeHandheld = String(handheld);
-            this.loginContainer.style.top = handheld ? `${viewport.top + viewport.height * layout.rootTopPercent / 100}px` : `${layout.rootTopPercent}%`;
-            this.loginContainer.style.left = handheld ? `${viewport.left + viewport.width * 0.5}px` : "50%";
-            this.loginContainer.style.width = layout.rootWidthCss;
-            this.loginContainer.style.maxWidth = layout.rootWidthCss;
-            this.loginContainer.style.gap = `${layout.rootGapPx}px`;
+        const resizeBiosSurface = () => {
+            const size = `${biosLogoHost.offsetWidth}|${biosLogoHost.offsetHeight}`;
+            switch (size) {
+                case biosLayoutSize:
+                    return;
+                default:
+                    biosLayoutSize = size;
+                    biosPresenter.resize();
+                    biosPresenter.renderOnce();
+            }
+        };
+        const applyWelcomeScreenLayout = (snapshot = getWebLayoutViewport()) => {
+            const bootLayout = getBootLayout(snapshot);
+            const eligible = this.loginContainer && !booted && (!bootLayout.handheld || bootLayout.mobileLandscape);
+            return eligible && layoutBootPrompt(bootLayout);
+        };
+        const layoutBootPrompt = ({ layout, ripple: rippleLayout, handheld, viewport }) => {
+            const root = this.loginContainer;
+            root.dataset.welcomeHandheld = String(handheld);
+            root.style.left = `${viewport.left + viewport.width / 2}px`;
+            root.style.width = layout.rootWidthCss;
+            root.style.maxWidth = layout.rootWidthCss;
+            root.style.gap = `${layout.rootGapPx}px`;
             helloWrap.style.width = layout.helloWidthCss;
             helloWrap.style.height = `${layout.helloHeightPx}px`;
             jamosWrap.style.width = layout.jamosWidthCss;
@@ -29527,13 +29544,27 @@ class BootVisuals {
             stageWrap.style.marginTop = `${layout.stageOffsetYPx}px`;
             logoHost.style.transform = `scale(${layout.jamosScale})`;
             logoHost.style.transformOrigin = "center center";
+
+            const biosCenter = viewport.top + viewport.height / 2;
+            const preferredCenter = viewport.top + viewport.height * layout.rootTopPercent / 100;
+            const halfHeight = Math.min(root.offsetHeight / 2 + 4, viewport.height / 2);
+            const shellCenter = handheld
+                ? THREE.MathUtils.clamp(preferredCenter, viewport.top + halfHeight, viewport.bottom - halfHeight)
+                : preferredCenter;
+            root.style.top = `${shellCenter}px`;
+            root.style.setProperty("--boot-bios-center", `${biosCenter}px`);
+            root.style.setProperty("--boot-bios-handoff-offset-y", `${biosCenter - shellCenter}px`);
+            const biosSize = Math.round(Math.min(320, viewport.width * .54, viewport.height * .46));
+            root.style.setProperty("--boot-bios-logo-size", `${biosSize}px`);
+            biosPresenter?.renderer && resizeBiosSurface();
+
             if (titleEl) {
                 titleEl.style.top = `${layout.titleTopPx}px`;
             }
             alignWelcomeHeader(layout, handheld, viewport);
             if (ripple) {
                 const safeW = rippleLayout.visibleWidth ?? mobileLandscapeBootWidth(rippleLayout.widthMinPx, rippleLayout.widthMaxPx, rippleLayout.safeWidthFactor);
-                const safeH = rippleLayout.visibleHeight ?? Math.min(rippleLayout.heightMaxPx, Math.max(rippleLayout.heightMinPx, Math.floor(window.innerHeight * rippleLayout.heightViewportFactor)));
+                const safeH = rippleLayout.visibleHeight ?? Math.min(rippleLayout.heightMaxPx, Math.max(rippleLayout.heightMinPx, Math.floor(viewport.height * rippleLayout.heightViewportFactor)));
                 const drawW = Math.max(1, Math.floor(safeW * rippleLayout.overscanScale));
                 const drawH = Math.max(1, Math.floor(safeH * rippleLayout.overscanScale));
                 const resized = ripple.setSize(drawW, drawH, {
@@ -29563,12 +29594,30 @@ class BootVisuals {
                 applyWelcomeScreenLayout();
             });
         };
-        const onResize = () => scheduleLayoutApply();
-        window.addEventListener("resize", onResize, { passive: true });
-        teardown.push(() => window.removeEventListener("resize", onResize));
-        window.visualViewport?.addEventListener("resize", onResize, { passive: true });
-        window.visualViewport?.addEventListener("scroll", onResize, { passive: true });
-        teardown.push(() => { window.visualViewport?.removeEventListener("resize", onResize); window.visualViewport?.removeEventListener("scroll", onResize); });
+        this.applyPromptViewport = applyWelcomeScreenLayout;
+        this.validatePromptViewport = snapshot => snapshot.policy === VIEWPORT_POLICY.HANDHELD_LANDSCAPE
+            && this.loginContainer && !booted ? validateBootPrompt(snapshot, this.loginContainer) : "valid";
+        const validateBootPrompt = (snapshot, root) => {
+            const rendered = getRendererRect();
+            const visibleExtent = node => {
+                const rect = node.getBoundingClientRect();
+                const toLayoutY = (y) => snapshot.top + (y - rendered.top) * snapshot.height / rendered.height;
+                return [toLayoutY(rect.top), toLayoutY(rect.bottom)];
+            };
+            const fits = (node) => {
+                const [top, bottom] = visibleExtent(node);
+                return top >= snapshot.top - 2 && bottom <= snapshot.bottom + 2;
+            };
+            const biosVisible = root?.classList.contains("bios-active") || root?.classList.contains("bios-handoff");
+            const inputVisible = controlsWrap.classList.contains("visible") && !root?.classList.contains("bios-active");
+            const helloVisible = helloWrap.classList.contains("visible") && !root?.classList.contains("bios-active");
+            const result = [
+                [biosVisible && !fits(biosWrap), "bios-viewport-bounds"],
+                [helloVisible && titleEl && !fits(titleEl), "welcome-title-bounds"],
+                [inputVisible && !fits(controlsWrap), "welcome-controls-bounds"],
+            ].find(([failed]) => failed)?.[1] ?? "valid";
+            return result;
+        };
         const ensureTitleGatePolling = () => {
             if (disposed || titleTypingStarted || titleGateRaf)
                 return;
@@ -29967,6 +30016,7 @@ class BootVisuals {
             }
             this.loginContainer?.classList.add("bios-active");
             biosWrap?.classList.add("active");
+            applyWelcomeScreenLayout();
 
             let modelMounted = false;
             if (biosPresenter) {
@@ -30628,7 +30678,7 @@ class BootVisuals {
       }
 
       .boot-login-ui.bios-active {
-        top: 50% !important;
+        top: var(--boot-bios-center, 50%) !important;
         gap: 0 !important;
       }
 
@@ -30644,8 +30694,8 @@ class BootVisuals {
          viewport position it occupied at selection. This lets HELLO/WELCOME
          enter underneath/through the fade without a BIOS position jump. */
       .boot-login-ui.bios-handoff > .boot-bios-wrap {
-        position: fixed;
-        top: 50%;
+        position: absolute;
+        top: calc(50% + var(--boot-bios-handoff-offset-y, 0px));
         left: 50%;
         transform: translate(-50%, -50%);
         z-index: 7;
@@ -30680,8 +30730,7 @@ class BootVisuals {
         position: relative;
         /* Width AND dynamic viewport height constrain the square. This keeps
            landscape mobile/browser-chrome viewports from inflating the GLB. */
-        width: min(320px, 54vw);
-        width: min(320px, 54vw, 46dvh);
+        width: var(--boot-bios-logo-size, min(320px, 54vw));
         aspect-ratio: 1 / 1;
         display: grid;
         place-items: center;
@@ -41481,6 +41530,7 @@ function applyWebViewportGeometry(snapshot, { covered = false } = {}) {
     skillsBackdrop?.resize(width, height);
     sectionVisuals?.resize(width, height);
     applyResponsiveHudLayout();
+    window.bootVis?.applyPromptViewport?.(snapshot);
     applyXRBrowserWebShellFit("window-resize-post-layout");
     syncAboutWebOwnership();
     // Timeline bands are resolved after HUD and projection, before card layout.
@@ -41543,7 +41593,9 @@ function validateWebViewport(snapshot) {
         (Math.abs(Number.parseFloat(timelineUI.root.style.top) - timelineUI.topPx) <= .25 &&
             Math.abs(Number.parseFloat(timelineUI.root.style.height) - timelineUI.heightPx) <= .25 &&
             timelineUI.topPx >= 0 && timelineUI.topPx + timelineUI.heightPx <= snapshot.height + .5);
+    const bootResult = window.bootVis?.validatePromptViewport?.(snapshot) ?? "valid";
     const result = [
+        [bootResult !== "valid", bootResult],
         [!dimensionsMatch, "renderer-viewport-mismatch"],
         [!projectionMatches, "camera-projection-mismatch"],
         [!timelineMatches, "timeline-bounds-mismatch"],
