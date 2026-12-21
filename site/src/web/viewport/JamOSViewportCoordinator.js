@@ -33,7 +33,7 @@ export function resolveNativeOrientation(type, legacyAngle) {
 export function createViewportSnapshot({
     innerWidth, innerHeight, canvasWidth, canvasHeight, pixelRatio,
     nativeOrientation = 'unknown', nativeType = '', angle = 0,
-    policy = VIEWPORT_POLICY.DESKTOP, presentation = 'windowed',
+    policy = VIEWPORT_POLICY.DESKTOP, presentation = 'windowed', presentationGeneration = 0,
 }) {
     const width = dimension(positive(canvasWidth) ? canvasWidth : innerWidth);
     const height = dimension(positive(canvasHeight) ? canvasHeight : innerHeight);
@@ -46,12 +46,12 @@ export function createViewportSnapshot({
     const settledPortrait = handheld && orientation === 'portrait' && innerOrientation === 'portrait' && nativeOrientation !== 'landscape';
     const ready = valid && (!handheld || (orientation === 'landscape' && innerOrientation === 'landscape' && nativeOrientation !== 'portrait'));
     const ratio = positive(pixelRatio) ? pixelRatio : 1;
-    const key = [width, height, innerW, innerH, ratio, policy, presentation,
+    const key = [width, height, innerW, innerH, ratio, policy, presentation, presentationGeneration,
         handheld ? nativeOrientation : '', handheld ? nativeType : '', handheld ? angle : 0].join('|');
     return Object.freeze({
         width, height, top: 0, left: 0, right: width, bottom: height,
         innerWidth: innerW, innerHeight: innerH, pixelRatio: ratio, orientation,
-        nativeOrientation, policy, presentation, key, blocked, settledPortrait, ready,
+        nativeOrientation, policy, presentation, presentationGeneration, key, blocked, settledPortrait, ready,
     });
 }
 // #endregion
@@ -63,7 +63,7 @@ const STABLE_SAMPLES = 2;
 const MAX_SETTLE_SAMPLES = 12;
 const MAX_VALIDATION_ATTEMPTS = 3;
 const RESIZE_QUIET_MS = 150;
-const forcedReasons = new Set(['initial', 'pageshow', 'resume', 'immersive-exit', 'boot-complete']);
+const forcedReasons = new Set(['initial', 'pageshow', 'resume', 'immersive-exit', 'boot-complete', 'presentation']);
 const transitionReasons = new Set(['orientation', 'screen-orientation', 'fullscreen']);
 
 export class JamOSViewportCoordinator {
@@ -84,6 +84,7 @@ export class JamOSViewportCoordinator {
         this.matches = 0;
         this.reason = 'initial';
         this.error = null;
+        this.recoveryRevision = null;
         this.validationAttempts = 0;
     }
 
@@ -216,15 +217,46 @@ export class JamOSViewportCoordinator {
         const current = this.read();
         const changed = current.key !== snapshot.key || current.blocked || !current.ready;
         try {
-            return changed ? this.notify('validation-change')
-                : this.validate(snapshot, revision)
-                    ? (this.committed = snapshot, this.applied = null, this.candidate = null, this.status(VIEWPORT_PHASE.STABLE, 'hidden'))
-                    : ++this.validationAttempts < MAX_VALIDATION_ATTEMPTS
-                        ? this.queueValidation(revision, snapshot)
-                        : (this.error = 'layout-validation-failed', this.status(VIEWPORT_PHASE.FAILED));
+            const result = changed ? 'viewport-changed' : this.validate(snapshot, revision);
+            switch (result) {
+                case 'viewport-changed':
+                    return this.notify('validation-change');
+                case true:
+                case 'valid':
+                    this.committed = snapshot;
+                    this.applied = this.candidate = null;
+                    return this.status(VIEWPORT_PHASE.STABLE, 'hidden');
+                default:
+                    return this.recover(revision, snapshot, result);
+            }
         } catch (error) {
             this.error = String(error?.message ?? error);
             return this.status(VIEWPORT_PHASE.FAILED);
+        }
+    }
+
+    recover(revision, snapshot, result) {
+        this.validationAttempts += 1;
+        const action = this.validationAttempts < MAX_VALIDATION_ATTEMPTS ? 'sample' : 'resolve';
+        switch (action) {
+            case 'sample':
+                return this.queueValidation(revision, snapshot);
+            default:
+                return this.resolveValidationFailure(revision, snapshot, result);
+        }
+    }
+
+    resolveValidationFailure(revision, snapshot, result) {
+        const failure = typeof result === 'string' ? result : 'layout-validation-failed';
+        const canReapply = typeof result === 'string' && this.recoveryRevision !== revision;
+        switch (canReapply) {
+            case true:
+                this.recoveryRevision = revision;
+                this.validationAttempts = 0;
+                return this.commit(revision, snapshot);
+            default:
+                this.error = failure;
+                return this.status(VIEWPORT_PHASE.FAILED);
         }
     }
 

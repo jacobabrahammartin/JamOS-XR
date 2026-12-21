@@ -944,7 +944,8 @@ export class CardRail {
         this.#build();
         this.setLayout("rail");
         this.setIndex(0);
-        setTimeout(() => this.forceSpotlightUpdate(), 250);
+        const generation = this.#contentGeneration;
+        setTimeout(() => this.#contentGeneration === generation && this.forceSpotlightUpdate(), 250);
         // Global routing hooks for the "More" Projects directory.
         // The Autonomous Agent emits these so CardRail can swap the active Projects list.
         try {
@@ -1017,6 +1018,8 @@ export class CardRail {
         this.#opts.zenithGlassMode = nextMode;
         this.#syncZenithGlassModeLifecycle();
         this.#build();
+        this.#contentGeneration += 1;
+        this.onPresentationContentChange?.(this.layout, this.getFocusedIndex());
     }
     #normalizeZenithGlassMode(mode) {
         switch (String(mode ?? "").trim()) {
@@ -1447,7 +1450,16 @@ export class CardRail {
             this.setIndex(Math.round(this.index));
         }
     }
-    transitionTo(newItems, mode = "rail") {
+    #contentGeneration = 0;
+    onPresentationContentChange = null;
+
+    resetProjectsSubdirectory() {
+        this._projectsSubdirActive = false;
+        this._projectsSubdirKey = null;
+        this._projectsRootSnapshot = null;
+    }
+
+    transitionTo(newItems, mode = "rail", initialFocus = 0) {
         try {
             if (window.__JAMOS_BROWSER_ROUTE_PRESENTATION_QUARANTINED__ === true) {
                 window.__JAMOS_PASS68_2_LAST_BLOCKED_CARDRAIL_TRANSITION__ = {
@@ -1489,7 +1501,13 @@ export class CardRail {
                     c.plane.material.opacity = 0;
             }
         }
-        setTimeout(() => this.forceSpotlightUpdate(), 250);
+        ({
+            grid: () => this.setGridFocusIndex(initialFocus),
+            rail: () => this.setIndex(initialFocus),
+        })[mode]?.();
+        const generation = ++this.#contentGeneration;
+        setTimeout(() => this.#contentGeneration === generation && this.forceSpotlightUpdate(), 250);
+        this.onPresentationContentChange?.(mode, initialFocus);
     }
     revealItemByLabel(label) {
         const matchIndex = this._rawSourceItems.findIndex(it => it.label === label);
@@ -3300,17 +3318,10 @@ export class CardRail {
             this._projectsSubdirKey = null;
             return;
         }
-        this._projectsSubdirActive = false;
-        this._projectsSubdirKey = null;
-        this.transitionTo(snap.raw, snap.layout);
-        // Normal folder Back returns to More. Search owns an exact result
-        // index and must not be overwritten by this delayed convenience focus.
-        if (restoreMoreIndex) {
-            try {
-                setTimeout(() => this.setIndex(snap.moreIndex), 40);
-            }
-            catch { }
-        }
+        this.resetProjectsSubdirectory();
+        // The destination collection owns its initial focus. Search can replace
+        // this at route readiness, without a timer restoring the previous intent.
+        this.transitionTo(snap.raw, snap.layout, restoreMoreIndex ? snap.moreIndex : 0);
         try {
             window.dispatchEvent(new CustomEvent("jamos:projects-subdir-exited", { detail: {} }));
         }
@@ -6200,8 +6211,24 @@ export class CardRail {
     getCardFrameUvRect() {
         return this._a11yCardFrameUvAndCornerRel().uvRect;
     }
+    getWebBrowsingPoseState(index) {
+        const card = this.#cards[index];
+        const group = card?.group;
+        const railMode = this.layout === "rail";
+        const row = Math.floor(index / this.gridCols);
+        const expectedY = railMode ? 0 : this.gridYOffset - row * this.getGridStrideY();
+        const expectedZ = railMode ? 0 : -row * this.gridZStep;
+        const expectedScale = (railMode ? Math.max(0.45, this.#opts.scale) : this.gridScale * this.#opts.scale)
+            * this.getAboutWebPresentationFactor();
+        const zenith = this.isZenithExpanded() || (group?.userData?.__zenithT ?? 0) > .001;
+        const focusAtRest = !railMode || (Math.abs(this.index - index) < .015 && Math.abs(this.targetIndex - index) < .015);
+        const poseAtRest = group && Math.abs(group.position.y - expectedY) < .015
+            && Math.abs(group.position.z - expectedZ) < .015 && Math.abs(group.scale.x - expectedScale) < .015;
+        return zenith ? "zenith" : focusAtRest && poseAtRest ? "settled" : "animating";
+    }
+
     /** Tight page-rect of the visible card frame (matches the rendered border stroke). */
-    getCardFramePageRect(cardIndex, camera) {
+    getCardFramePageRect(cardIndex, camera, layoutViewport = null) {
         const idx = Math.floor(cardIndex);
         if (!Number.isFinite(idx) || idx < 0 || idx >= this.#cards.length)
             return null;
@@ -6220,7 +6247,7 @@ export class CardRail {
             cam.updateMatrixWorld?.(true);
         }
         catch { }
-        const canvasRect = this.a11yGetCanvasRect();
+        const canvasRect = layoutViewport ?? this.a11yGetCanvasRect();
         const { uvRect, cornerRel } = this._a11yCardFrameUvAndCornerRel();
         const box = this._calcScreenRectFromObjectUVRect(plane, cam, canvasRect, uvRect);
         const cornerRadiusPx = Math.max(0, cornerRel * Math.min(box.w, box.h));

@@ -109,13 +109,13 @@ test('timeline retains authored fold timing, year toggles, and scoped horizontal
     assert.match(main,/\}, 150\); \/\/ Small delay to let container appear first/);
     assert.match(main,/stations\.forEach\(el => \{ el\.classList\.toggle\("collapsed"\); \}\)/);
     assert.match(main,/overflow-x: auto;/);
-    assert.match(main,/if \(rail && !aboutEntry\)/);
-    assert.match(main,/if \(rail && !wasAboutProfile\)/);
+    assert.match(main,/if \(rail && !aboutEntry && !usesBrowserVerticalLayout\(\)\)/);
+    assert.match(main,/if \(rail && !wasAboutProfile && !usesBrowserVerticalLayout\(\)\)/);
     assert.match(main,/this\.inner\.style\.transform = `translateY\(\$\{spineShift\.toFixed\(2\)\}px\)`/);
 });
 test('native fullscreen, accessibility, search close, and zenith restore share bounded layout reconciliation', () => {
     assert.match(main,/document\.addEventListener\("fullscreenchange", observeViewport\("fullscreen"\)\)/);
-    assert.match(main,/if \(retry < 1\) scheduleWebVerticalVerification\(retry \+ 1\)/);
+    assert.match(main,/if \(isAboutWebLayoutActive\(\)\) requestWebPresentation\(\)/);
     assert.match(main,/window\.addEventListener\("jamos:search-workspace-ownership", \(event\) =>/);
     assert.match(main,/window\.addEventListener\("jamxr:a11y",/);
     assert.match(search,/const compactLandscape = aboutLandscape \|\|/);
