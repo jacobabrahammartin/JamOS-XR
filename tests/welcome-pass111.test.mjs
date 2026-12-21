@@ -30,7 +30,7 @@ const files = Object.fromEntries(["main","HelloAndWelcomeLogoZenithFX","JamosLog
 assert(files.main.includes('preparedTier: wordmarkTier'));
 assert(files.main.includes('preparedTier: "shared"'));
 assert(files.main.includes('prepareWelcomeWordmark("hello", wordmarkTier)'));
-assert(files.main.includes('viewport.top + viewport.height - 4 - safeH / 2 - slot.top'));
+assert(files.main.includes('viewport.bottom - 4 - safeH / 2 - slotTop'));
 assert(files.main.includes('ripple.onEntranceComplete = () => completeRipple("orb-impact-and-primary-wave-complete")'));
 assert(files.main.includes('hello-border-fallback.png'));
 assert(files.WelcomeWordmarkAssets.includes('readRenderTargetPixels'));

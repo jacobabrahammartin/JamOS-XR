@@ -29476,11 +29476,9 @@ class BootVisuals {
             if (!root || !titleEl || !helloHeaderContent || booted ||
                 !helloWrap.offsetHeight || !helloWrap.offsetWidth || !root.offsetHeight)
                 return;
-            // The direct child's layout slot stays in normal flow. Measure its
-            // settled center without the authored blur/translation animation.
-            // The root's centered scale does not change that center.
-            const rootRect = root.getBoundingClientRect();
-            const settledRootTop = rootRect.top + rootRect.height / 2 - root.offsetHeight / 2;
+            // The slot and title share layout pixels during the authored
+            // fullscreen scale, so ignore the current animated screen rect.
+            const settledRootTop = Number.parseFloat(root.style.top) - root.offsetHeight / 2;
             const slotCenterY = settledRootTop + helloWrap.offsetTop + helloWrap.offsetHeight / 2;
             const viewportTop = viewport.top;
             const placement = resolveWelcomeHeaderPlacement({
@@ -29575,9 +29573,9 @@ class BootVisuals {
                 ripple.domElement.style.left = "50%";
                 // Anchor the independent scene against the measured visual
                 // viewport bottom, not the flex slot's small height.
-                const slot = rippleWrap.getBoundingClientRect();
+                const slotTop = shellCenter - root.offsetHeight / 2 + stageWrap.offsetTop + rippleWrap.offsetTop;
                 ripple.domElement.style.top = handheld
-                    ? `${viewport.top + viewport.height - 4 - safeH / 2 - slot.top}px`
+                    ? `${viewport.bottom - 4 - safeH / 2 - slotTop}px`
                     : `calc(50% + ${rippleLayout.yOffsetPx}px)`;
                 ripple.domElement.style.transform = `translate(-50%, -50%) scale(${rippleLayout.visualScale})`;
                 ripple.domElement.style.transformOrigin = "center center";

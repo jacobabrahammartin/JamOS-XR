@@ -126,10 +126,19 @@ def run(url):
         page.evaluate("""() => {
             ['width', 'height', 'offsetTop'].forEach(key => delete visualViewport[key]);
         }""")
+        page.evaluate("document.documentElement.requestFullscreen()")
+        wait("window.__JAMOS_VIEWPORT_REPORT__?.().committed?.presentation === 'fullscreen'")
+        stable(LANDSCAPE[1])
+        check_visible(WELCOME_ENTER, LANDSCAPE[1])
+        page.evaluate("document.exitFullscreen()")
+        wait("window.__JAMOS_VIEWPORT_REPORT__?.().committed?.presentation === 'windowed'")
+        stable(LANDSCAPE[1])
+        check_visible(WELCOME_ENTER, LANDSCAPE[1])
+
         page.locator(WELCOME_ENTER).click()
         wait("document.documentElement.dataset.jamosEntryUtilities === 'ready'")
         assert not page.locator(".boot-login-ui").count()
-        print("Passed cold portrait boot, BIOS rotation and handoff, Welcome rotation, short landscape, and system entry.")
+        print("Passed cold portrait boot, BIOS rotation and handoff, Welcome rotation, short landscape, fullscreen, and system entry.")
         browser.close()
 
 
