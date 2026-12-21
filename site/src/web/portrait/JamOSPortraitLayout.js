@@ -38,46 +38,57 @@ export function resolvePortraitWelcome(viewport) {
 export const PORTRAIT_FRAME_Y = 1.12;
 
 // #region Developer-only composition trials. No settings UI or persisted state.
-// Change "lower" to "center" to test a higher Portrait Rail focal card.
+// Centered trial is active; change to "lower" to restore the original Rail composition.
 // Center uses the screen midpoint, clamped below the header/timeline and above HUD.
-export const PORTRAIT_RAIL_COMPOSITION = Object.freeze({ focusAnchor: "lower" });
+export const PORTRAIT_RAIL_COMPOSITION = Object.freeze({ focusAnchor: "center" });
 // #endregion
 
 // One projection unit represents one local world unit at the focused card's Z.
 export function resolvePortraitCardProfile({ width, height, top, bottom, pixelsPerUnit,
-    frameWidth, frameHeight, authoredScale, gridScale, mode, cameraY, cameraDistance, railFocusAnchor = PORTRAIT_RAIL_COMPOSITION.focusAnchor }) {
+    frameWidth, frameHeight, authoredScale, gridScale, mode, cameraY, cameraDistance, visibleCount = 4, railFocusAnchor = PORTRAIT_RAIL_COMPOSITION.focusAnchor }) {
     const usable = Math.max(1, bottom - top);
     const base = mode === "grid" ? authoredScale * gridScale : Math.max(.45, authoredScale);
     const fitWidth = width * .90;
+    // Give the rounded media surface its own proportional space, rather than
+    // squeezing a landscape content stack into a nearly unchanged frame.
+    const frameY = Math.max(PORTRAIT_FRAME_Y, frameWidth / frameHeight * .76);
     const fitHeight = usable * (mode === "grid" ? .48 : .62);
     const factor = Math.min(1, fitWidth / (frameWidth * pixelsPerUnit * base),
-        fitHeight / (frameHeight * PORTRAIT_FRAME_Y * pixelsPerUnit * base));
-    const cardHeight = frameHeight * PORTRAIT_FRAME_Y * base * factor * pixelsPerUnit;
+        fitHeight / (frameHeight * frameY * pixelsPerUnit * base));
+    const cardHeight = frameHeight * frameY * base * factor * pixelsPerUnit;
+    const reveal = Math.max(0, visibleCount - 1) * Math.min(11, width * .03);
     const anchors = {
         lower: bottom - cardHeight / 2,
-        center: clamp(height * .5, top + cardHeight / 2, bottom - cardHeight / 2),
+        center: clamp(height * .5, top + cardHeight / 2 + reveal, bottom - cardHeight / 2),
     };
     const centerPx = mode === "grid" ? top + cardHeight / 2
         : anchors[railFocusAnchor] ?? anchors.lower;
     const frameBottom = centerPx + cardHeight / 2;
     const rootY = cameraY + (height * .5 - centerPx) / pixelsPerUnit;
     return Object.freeze({
-        factor, frameY: PORTRAIT_FRAME_Y, pixelsPerUnit, cameraDistance, cameraY,
+        factor, frameY, pixelsPerUnit, cameraDistance, cameraY,
         centerPx, centerY: rootY, viewportWidth: width, viewportHeight: height, top, bottom,
-        frameBottom, frameTop: centerPx - cardHeight / 2,
+        frameBottom, frameTop: centerPx - cardHeight / 2, cardHeight, visibleCount,
         gridStride: (cardHeight + Math.max(12, width * .035)) / pixelsPerUnit,
     });
 }
 
 // Depth, scale drop and distance are still authored by CardRail. Only the
 // direction and projected center are changed; the next cards recede upward.
-export function resolvePortraitRailY(profile, offset, depth, spacing) {
+export function resolvePortraitRailY(profile, offset, depth, spacing, relativeScale = 1) {
     const distance = Math.abs(offset);
-    const reach = Math.max(0, profile.centerPx - profile.top - 12);
-    const progress = 1 - Math.exp(-distance * Math.max(.15, spacing) / 5.5);
-    const center = profile.centerPx - Math.sign(offset) * reach * progress;
+    const sign = Math.sign(offset);
     const pxPerUnit = profile.pixelsPerUnit * profile.cameraDistance /
         Math.max(.01, profile.cameraDistance - depth);
+    const halfHeight = profile.cardHeight * .5 * relativeScale * pxPerUnit / profile.pixelsPerUnit;
+    // Solve the *exposed edge* instead of the center. Center spacing alone can
+    // conceal an entire distant card behind the larger foreground silhouette.
+    const reach = Math.max(0, sign >= 0 ? profile.frameTop - profile.top : profile.bottom - profile.frameBottom);
+    const slots = Math.max(1, profile.visibleCount - 1);
+    const rate = Math.max(.15, spacing) / (5.5 * slots);
+    const progress = (1 - Math.exp(-Math.min(distance, slots) * rate)) / (1 - Math.exp(-slots * rate));
+    const edge = sign >= 0 ? profile.frameTop - reach * progress : profile.frameBottom + reach * progress;
+    const center = edge + (sign >= 0 ? halfHeight : -halfHeight);
     return profile.cameraY + (profile.viewportHeight * .5 - center) / pxPerUnit - profile.centerY;
 }
 
@@ -109,20 +120,33 @@ export function resolvePortraitZenithFrame(profile, frameWidth, frameHeight) {
 /** Card-local layout; media keeps its own aspect and folders remain top-rooted. */
 export function resolvePortraitInterior({ width, top, bottom, labelHeight = .18,
     subtitleHeight = 0, iconCount = 0, iconSize = .26, mediaWidth = 1,
-    mediaHeight = .5625, descriptionHeight = .3, folderProgress = 0 }) {
-    const gap = Math.max(.035, width * .018);
-    const innerWidth = width * .92;
-    const titleY = top - gap - labelHeight / 2;
-    const subtitleY = titleY - labelHeight / 2 - gap - subtitleHeight / 2;
-    const iconsY = subtitleY - subtitleHeight / 2 - gap - (iconCount > 0 ? iconSize / 2 : 0);
-    const mediaTop = iconsY - (iconCount > 0 ? iconSize / 2 : 0) - gap;
-    const descriptionY = bottom + gap + descriptionHeight / 2;
-    const dockY = descriptionY + descriptionHeight / 2 + gap + .04;
-    const mediaBottom = dockY + .04 + gap;
-    const mediaScale = Math.max(.01, Math.min(innerWidth / Math.max(.001, mediaWidth),
-        Math.max(.01, mediaTop - mediaBottom) / Math.max(.001, mediaHeight)));
+    mediaHeight = .5625, descriptionHeight = 0, dockHeight = 0, folderProgress = 0 }) {
+    const gap = Math.max(.025, width * .012);
+    const innerWidth = width * .94;
+    const height = Math.max(.01, top - bottom);
+    const iconsH = iconCount > 0 ? iconSize : 0;
+    // Optional content only reserves a band when it exists. Constrain chrome
+    // proportionally before allocating the remaining native-aspect media area.
+    const chrome = labelHeight + subtitleHeight + iconsH + descriptionHeight + dockHeight;
+    const chromeScale = Math.min(1, height * .30 / Math.max(.001, chrome));
+    const titleH = labelHeight * chromeScale;
+    const subH = subtitleHeight * chromeScale;
+    const badgesH = iconsH * chromeScale;
+    const descH = descriptionHeight * chromeScale;
+    const dockH = dockHeight * chromeScale;
+    const optionalGap = value => value > 0 ? gap : 0;
+    const titleY = top - gap - titleH / 2;
+    const subtitleY = titleY - titleH / 2 - optionalGap(subH) - subH / 2;
+    const iconsY = subtitleY - subH / 2 - optionalGap(badgesH) - badgesH / 2;
+    const mediaTop = iconsY - badgesH / 2 - gap;
+    const descriptionY = bottom + gap + descH / 2;
+    const descriptionTop = descriptionY + descH / 2;
+    const dockY = descriptionTop + optionalGap(dockH) + dockH / 2;
+    const mediaBottom = dockY + dockH / 2 + gap;
+    const mediaScale = Math.max(.001, Math.min(innerWidth / Math.max(.001, mediaWidth),
+        Math.max(.001, mediaTop - mediaBottom) / Math.max(.001, mediaHeight)));
     const mediaY = (mediaTop + mediaBottom) / 2;
-    return { innerWidth, titleY, subtitleY, iconsY, descriptionY, dockY,
-        mediaTop, mediaBottom, mediaScale, mediaY, gap, folderProgress };
+    return { innerWidth, titleY, subtitleY, iconsY, descriptionY, descriptionTop, dockY,
+        mediaTop, mediaBottom, mediaScale, mediaY, gap, chromeScale, dockHeight: dockH, folderProgress };
 }
 // #endregion

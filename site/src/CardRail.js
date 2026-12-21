@@ -12,10 +12,10 @@
 Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬*/
 // #region Imports
 import * as THREE from "three";
-import { resolvePortraitRailY, resolvePortraitVisibility, resolvePortraitZenithFrame, resolvePortraitInterior } from "./web/portrait/JamOSPortraitLayout.js?v=portrait-2";
+import { resolvePortraitRailY, resolvePortraitVisibility, resolvePortraitZenithFrame, resolvePortraitInterior } from "./web/portrait/JamOSPortraitLayout.js?v=portrait-3";
 import { createAndAttachJamosDock } from './JamosDock.js';
 import { JamOSFolder } from './JamOSFolder.js';
-import { resolveProjectOverlayLayout } from './projects/ProjectOverlayLayoutResolver.js?v=portrait-2';
+import { resolveProjectOverlayLayout } from './projects/ProjectOverlayLayoutResolver.js?v=portrait-3';
 import { resolveJamOSMediaUrlAsync, resolveJamOSMediaUrlSync } from './JamOSProductionMediaResolver.js';
 import { findWebHostedVideoRoute, bindWebHostedVideo, recoverWebHostedVideo, hasActiveWebHostedVideoBinding, releaseWebHostedVideo } from './JamOSWebMediaAuthority.js';
 import { CardRailGlassWrapper } from "./CardRailGlassWrapper.js";
@@ -4565,7 +4565,7 @@ export class CardRail {
             const portrait = this._portraitProfile;
             if (portrait) {
                 target.x = 0;
-                target.y = resolvePortraitRailY(portrait, t, target.z, o.spacing);
+                target.y = resolvePortraitRailY(portrait, t, target.z, o.spacing, Math.max(.45, sc) / Math.max(.45, o.scale));
                 target.ry = 0;
                 target.scale = Math.max(.45, sc) * portrait.factor;
                 target.opacity = Math.max(.26, target.opacity);
@@ -6411,7 +6411,8 @@ export class CardRail {
             iconCount: c.iconSprites?.length ?? 0, iconSize: c.iconH ?? .26,
             mediaWidth: c.mediaPlane?.geometry.parameters.width ?? width,
             mediaHeight: c.mediaPlane?._stackH ?? 1,
-            descriptionHeight: c.descSprite?.geometry.parameters.height ?? .25,
+            descriptionHeight: Math.max(c.descSprite?.geometry.parameters.height ?? 0, c.descBg?.geometry.parameters.height ?? 0),
+            dockHeight: c.jamosDock?.geometry.parameters.height ?? 0,
             folderProgress: c.folderOpenFactor});
     }
     #applyPortraitInterior(c, dt) {
@@ -6431,54 +6432,68 @@ export class CardRail {
         c.__portraitContentPose = authored;
         const place = (node, y, scale = 1) => {
             switch (node == null) { case true: return; }
-            const original = authored.get(node) ?? {y: node.position.y, scale: node.scale.x, scaleY: node.scale.y, scaleZ: node.scale.z};
+            const original = authored.get(node) ?? {y: node.position.y, scale: node.scale.x, scaleY: node.scale.y, scaleZ: node.scale.z, liveY: node.position.y, liveX: node.scale.x, liveScaleY: node.scale.y, liveZ: node.scale.z};
             authored.set(node, original);
-            const targetY = interior ? y : original.y;
-            const targetScale = interior ? scale : original.scale;
-            node.position.y = damp(node.position.y, targetY, 12, dt);
-            node.scale.set(damp(node.scale.x, targetScale, 12, dt),
-                damp(node.scale.y, interior ? scale : original.scaleY, 12, dt),
-                damp(node.scale.z, interior ? scale : original.scaleZ, 12, dt));
+            const description = node === c.descSprite || node === c.descBg;
+            const more = node === c.moreMenu?.group;
+            const legacyY = description ? this.#bottomHeaderCenterY() : original.y;
+            const legacyScale = more ? THREE.MathUtils.lerp(.92, 1, c.moreMenu.progress) : description ? 1 : original.scale;
+            const legacyScaleY = more ? legacyScale : description
+                ? Math.max(.01, Number((node === c.descSprite ? c.reverseDescTextScaleY : c.reverseDescScaleY) ?? 1))
+                : original.scaleY;
+            const legacyScaleZ = more || description ? legacyScale : original.scaleZ;
+            original.targetY = interior ? y : legacyY;
+            original.targetX = interior ? scale : legacyScale;
+            original.targetScaleY = interior ? scale : legacyScaleY;
+            original.targetZ = interior ? scale : legacyScaleZ;
+            const targetY = original.targetY;
+            const targetScale = original.targetX;
+            original.liveY = damp(original.liveY, targetY, 12, dt);
+            original.liveX = damp(original.liveX, targetScale, 12, dt);
+            original.liveScaleY = damp(original.liveScaleY, original.targetScaleY, 12, dt);
+            original.liveZ = damp(original.liveZ, original.targetZ, 12, dt);
+            node.position.y = original.liveY;
+            node.scale.set(original.liveX, original.liveScaleY, original.liveZ);
         };
-        place(c.label, interior?.titleY);
-        place(c.sub, interior?.subtitleY);
-        c.iconSprites?.forEach(icon => place(icon, interior?.iconsY));
+        place(c.label, interior?.titleY, interior?.chromeScale);
+        place(c.sub, interior?.subtitleY, interior?.chromeScale);
+        c.iconSprites?.forEach(icon => place(icon, interior?.iconsY, interior?.chromeScale));
         const descriptionY = interior?.descriptionY;
-        place(c.descSprite, descriptionY);
-        place(c.descBg, descriptionY);
+        place(c.descSprite, descriptionY, interior?.chromeScale);
+        place(c.descBg, descriptionY, interior?.chromeScale);
         // The More chooser uses the same available content band, preserving its
         // own child animations and hit objects.
         place(c.moreMenu?.group, interior ? (interior.mediaTop + interior.mediaBottom) / 2 : 0,
-            interior ? Math.min(1.25, (interior.mediaTop - interior.mediaBottom) / Math.max(.01, this.#frameHeight() * .6)) : 1);
+            interior ? Math.max(.15, Math.min(1.25, (interior.mediaTop - interior.mediaBottom) / Math.max(.01, this.#frameHeight() * .6))) : 1);
         switch (interior === null) {
             case true:
                 const legacyY = media?.position.y ?? 0, legacyScale = media?.scale.x ?? 1;
                 animateMedia(legacyY, legacyScale);
                 const mediaSettled = mediaPose === null || (Math.abs(mediaPose.y - legacyY) < .0001 && Math.abs(mediaPose.scale - legacyScale) < .0001);
                 mediaSettled && [...authored.entries()].every(([node, pose]) =>
-                    Math.abs(node.position.y - pose.y) < .0001 && Math.abs(node.scale.x - pose.scale) < .0001
-                    && Math.abs(node.scale.y - pose.scaleY) < .0001 && Math.abs(node.scale.z - pose.scaleZ) < .0001)
-                    && (authored.forEach((pose, node) => {node.position.y = pose.y;node.scale.set(pose.scale, pose.scaleY, pose.scaleZ);}), delete c.__portraitContentPose, delete c.__portraitMediaPose);
+                    Math.abs(node.position.y - pose.targetY) < .0001 && Math.abs(node.scale.x - pose.targetX) < .0001
+                    && Math.abs(node.scale.y - pose.targetScaleY) < .0001 && Math.abs(node.scale.z - pose.targetZ) < .0001)
+                    && (authored.forEach((pose, node) => {node.position.y = pose.targetY;node.scale.set(pose.targetX, pose.targetScaleY, pose.targetZ);}), delete c.__portraitContentPose, delete c.__portraitMediaPose);
                 return;
         }
         // Active folder choreography already owns the media and dock at open.
         // Its closed endpoint is now the portrait interior, so no two owners fight.
         const progress = c.folderOpenFactor;
         const frameTop = interior.mediaTop, frameBottom = interior.mediaBottom;
-        const open = resolveProjectOverlayLayout({viewportKind: "mobile-portrait",
+        const open = c.docFolder && resolveProjectOverlayLayout({viewportKind: "mobile-portrait",
             cardWidth: interior.innerWidth, cardHeight: frameTop - frameBottom,
-            frameTopY: frameTop, frameBottomY: interior.descriptionY + .06,
+            frameTopY: frameTop, frameBottomY: interior.descriptionTop + interior.gap,
             folderBaseWidth: 5, folderBaseHeight: .9, folderOpenVisualHeightMultiplier: 2,
             dockHeight: c.jamosDock?.geometry.parameters.height ?? .08,
             videoBaseWidth: c.mediaPlane?.geometry.parameters.width ?? 1,
             videoBaseHeight: c.mediaPlane?._stackH ?? 1});
-        const mediaScale = THREE.MathUtils.lerp(interior.mediaScale, open.videoOpenScale, progress);
-        animateMedia(THREE.MathUtils.lerp(interior.mediaY, open.videoOpenCenterY, progress), mediaScale);
-        c.jamosDock && (c.jamosDock.position.y = THREE.MathUtils.lerp(interior.dockY, open.dockOpenCenterY, progress));
+        const mediaScale = THREE.MathUtils.lerp(interior.mediaScale, open?.videoOpenScale ?? interior.mediaScale, progress);
+        animateMedia(THREE.MathUtils.lerp(interior.mediaY, open?.videoOpenCenterY ?? interior.mediaY, progress), mediaScale);
+        c.jamosDock && (c.jamosDock.position.y = THREE.MathUtils.lerp(interior.dockY, open?.dockOpenCenterY ?? interior.dockY, progress));
         c.dockIcon && c.jamosDock && (c.dockIcon.position.y = c.jamosDock.position.y);
         c.docFolder && c.jamosDock && (
-            c.docFolder.position.y = THREE.MathUtils.lerp(c.jamosDock.position.y + (c.docFolderOffsetY ?? 0), open.folderOpenRootY, progress),
-            c.docFolder.scale.setScalar(THREE.MathUtils.lerp((c.dockIconSize ?? .12) / 2, open.folderOpenScale, progress)));
+            c.docFolder.position.y = THREE.MathUtils.lerp(c.jamosDock.position.y + (c.docFolderOffsetY ?? 0), open?.folderOpenRootY ?? interior.dockY, progress),
+            c.docFolder.scale.setScalar(THREE.MathUtils.lerp((c.dockIconSize ?? .12) / 2, open?.folderOpenScale ?? (c.dockIconSize ?? .12) / 2, progress)));
     }
     // #endregion
     // #region Portrait Zenith: absolute projective fit, independent of live group scale

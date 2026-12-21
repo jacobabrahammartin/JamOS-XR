@@ -76,7 +76,7 @@ test("rail preserves the authored depth distances, all home cards, and advances 
     const p = resolvePortraitCardProfile({
         width:360,height:720,top:190,bottom:665,pixelsPerUnit:110,
         authoredScale:1,gridScale:.88,frameWidth:4.7,frameHeight:2.6,
-        mode:"rail",cameraY:1,cameraDistance:5
+        mode:"rail",cameraY:1,cameraDistance:5,visibleCount:7
     });
     const centers = Array.from({length:7},(_,i) => {
         const z = -1.2 * Math.pow(i,1.4);

@@ -89,7 +89,7 @@ const MAX_SETTLE_SAMPLES = 12;
 const MAX_VALIDATION_ATTEMPTS = 3;
 const RESIZE_QUIET_MS = 150;
 const COVERED_RECOVERY_MS = 250;
-const forcedReasons = new Set(['initial', 'pageshow', 'resume', 'immersive-exit', 'boot-complete', 'presentation', 'geometry-recovery']);
+const forcedReasons = new Set(['initial', 'pageshow', 'resume', 'immersive-exit', 'boot-complete', 'presentation', 'geometry-recovery', 'render-geometry-drift']);
 const transitionReasons = new Set(['orientation', 'screen-orientation', 'fullscreen']);
 
 export class JamOSViewportCoordinator {
@@ -174,7 +174,7 @@ export class JamOSViewportCoordinator {
     begin(snapshot, reason) {
         const live = this.geometry;
         const immediate = snapshot.allowPortrait && snapshot.ready && live
-            && (live.width !== snapshot.width || live.height !== snapshot.height
+            && (reason === "render-geometry-drift" || live.width !== snapshot.width || live.height !== snapshot.height
                 || live.orientation !== snapshot.orientation || live.pixelRatio !== snapshot.pixelRatio);
         const covered = this.cover !== 'hidden' || snapshot.blocked ||
             (snapshot.policy === VIEWPORT_POLICY.HANDHELD_LANDSCAPE && !snapshot.allowPortrait && transitionReasons.has(reason));

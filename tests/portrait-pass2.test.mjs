@@ -56,8 +56,8 @@ const profile=(width=360,height=720,mode="rail",railFocusAnchor)=>resolvePortrai
     width,height,top:190,bottom:height-50,pixelsPerUnit:height/6.5,frameWidth:4.7,
     frameHeight:2.6,authoredScale:1,gridScale:.88,mode,cameraY:1,cameraDistance:5,railFocusAnchor});
 test("developer Rail center option raises focus without changing scale, depth or Grid",()=>{
-    assert.equal(PORTRAIT_RAIL_COMPOSITION.focusAnchor,"lower");
-    const lower=profile(),center=profile(360,720,"rail","center");
+    assert.equal(PORTRAIT_RAIL_COMPOSITION.focusAnchor,"center");
+    const lower=profile(360,720,"rail","lower"),center=profile(360,720,"rail","center");
     assert(center.centerPx<lower.centerPx);assert.equal(center.factor,lower.factor);
     assert.equal(center.gridStride,lower.gridStride);
     assert(center.frameTop>=center.top);assert(center.frameBottom<=center.bottom);
@@ -87,9 +87,45 @@ test("portrait folders stay top-rooted inside the available space, native media 
 });
 test("portrait interior reserves title, badges, description and dock around proportional media",()=>{
     const p=resolvePortraitInterior({width:4.7,top:3,bottom:-3,labelHeight:.25,
-        subtitleHeight:.2,iconCount:6,mediaWidth:3.2,mediaHeight:1.8,descriptionHeight:.4});
+        subtitleHeight:.2,iconCount:6,mediaWidth:3.2,mediaHeight:1.8,descriptionHeight:.4,dockHeight:.08});
     assert(p.titleY>p.subtitleY && p.subtitleY>p.iconsY);
     assert(p.mediaY+1.8*p.mediaScale/2<=p.mediaTop+1e-8);
     assert(p.mediaY-1.8*p.mediaScale/2>=p.mediaBottom-1e-8);
     assert(p.descriptionY<p.dockY && p.dockY<p.mediaBottom);
+});
+
+test("unchanged CSS box can immediately reconcile real camera or renderer drift",()=>{
+    const h=host();
+    const before=h.applied.length;
+    h.c.notify("render-geometry-drift");
+    assert.equal(h.applied.length,before+1);
+    h.flush(); assert.equal(h.c.phase,"stable");
+});
+
+test("centered cascade exposes strictly separated card edges with authored scale and depth",()=>{
+    const p=resolvePortraitCardProfile({width:360,height:720,top:190,bottom:670,
+        pixelsPerUnit:104,frameWidth:4.7,frameHeight:2.6,authoredScale:1,gridScale:.88,
+        mode:"rail",cameraY:1,cameraDistance:6,visibleCount:5});
+    const edges=Array.from({length:5},(_,i)=>{
+        const depth=-.8*Math.pow(i,1.4);
+        const scale=Math.max(.45,1-.23*i);
+        const pixels=p.pixelsPerUnit*p.cameraDistance/(p.cameraDistance-depth);
+        const y=resolvePortraitRailY(p,i,depth,2.56,scale)+p.centerY;
+        return p.viewportHeight*.5-(y-p.cameraY)*pixels-p.cardHeight*.5*scale*pixels/p.pixelsPerUnit;
+    });
+    assert(Math.abs(p.centerPx-360)<1);
+    edges.slice(1).forEach((edge,i)=>assert(edges[i]-edge>=8));
+    assert(Math.abs(edges.at(-1)-p.top)<1e-8);
+});
+
+test("portrait media expands independently and empty optional bands do not consume space",()=>{
+    const input={width:4.7,top:1.786,bottom:-1.786,labelHeight:.4,mediaWidth:2.8,mediaHeight:1.575};
+    const plain=resolvePortraitInterior(input);
+    const project=resolvePortraitInterior({...input,subtitleHeight:.2,iconCount:6,iconSize:.26,
+        descriptionHeight:.6,dockHeight:.08});
+    assert(plain.mediaScale>1.4);
+    assert(project.mediaScale>1.2);
+    assert(project.mediaScale*2.8<=project.innerWidth+1e-8);
+    assert(project.mediaY-1.575*project.mediaScale/2>=project.mediaBottom-1e-8);
+    assert(project.mediaY+1.575*project.mediaScale/2<=project.mediaTop+1e-8);
 });

@@ -21,7 +21,7 @@ The handheld viewport coordinator applies changed canvas dimensions immediately 
 
 Portrait Zenith resolves an absolute projected fit. Frame height morphs in the existing CardRail update. Media retains its aspect ratio; the top-rooted folder and dock consume the current visible frame. The existing glass wrapper and mobile expander follow the same presentation. The video modal lifecycle is unchanged.
 
-Developer-only Rail experiment: in `site/src/web/portrait/JamOSPortraitLayout.js`, change `PORTRAIT_RAIL_COMPOSITION.focusAnchor` from `"lower"` to `"center"` to raise the active Rail card toward the screen midpoint. Its position is clamped below the header/timeline and above the HUD. Default: `"lower"`. There is no UI toggle or persisted preference. Grid, depth settings, card size and landscape do not change.
+Developer-only Rail experiment: in `site/src/web/portrait/JamOSPortraitLayout.js`, change `PORTRAIT_RAIL_COMPOSITION.focusAnchor` from `"lower"` to `"center"` to raise the active Rail card toward the screen midpoint. Its position is clamped below the header/timeline and above the HUD. Preview trial active: `"center"`. Change back to `"lower"` in code to restore the original position. There is no UI toggle or persisted preference. Grid, depth settings, card size and landscape do not change.
 
 Run `node --test tests/*.test.mjs`. Physical-device visual acceptance is still required for interrupted rotation, Zenith, open folders, search/native keyboard, About timeline and video-close restoration. Geometry tests cannot certify GPU rendering or browser event ordering on the Note 9.
 

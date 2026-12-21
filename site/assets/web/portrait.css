@@ -43,7 +43,7 @@ html[data-jamos-web-orientation="portrait"] .boot-login-ui .boot-btn { min-heigh
 /* #region Portrait search: preserve keyboard, input and native viewport owner */
 .jamos-web-search-card-rail[data-orientation="portrait"] .jamos-search-rail-deck {
   flex-direction: column; justify-content: safe center; gap: 8px;
-  min-height: min-content; height: auto; padding: 8px 12px;
+  min-height: 100%; height: max-content; padding: 8px 12px;
 }
 .jamos-web-search-card-rail[data-orientation="portrait"] .jamos-search-result-card {
   flex: 0 0 auto; width: min(100%, 360px); min-height: 64px !important;
@@ -65,3 +65,7 @@ html[data-jamos-web-orientation="portrait"] #jamos-fullscreen-control[data-works
   right: calc(50% - 18px);
 }
 /* #endregion */
+
+/* Keep the portrait grid row aspect and prevent horizontal deck overflow. */
+.jamos-web-search-card-rail[data-orientation="portrait"] .jamos-search-rail-viewport { overflow-x: hidden; }
+.jamos-web-search-card-rail[data-orientation="portrait"][data-layout="grid"] .jamos-search-rail-deck { grid-auto-rows: 76px; }
