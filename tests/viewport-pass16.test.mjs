@@ -142,6 +142,50 @@ test('re-sampling catches dimensions changing without another event', () => {
     assert.equal(h.applied.length,1);
     assert.equal(h.coordinator.committed.height,415);
 });
+test('covered recovery waits out a burst of unstable geometry and settles without further events', () => {
+    const h = harness(portrait);
+    h.start();
+    h.change(landscape, 'orientation');
+    Array.from({ length: 12 }, (_, index) => {
+        h.sample(handset(806 + index, 333));
+        h.frame();
+    });
+    assert.equal(h.coordinator.phase, P.RECOVERING);
+    assert.equal(h.coordinator.cover, 'restoring');
+    assert.equal(h.applied.length, 0);
+    assert.equal(h.frames.size, 0);
+    assert.equal(h.timers.size, 1);
+
+    h.sample(handset(805, 333, { canvasHeight: 900 }));
+    h.timer();
+    assert.equal(h.frames.size, 0);
+    assert.equal(h.timers.size, 1);
+    h.sample(landscape);
+    h.timer();
+    h.frame();
+    h.frame();
+    assert.equal(h.coordinator.cover, 'restoring');
+    h.timer();
+    assert.equal(h.coordinator.phase, P.VALIDATING);
+    h.frame();
+    assert.equal(h.coordinator.phase, P.STABLE);
+    assert.equal(h.coordinator.cover, 'hidden');
+    assert.deepEqual(h.applied.map(({ snapshot }) => snapshot.height), [333]);
+    assert.equal(h.frames.size + h.timers.size, 0);
+});
+test('a return to portrait stops recovery and fences a canceled retry', () => {
+    const h = harness(portrait);
+    h.start();
+    h.change(handset(805, 333, { canvasHeight: 900 }), 'orientation');
+    Array.from({ length: 12 }, h.frame);
+    const retry = [...h.timers.keys()][0];
+    assert.equal(h.coordinator.phase, P.RECOVERING);
+    h.change(portrait, 'orientation');
+    h.retired.get(retry)?.();
+    assert.equal(h.coordinator.cover, 'portrait');
+    assert.equal(h.applied.length, 0);
+    assert.equal(h.frames.size + h.timers.size, 0);
+});
 test('visual viewport keyboard/pinch-only events and duplicates do not rebuild scene', () => {
     const h = harness(); h.start();
     Array.from({length:10},()=>h.change(landscape,'visual-viewport')); h.settle();

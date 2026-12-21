@@ -81,6 +81,16 @@ def run(site):
             orient(LANDSCAPE)
             return settled(path, mode)
 
+        def stress_landscape(path, mode):
+            block_portrait()
+            revision = report()["revision"]
+            orient(LANDSCAPE)
+            for _ in range(4):
+                orient(PORTRAIT)
+                orient(LANDSCAPE)
+            wait("revision => window.__JAMOS_VIEWPORT_REPORT__().revision > revision", revision)
+            return settled(path, mode)
+
         def switch_layout(mode):
             page.evaluate("document.getElementById('layout-toggle').click()")
             wait("mode => window.__JAMOS_RAIL__?.layout === mode", mode)
@@ -98,6 +108,7 @@ def run(site):
             settled(path, "rail")
             block_portrait()
             restore_landscape(path, "rail")
+            stress_landscape(path, "rail")
             navigate("projects")
             assert settled("projects", "grid")["row"] > 0, "Back should restore the More row"
             print(f"{path}: Grid → Rail → rotate → Grid and More row")
@@ -109,6 +120,8 @@ def run(site):
                 block_portrait()
                 navigate(path)
                 rotated = restore_landscape(path, mode)
+                stressed = stress_landscape(path, mode)
+                assert abs(stressed["rootY"] - rotated["rootY"]) < 0.02, (path, mode, rotated, stressed)
                 orient(TALL_LANDSCAPE)
                 settled(path, mode, TALL_LANDSCAPE[1])
                 orient(LANDSCAPE)
