@@ -34,6 +34,7 @@ export function createViewportSnapshot({
     innerWidth, innerHeight, canvasWidth, canvasHeight, pixelRatio,
     nativeOrientation = 'unknown', nativeType = '', angle = 0,
     policy = VIEWPORT_POLICY.DESKTOP, presentation = 'windowed', presentationGeneration = 0,
+    startupVisualViewport = null,
 }) {
     const width = dimension(positive(canvasWidth) ? canvasWidth : innerWidth);
     const height = dimension(positive(canvasHeight) ? canvasHeight : innerHeight);
@@ -46,12 +47,25 @@ export function createViewportSnapshot({
     const settledPortrait = handheld && orientation === 'portrait' && innerOrientation === 'portrait' && nativeOrientation !== 'landscape';
     const ready = valid && (!handheld || (orientation === 'landscape' && innerOrientation === 'landscape' && nativeOrientation !== 'portrait'));
     const ratio = positive(pixelRatio) ? pixelRatio : 1;
+    const visual = handheld && startupVisualViewport;
+    const visualWidth = dimension(visual?.width);
+    const visualHeight = dimension(visual?.height);
+    const reportedTop = Math.max(0, Math.round(Number(visual?.offsetTop) || 0));
+    const coherent = visualWidth > visualHeight && visualHeight > 0 && Math.abs(visualWidth - innerW) <= 2
+        && Math.abs(visual?.scale - 1) <= .01 && reportedTop < Math.min(height, innerH);
+    const visibleTop = coherent ? reportedTop : 0;
+    const visibleBottom = Math.min(height, innerH, coherent ? visibleTop + visualHeight : Infinity);
+    const startup = visibleBottom > visibleTop && handheld ? Object.freeze({
+        width: Math.min(width, innerW), height: visibleBottom - visibleTop,
+        left: 0, right: Math.min(width, innerW), top: visibleTop, bottom: visibleBottom,
+    }) : null;
     const key = [width, height, innerW, innerH, ratio, policy, presentation, presentationGeneration,
+        startup?.top ?? 0, startup?.bottom ?? 0,
         handheld ? nativeOrientation : '', handheld ? nativeType : '', handheld ? angle : 0].join('|');
     return Object.freeze({
         width, height, top: 0, left: 0, right: width, bottom: height,
         innerWidth: innerW, innerHeight: innerH, pixelRatio: ratio, orientation,
-        nativeOrientation, policy, presentation, presentationGeneration, key, blocked, settledPortrait, ready,
+        nativeOrientation, policy, presentation, presentationGeneration, startup, key, blocked, settledPortrait, ready,
     });
 }
 // #endregion

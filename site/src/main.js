@@ -15,7 +15,7 @@ import { addXRDeveloperModeListener, isXRDeveloperModeEnabled, resetXRDeveloperM
 import { PASS66_BROWSER_ANIMATION_OWNER_NAMES, pauseBrowserAnimationOwner, resumeBrowserAnimationOwner, cancelBrowserAnimationOwnerFrames, getReadOnlyBrowserAnimationGateDiagnostics } from "./BrowserAnimationOwnershipGate.js";
 import { dispatchOfficialDOMPresenterPause, dispatchOfficialDOMPresenterResume } from "./DOMPresenterEventGuard.js";
 import { VideoModalSystem } from "./VideoModalSystem.js?v=video-glass-15";
-import { JamOSViewportCoordinator, VIEWPORT_PHASE, VIEWPORT_POLICY, createViewportSnapshot, resolveNativeOrientation } from "./web/viewport/JamOSViewportCoordinator.js?v=viewport-17";
+import { JamOSViewportCoordinator, VIEWPORT_PHASE, VIEWPORT_POLICY, createViewportSnapshot, resolveNativeOrientation } from "./web/viewport/JamOSViewportCoordinator.js?v=boot-viewport-19";
 import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
@@ -73,7 +73,7 @@ import { HelloAndWelcomeLogoZenithFX } from "./HelloAndWelcomeLogoZenithFX.js?v=
 import { prepareWelcomeWordmark, releaseWelcomeWordmarkPreparation } from "./WelcomeWordmarkAssets.js?v=welcome-111";
 import { resolveWelcomeHeaderPlacement } from "./WelcomeHeaderLayout.js?v=welcome-113";
 import { DigitalRippleScene } from "./DigitalRippleScene.js?v=welcome-111";
-import { BootBiosLogoPresenter } from "./BootBiosLogoPresenter.js";
+import { BootBiosLogoPresenter } from "./BootBiosLogoPresenter.js?v=boot-viewport-19";
 import { TetrisGateway } from "./TetrisGateway.js";
 import { PlaylistUI } from "./PlaylistUI.js";
 import { autoTracks, autoPlaylistSourceMode } from "./autoPlaylist.js";
@@ -2857,6 +2857,7 @@ function readJamOSViewport() {
         nativeType: native?.type, angle: native?.angle ?? window.orientation ?? 0, policy,
         presentation: document.fullscreenElement === document.documentElement ? "fullscreen" : "windowed",
         presentationGeneration: webPresentationGeneration,
+        startupVisualViewport: window.bootVis?.loginContainer ? window.visualViewport : null,
     });
 }
 function getWebLayoutViewport() {
@@ -29113,7 +29114,6 @@ class BootVisuals {
         let rippleStarted = false;
         let titleSequenceResolved = false;
         let layoutRaf = 0;
-        let biosLayoutSize = "";
         let helloWelcomeFx = null;
         let logoFx = null;
         let ripple = null;
@@ -29424,10 +29424,11 @@ class BootVisuals {
                 titleTypingRaf = 0;
             }
         };
-        const getBootLayout = (viewport = getWebLayoutViewport()) => {
+        const getBootLayout = (snapshot = getWebLayoutViewport()) => {
+            const viewport = snapshot.startup ?? snapshot;
             const surface = getJamOSBrowserSurface();
             const xrBrowserWelcome = surface.policy.useXRBrowserLayout;
-            const handheldPolicy = viewport.policy === VIEWPORT_POLICY.HANDHELD_LANDSCAPE;
+            const handheldPolicy = snapshot.policy === VIEWPORT_POLICY.HANDHELD_LANDSCAPE;
             const mobile = !xrBrowserWelcome && (handheldPolicy || surface.policy.useHandheldMobileLayout ||
                 window.matchMedia("(pointer: coarse) and (max-height: 540px)").matches);
             const { width, height } = viewport;
@@ -29507,17 +29508,6 @@ class BootVisuals {
             };
         };
         // #endregion
-        const resizeBiosSurface = () => {
-            const size = `${biosLogoHost.offsetWidth}|${biosLogoHost.offsetHeight}`;
-            switch (size) {
-                case biosLayoutSize:
-                    return;
-                default:
-                    biosLayoutSize = size;
-                    biosPresenter.resize();
-                    biosPresenter.renderOnce();
-            }
-        };
         const applyWelcomeScreenLayout = (snapshot = getWebLayoutViewport()) => {
             const bootLayout = getBootLayout(snapshot);
             const eligible = this.loginContainer && !booted && (!bootLayout.handheld || bootLayout.mobileLandscape);
@@ -29554,7 +29544,7 @@ class BootVisuals {
             root.style.setProperty("--boot-bios-handoff-offset-y", `${biosCenter - shellCenter}px`);
             const biosSize = Math.round(Math.min(320, viewport.width * .54, viewport.height * .46));
             root.style.setProperty("--boot-bios-logo-size", `${biosSize}px`);
-            biosPresenter?.renderer && resizeBiosSurface();
+            biosPresenter?.resize() && biosPresenter.renderOnce();
 
             if (titleEl) {
                 titleEl.style.top = `${layout.titleTopPx}px`;
@@ -29597,6 +29587,7 @@ class BootVisuals {
             && this.loginContainer && !booted ? validateBootPrompt(snapshot, this.loginContainer) : "valid";
         const validateBootPrompt = (snapshot, root) => {
             const rendered = getRendererRect();
+            const { top: visibleTop, bottom: visibleBottom } = snapshot.startup ?? snapshot;
             const visibleExtent = node => {
                 const rect = node.getBoundingClientRect();
                 const toLayoutY = (y) => snapshot.top + (y - rendered.top) * snapshot.height / rendered.height;
@@ -29604,13 +29595,14 @@ class BootVisuals {
             };
             const fits = (node) => {
                 const [top, bottom] = visibleExtent(node);
-                return top >= snapshot.top - 2 && bottom <= snapshot.bottom + 2;
+                return top >= visibleTop - 2 && bottom <= visibleBottom + 2;
             };
             const biosVisible = root?.classList.contains("bios-active") || root?.classList.contains("bios-handoff");
             const inputVisible = controlsWrap.classList.contains("visible") && !root?.classList.contains("bios-active");
             const helloVisible = helloWrap.classList.contains("visible") && !root?.classList.contains("bios-active");
             const result = [
                 [biosVisible && !fits(biosWrap), "bios-viewport-bounds"],
+                [biosVisible && biosLogoHost.classList.contains("visible") && !fits(biosLogoHost), "bios-logo-bounds"],
                 [helloVisible && titleEl && !fits(titleEl), "welcome-title-bounds"],
                 [inputVisible && !fits(controlsWrap), "welcome-controls-bounds"],
             ].find(([failed]) => failed)?.[1] ?? "valid";
@@ -30484,6 +30476,7 @@ class BootVisuals {
             titleObserver.observe(titleEl, { childList: true, subtree: true, characterData: true });
             teardown.push(disconnectTitleObserver);
         }
+        requestWebPresentation();
         warmTitleFont();
         queueTask(checkTitleStartGate, WELCOME_SCREEN_TUNING.sequence.titleCurtainHoldMs);
         startHiddenWarmSequence();
@@ -30729,7 +30722,7 @@ class BootVisuals {
         /* Width AND dynamic viewport height constrain the square. This keeps
            landscape mobile/browser-chrome viewports from inflating the GLB. */
         width: var(--boot-bios-logo-size, min(320px, 54vw));
-        aspect-ratio: 1 / 1;
+        height: var(--boot-bios-logo-size, min(320px, 54vw));
         display: grid;
         place-items: center;
         opacity: 0;
@@ -30757,6 +30750,8 @@ class BootVisuals {
       }
 
       .boot-bios-logo-canvas {
+        position: absolute;
+        inset: 0;
         width: 100%;
         height: 100%;
         display: block;
@@ -41650,6 +41645,9 @@ window.addEventListener("resize", observeViewport("resize"), { passive: true });
 window.addEventListener("orientationchange", observeViewport("orientation"), { passive: true });
 screen.orientation?.addEventListener?.("change", observeViewport("screen-orientation"), { passive: true });
 window.visualViewport?.addEventListener("resize", observeViewport("visual-viewport"), { passive: true });
+window.visualViewport?.addEventListener("scroll", () => {
+    window.bootVis?.loginContainer && scheduleViewportResize("visual-viewport");
+}, { passive: true });
 document.addEventListener("fullscreenchange", observeViewport("fullscreen"));
 window.addEventListener("pageshow", observeViewport("pageshow"), { passive: true });
 document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && scheduleViewportResize("resume"));

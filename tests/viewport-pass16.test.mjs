@@ -286,3 +286,24 @@ test('native orientation disagreement is sampled until silently settled without 
     assert.equal(h.coordinator.phase,P.STABLE);
     assert.equal(h.coordinator.cover,'hidden');
 });
+
+test('handheld startup bounds use the visible window while the canvas remains taller', () => {
+    const snapshot = createViewportSnapshot(handset(805, 333, { canvasHeight: 555 }));
+    assert.equal(snapshot.height, 555);
+    assert.deepEqual(snapshot.startup, { width: 805, height: 333, left: 0, right: 805, top: 0, bottom: 333 });
+});
+
+test('startup accepts coherent toolbar geometry and rejects stale portrait or pinch measurements', () => {
+    const input = handset(805, 333, { canvasHeight: 555 });
+    const baseline = createViewportSnapshot(input);
+    const toolbar = createViewportSnapshot({ ...input, startupVisualViewport: { width: 805, height: 265, offsetTop: 12, scale: 1 } });
+    assert.notEqual(toolbar.key, baseline.key);
+    assert.equal(toolbar.startup.top, 12);
+    assert.equal(toolbar.startup.bottom, 277);
+    const stale = createViewportSnapshot({ ...input, startupVisualViewport: { width: 383, height: 720, offsetTop: 120, scale: 1 } });
+    const pinch = createViewportSnapshot({ ...input, startupVisualViewport: { width: 805, height: 265, offsetTop: 12, scale: 2 } });
+    assert.deepEqual(stale.startup, baseline.startup);
+    assert.deepEqual(pinch.startup, baseline.startup);
+    assert.equal(stale.key, baseline.key);
+    assert.equal(pinch.key, baseline.key);
+});

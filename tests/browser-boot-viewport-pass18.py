@@ -23,7 +23,7 @@ def run(url):
             args=["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
         )
         page = browser.new_page(
-            viewport={"width": 805, "height": 333}, device_scale_factor=1, is_mobile=True, has_touch=True,
+            viewport={"width": 805, "height": 333}, device_scale_factor=3, is_mobile=True, has_touch=True,
             user_agent=(
                 "Mozilla/5.0 (Linux; Android 10; SM-N960U1) AppleWebKit/537.36 "
                 "(KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
@@ -34,7 +34,7 @@ def run(url):
         def orient(metrics):
             width, height, kind, angle = metrics
             cdp.send("Emulation.setDeviceMetricsOverride", {
-                "width": width, "height": height, "deviceScaleFactor": 1, "mobile": True,
+                "width": width, "height": height, "deviceScaleFactor": 3, "mobile": True,
                 "screenOrientation": {"type": kind, "angle": angle},
             })
 
@@ -80,6 +80,34 @@ def run(url):
         stable(LANDSCAPE[1])
         wait("window.__JAMOS_BOOT_BIOS_DIAGNOSTICS__?.phase === 'waiting-for-selection'")
         initial = check_visible(BIOS_PROMPT, LANDSCAPE[1])
+
+        # Both boxes can report landscape while the CSS canvas is still much
+        # taller than the visible window. BIOS controls use the visible bounds.
+        page.evaluate("document.getElementById('app').style.height = '555px'")
+        stable(555)
+        check_visible(BIOS_PROMPT, LANDSCAPE[1])
+        logo = check_visible("#boot-bios-logo-host", LANDSCAPE[1])
+        assert logo["height"] < LANDSCAPE[1] * .52, logo
+
+        # A coherent visual viewport can shrink as the browser toolbar changes
+        # without a matching change to either layout box.
+        page.evaluate("""() => {
+            Object.defineProperties(visualViewport, {
+                height: {configurable: true, get: () => 265},
+                offsetTop: {configurable: true, get: () => 12},
+            });
+            visualViewport.dispatchEvent(new Event('resize'));
+        }""")
+        wait("window.__JAMOS_VIEWPORT_REPORT__()?.committed?.startup?.bottom === 277")
+        check_visible(BIOS_PROMPT, 277)
+        assert bounds("#boot-bios-logo-host")["top"] >= 12
+        page.evaluate("""() => {
+            delete visualViewport.height;
+            delete visualViewport.offsetTop;
+            document.getElementById('app').style.removeProperty('height');
+            visualViewport.dispatchEvent(new Event('resize'));
+        }""")
+        stable(LANDSCAPE[1])
 
         block_portrait()
         orient(LANDSCAPE)
@@ -138,7 +166,7 @@ def run(url):
         page.locator(WELCOME_ENTER).click()
         wait("document.documentElement.dataset.jamosEntryUtilities === 'ready'")
         assert not page.locator(".boot-login-ui").count()
-        print("Passed cold portrait boot, BIOS rotation and handoff, Welcome rotation, short landscape, fullscreen, and system entry.")
+        print("Passed cold portrait boot, clipped BIOS viewport, rotation and handoff, Welcome rotation, short landscape, fullscreen, and system entry.")
         browser.close()
 
 
