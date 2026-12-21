@@ -15,19 +15,18 @@ import { addXRDeveloperModeListener, isXRDeveloperModeEnabled, resetXRDeveloperM
 import { PASS66_BROWSER_ANIMATION_OWNER_NAMES, pauseBrowserAnimationOwner, resumeBrowserAnimationOwner, cancelBrowserAnimationOwnerFrames, getReadOnlyBrowserAnimationGateDiagnostics } from "./BrowserAnimationOwnershipGate.js";
 import { dispatchOfficialDOMPresenterPause, dispatchOfficialDOMPresenterResume } from "./DOMPresenterEventGuard.js";
 import { VideoModalSystem } from "./VideoModalSystem.js?v=video-glass-15";
-import { JamOSViewportCoordinator, VIEWPORT_PHASE, VIEWPORT_POLICY, createViewportSnapshot, resolveNativeOrientation } from "./web/viewport/JamOSViewportCoordinator.js?v=boot-viewport-20";
+import { JamOSViewportCoordinator, VIEWPORT_PHASE, VIEWPORT_POLICY, createViewportSnapshot, resolveNativeOrientation } from "./web/viewport/JamOSViewportCoordinator.js?v=boot-viewport-21";
 import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import GUI from "lil-gui";
 import { DebugPanelDockController } from "./DebugPanelDockController.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import { preloadDracoDecoder } from "./gltf/createGLTFLoader.js";
 import { createJamOSWebSceneShell, createJamOSXRSceneShell, installJamOSSceneShellDiagnostic, setJamOSActiveRenderAuthority, getJamOSActiveRenderAuthority, } from "./JamOSSceneShell.js";
 import { JamOSRuntimeDormancyAuthority } from "./JamOSRuntimeDormancyAuthority.js";
 import { getJamOSDeveloperFinalizationMode } from "./JamOSDeveloperFinalizationMode.js";
 import { getJamOSMediaProxyAuthority } from "./JamOSMediaProxyAuthority.js";
-import { JamOSWebGifBadgeRuntime } from "./badge/JamOSWebGifBadgeRuntime.js";
+import { JamOSWebGifBadgeRuntime } from "./badge/JamOSWebGifBadgeRuntime.js?v=boot-viewport-21";
 import { JamOSInputOwnershipDirector } from "./input/JamOSInputOwnershipDirector.js";
 import { resolveXRBrowserWebRailStep } from "./input/XRBrowserWebRailNavigation.js";
 import badgeGifUrl from "./3dgifmaker82186.gif.js";
@@ -610,24 +609,6 @@ renderer.domElement.style.webkitTapHighlightColor = "transparent";
 // Expose renderer canvas for all projected-rect helpers (A11Y + Agent).
 try {
     window.__JAMOS_CANVAS__ = renderer.domElement;
-}
-catch { }
-// Warm the shared Draco decoder (worker + wasm ~250KB) during idle time so the
-// first compressed-GLB decode on ANY surface (web badges/card shells, or the
-// heavier authored XR panels) doesn't pay worker-spawn + wasm-compile latency.
-// Purely a timing optimization: no scene, render, or layout effect. Deferred so
-// it never competes with the critical boot path.
-try {
-    const __warmDracoDecoder = () => { try {
-        preloadDracoDecoder();
-    }
-    catch { } };
-    if (typeof globalThis.requestIdleCallback === "function") {
-        globalThis.requestIdleCallback(__warmDracoDecoder, { timeout: 4000 });
-    }
-    else {
-        setTimeout(__warmDracoDecoder, 2000);
-    }
 }
 catch { }
 // Pass 69.38.32 — XR-browser-web viewport/canvas stability authority.
@@ -2715,59 +2696,6 @@ scene.add(environmentGroup);
 /* #endregion */
 /* #region Strategy 1: Landscape Enforcer */
 class OrientationEnforcer {
-    overlay;
-    title;
-    description;
-    constructor() {
-        this.overlay = document.createElement("div");
-        this.overlay.id = "orientation-lock";
-        this.overlay.setAttribute("role", "status");
-        this.overlay.setAttribute("aria-live", "polite");
-        this.overlay.style.cssText = `
-      position: fixed; inset: 0; z-index: 2147483646;
-      background: #050b14; color: #bff0ff;
-      display: none; flex-direction: column;
-      align-items: center; justify-content: center;
-      text-align: center; padding: 20px;
-      font-family: ui-sans-serif, system-ui, sans-serif;
-      pointer-events: auto; box-sizing: border-box;
-    `;
-        const icon = document.createElement("div");
-        icon.innerHTML = `
-      <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
-        <path d="M5 3v18"></path>
-        <path d="M19 21v-2"></path>
-      </svg>
-    `;
-        icon.style.cssText = `margin-bottom: 20px; animation: rotatePhone 2s infinite ease-in-out;`;
-        const style = document.createElement("style");
-        style.textContent = `
-      @keyframes rotatePhone {
-        0%, 100% { transform: rotate(0deg); }
-        50% { transform: rotate(-90deg); }
-      }
-    `;
-        document.head.appendChild(style);
-        const title = document.createElement("h2");
-        title.textContent = "Please Rotate Device";
-        title.style.cssText = "margin: 0 0 10px; font-weight: 700; font-size: 22px; text-shadow: 0 0 15px rgba(120,200,255,0.5);";
-        const sub = document.createElement("p");
-        sub.textContent = "This experience is designed for Landscape orientation.";
-        sub.style.cssText = "margin: 0; font-size: 14px; opacity: 0.8; max-width: 300px;";
-        this.overlay.appendChild(icon);
-        this.overlay.appendChild(title);
-        this.overlay.appendChild(sub);
-        document.body.appendChild(this.overlay);
-        this.title = title;
-        this.description = sub;
-        // Initial construction only gates portrait. All subsequent releases
-        // belong exclusively to the validated viewport transaction.
-        const handheld = this.shouldEnforceHandheldLandscape();
-        const orientation = resolveNativeOrientation(screen.orientation?.type, window.orientation);
-        this.present(handheld && (orientation === "portrait" || window.innerHeight > window.innerWidth)
-            ? "portrait" : "hidden", handheld ? VIEWPORT_POLICY.HANDHELD_LANDSCAPE : VIEWPORT_POLICY.DESKTOP);
-    }
     shouldEnforceHandheldLandscape() {
         // Primary authority: the live browser-surface policy. Quest Browser remains
         // explicitly excluded because its flat HMD surface owns a different layout.
@@ -2798,15 +2726,10 @@ class OrientationEnforcer {
         }
     }
     present(cover, policy) {
-        const show = cover !== "hidden";
-        const title = cover === "restoring" ? "Restoring landscape" : "Please Rotate Device";
-        const text = cover === "restoring" ? "Synchronizing the JamOS viewport." : "This experience is designed for Landscape orientation.";
-        this.title.textContent !== title && (this.title.textContent = title);
-        this.description.textContent !== text && (this.description.textContent = text);
-        this.overlay.style.display = show ? "flex" : "none";
-        this.overlay.setAttribute("aria-hidden", show ? "false" : "true");
-        document.documentElement.dataset.jamosOrientationPrompt = show ? "visible" : "hidden";
-        document.documentElement.dataset.jamosOrientationHandheld = String(policy === VIEWPORT_POLICY.HANDHELD_LANDSCAPE);
+        const root = document.documentElement;
+        root.dataset.jamosOrientationCover = cover;
+        root.dataset.jamosOrientationPrompt = cover === "hidden" ? "hidden" : "visible";
+        root.dataset.jamosOrientationHandheld = String(policy === VIEWPORT_POLICY.HANDHELD_LANDSCAPE);
     }
 }
 const orientationEnforcer = new OrientationEnforcer();
@@ -2869,7 +2792,7 @@ function getWebLayoutViewport() {
 function getViewportRevision() { return viewportCoordinator?.revision ?? 0; }
 function viewportWorkIsCurrent(revision) {
     return revision === getViewportRevision() && ![VIEWPORT_PHASE.PORTRAIT_BLOCKED, VIEWPORT_PHASE.SETTLING,
-        VIEWPORT_PHASE.SUSPENDED, VIEWPORT_PHASE.FAILED].includes(viewportCoordinator?.phase);
+        VIEWPORT_PHASE.RECOVERING, VIEWPORT_PHASE.SUSPENDED, VIEWPORT_PHASE.FAILED].includes(viewportCoordinator?.phase);
 }
 /* #endregion */
 /* #region Composer & Bloom Optimization */
@@ -20675,8 +20598,6 @@ const webBadgeFramePlayer = {
         } })();
         webGifBadgeRuntime.setMode((mode === 'xr-vr' || mode === 'xr-ar' || mode === 'xr-browser-web') ? mode : 'web', 'layout-sync');
     },
-    isReady: () => true,
-    isPlaying: () => false,
     getReport: () => ({ retiredSvgFramePlayer: true, nativeGifRuntime: webGifBadgeRuntime.getReport() }),
 };
 try {
@@ -20708,10 +20629,6 @@ function enforceDomBadgeVisualOnly(reason = "pass69.21") {
     }
     catch { }
 }
-try {
-    webBadgeFramePlayer.restartFromFrame0('initial-web-boot');
-}
-catch { }
 function applyResponsiveHudLayout() {
     const hudRoot = document.querySelector(".hud");
     const { height } = getWebLayoutViewport();
@@ -21998,93 +21915,6 @@ function applyTimeline3DResponsiveLayout() {
     catch { }
 }
 /* #endregion */
-/* #region Badge loader (robust) */
-const DOM_BADGE_PUBLIC_URL = DOM_BADGE_NATIVE_GIF_URL;
-const DOM_BADGE_STATIC_FALLBACK_URL = DOM_BADGE_STATIC_FIRST_FRAME_URL;
-function normalizeBadgeCandidateUrl(candidate) {
-    const raw = String(candidate ?? "").trim();
-    if (!raw)
-        return null;
-    if (/^(data:|blob:|https?:)/i.test(raw))
-        return raw;
-    if (raw.startsWith("./") || raw.startsWith("../"))
-        return raw;
-    if (raw.startsWith("/"))
-        return `.${raw}`;
-    return publicUrl(raw);
-}
-const BADGE_CANDIDATES = Array.from(new Set([
-    DOM_BADGE_PUBLIC_URL,
-    DOM_BADGE_STATIC_FALLBACK_URL,
-].filter((value) => typeof value === "string" && value.length > 0)));
-function resolveImage(url) {
-    return new Promise((resolve) => {
-        let settled = false;
-        const probe = new Image();
-        const done = (value) => {
-            if (settled)
-                return;
-            settled = true;
-            clearTimeout(timeout);
-            probe.onload = null;
-            probe.onerror = null;
-            resolve(value);
-        };
-        const timeout = window.setTimeout(() => done(null), 2800);
-        probe.decoding = "async";
-        probe.loading = "eager";
-        probe.onload = () => done(probe.naturalWidth > 0 && probe.naturalHeight > 0 ? url : null);
-        probe.onerror = () => done(null);
-        probe.src = url;
-    });
-}
-async function pickBadgeSrc() {
-    for (const u of BADGE_CANDIDATES) {
-        const hit = await resolveImage(u);
-        if (hit)
-            return hit;
-    }
-    return null;
-}
-let badgeLoaded = false;
-let badgeLoadPromise = null;
-function ensureBadgeSrcOnce(img) {
-    if (badgeLoaded && (img.currentSrc || img.src))
-        return badgeLoadPromise ?? Promise.resolve();
-    if (badgeLoadPromise)
-        return badgeLoadPromise;
-    img.decoding = "async";
-    img.loading = "eager";
-    img.alt = "Jam OS animated badge";
-    img.dataset.jamosBadgeSource = img.getAttribute("src") || DOM_BADGE_PUBLIC_URL;
-    // Give the browser a real source immediately so the DOM never renders the
-    // broken-image alt text ("System Badge") while the async resolver probes.
-    if (!img.getAttribute("src"))
-        img.src = DOM_BADGE_PUBLIC_URL;
-    img.onerror = () => {
-        const active = img.getAttribute("src") || "";
-        if (active !== DOM_BADGE_STATIC_FALLBACK_URL) {
-            img.dataset.jamosBadgeSource = DOM_BADGE_STATIC_FALLBACK_URL;
-            img.src = DOM_BADGE_STATIC_FALLBACK_URL;
-            return;
-        }
-        img.style.display = "none";
-    };
-    badgeLoadPromise = pickBadgeSrc().then((src) => {
-        const nextSrc = src || DOM_BADGE_PUBLIC_URL;
-        img.dataset.jamosBadgeSource = nextSrc;
-        if (img.getAttribute("src") !== nextSrc)
-            img.src = nextSrc;
-        badgeLoaded = true;
-    }).catch(() => {
-        img.dataset.jamosBadgeSource = DOM_BADGE_PUBLIC_URL;
-        if (!img.getAttribute("src"))
-            img.src = DOM_BADGE_PUBLIC_URL;
-        badgeLoaded = true;
-    });
-    return badgeLoadPromise;
-}
-/* #endregion */
 /* #region Layout, badge style */
 let layout = "rail";
 const badgeParams = {
@@ -22141,29 +21971,13 @@ function applyLockedMobileBadgeStyle() {
     badgeImg.style.display = badgeParams.enabled ? "block" : "none";
 }
 function applyBadgeStyle() {
-    void ensureBadgeSrcOnce(badgeImg);
     try {
         webBadgeFramePlayer.syncOverlayNow();
     }
     catch { }
     enforceDomBadgeVisualOnly("apply-badge-style");
-    // Smooth transitions for size and position.
-    // WEB SVG BADGE FRAME OWNERSHIP RULE:
-    // When the SVG frame-folder player is active, #badge-gif is only a layout
-    // anchor/static fallback. Do not force it back to opacity 1; doing so makes
-    // the visible animation blink/snap to frame 001 while the frame wrapper is
-    // trying to advance. The frame player owns animated visibility.
     badgeImg.style.transition = "width 0.5s cubic-bezier(0.2, 0.8, 0.2, 1), top 0.5s cubic-bezier(0.2, 0.8, 0.2, 1), bottom 0.5s cubic-bezier(0.2, 0.8, 0.2, 1), margin-left 0.5s cubic-bezier(0.2, 0.8, 0.2, 1), transform 0.5s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease, filter 0.35s ease";
-    const svgFrameBadgeOwnsVisual = (() => { try {
-        return webBadgeFramePlayer.isReady?.() && webBadgeFramePlayer.isPlaying?.();
-    }
-    catch {
-        return false;
-    } })();
-    if (!svgFrameBadgeOwnsVisual)
-        badgeImg.style.opacity = "1";
-    else
-        badgeImg.style.opacity = "0";
+    badgeImg.style.opacity = "1";
     badgeImg.style.filter = "blur(0px) drop-shadow(0 0 12px rgba(120,200,255,.65))";
     if (isMobile) {
         applyLockedMobileBadgeStyle();
@@ -22192,10 +22006,7 @@ function applyBadgeStyle() {
     badgeImg.style.maxHeight = "none";
     badgeImg.style.objectFit = "contain";
     badgeImg.style.display = badgeParams.enabled ? "block" : "none";
-    try {
-        webBadgeFramePlayer.syncOverlayNow();
-    }
-    catch { }
+
 }
 /* #endregion */
 /* #region Badge Dock Animation */
@@ -28920,6 +28731,7 @@ class BootVisuals {
         // Force Black Immediately
     }
     fadeOut() {
+        webGifBadgeRuntime.activate("os-entry-bypass");
         this.stopRaf();
         this.clearDetachTimer();
         if (this.overlay) {
@@ -28966,6 +28778,7 @@ class BootVisuals {
         this.beginSequence(false, durationMs);
     }
     start(id) {
+        webGifBadgeRuntime.activate("os-entry");
         this.beginSequence(true, 2000, id);
     }
     cancelForImmersiveXR(reason = "immersive-xr-enter") {
@@ -31136,9 +30949,7 @@ class BootVisuals {
             startRes = 0.01;
         if (this.currentResMult !== startRes) {
             this.currentResMult = startRes;
-            const w = Math.floor(window.innerWidth * this.currentResMult);
-            const h = Math.floor(window.innerHeight * this.currentResMult);
-            composer.setSize(w, h);
+            this.resizeComposer();
         }
         // ★ FIXED: Disable CSS transition during JS animation to prevent fighting
         if (this.hud) {
@@ -31178,6 +30989,12 @@ class BootVisuals {
             scene.fog.density = 0.25;
         bloom.strength = 0;
     }
+    resizeComposer({ width, height } = getWebLayoutViewport()) {
+        composer.setSize(
+            Math.max(1, Math.floor(width * this.currentResMult)),
+            Math.max(1, Math.floor(height * this.currentResMult))
+        );
+    }
     clearBackgroundOverride() {
         if (document.body.style.backgroundColor) {
             document.body.style.backgroundColor = "";
@@ -31197,7 +31014,7 @@ class BootVisuals {
         document.body.classList.remove("booting");
         if (this.currentResMult !== 1.0) {
             this.currentResMult = 1.0;
-            composer.setSize(window.innerWidth, window.innerHeight);
+            this.resizeComposer();
         }
         renderer.toneMappingExposure = this.savedExposure;
         bloom.strength = this.savedBloom;
@@ -31213,7 +31030,8 @@ class BootVisuals {
         // ★ FIXED: Ensure HUD comes in cleaner
         if (this.hud) {
             this.hud.style.bottom = `${getHudBottomPx()}px`;
-            this.hud.style.opacity = "1"; // Force opacity 1
+            this.hud.style.opacity = "1";
+            this.hud.removeAttribute("data-jamos-boot-motion");
             this.hud.style.transition =
                 "bottom 0.8s cubic-bezier(0.22, 1, 0.36, 1), opacity 1s ease";
         }
@@ -31223,6 +31041,8 @@ class BootVisuals {
             titleEl.style.opacity = "1";
         if (this.badge) {
             this.badge.style.opacity = "1";
+            this.badge.removeAttribute("data-jamos-boot-motion");
+            markBootComplete && (this.badge.dataset.jamosBadgeEntry = "ready");
             if (typeof badgeDock !== "undefined")
                 badgeDock.animateToRoute("home", true);
             requestAnimationFrame(() => {
@@ -31305,7 +31125,7 @@ class BootVisuals {
                 const targetRes = resMap[Math.min(3, step)];
                 if (Math.abs(this.currentResMult - targetRes) > 0.01) {
                     this.currentResMult = targetRes;
-                    composer.setSize(window.innerWidth * targetRes, window.innerHeight * targetRes);
+                    this.resizeComposer();
                 }
                 if (this.overlay)
                     this.overlay.style.opacity = String(1.0 - fadeProgress);
@@ -31330,7 +31150,7 @@ class BootVisuals {
                 const newRes = 0.01 + 0.99 * pixelP;
                 if (Math.abs(this.currentResMult - newRes) > 0.02) {
                     this.currentResMult = newRes;
-                    composer.setSize(window.innerWidth * newRes, window.innerHeight * newRes);
+                    this.resizeComposer();
                 }
                 if (this.overlay)
                     this.overlay.style.opacity = String(1.0 - fadeProgress);
@@ -31354,7 +31174,8 @@ class BootVisuals {
         if (this.hud) {
             const moveP = easeOutCubic(effectiveP);
             const currentBottom = lerp(-150, getHudBottomPx(), moveP);
-            this.hud.style.bottom = `${currentBottom.toFixed(1)}px`;
+            this.hud.style.setProperty("--jamos-boot-hud-bottom", `${currentBottom.toFixed(1)}px`);
+            this.hud.dataset.jamosBootMotion ??= "";
             this.hud.style.opacity = String(fadeProgress);
         }
         // ★ UPDATE END
@@ -31363,8 +31184,11 @@ class BootVisuals {
             const badgeP = (p - 0.6) / 0.4;
             const yPos = lerp(20, 0, easeOutCubic(badgeP));
             const scale = lerp(0.9, 1.0, easeOutCubic(badgeP));
-            this.badge.style.opacity = String(badgeP);
-            this.badge.style.transform = `translateX(-50%) translateY(${yPos}px) scale(${scale})`;
+            this.badge.style.setProperty("--jamos-boot-badge-opacity", String(badgeP));
+            this.badge.style.setProperty("--jamos-boot-badge-y", `${yPos}px`);
+            this.badge.style.setProperty("--jamos-boot-badge-scale", String(scale));
+            this.badge.dataset.jamosBootMotion ??= "";
+            this.badge.dataset.jamosBadgeEntry ??= "animating";
         }
         if (p >= 1) {
             this.finish(id);
@@ -41522,7 +41346,9 @@ function applyWebViewportGeometry(snapshot, { covered = false } = {}) {
     const sizeChanged = viewportRendererSize.x !== width || viewportRendererSize.y !== height;
     sizeChanged && renderer.setSize(width, height, false);
     ratioChanged && composer.setPixelRatio(ratio);
-    (sizeChanged || ratioChanged) && composer.setSize(width, height);
+    (sizeChanged || ratioChanged) && (window.bootVis
+        ? window.bootVis.resizeComposer(snapshot)
+        : composer.setSize(width, height));
     invalidateRendererRectCache();
     syncTTSOrbOverlayCanvasBounds(true);
     window.__JAMOS_CANVAS__ = renderer.domElement;
@@ -41546,7 +41372,6 @@ function applyWebViewportGeometry(snapshot, { covered = false } = {}) {
     aboutZenithGroup && (aboutZenithGroup.position.y += aboutZenithRootY - rail.object3d.position.y);
     applyBadgeStyle();
     badgeDock.animateToRoute(route, true);
-    try { webBadgeFramePlayer.syncOverlayNow(); } catch { }
     webSearchCardRail?.syncActivatorAnchor?.();
     webSearchCardRail?.isOpen?.() && webSearchCardRail.syncWorkspaceGeometry();
     covered && isAboutWebLayoutActive() && timelineUI.fitAboutTimelineCards();
@@ -41663,8 +41488,9 @@ window.addEventListener("jamos:boot-sequence-complete", observeViewport("boot-co
 const viewportBoxObserver = typeof ResizeObserver === "function"
     ? new ResizeObserver(observeViewport("canvas-box")) : null;
 viewportBoxObserver?.observe(renderer.domElement);
-// Keep an initial portrait prompt covered until the first genuine valid layout.
-viewportCoordinator.cover = orientationEnforcer.overlay.style.display === "flex" ? "portrait" : "hidden";
+// Take over the first-paint cover in the same task as the first viewport observation.
+viewportCoordinator.cover = document.documentElement.dataset.jamosOrientationCover ?? "hidden";
+window.dispatchEvent(new Event("jamos:viewport-owner-ready"));
 scheduleViewportResize("initial");
 window.addEventListener("media-player-layout", () => {
     if (isAboutWebLayoutActive()) requestWebPresentation();
@@ -43056,7 +42882,9 @@ function get3DTimelineData() {
                     sfx.playSelect();
                     setLayout((layout === "grid") ? "rail" : "grid");
                 };
+                toggleBtn.removeAttribute("disabled");
             }
+            document.documentElement.dataset.jamosEntryHud = "ready";
             try {
                 window.dispatchEvent(new CustomEvent("jamos:main-scene-ready"));
             }

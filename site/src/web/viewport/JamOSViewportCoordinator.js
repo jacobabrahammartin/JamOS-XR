@@ -5,6 +5,7 @@ export const VIEWPORT_PHASE = Object.freeze({
     SETTLING: 'settling',
     COMMITTING: 'committing',
     VALIDATING: 'validating',
+    RECOVERING: 'recovering',
     SUSPENDED: 'suspended',
     FAILED: 'failed',
 });
@@ -71,13 +72,14 @@ export function createViewportSnapshot({
 // #endregion
 
 // #region Single finite transaction scheduler
-// No perpetual polling. Only genuine geometry revisions wake the scheduler;
-// quiet ordinary resizes retain the existing trailing debounce.
+// Ordinary resizes retain their trailing debounce. Only an unresolved,
+// covered handheld transition can request recovery without a browser event.
 const STABLE_SAMPLES = 2;
 const MAX_SETTLE_SAMPLES = 12;
 const MAX_VALIDATION_ATTEMPTS = 3;
 const RESIZE_QUIET_MS = 150;
-const forcedReasons = new Set(['initial', 'pageshow', 'resume', 'immersive-exit', 'boot-complete', 'presentation']);
+const COVERED_RECOVERY_MS = 250;
+const forcedReasons = new Set(['initial', 'pageshow', 'resume', 'immersive-exit', 'boot-complete', 'presentation', 'geometry-recovery']);
 const transitionReasons = new Set(['orientation', 'screen-orientation', 'fullscreen']);
 
 export class JamOSViewportCoordinator {
@@ -138,7 +140,8 @@ export class JamOSViewportCoordinator {
         const action = snapshot.policy === VIEWPORT_POLICY.IMMERSIVE ? 'suspend'
             : snapshot.settledPortrait ? 'block'
             : this.phase === VIEWPORT_PHASE.STABLE && snapshot.key === this.committed?.key && !forcedReasons.has(reason) && !transitionReasons.has(reason) ? 'ignore'
-            : this.phase === VIEWPORT_PHASE.SETTLING && snapshot.key === this.candidate?.key && !forcedReasons.has(reason) && !transitionReasons.has(reason) ? 'ignore'
+            : (this.phase === VIEWPORT_PHASE.SETTLING || this.phase === VIEWPORT_PHASE.RECOVERING)
+                && snapshot.key === this.candidate?.key && !forcedReasons.has(reason) && !transitionReasons.has(reason) ? 'ignore'
             : this.phase === VIEWPORT_PHASE.VALIDATING && snapshot.key === this.candidate?.key && !forcedReasons.has(reason) ? 'ignore'
             : 'settle';
         return ({
@@ -188,7 +191,7 @@ export class JamOSViewportCoordinator {
             replace: () => this.replaceCandidate(next),
             commit: () => this.commit(revision, next),
             confirm: () => this.confirm(revision, next),
-            wait: () => (this.error = 'geometry-not-settled', this.status(next.blocked ? VIEWPORT_PHASE.PORTRAIT_BLOCKED : VIEWPORT_PHASE.FAILED)),
+            wait: () => this.pauseSampling(revision, next),
             continue: () => {
                 this.samples += 1;
                 this.matches = next.ready ? this.matches + 1 : 0;
@@ -223,8 +226,33 @@ export class JamOSViewportCoordinator {
         this.samples = samples;
         this.status(VIEWPORT_PHASE.SETTLING, next.blocked || this.cover !== 'hidden' ? 'restoring' : 'hidden');
         return samples >= MAX_SETTLE_SAMPLES
-            ? (this.error = 'geometry-not-settled', this.status(VIEWPORT_PHASE.FAILED))
+            ? this.pauseSampling(revision, next)
             : this.queueSample(revision);
+    }
+
+    pauseSampling(revision, snapshot) {
+        switch (snapshot.policy === VIEWPORT_POLICY.HANDHELD_LANDSCAPE && this.cover !== 'hidden') {
+            case true:
+                this.status(VIEWPORT_PHASE.RECOVERING, 'restoring');
+                return this.queueCoveredRecovery(revision);
+            default:
+                this.error = 'geometry-not-settled';
+                return this.status(VIEWPORT_PHASE.FAILED);
+        }
+    }
+
+    queueCoveredRecovery(revision) {
+        this.timer = this.setTimer(() => {
+            revision === this.revision && this.checkCoveredRecovery(revision);
+        }, COVERED_RECOVERY_MS);
+    }
+
+    checkCoveredRecovery(revision) {
+        this.timer = null;
+        const snapshot = this.read();
+        const resume = snapshot.policy !== VIEWPORT_POLICY.HANDHELD_LANDSCAPE
+            || snapshot.settledPortrait || snapshot.ready;
+        return resume ? this.notify('geometry-recovery') : this.queueCoveredRecovery(revision);
     }
 
     commit(revision, snapshot) {

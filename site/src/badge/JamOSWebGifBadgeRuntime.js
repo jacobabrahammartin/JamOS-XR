@@ -1,131 +1,115 @@
-function nowMs() {
-    try {
-        return performance.now();
-    }
-    catch {
-        return Date.now();
-    }
-}
+const PRESENTATION = Object.freeze({
+    DEFERRED: 'deferred',
+    BROWSER: 'browser',
+    IMMERSIVE: 'immersive',
+});
+
+const presentationForMode = mode => mode === 'xr-vr' || mode === 'xr-ar'
+    ? PRESENTATION.IMMERSIVE : PRESENTATION.BROWSER;
+
 export class JamOSWebGifBadgeRuntime {
-    animatedGifUrl;
-    staticFirstFrameUrl;
-    clearSrcWhenSuspended;
     element = null;
-    mounted = false;
-    suspended = true;
+    presentation = PRESENTATION.DEFERRED;
     currentMode = 'web';
     lastReason = 'constructed';
     lastMutationAt = 0;
-    resumeToken = 0;
-    constructor(options) {
-        const animatedGifUrl = String(options.animatedGifUrl || '').trim();
-        if (!animatedGifUrl) {
-            throw new Error('[JamOSWebGifBadgeRuntime] animatedGifUrl is required');
+
+    constructor({ animatedGifUrl, staticFirstFrameUrl = null, clearSrcWhenSuspended = true }) {
+        this.animatedGifUrl = String(animatedGifUrl || '').trim();
+        switch (this.animatedGifUrl) {
+            case '':
+                throw new Error('[JamOSWebGifBadgeRuntime] animatedGifUrl is required');
         }
-        this.animatedGifUrl = animatedGifUrl;
-        this.staticFirstFrameUrl = options.staticFirstFrameUrl ? String(options.staticFirstFrameUrl) : null;
-        this.clearSrcWhenSuspended = options.clearSrcWhenSuspended !== false;
+        this.staticFirstFrameUrl = staticFirstFrameUrl;
+        this.clearSrcWhenSuspended = clearSrcWhenSuspended;
     }
+
     mount(img, reason = 'mount') {
         this.element = img;
-        this.mounted = true;
-        this.lastReason = reason;
-        this.lastMutationAt = nowMs();
-        img.decoding = 'async';
-        img.loading = 'eager';
-        img.alt = img.alt || 'Jam OS animated badge';
+        this.record(reason);
         img.dataset.jamosBadgeRuntime = 'native-dom-gif';
         img.dataset.jamosBadgeAnimatedGifUrl = this.animatedGifUrl;
+        img.dataset.jamosBadgeRuntimeState = PRESENTATION.DEFERRED;
         img.style.setProperty('pointer-events', 'none', 'important');
-        this.sync(reason);
+        img.addEventListener('load', this.onLoad);
+        img.addEventListener('error', this.onError);
     }
+
+    activate(reason = 'os-entry') {
+        this.presentation === PRESENTATION.DEFERRED && this.applyPresentation(presentationForMode(this.currentMode), reason);
+    }
+
     setMode(mode, reason = 'set-mode') {
         this.currentMode = mode;
-        this.sync(`${reason}:${mode}`);
+        const next = presentationForMode(mode);
+        this.presentation !== PRESENTATION.DEFERRED && next !== this.presentation
+            && this.applyPresentation(next, `${reason}:${mode}`);
     }
-    resumeForBrowserSurface(reason = 'resume-browser-surface') {
+
+    applyPresentation(presentation, reason) {
+        this.presentation = presentation;
+        this.record(reason);
+        switch (presentation) {
+            case PRESENTATION.BROWSER:
+                this.element.style.display = '';
+                this.element.style.visibility = '';
+                return this.loadSource(this.animatedGifUrl);
+            case PRESENTATION.IMMERSIVE:
+                this.element.style.display = 'none';
+                this.element.dataset.jamosBadgeImage = 'waiting';
+                this.element.dataset.jamosBadgeRuntimeState = 'suspended-for-immersive';
+                return this.clearSrcWhenSuspended || !this.staticFirstFrameUrl
+                    ? this.element.removeAttribute('src')
+                    : this.element.setAttribute('src', this.staticFirstFrameUrl);
+        }
+    }
+
+    loadSource(url) {
         const img = this.element;
-        this.suspended = false;
-        this.lastReason = reason;
-        this.lastMutationAt = nowMs();
-        if (!img)
-            return;
-        this.resumeToken += 1;
-        const token = this.resumeToken;
-        img.dataset.jamosBadgeRuntimeState = 'resuming';
-        img.style.display = '';
-        img.style.visibility = '';
-        img.style.opacity = img.style.opacity || '1';
-        // Force a clean browser-native GIF restart without manually decoding frames.
-        try {
-            img.removeAttribute('src');
-        }
-        catch { }
-        try {
-            requestAnimationFrame(() => {
-                if (token !== this.resumeToken || this.suspended || this.element !== img)
-                    return;
-                img.src = this.animatedGifUrl;
-                img.dataset.jamosBadgeSource = this.animatedGifUrl;
-                img.dataset.jamosBadgeRuntimeState = 'native-gif-playing';
-                this.lastMutationAt = nowMs();
-            });
-        }
-        catch {
-            img.src = this.animatedGifUrl;
-            img.dataset.jamosBadgeSource = this.animatedGifUrl;
-            img.dataset.jamosBadgeRuntimeState = 'native-gif-playing';
-        }
+        img.dataset.jamosBadgeImage = 'waiting';
+        img.dataset.jamosBadgeSource = url;
+        img.dataset.jamosBadgeRuntimeState = 'loading';
+        img.setAttribute('src', url);
     }
-    suspendForImmersive(reason = 'suspend-immersive') {
+
+    onLoad = () => {
         const img = this.element;
-        this.suspended = true;
-        this.resumeToken += 1;
+        this.presentation === PRESENTATION.BROWSER && img.complete && img.naturalWidth > 0
+            && this.setImageState('ready', img.getAttribute('src') === this.animatedGifUrl ? 'native-gif-playing' : 'static-fallback');
+    };
+
+    onError = () => {
+        const img = this.element;
+        const active = this.presentation === PRESENTATION.BROWSER && img.complete && img.naturalWidth === 0;
+        const fallback = img.getAttribute('src') === this.animatedGifUrl && this.staticFirstFrameUrl
+            && this.staticFirstFrameUrl !== this.animatedGifUrl;
+        return active && (fallback ? this.loadSource(this.staticFirstFrameUrl) : this.setImageState('failed', 'image-unavailable'));
+    };
+
+    setImageState(state, runtimeState) {
+        this.element.dataset.jamosBadgeImage = state;
+        this.element.dataset.jamosBadgeRuntimeState = runtimeState;
+    }
+
+    record(reason) {
         this.lastReason = reason;
-        this.lastMutationAt = nowMs();
-        if (!img)
-            return;
-        img.dataset.jamosBadgeRuntimeState = 'suspended-for-immersive';
-        if (this.clearSrcWhenSuspended) {
-            try {
-                img.removeAttribute('src');
-            }
-            catch { }
-            try {
-                img.src = '';
-            }
-            catch { }
-        }
-        else if (this.staticFirstFrameUrl) {
-            try {
-                img.src = this.staticFirstFrameUrl;
-            }
-            catch { }
-            img.dataset.jamosBadgeSource = this.staticFirstFrameUrl;
-        }
-        img.style.display = 'none';
+        this.lastMutationAt = performance.now();
     }
-    sync(reason = 'sync') {
-        if (this.currentMode === 'xr-vr' || this.currentMode === 'xr-ar') {
-            this.suspendForImmersive(reason);
-        }
-        else {
-            this.resumeForBrowserSurface(reason);
-        }
-    }
+
     getReport() {
         const img = this.element;
-        const src = img?.getAttribute('src') || '';
         return {
-            mounted: this.mounted,
-            suspended: this.suspended,
+            mounted: img !== null,
+            suspended: this.presentation !== PRESENTATION.BROWSER,
             currentMode: this.currentMode,
-            hasElement: !!img,
-            hasAnimatedSrc: !!src && src === this.animatedGifUrl,
-            display: img?.style?.display ?? null,
-            visibility: img?.style?.visibility ?? null,
+            hasElement: img !== null,
+            hasAnimatedSrc: img?.getAttribute('src') === this.animatedGifUrl,
+            display: img?.style.display ?? null,
+            visibility: img?.style.visibility ?? null,
             lastReason: this.lastReason,
             lastMutationAt: this.lastMutationAt,
+            presentation: this.presentation,
+            image: img?.dataset.jamosBadgeImage ?? null,
         };
     }
 }

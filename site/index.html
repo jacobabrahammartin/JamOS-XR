@@ -6,15 +6,74 @@
     <meta name="color-scheme" content="dark light" />
     <meta name="theme-color" content="#000000" />
     <title>jamOS • Three.js Edition</title>
-    <link rel="stylesheet" href="./assets/index.css?v=viewport-16" />
-    <link rel="stylesheet" href="./assets/web/search-card-rail.css?v=workspace-12" />
-    <link rel="stylesheet" href="./assets/web/fullscreen-control.css?v=spatial-search-9.3" />
-    <link rel="stylesheet" href="./assets/web/about-zenith.css?v=about-zenith-14" />
-    <style id="hud-custom-styles"></style>
+    <!-- #region First paint and boot presentation -->
     <style>
       html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; }
       #app { display: block; width: 100%; height: 100%; }
+      #orientation-lock {
+        position: fixed; inset: 0; z-index: 2147483646;
+        background: #050b14; color: #bff0ff;
+        display: none; flex-direction: column;
+        align-items: center; justify-content: center;
+        text-align: center; padding: 20px;
+        font-family: ui-sans-serif, system-ui, sans-serif;
+        pointer-events: auto; box-sizing: border-box;
+      }
+      html[data-jamos-orientation-cover="portrait"] #orientation-lock,
+      html[data-jamos-orientation-cover="restoring"] #orientation-lock { display: flex; }
+      html[data-jamos-orientation-cover="restoring"] #orientation-lock .orientation-portrait,
+      html:not([data-jamos-orientation-cover="restoring"]) #orientation-lock .orientation-restoring { display: none; }
+      #orientation-lock svg { margin-bottom: 20px; animation: rotatePhone 2s infinite ease-in-out; }
+      #orientation-lock h2 { margin: 0 0 10px; font-weight: 700; font-size: 22px; text-shadow: 0 0 15px rgba(120,200,255,.5); }
+      #orientation-lock p { margin: 0; font-size: 14px; opacity: .8; max-width: 300px; }
+      @keyframes rotatePhone {
+        0%, 100% { transform: rotate(0deg); }
+        50% { transform: rotate(-90deg); }
+      }
+      @media (prefers-reduced-motion: reduce) { #orientation-lock svg { animation: none; } }
+      html:not([data-jamos-entry-hud="ready"]) :is(#main-hud, #main-hud *),
+      #badge-gif:not([data-jamos-badge-entry]),
+      #badge-gif:not([data-jamos-badge-image="ready"]) {
+        visibility: hidden !important;
+        pointer-events: none !important;
+      }
+      #main-hud[data-jamos-boot-motion] { bottom: var(--jamos-boot-hud-bottom) !important; }
+      #badge-gif[data-jamos-boot-motion] {
+        opacity: var(--jamos-boot-badge-opacity) !important;
+        transform: translateX(-50%) translateY(var(--jamos-boot-badge-y)) scale(var(--jamos-boot-badge-scale)) !important;
+      }
     </style>
+    <script>
+      (() => {
+        const root = document.documentElement;
+        const ua = navigator.userAgent;
+        const handheld = !/\bOculusBrowser\b/i.test(ua) && (
+          /Android|iPhone|iPod|Mobile/i.test(ua)
+          || (navigator.maxTouchPoints > 0 && matchMedia("(pointer: coarse)").matches
+            && (Math.min(screen.width, screen.height) < 800 || Math.min(innerWidth, innerHeight) < 700))
+        );
+        const orientation = screen.orientation;
+        const cssPortrait = matchMedia("(orientation: portrait)");
+        const listeners = new AbortController();
+        const options = { passive: true, signal: listeners.signal };
+        const update = () => {
+          const native = orientation?.type?.split("-")[0]
+            ?? (Number.isFinite(window.orientation) ? Math.abs(window.orientation) % 180 === 90 ? "landscape" : "portrait" : "");
+          const previous = root.dataset.jamosOrientationCover;
+          const cover = native === "portrait" || cssPortrait.matches ? "portrait" : previous && "restoring";
+          cover && previous !== cover && (root.dataset.jamosOrientationCover = cover);
+        };
+        handheld && (() => {
+          update();
+          window.addEventListener("resize", update, options);
+          window.addEventListener("orientationchange", update, options);
+          orientation?.addEventListener("change", update, options);
+          cssPortrait.addEventListener?.("change", update, options);
+          window.addEventListener("jamos:viewport-owner-ready", () => listeners.abort(), { once: true });
+        })();
+      })();
+    </script>
+    <!-- #endregion First paint and boot presentation -->
     <!-- #region Web utility controls: post-entry presentation gate -->
     <style id="jamos-entry-utility-gate">
       html:not([data-jamos-entry-utilities="ready"]) :is(#a11y-btn, #ops-btn) {
@@ -74,22 +133,38 @@
       }
     }
     </script>
+    <link rel="stylesheet" href="./assets/index.css?v=viewport-16" />
+    <link rel="stylesheet" href="./assets/web/search-card-rail.css?v=workspace-12" />
+    <link rel="stylesheet" href="./assets/web/fullscreen-control.css?v=spatial-search-9.3" />
+    <link rel="stylesheet" href="./assets/web/about-zenith.css?v=about-zenith-14" />
+    <style id="hud-custom-styles"></style>
   </head>
   <body style="background-color:#000 !important;">
+    <div id="orientation-lock" role="status" aria-live="polite">
+      <svg aria-hidden="true" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+        <path d="M5 3v18"></path>
+        <path d="M19 21v-2"></path>
+      </svg>
+      <h2 class="orientation-portrait">Please Rotate Device</h2>
+      <p class="orientation-portrait">This experience is designed for Landscape orientation.</p>
+      <h2 class="orientation-restoring">Restoring landscape</h2>
+      <p class="orientation-restoring">Synchronizing the JamOS viewport.</p>
+    </div>
     <canvas id="app"></canvas>
     <canvas id="cursor-canvas"></canvas>
     <div id="custom-cursor"></div>
     <div id="ui-root">
       <div id="black-curtain" aria-hidden="true"></div>
       <div class="hud" id="main-hud">
-        <button id="layout-toggle" type="button" aria-label="Toggle layout"></button>
+        <button id="layout-toggle" type="button" aria-label="Toggle layout" disabled></button>
       </div>
       <div id="boot-interaction-target"></div>
       <button id="ops-btn" type="button" aria-label="Open options"></button>
       <button id="a11y-btn" type="button" aria-label="Accessibility options"></button>
       <div id="ops-banner" role="status" aria-live="polite"></div>
       <div id="help-overlay" aria-hidden="true"></div>
-      <img id="badge-gif" alt="System Badge" />
+      <img id="badge-gif" alt="System Badge" decoding="async" />
       <div id="ui-non-mirror-root" style="display: contents;">
         <div id="gui-host"></div>
       </div>
@@ -97,7 +172,7 @@
     </div>
     <script src="./projects_subdirs/project-registry.js"></script>
     <script type="module" src="./src/web/fullscreen/JamOSFullscreenController.js?v=spatial-search-9.3"></script>
-    <script type="module" src="./src/main.js?v=boot-viewport-20"></script>
+    <script type="module" src="./src/main.js?v=boot-viewport-21"></script>
     <noscript>
       <style>body { font: 14px ui-sans-serif, system-ui; color: #cfeaff; background: #07101b; padding: 24px; }</style>
       <p>This site requires JavaScript to run the 3D experience.</p>
