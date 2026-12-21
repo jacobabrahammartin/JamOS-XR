@@ -276,7 +276,7 @@ const anchorAdapter = main.slice(main.indexOf('function commitWebCardAnchor('),m
 const sourceHarness = mode => {
     const order = [], scrollState={targetRow:2,targetWorldY:-5,currentWorldY:-7};
     const rail={object3d:{position:{y:-7}},getZenithExpandedIndex:()=>-1,setGridOffsetY(){}};
-    const ctx=vm.createContext({order,scrollState,rail,layout:mode,route:'about',isMobile:true,
+    const ctx=vm.createContext({document:{documentElement:{dataset:{}}}, VIEWPORT_POLICY:S, isPortraitWebViewport:()=>false, order,scrollState,rail,layout:mode,route:'about',isMobile:true,
         isAboutWebLayoutActive:()=>true,applyXRBrowserWebViewportStability:()=>order.push('surface'),
         invalidateRendererRectCache:()=>{},_cachedMp3SlidePx:0,_cachedPlaylistSlidePx:0,_cachedLayoutSlidePx:0,_cachedBackSlidePx:0,
         camera:{aspect:0,updateProjectionMatrix(){order.push('camera')}},xrReferenceCamera:{updateProjectionMatrix(){}},

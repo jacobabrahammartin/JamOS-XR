@@ -1,0 +1,41 @@
+/* #region Handheld portrait chrome — no landscape/desktop/XR selector matches */
+html[data-jamos-web-orientation="portrait"] {
+  --jamos-portrait-top: max(8px, env(safe-area-inset-top));
+  --jamos-portrait-utility-height: 44px;
+  --jamos-portrait-audio-top: calc(var(--jamos-portrait-top) + 48px);
+  --jamos-portrait-title-top: calc(var(--jamos-portrait-top) + 103px);
+}
+html[data-jamos-web-orientation="portrait"] :is(#a11y-btn,#ops-btn) {
+  top: var(--jamos-portrait-top) !important;
+  min-height: var(--jamos-portrait-utility-height);
+  width: calc(50vw - 16px); max-width: 240px;
+  box-sizing: border-box; font-size: clamp(10px, 3vw, 13px) !important;
+  padding-inline: 6px !important; white-space: normal; line-height: 1.2;
+}
+html[data-jamos-web-orientation="portrait"] #a11y-btn { left: max(10px,env(safe-area-inset-left)) !important; }
+html[data-jamos-web-orientation="portrait"] #ops-btn { right: max(10px,env(safe-area-inset-right)) !important; }
+html[data-jamos-web-orientation="portrait"] #media-player-root {
+  max-width: calc(100vw - 24px);
+}
+html[data-jamos-web-orientation="portrait"] #media-player-root[data-jamos-player-entered] {
+  top: var(--jamos-portrait-audio-top) !important;
+}
+html[data-jamos-web-orientation="portrait"] .mp-full-controls {
+  max-width: calc(100vw - 24px); box-sizing: border-box;
+  gap: 6px !important; padding-inline: 8px !important;
+}
+html[data-jamos-web-orientation="portrait"] .mp-full-controls > div {
+  min-width: 0 !important; flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis;
+}
+html[data-jamos-web-orientation="portrait"] #playlist-ui-root {
+  max-width: calc(100vw - 24px); box-sizing: border-box;
+}
+html[data-jamos-web-orientation="portrait"] .pl-list-container { max-height: 40dvh !important; overflow-y: auto; }
+html[data-jamos-web-orientation="portrait"] body:not(.booting) .title:not([data-jamos-welcome-header]) {
+  top: var(--jamos-portrait-title-top) !important;
+  max-width: 90vw !important; width: 90vw !important;
+}
+html[data-jamos-web-orientation="portrait"] .boot-login-ui .boot-bios-enter { min-height: 44px; }
+html[data-jamos-web-orientation="portrait"] .boot-login-ui .boot-controls-wrap { width: 84vw; }
+html[data-jamos-web-orientation="portrait"] .boot-login-ui .boot-btn { min-height: 44px; }
+/* #endregion */

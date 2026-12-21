@@ -9,6 +9,7 @@
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="apple-touch-icon" href="./assets/web/pwa/icon-192.png" />
     <link rel="stylesheet" href="./assets/web/pwa-install.css" />
+    <link rel="stylesheet" href="./assets/web/portrait.css?v=portrait-1" />
     <script type="module" src="./src/web/pwa/JamOSPwaLaunch.js"></script>
     <!-- #region First paint and boot presentation -->
     <style>
@@ -47,36 +48,8 @@
         transform: translateX(-50%) translateY(var(--jamos-boot-badge-y)) scale(var(--jamos-boot-badge-scale)) !important;
       }
     </style>
-    <script>
-      (() => {
-        const root = document.documentElement;
-        const ua = navigator.userAgent;
-        const handheld = !/\bOculusBrowser\b/i.test(ua) && (
-          /Android|iPhone|iPod|Mobile/i.test(ua)
-          || (navigator.maxTouchPoints > 0 && matchMedia("(pointer: coarse)").matches
-            && (Math.min(screen.width, screen.height) < 800 || Math.min(innerWidth, innerHeight) < 700))
-        );
-        const orientation = screen.orientation;
-        const cssPortrait = matchMedia("(orientation: portrait)");
-        const listeners = new AbortController();
-        const options = { passive: true, signal: listeners.signal };
-        const update = () => {
-          const native = orientation?.type?.split("-")[0]
-            ?? (Number.isFinite(window.orientation) ? Math.abs(window.orientation) % 180 === 90 ? "landscape" : "portrait" : "");
-          const previous = root.dataset.jamosOrientationCover;
-          const cover = native === "portrait" || cssPortrait.matches ? "portrait" : previous && "restoring";
-          cover && previous !== cover && (root.dataset.jamosOrientationCover = cover);
-        };
-        handheld && (() => {
-          update();
-          window.addEventListener("resize", update, options);
-          window.addEventListener("orientationchange", update, options);
-          orientation?.addEventListener("change", update, options);
-          cssPortrait.addEventListener?.("change", update, options);
-          window.addEventListener("jamos:viewport-owner-ready", () => listeners.abort(), { once: true });
-        })();
-      })();
-    </script>
+    <!-- Both handheld orientations are supported by the viewport coordinator.
+         Do not paint a speculative rotation cover before the live device authority runs. -->
     <!-- #endregion First paint and boot presentation -->
     <!-- #region Web utility controls: post-entry presentation gate -->
     <style id="jamos-entry-utility-gate">
@@ -107,7 +80,8 @@
               && visual.visibility === "visible"
               && Number(visual.opacity) > 0;
 
-            canReveal && control.animate(
+            control.getAnimations?.().filter(animation => animation.id === "jamos-utility-entry").forEach(animation => animation.cancel());
+            if (canReveal) control.animate(
               [
                 { opacity: 0, filter: "blur(12px)" },
                 { opacity: Number(visual.opacity), filter: visual.filter }
@@ -117,13 +91,16 @@
                 easing: "cubic-bezier(0.22, 1, 0.36, 1)",
                 fill: "none"
               }
-            );
+            ).id = "jamos-utility-entry";
           });
         };
 
         // Registered before the main ES module so fast boot paths cannot miss it.
         // Once released, route changes and XR handoffs cannot replay this reveal.
         window.addEventListener("jamos:boot-sequence-complete", reveal, { once: true });
+        window.addEventListener("jamos:utility-entry-replay", () => {
+          root.dataset.jamosEntryUtilities === "ready" && reveal();
+        });
       })();
     </script>
     <!-- #endregion Web utility controls -->
@@ -176,7 +153,7 @@
     </div>
     <script src="./projects_subdirs/project-registry.js"></script>
     <script type="module" src="./src/web/fullscreen/JamOSFullscreenController.js?v=spatial-search-9.3"></script>
-    <script type="module" src="./src/main.js?v=pwa-install-1"></script>
+    <script type="module" src="./src/main.js?v=portrait-1"></script>
     <noscript>
       <style>body { font: 14px ui-sans-serif, system-ui; color: #cfeaff; background: #07101b; padding: 24px; }</style>
       <p>This site requires JavaScript to run the 3D experience.</p>

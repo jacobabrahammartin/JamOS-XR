@@ -1,0 +1,126 @@
+{
+  "schema": 1,
+  "sourceRepository": "jacobabrahammartin/JamOS-XR",
+  "sourceCommit": "7d084611798d084a0a694c4438c103a5dc5ca693",
+  "composition": [
+    {
+      "text": "HELLO AND",
+      "source": {
+        "left": 160,
+        "top": 2968,
+        "width": 2856,
+        "height": 368
+      },
+      "destination": {
+        "left": 108,
+        "top": 32
+      }
+    },
+    {
+      "text": "WELCOME TO",
+      "source": {
+        "left": 3098,
+        "top": 2968,
+        "width": 3008,
+        "height": 368
+      },
+      "destination": {
+        "left": 32,
+        "top": 496
+      }
+    }
+  ],
+  "canvas": {
+    "width": 3072,
+    "height": 896
+  },
+  "integration": "Assets only. No repository changes. Portrait selection/layout integration and on-device acceptance are pending.",
+  "layers": [
+    {
+      "part": "border",
+      "originalFile": "site/textures/hello_and_welcome_to_border_stroke_matched.png",
+      "source": {
+        "width": 6250,
+        "height": 6250,
+        "sha256": "28cc85f814e43d722ed43f2d4ac3b9c1ed2744de440f66754f32f53a268864f5"
+      },
+      "sourcePixelsPreserved": 1187302,
+      "exactNativePixelCopy": true,
+      "nativeReflowSha256": "dc9c12cc6b33d4e0a2a0f5de8d0073f7938ba10dda77c04294858d3caf412a20",
+      "startDegree": 0,
+      "arcLength": 285,
+      "tiers": [
+        {
+          "file": "hello-border-portrait-high.png",
+          "name": "high",
+          "width": 3072,
+          "height": 896,
+          "bytes": 942295,
+          "sha256": "3c76f2c0ae8ce5a0675ee6e4c29da17aeb4758e73f3179967c2e579b768e5ee7",
+          "coverage": 1140215
+        },
+        {
+          "file": "hello-border-portrait-mobile.png",
+          "name": "mobile",
+          "width": 1536,
+          "height": 448,
+          "bytes": 315996,
+          "sha256": "42ebc8ab8db02a837f34cb944782bb7c59bf17646c1214f6852c2e373daa7ee3",
+          "coverage": 285172
+        },
+        {
+          "file": "hello-border-portrait-fallback.png",
+          "name": "fallback",
+          "width": 768,
+          "height": 224,
+          "bytes": 101308,
+          "sha256": "ee89bc482211cca4bd47d99d50e31be8752f41236ee72dbf2df71b122f20104b",
+          "coverage": 71514
+        }
+      ]
+    },
+    {
+      "part": "fill",
+      "originalFile": "site/textures/hello_and_welcome_to_inner_fill_matched.png",
+      "source": {
+        "width": 6250,
+        "height": 6250,
+        "sha256": "6d55fd408f1bbef3fc5dee3d31b67714d80acef773239c276a88b7e3b755f94d"
+      },
+      "sourcePixelsPreserved": 810908,
+      "exactNativePixelCopy": true,
+      "nativeReflowSha256": "a8ff3a2691d2e77df23d82ae7c7f7e2166fa251974f1035ead54d21a516bd015",
+      "startDegree": 0,
+      "arcLength": 298,
+      "tiers": [
+        {
+          "file": "hello-fill-portrait-high.png",
+          "name": "high",
+          "width": 3072,
+          "height": 896,
+          "bytes": 648307,
+          "sha256": "884a5e34ebb770cd38825063c14a949d88c225d51cd51c8512e6a4442d431bb7",
+          "coverage": 785798
+        },
+        {
+          "file": "hello-fill-portrait-mobile.png",
+          "name": "mobile",
+          "width": 1536,
+          "height": 448,
+          "bytes": 215975,
+          "sha256": "212c9904034547c271d8cd0a62fa75351b2186a964d134b0821413dafe041269",
+          "coverage": 196547
+        },
+        {
+          "file": "hello-fill-portrait-fallback.png",
+          "name": "fallback",
+          "width": 768,
+          "height": 224,
+          "bytes": 70422,
+          "sha256": "3b4a286d22e1a87fa38b5649b9d860a63ea83a222d32b4a3c1ac4358bb201768",
+          "coverage": 48935
+        }
+      ]
+    }
+  ]
+}

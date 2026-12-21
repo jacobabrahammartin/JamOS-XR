@@ -40,5 +40,5 @@ assert(main.includes('titleEl.dataset.jamosWelcomeHeader = "active"'));
 assert(main.includes('delete titleEl.dataset.jamosWelcomeHeader'));
 assert(main.includes('titleEl.style.removeProperty("--jamos-welcome-title-top")'));
 assert(main.includes('alignWelcomeHeader(layout, handheld, viewport);'));
-assert(main.includes('welcomeHeaderAspect = (bounds.width * border.w) / (bounds.height * border.h)'));
+assert(main.includes('welcomeAspects.hello = (bounds.width * border.w) / (bounds.height * border.h)'));
 console.log("PASS: 21 registered header configurations, preserved aspect and dimensions, safe title spacing, scoped boot ownership.");

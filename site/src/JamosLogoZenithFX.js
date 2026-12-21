@@ -8,7 +8,7 @@
   - Smart Loop: Renders only when animating (sleeps during idle waits).
 ──────────────────────────────────────────────────────────────────────────────*/
 import * as THREE from "three";
-import { loadPreparedWelcomeWordmark } from "./WelcomeWordmarkAssets.js?v=welcome-111";
+import { loadPreparedWelcomeWordmark } from "./WelcomeWordmarkAssets.js?v=portrait-1";
 // #endregion
 // #region --- Small Utils ---
 function clamp01(x) {

@@ -4,7 +4,7 @@ import * as THREE from "three";
 const BASE = new URL("../textures/welcome-v111/", import.meta.url);
 const prepared = new Map();
 const paths = (kind, tier) => ["border", "fill"].map(part =>
-    new URL(`${kind}-${part}-${tier}.png`, BASE).href);
+    new URL(kind === "hello-portrait" ? `hello-${part}-portrait-${tier}.png` : `${kind}-${part}-${tier}.png`, BASE).href);
 
 async function decode(url) {
     const response = await fetch(url, { cache: "force-cache" });
@@ -123,7 +123,9 @@ function uploadMap(renderer, map) {
     }
 }
 export async function loadPreparedWelcomeWordmark(renderer, kind, requestedTier) {
-    const tier = requestedTier === "desktop" && renderer.capabilities.maxTextureSize < 4096 ? "mobile" : requestedTier;
+    const limit = renderer.capabilities.maxTextureSize;
+    const tier = kind === "hello-portrait" && limit < 1536 ? "fallback"
+        : requestedTier === "desktop" && limit < 4096 ? "mobile" : requestedTier;
     const maps = await prepareWelcomeWordmark(kind, tier);
     const uploaded = [];
     try {
@@ -132,6 +134,7 @@ export async function loadPreparedWelcomeWordmark(renderer, kind, requestedTier)
     } catch (error) {
         uploaded.forEach(map => map.tex.dispose());
         if (tier === "desktop") return loadPreparedWelcomeWordmark(renderer, kind, "mobile");
+        if (kind === "hello-portrait" && tier === "mobile") return loadPreparedWelcomeWordmark(renderer, kind, "fallback");
         throw error;
     }
 }

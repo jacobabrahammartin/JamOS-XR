@@ -12,6 +12,7 @@
 Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬*/
 // #region Imports
 import * as THREE from "three";
+import { resolvePortraitRailY, resolvePortraitVisibility } from "./web/portrait/JamOSPortraitLayout.js?v=portrait-1";
 import { createAndAttachJamosDock } from './JamosDock.js';
 import { JamOSFolder } from './JamOSFolder.js';
 import { resolveProjectOverlayLayout } from './projects/ProjectOverlayLayoutResolver.js';
@@ -648,6 +649,9 @@ export class CardRail {
     _aboutZenithContourCache = null;
     // #endregion
     gridCols;
+    _authoredGridCols;
+    _portraitProfile = null;
+    _portraitRoute = "";
     gridGapX;
     gridGapY;
     gridScale;
@@ -934,7 +938,7 @@ export class CardRail {
         this.#opts = { ...DEFAULTS, ...options };
         this._zenithGlassMode = this.#normalizeZenithGlassMode(this.#opts.zenithGlassMode);
         this.#syncZenithGlassModeLifecycle();
-        this.gridCols = this.#opts.gridCols;
+        this.gridCols = this._authoredGridCols = this.#opts.gridCols;
         this.gridGapX = this.#opts.gridGapX;
         this.gridGapY = this.#opts.gridGapY;
         this.gridScale = this.#opts.gridScale;
@@ -1092,7 +1096,7 @@ export class CardRail {
         if (this._runtimeMode === next)
             return;
         this._runtimeMode = next;
-        if (next !== "web") this.setAboutWebPresentationFactor(1);
+        if (next !== "web") { this.setAboutWebPresentationFactor(1); this.setPortraitProfile(null); }
         next !== "web" && this.setAboutZenithProfile(null);
         this._cachedTouchLike = null;
         this._cachedTouchLikeTs = -1;
@@ -1262,6 +1266,7 @@ export class CardRail {
         return Math.max(legacyStride, this.gridGapX * factor);
     }
     getGridStrideY() {
+        if (this._portraitProfile) return this._portraitProfile.gridStride;
         const o = this.#opts;
         const minStrideY = (o.cardHeight * o.frameScaleY) + 0.55;
         return Math.max(this.gridGapY, minStrideY);
@@ -1590,7 +1595,30 @@ export class CardRail {
             }
         }
     }
-    setGridOptions(cols, gapX, gapY, scale) { this.gridCols = Math.max(1, Math.floor(cols)); this.gridGapX = gapX; this.gridGapY = gapY; this.gridScale = scale; }
+    setGridOptions(cols, gapX, gapY, scale) {
+        this._authoredGridCols = Math.max(1, Math.floor(cols));
+        this.gridCols = this._portraitProfile ? 1 : this._authoredGridCols;
+        this.gridGapX = gapX; this.gridGapY = gapY; this.gridScale = scale;
+    }
+    // #region Portrait-only target geometry. No persisted authored setting changes.
+    setPortraitProfile(profile, route = "") {
+        const focus = this.getFocusedIndex();
+        const next = this._runtimeMode === "web" ? profile : null;
+        const changed = Boolean(this._portraitProfile) !== Boolean(next);
+        this._portraitProfile = next;
+        this._portraitRoute = next ? route : "";
+        this.gridCols = next ? 1 : this._authoredGridCols;
+        changed && this.layout === "grid" && this.setGridFocusIndex(focus);
+        return changed;
+    }
+    getPortraitProfile() { return this._portraitProfile; }
+    // Retarget existing damped card transforms from the actual world position.
+    rebasePresentationRootY(rootY) {
+        const delta = this.object3d.position.y - rootY;
+        this.#cards.forEach(card => { card.group.position.y += delta; });
+        this.object3d.position.y = rootY;
+    }
+    // #endregion
     setGridZStep(v) { this.gridZStep = v; }
     setGridOffsetY(v) { this.gridYOffset = v; }
     setSpacing(v) { this.#opts.spacing = v; }
@@ -4436,7 +4464,7 @@ export class CardRail {
         }
         else {
             const dist = Math.abs(i - this.index);
-            isVisible = dist < 4.0;
+            isVisible = this._portraitProfile ? resolvePortraitVisibility(dist, this.#cards.length, this._portraitRoute) : dist < 4.0;
             isNear = dist < 2.5;
             isVeryNear = dist < 1.5;
             if (isHovered) {
@@ -4533,6 +4561,14 @@ export class CardRail {
             const baseAlpha = 1.0 - clamp01(o.alphaFalloff * absT);
             const dimK = isHovered ? 1.0 : (1.0 - o.spotDim);
             target.opacity = clamp01(baseAlpha * dimK);
+            const portrait = this._portraitProfile;
+            if (portrait) {
+                target.x = 0;
+                target.y = resolvePortraitRailY(portrait, t, target.z, o.spacing);
+                target.ry = 0;
+                target.scale = Math.max(.45, sc) * portrait.factor;
+                target.opacity = Math.max(.26, target.opacity);
+            }
         }
         else if (this.layout === "counterpie") {
             const centerIdx = THREE.MathUtils.clamp(Math.round(this.index), 0, Math.max(0, this.#cards.length - 1));
@@ -4550,7 +4586,7 @@ export class CardRail {
             const row = Math.floor(i / this.gridCols);
             // The stride is resolved once for this grid update. Y spacing,
             // row paging, and the authored scale remain unchanged.
-            const sc = this.gridScale * o.scale * this.getAboutWebPresentationFactor();
+            const sc = this.gridScale * o.scale * (this._portraitProfile?.factor ?? this.getAboutWebPresentationFactor());
             const strideX = gridStrideX;
             const strideY = this.getGridStrideY();
             // Center partial final rows (e.g. a single trailing "More" card) so they don't
@@ -4566,7 +4602,11 @@ export class CardRail {
             }
             target.x = (col - (colsInThisRow - 1) * 0.5) * strideX;
             target.y = this.gridYOffset - row * strideY;
-            target.z = -row * this.gridZStep;
+            // Previously visited rows slide beyond the header instead of
+            // painting through the fixed utility chrome while paging.
+            this._portraitProfile && row < this._gridFocusRow &&
+                (target.y += this._portraitProfile.top / this._portraitProfile.pixelsPerUnit);
+            target.z = this._portraitProfile ? 0 : -row * this.gridZStep;
             target.ry = 0;
             target.scale = sc;
             const dimK = isHovered ? 1.0 : (1.0 - o.spotDim);
@@ -4602,7 +4642,9 @@ export class CardRail {
                     const sign = (this.layout === "counterpie")
                         ? (Math.sign(this.#counterPieSignedDelta(i, Math.round(this.index))) || 1)
                         : ((i >= Math.round(this.index)) ? 1 : -1);
-                    g.position.set(target.x + sign * 1.25, target.y, target.z - 1.25);
+                    this._portraitProfile
+                        ? g.position.set(target.x, target.y + sign * .40, target.z - 1.25)
+                        : g.position.set(target.x + sign * 1.25, target.y, target.z - 1.25);
                 }
                 g.scale.setScalar(Math.max(0.05, target.scale * 0.18));
                 try {
@@ -4612,13 +4654,21 @@ export class CardRail {
             }
         }
         // Apply Rail Transforms
-        const speed = (this.layout === "grid") ? 14.0 : (this.layout === "counterpie" ? 6.25 : 3.5);
+        const speed = this._portraitProfile ? 8.0 : (this.layout === "grid") ? 14.0 : (this.layout === "counterpie" ? 6.25 : 3.5);
         // Note: We use damp for positions to keep scroll buttery smooth
         g.position.x = damp(g.position.x, target.x, speed, dt);
         g.position.y = damp(g.position.y, target.y, speed, dt);
         g.position.z = damp(g.position.z, target.z, speed, dt);
         g.rotation.set(0, damp(g.rotation.y, target.ry, speed, dt), 0);
         g.scale.setScalar(damp(g.scale.x, target.scale, speed, dt));
+        // Morph the holographic frame, not the media or lettering. Never
+        // rebuild shared plane geometry or stretch the video aspect ratio.
+        const frameY = this._portraitProfile?.frameY ?? 1;
+        if (c.plane.scale.y !== frameY) {
+            const liveFrameY = damp(c.plane.scale.y, frameY, speed, dt);
+            c.plane.scale.y = Math.abs(liveFrameY - frameY) < .0001 ? frameY : liveFrameY;
+            c.depthOccluder && (c.depthOccluder.scale.y = c.plane.scale.y);
+        }
         // The outgoing silhouette remains owned until the live transform has
         // converged on the browsing pose; no second animation or timer.
         this._aboutZenithMaskIndex === i && zenithTarget === 0 &&
@@ -6217,13 +6267,14 @@ export class CardRail {
         const railMode = this.layout === "rail";
         const row = Math.floor(index / this.gridCols);
         const expectedY = railMode ? 0 : this.gridYOffset - row * this.getGridStrideY();
-        const expectedZ = railMode ? 0 : -row * this.gridZStep;
+        const expectedZ = railMode || this._portraitProfile ? 0 : -row * this.gridZStep;
         const expectedScale = (railMode ? Math.max(0.45, this.#opts.scale) : this.gridScale * this.#opts.scale)
-            * this.getAboutWebPresentationFactor();
+            * (this._portraitProfile?.factor ?? this.getAboutWebPresentationFactor());
         const zenith = this.isZenithExpanded() || (group?.userData?.__zenithT ?? 0) > .001;
         const focusAtRest = !railMode || (Math.abs(this.index - index) < .015 && Math.abs(this.targetIndex - index) < .015);
         const poseAtRest = group && Math.abs(group.position.y - expectedY) < .015
-            && Math.abs(group.position.z - expectedZ) < .015 && Math.abs(group.scale.x - expectedScale) < .015;
+            && Math.abs(group.position.z - expectedZ) < .015 && Math.abs(group.scale.x - expectedScale) < .015
+            && Math.abs(card.plane.scale.y - (this._portraitProfile?.frameY ?? 1)) < .003;
         return zenith ? "zenith" : focusAtRest && poseAtRest ? "settled" : "animating";
     }
 
@@ -6354,7 +6405,7 @@ export class CardRail {
         const mobileLike = this.#isTouchLikeDevice();
         const isRailMode = this.layout === "rail";
         // Rail mode gets MUCH bigger scaling; grid mode keeps current sizing.
-        const inversePresentation = 1 / this.getAboutWebPresentationFactor();
+        const inversePresentation = 1 / (this._portraitProfile?.factor ?? this.getAboutWebPresentationFactor());
         const maxScaleMul = (isRailMode
             ? (mobileLike ? 2.10 : 3.60)
             : (mobileLike ? 1.58 : 2.34)) * inversePresentation;

@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { loadPreparedWelcomeWordmark } from "./WelcomeWordmarkAssets.js?v=welcome-111";
+import { loadPreparedWelcomeWordmark } from "./WelcomeWordmarkAssets.js?v=portrait-1";
 import { computeWelcomeWordmarkFitPlane } from "./WelcomeWordmarkLayout.js?v=welcome-112";
 function clamp01(x) {
     return x < 0 ? 0 : x > 1 ? 1 : x;
@@ -96,6 +96,11 @@ export class HelloAndWelcomeLogoZenithFX {
     packedBorder = null;
     packedFill = null;
     masterBounds = null;
+    preparedKind = "hello";
+    preparedRevision = 0;
+    preparedTargetKind = null;
+    preparedChange = null;
+    disposed = false;
     raf = 0;
     running = false;
     runtimeEnabled = true;
@@ -133,6 +138,7 @@ export class HelloAndWelcomeLogoZenithFX {
     };
     constructor(config) {
         this.host = config.host;
+        this.preparedKind = config.preparedKind ?? "hello";
         this.cfg = {
             host: config.host,
             preparedTier: config.preparedTier ?? null,
@@ -273,6 +279,8 @@ export class HelloAndWelcomeLogoZenithFX {
         this.onResize();
     }
     destroy() {
+        this.disposed = true;
+        this.preparedRevision += 1;
         if (this.cfg.enableHotkey) {
             window.removeEventListener("keydown", this.keyHandler);
         }
@@ -335,11 +343,15 @@ export class HelloAndWelcomeLogoZenithFX {
     async init() {
         this.ensureRenderer();
         const [rawBorder, rawFill] = await (this.cfg.preparedTier
-            ? loadPreparedWelcomeWordmark(this.renderer, "hello", this.cfg.preparedTier)
+            ? loadPreparedWelcomeWordmark(this.renderer, this.preparedKind, this.preparedKind === "hello-portrait" ? "mobile" : this.cfg.preparedTier)
             : Promise.all([
             this.loadAndPackFromCandidates(this.cfg.borderMapUrls),
             this.loadAndPackFromCandidates(this.cfg.fillMapUrls),
         ]));
+        if (this.disposed) {
+            rawBorder.tex.dispose(); rawFill.tex.dispose();
+            return;
+        }
         const border = !this.cfg.preparedTier && this.cfg.borderDilatePx > 0.01
             ? this.inflatePackedMap(rawBorder, this.cfg.borderDilatePx)
             : rawBorder;
@@ -348,7 +360,7 @@ export class HelloAndWelcomeLogoZenithFX {
         this.packedBorder = border;
         this.packedFill = rawFill;
         if (this.cfg.preparedTier) {
-            const sourceTexel = new THREE.Vector2(1 / 5946, 1 / 366);
+            const sourceTexel = this.sourceTexelForKind(this.preparedKind);
             border.texel.copy(sourceTexel);
             rawFill.texel.copy(sourceTexel);
         }
@@ -363,6 +375,48 @@ export class HelloAndWelcomeLogoZenithFX {
         else
             this.renderOnce();
     }
+    // #region Orientation-only asset handoff
+    sourceTexelForKind(kind) {
+        return kind === "hello-portrait" ? new THREE.Vector2(1 / 3072, 1 / 896)
+            : new THREE.Vector2(1 / 5946, 1 / 366);
+    }
+    selectPreparedKind(kind) {
+        if (!this.cfg.preparedTier || this.disposed) return Promise.resolve(false);
+        if (this.preparedTargetKind === kind && this.preparedChange) return this.preparedChange;
+        const revision = ++this.preparedRevision;
+        this.preparedTargetKind = kind;
+        const current = () => !this.disposed && revision === this.preparedRevision;
+        this.preparedChange = this.whenReady().then(async ready => {
+            if (!ready || !current()) return false;
+            if (this.preparedKind === kind) return true;
+            const next = await loadPreparedWelcomeWordmark(this.renderer, kind,
+                kind === "hello-portrait" ? "mobile" : this.cfg.preparedTier);
+            if (!current()) {
+                next.forEach(map => map.tex.dispose());
+                return false;
+            }
+            const [border, fill] = next;
+            const previous = [this.packedBorder, this.packedFill];
+            const texel = this.sourceTexelForKind(kind);
+            next.forEach(map => map.texel.copy(texel));
+            this.packedBorder = border; this.packedFill = fill;
+            this.masterBounds = this.cfg.registrationBoundsMode === "union"
+                ? this.mergeBounds(border.contentBounds, fill.contentBounds) : { ...border.contentBounds };
+            [[this.border, border], [this.fill, fill]].forEach(([part, map]) => {
+                part.mat.uniforms.uMap.value = map.tex;
+                part.mat.uniforms.uTexel.value.copy(texel);
+            });
+            this.preparedKind = kind;
+            this.onResize();
+            previous.forEach(map => map.tex.dispose());
+            return true;
+        }).catch(error => {
+            current() && console.warn("[JamOS welcome] orientation texture handoff failed", error);
+            return false;
+        }).finally(() => { current() && (this.preparedChange = null); });
+        return this.preparedChange;
+    }
+    // #endregion
     ensureRenderer() {
         if (this.renderer)
             return;

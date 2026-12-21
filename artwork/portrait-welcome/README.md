@@ -1,0 +1,2 @@
+# Portrait welcome source artwork
+These are the native, pixel-registered spectrum RGBA reflows of the original JamOS landscape border and fill. Nothing has been recolored or generated; the existing shader still derives the cyan appearance separately from hue reveal progression. The compact native-reflow data maps used at runtime are in `site/textures/welcome-v111/` (mobile and fallback). The manifest records exact source and crop provenance. The two full-resolution masters are maintained outside the Pages distribution.

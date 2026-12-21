@@ -35,7 +35,7 @@ export function createViewportSnapshot({
     innerWidth, innerHeight, canvasWidth, canvasHeight, pixelRatio,
     nativeOrientation = 'unknown', nativeType = '', angle = 0,
     policy = VIEWPORT_POLICY.DESKTOP, presentation = 'windowed', presentationGeneration = 0,
-    startupVisualViewport = null,
+    startupVisualViewport = null, allowPortrait = false,
 }) {
     const width = dimension(positive(canvasWidth) ? canvasWidth : innerWidth);
     const height = dimension(positive(canvasHeight) ? canvasHeight : innerHeight);
@@ -44,15 +44,19 @@ export function createViewportSnapshot({
     const innerOrientation = aspectOrientation(innerW, innerH);
     const valid = positive(width) && positive(height) && positive(innerW) && positive(innerH);
     const handheld = policy === VIEWPORT_POLICY.HANDHELD_LANDSCAPE;
-    const blocked = handheld && (nativeOrientation === 'portrait' || (valid && (orientation !== 'landscape' || innerOrientation !== 'landscape')));
-    const settledPortrait = handheld && orientation === 'portrait' && innerOrientation === 'portrait' && nativeOrientation !== 'landscape';
-    const ready = valid && (!handheld || (orientation === 'landscape' && innerOrientation === 'landscape' && nativeOrientation !== 'portrait'));
+    const portraitEnabled = handheld && allowPortrait;
+    const blocked = handheld && !portraitEnabled && (nativeOrientation === 'portrait' || (valid && (orientation !== 'landscape' || innerOrientation !== 'landscape')));
+    const settledPortrait = handheld && !portraitEnabled && orientation === 'portrait' && innerOrientation === 'portrait' && nativeOrientation !== 'landscape';
+    const ready = valid && (!handheld || (portraitEnabled
+        ? orientation === innerOrientation && orientation !== 'square'
+            && (nativeOrientation === 'unknown' || nativeOrientation === orientation)
+        : orientation === 'landscape' && innerOrientation === 'landscape' && nativeOrientation !== 'portrait'));
     const ratio = positive(pixelRatio) ? pixelRatio : 1;
     const visual = handheld && startupVisualViewport;
     const visualWidth = dimension(visual?.width);
     const visualHeight = dimension(visual?.height);
     const reportedTop = Math.max(0, Math.round(Number(visual?.offsetTop) || 0));
-    const coherent = visualWidth > visualHeight && visualHeight > 0 && Math.abs(visualWidth - innerW) <= 2
+    const coherent = (portraitEnabled ? visualWidth > 0 && aspectOrientation(visualWidth, visualHeight) === orientation : visualWidth > visualHeight) && visualHeight > 0 && Math.abs(visualWidth - innerW) <= 2
         && Math.abs(visual?.scale - 1) <= .01 && reportedTop < Math.min(height, innerH);
     const visibleTop = coherent ? reportedTop : 0;
     const visibleBottom = Math.min(height, innerH, coherent ? visibleTop + visualHeight : Infinity);
@@ -60,13 +64,13 @@ export function createViewportSnapshot({
         width: Math.min(width, innerW), height: visibleBottom - visibleTop,
         left: 0, right: Math.min(width, innerW), top: visibleTop, bottom: visibleBottom,
     }) : null;
-    const key = [width, height, innerW, innerH, ratio, policy, presentation, presentationGeneration,
+    const key = [width, height, innerW, innerH, ratio, policy, portraitEnabled, presentation, presentationGeneration,
         startup?.top ?? 0, startup?.bottom ?? 0,
         handheld ? nativeOrientation : '', handheld ? nativeType : '', handheld ? angle : 0].join('|');
     return Object.freeze({
         width, height, top: 0, left: 0, right: width, bottom: height,
         innerWidth: innerW, innerHeight: innerH, pixelRatio: ratio, orientation,
-        nativeOrientation, policy, presentation, presentationGeneration, startup, key, blocked, settledPortrait, ready,
+        nativeOrientation, policy, allowPortrait: portraitEnabled, presentation, presentationGeneration, startup, key, blocked, settledPortrait, ready,
     });
 }
 // #endregion
@@ -161,7 +165,7 @@ export class JamOSViewportCoordinator {
 
     begin(snapshot, reason) {
         const covered = this.cover !== 'hidden' || snapshot.blocked ||
-            (snapshot.policy === VIEWPORT_POLICY.HANDHELD_LANDSCAPE && transitionReasons.has(reason));
+            (snapshot.policy === VIEWPORT_POLICY.HANDHELD_LANDSCAPE && !snapshot.allowPortrait && transitionReasons.has(reason));
         const urgent = covered || transitionReasons.has(reason) || forcedReasons.has(reason);
         const revision = this.fresh(snapshot, reason);
         this.status(VIEWPORT_PHASE.SETTLING, covered ? 'restoring' : 'hidden');
@@ -179,7 +183,7 @@ export class JamOSViewportCoordinator {
 
     sample(revision) {
         const next = this.read();
-        const needsConfirmation = this.cover !== 'hidden' && next.policy === VIEWPORT_POLICY.HANDHELD_LANDSCAPE
+        const needsConfirmation = (this.cover !== 'hidden' || (next.allowPortrait && transitionReasons.has(this.reason))) && next.policy === VIEWPORT_POLICY.HANDHELD_LANDSCAPE
             && this.confirmedKey !== next.key;
         const action = next.policy === VIEWPORT_POLICY.IMMERSIVE || next.settledPortrait ? 'notify'
             : next.key !== this.candidate?.key ? 'replace'
@@ -231,9 +235,9 @@ export class JamOSViewportCoordinator {
     }
 
     pauseSampling(revision, snapshot) {
-        switch (snapshot.policy === VIEWPORT_POLICY.HANDHELD_LANDSCAPE && this.cover !== 'hidden') {
+        switch (snapshot.policy === VIEWPORT_POLICY.HANDHELD_LANDSCAPE && (this.cover !== 'hidden' || snapshot.allowPortrait)) {
             case true:
-                this.status(VIEWPORT_PHASE.RECOVERING, 'restoring');
+                this.status(VIEWPORT_PHASE.RECOVERING, snapshot.allowPortrait ? 'hidden' : 'restoring');
                 return this.queueCoveredRecovery(revision);
             default:
                 this.error = 'geometry-not-settled';
