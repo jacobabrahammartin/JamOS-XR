@@ -50,7 +50,7 @@ test("preview preparation assigns a distinct installed app identity without chan
         await writeFile(join(root, "manifest.webmanifest"), JSON.stringify({
             name: "JamOS XR", id: "./", scope: "./", start_url: "./?launch=app", display: "standalone"
         }));
-        await writeFile(join(root, "index.html"), '<html><head><title>jamOS • Three.js Edition</title></head><body><script type="module" src="./src/main.js?v=portrait-6.1"></script></body></html>');
+        await writeFile(join(root, "index.html"), '<html><head><title>jamOS • Three.js Edition</title></head><body><script type="module" src="./src/main.js?v=portrait-7"></script></body></html>');
         await writeFile(join(root, "src/web/pwa/JamOSPwaLaunch.js"), 'const title = "JamOS XR";');
         const commit = "a".repeat(40);
         const totals = await preparePreview({ site: root, commit });

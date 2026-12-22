@@ -23870,37 +23870,10 @@ function __scheduleMobileZenithAuxUiSync(delaysMs = [0, 48, 140, 320, 680, 1040]
 function __isMobileViewportForOverlayUi() {
     return shouldUseHandheldMobileViewportUi();
 }
-let __mobileSettingsPanelOpen = false;
-// ★ PERF: Cached overlay ref for __isSettingsPanelOpenNow
-let _settingsOverlayElCache;
-let _settingsOverlayElCacheTick = 0;
+// SettingsUI is the sole owner of its mounted DOM panel; no visibility polling.
+let __settingsPanelRoot = null;
 function __isSettingsPanelOpenNow() {
-    try {
-        // ★ PERF: Cache querySelector result – re-resolve every ~16 calls
-        if ((_settingsOverlayElCacheTick++ & 15) === 0 || _settingsOverlayElCache === undefined) {
-            _settingsOverlayElCache = document.querySelector(".settings-overlay");
-        }
-        const overlay = _settingsOverlayElCache;
-        if (!overlay || !overlay.isConnected) {
-            _settingsOverlayElCache = null;
-            __mobileSettingsPanelOpen = false;
-            return false;
-        }
-        const isMarkedOpen = overlay.classList.contains("active");
-        // ★ PERF: Cheap early-exit before expensive getComputedStyle + getBoundingClientRect
-        if (!isMarkedOpen && !__mobileSettingsPanelOpen)
-            return false;
-        const cs = getComputedStyle(overlay);
-        const visuallyOpen = cs.display !== "none" && cs.visibility !== "hidden" && Number(cs.opacity || "0") > 0.01;
-        const r = overlay.getBoundingClientRect();
-        const hasSize = r.width > 0 && r.height > 0;
-        const open = (isMarkedOpen || __mobileSettingsPanelOpen) && visuallyOpen && hasSize;
-        if (!open)
-            __mobileSettingsPanelOpen = false;
-        return open;
-    }
-    catch { }
-    return false;
+    return __settingsPanelRoot?.isConnected === true;
 }
 // ★ PERF: Cached system-overview element ref
 let _soScreenElCache;
@@ -35522,13 +35495,15 @@ class SettingsUI {
         // 4. Sync external cursor ownership for the production magnifier.
         syncMagnifyingGlassOwnership(true);
     }
+    /* #region DOM settings presentation lifecycle */
     open(type) {
-        if (!isDomUiAllowed())
-            return;
-        this.close();
+        switch (isDomUiAllowed()) { case false: return; }
+        this.close("replace");
         music.onModalOpen();
-        this.overlay = document.createElement("div");
-        this.overlay.className = "settings-overlay";
+        const overlay = document.createElement("div");
+        this.overlay = overlay;
+        overlay.className = "settings-overlay";
+        overlay.dataset.jamosSettingsState = "opening";
         this.overlay.setAttribute("data-mag-window", "true");
         const shield = document.createElement("div");
         shield.className = "settings-mag-shield";
@@ -35536,6 +35511,10 @@ class SettingsUI {
         shield.setAttribute("data-mag-exclude", "true");
         const panel = document.createElement("div");
         panel.className = "settings-panel";
+        panel.dataset.jamosSettingsPanel = "1";
+        panel.setAttribute("role", "dialog");
+        panel.setAttribute("aria-modal", "true");
+        panel.tabIndex = -1;
         panel.setAttribute("data-mag-window", "true");
         panel.setAttribute("data-tts", "true");
         panel.setAttribute("aria-label", type === "os" ? "System Configuration Menu" : "Accessibility Settings Menu");
@@ -35563,55 +35542,72 @@ class SettingsUI {
         panel.appendChild(body);
         this.overlay.appendChild(shield);
         this.overlay.appendChild(panel);
-        document.body.appendChild(this.overlay);
-        requestAnimationFrame(() => this.overlay?.classList.add("active"));
-        try {
-            window.dispatchEvent(new CustomEvent("jamos:settings-panel-open", { detail: { open: true, type, root: this.overlay, overlay: this.overlay, panel, body, closeButton: closeBtn } }));
-        }
-        catch { }
-        this.overlay.onclick = (e) => {
-            if (e.target === this.overlay)
-                this.close();
-        };
+        document.body.appendChild(overlay);
+        __settingsPanelRoot = overlay;
+        // Establish the entry pose once before the existing blur/fade transition.
+        overlay.getBoundingClientRect();
+        requestAnimationFrame(() => {
+            switch (this.overlay === overlay && overlay.dataset.jamosSettingsState === "opening") {
+                case true:
+                    overlay.dataset.jamosSettingsState = "open";
+                    overlay.classList.add("active");
+                    break;
+            }
+        });
         this.escHandler = (e) => {
-            if (e.key === "Escape")
-                this.close();
+            switch (e.key) {
+                case "Escape":
+                    e.preventDefault();
+                    e.stopImmediatePropagation();
+                    this.close();
+                    break;
+            }
         };
-        window.addEventListener("keydown", this.escHandler, { passive: true });
+        window.addEventListener("keydown", this.escHandler, { capture: true });
+        overlay.onclick = (e) => {
+            e.target === overlay && this.close();
+        };
+        panel.focus({ preventScroll: true });
+        window.dispatchEvent(new CustomEvent("jamos:settings-panel-open", {
+            detail: { open: true, type, root: overlay, overlay, panel, body, closeButton: closeBtn }
+        }));
     }
-    close() {
-        if (!this.overlay)
-            return;
-        if (this.closeTimer != null) {
-            window.clearTimeout(this.closeTimer);
-            this.closeTimer = null;
+    finishClose(overlay) {
+        switch (this.overlay === overlay) { case false: return; }
+        window.clearTimeout(this.closeTimer);
+        this.closeTimer = null;
+        window.removeEventListener("keydown", this.escHandler, true);
+        this.escHandler = null;
+        this.overlay = null;
+        __settingsPanelRoot = null;
+        overlay.remove();
+        window.dispatchEvent(new CustomEvent("jamos:settings-panel-open", {
+            detail: { open: false, type: "settings", root: overlay, overlay,
+                panel: overlay.querySelector(".settings-panel"), body: overlay.querySelector(".settings-body") }
+        }));
+    }
+    close(mode = "animate") {
+        const overlay = this.overlay;
+        switch (overlay?.dataset.jamosSettingsState) {
+            case undefined: return;
+            case "closing":
+                mode === "replace" && this.finishClose(overlay);
+                return;
         }
-        this.overlay.classList.remove("active");
+        overlay.dataset.jamosSettingsState = "closing";
+        overlay.classList.remove("active");
+        overlay.querySelector(".settings-panel").inert = true;
         music.onModalClose();
-        try {
-            window.dispatchEvent(new CustomEvent("jamos:settings-panel-open", { detail: { open: false, type: 'settings', root: this.overlay, overlay: this.overlay, panel: this.overlay?.querySelector('.settings-panel') || null, body: this.overlay?.querySelector('.settings-body') || null } }));
+        window.removeEventListener("jamos:xr-native-cursor-trail-state", this.xrNativeTrailStateHandler);
+        window.removeEventListener("jamos:xr-native-cursor-ripple-state", this.xrNativeRippleStateHandler);
+        this.xrNativeTrailStateHandler = null;
+        this.xrNativeRippleStateHandler = null;
+        switch (mode) {
+            case "replace": this.finishClose(overlay); return;
         }
-        catch { }
-        if (this.escHandler) {
-            window.removeEventListener("keydown", this.escHandler);
-            this.escHandler = null;
-        }
-        if (this.xrNativeTrailStateHandler) {
-            window.removeEventListener('jamos:xr-native-cursor-trail-state', this.xrNativeTrailStateHandler);
-            this.xrNativeTrailStateHandler = null;
-        }
-        if (this.xrNativeRippleStateHandler) {
-            window.removeEventListener('jamos:xr-native-cursor-ripple-state', this.xrNativeRippleStateHandler);
-            this.xrNativeRippleStateHandler = null;
-        }
-        const toRemove = this.overlay;
-        this.closeTimer = window.setTimeout(() => {
-            toRemove.remove();
-            if (this.overlay === toRemove)
-                this.overlay = null;
-            this.closeTimer = null;
-        }, 300);
+        this.closeTimer = window.setTimeout(() => this.finishClose(overlay), 300);
     }
+    /* #endregion DOM settings presentation lifecycle */
     /*───────────────────────────────────────────────────────────────────────────
       OS SETTINGS
     ────────────────────────────────────────────────────────────────────────────*/
@@ -37145,7 +37141,6 @@ function ensureSystemOverviewOverlay() {
 window.addEventListener("jamos:settings-panel-open", ((ev) => {
     scheduleMagnifierDomAnnotations();
     const detail = (ev?.detail ?? {});
-    __mobileSettingsPanelOpen = !!detail.open;
     try {
         __syncMobileSystemOverviewOverlayUi();
     }
@@ -40604,7 +40599,7 @@ const browserCardRailPointerSession = {
     lastHitKind: null,
     lastHitCardIndex: -1,
 };
-// Only the handheld Projects Rail uses this exclusive gesture policy.
+// Handheld Projects Rail and Setting Station own semantic tap/axis gestures.
 let handheldProjectGesture = null;
 function projectRailGestureEpoch() {
     return [router.path, layout, rail?.getContentGeneration(), isHandheldPortraitLayout() ? "portrait" : "landscape"].join("|");
@@ -40613,14 +40608,30 @@ function isHandheldProjectRail() {
     return isMobile && route === "projects" && layout === "rail"
         && xrModeGate.getMode() === "web" && !isXRBrowserWebSurfacePolicyActive();
 }
+function isHandheldSettingsGesture() {
+    return isMobile && route === "settings" && xrModeGate.getMode() === "web"
+        && !isXRBrowserWebSurfacePolicyActive();
+}
+function ownsHandheldSemanticGesture() {
+    return isHandheldProjectRail() || isHandheldSettingsGesture();
+}
 function syncHandheldProjectGestureSurface() {
-    renderer.domElement.dataset.jamosProjectRailGesture = isHandheldProjectRail() ? "active" : "inactive";
+    renderer.domElement.dataset.jamosProjectRailGesture = ownsHandheldSemanticGesture() ? "active" : "inactive";
+}
+function applyHandheldSettingsGridStep(session, event) {
+    const displacement = event.clientY - session.gridAnchorY;
+    switch (Math.abs(displacement) > 50) {
+        case true:
+            stepRow(-Math.sign(displacement));
+            session.gridAnchorY = event.clientY;
+            break;
+    }
 }
 function cancelHandheldProjectGesture() {
     const session = handheldProjectGesture;
     handheldProjectGesture = null;
-    switch (session?.phase) {
-        case "rail": session.owner.getContentGeneration() === session.generation && session.owner.endHandheldDrag(Math.round(session.owner.index)); break;
+    switch (session?.surface === "rail" && session.phase === "rail") {
+        case true: session.owner.getContentGeneration() === session.generation && session.owner.endHandheldDrag(Math.round(session.owner.index)); break;
     }
     session && (dragging = false, momentumVelocity = 0, clearMobileDockPressHover(), __clearInteractiveHoverState());
 }
@@ -40923,7 +40934,7 @@ function navigateGrid(rowDelta, colDelta) {
 // ─── ROBUST INPUT HANDLING (Window-Level Listeners) ──────────────────────
 // 1. Pointer Down
 renderer.domElement.addEventListener("pointerdown", (e) => {
-    switch (handheldProjectGesture !== null || (isHandheldProjectRail() && e.isPrimary === false)) { case true: return; }
+    switch (handheldProjectGesture !== null || (ownsHandheldSemanticGesture() && e.isPrimary === false)) { case true: return; }
 
     if (!shouldAllowBrowserShellInput()) {
         resetBrowserShellInputStateForModeBoundary();
@@ -40967,10 +40978,12 @@ renderer.domElement.addEventListener("pointerdown", (e) => {
     browserCardRailPointerSession.lastHitKind = semanticHit.kind;
     browserCardRailPointerSession.lastHitCardIndex = semanticHit.cardIndex;
     applyBrowserCardRailHoverFromHit(semanticHit, e.clientX, e.clientY);
-    switch (isHandheldProjectRail()) {
+    switch (ownsHandheldSemanticGesture()) {
         case true: {
             handheldProjectGesture = new HandheldProjectRailGesture(e,
-                isHandheldPortraitLayout() ? "portrait" : "landscape", semanticHit, projectRailGestureEpoch());
+                (layout === "grid" || isHandheldPortraitLayout()) ? "portrait" : "landscape", semanticHit, projectRailGestureEpoch());
+            handheldProjectGesture.surface = layout;
+            handheldProjectGesture.gridAnchorY = e.clientY;
             handheldProjectGesture.owner = rail;
             handheldProjectGesture.generation = rail.getContentGeneration();
             dragging = false;
@@ -41021,11 +41034,15 @@ renderer.domElement.addEventListener("pointermove", (e) => {
                     clearMobileDockPressHover();
                     clearAutoLongPress();
                     __clearInteractiveHoverState();
-                    rail.beginDrag();
-                    dragging = true;
+                    switch (session.surface) {
+                        case "rail": rail.beginDrag(); dragging = true; break;
+                    }
                     // fall through: the acquired axis owns this residual displacement.
                 case "drag":
-                    rail.setHandheldDragOffset(motion.offset);
+                    switch (session.surface) {
+                        case "grid": applyHandheldSettingsGridStep(session, e); break;
+                        case "rail": rail.setHandheldDragOffset(motion.offset); break;
+                    }
                     break;
                 case "cancelled": __clearInteractiveHoverState(); break;
             }
@@ -41183,8 +41200,15 @@ renderer.domElement.addEventListener("pointerup", (e) => {
             }
             const motion = session.move(e);
             switch (motion.kind) {
-                case "claim": rail.beginDrag(); rail.setHandheldDragOffset(motion.offset); break;
-                case "drag": rail.setHandheldDragOffset(motion.offset); break;
+                case "claim":
+                    session.surface === "rail" && rail.beginDrag();
+                    // fall through: release can be the first event beyond the slop.
+                case "drag":
+                    switch (session.surface) {
+                        case "grid": applyHandheldSettingsGridStep(session, e); break;
+                        case "rail": rail.setHandheldDragOffset(motion.offset); break;
+                    }
+                    break;
             }
             const phase = session.phase;
             handheldProjectGesture = null;
@@ -41193,7 +41217,7 @@ renderer.domElement.addEventListener("pointerup", (e) => {
             momentumVelocity = 0;
             switch (phase) {
                 case "rail":
-                    rail.endHandheldDrag(session.releaseTarget(rail.index, rail.length));
+                    session.surface === "rail" && rail.endHandheldDrag(session.releaseTarget(rail.index, rail.length));
                     __clearInteractiveHoverState();
                     return;
                 case "pending":
@@ -41499,7 +41523,7 @@ window.addEventListener("keydown", (e) => {
     const typing = active && (active.tagName === "INPUT" || active.tagName === "TEXTAREA" || active.isContentEditable);
     if (typing)
         return;
-    if (__shouldLockRailInputNow())
+    if (__shouldLockRailInputNow() || __isSettingsPanelOpenNow())
         return;
     // ─────────────────────────────────────────────────────────────
     // ★ SECURITY CHECK: Allow Shift+D if unlocked OR if hotkey flag is set
@@ -43079,6 +43103,7 @@ function get3DTimelineData() {
                         catch { }
                         return;
                     }
+                    _path !== "settings" && __isSettingsPanelOpenNow() && settingsUI.close("replace");
                     if (r === "settings")
                         ensureSystemOverviewOverlay();
                     r === "projects" && presentBrowserProjectsPath(params?.subdir);
