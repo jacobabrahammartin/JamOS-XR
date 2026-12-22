@@ -69,11 +69,12 @@ function host() {
 }
 
 test("settings presenter is fixed above the scene, fits viewport and has independently scrollable body", () => {
-    assert.match(index, /assets\/web\/settings-station\.css\?v=portrait-7/);
+    assert.match(index, /assets\/web\/settings-station\.css\?v=portrait-7\.1/);
     assert.match(css, /\.settings-overlay\s*\{[^}]*position:\s*fixed;[^}]*inset:\s*0;[^}]*z-index:\s*10110;/s);
     assert.match(css, /\.settings-panel\s*\{[^}]*max-block-size:\s*100%;[^}]*min-block-size:\s*0;/s);
     assert.match(css, /\.settings-body\s*\{[^}]*overflow-y:\s*auto;[^}]*touch-action:\s*pan-y;/s);
     assert.match(css, /\.settings-overlay\.active\s*\{\s*opacity:\s*1;/);
+    assert.match(css, /\.settings-panel \.setting-actions > \*\s*\{\s*flex:\s*0 0 auto;\s*min-block-size:\s*44px;/);
     assert.match(css, /\.settings-panel \.jam-switch:checked/);
     assert.match(css, /prefers-reduced-motion: reduce/);
 });
