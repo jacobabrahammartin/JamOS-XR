@@ -1,4 +1,4 @@
-import { resolveOverviewSpacing } from "./web/system-overview/SystemOverviewLayout.js?v=overview-10";
+import { resolveOverviewSpacing } from "./web/system-overview/SystemOverviewLayout.js?v=overview-11";
 import { getDOMPresenterEventOwner, getDOMPresenterPauseResumeDetail, isOfficialDOMPresenterPauseResumeEvent, reportBlockedDOMPresenterPauseResumeEvent } from './DOMPresenterEventGuard.js';
 // CardStackStorage.ts
 // Standalone “Card Stack” visual for JamOS System Overview.
@@ -1378,6 +1378,10 @@ export class CardStackStorage {
             // Connector polyline: p0 label edge -> p1 elbow -> p2 anchorWorld.
             const p0w = this._tmp3;
             const p1w = this._tmp0.copy(p0w).add(this._tmpDir);
+            switch (this.cfg.overviewElbowFraction) {
+                case undefined: break;
+                default: p1w.set(this.cfg.overviewElbowFraction*2-1,ndcY,ndcZ).unproject(this.camera);
+            }
             const p2w = anchorWorld;
             const p0 = this._tmp4.copy(p0w);
             this.lineGroup.worldToLocal(p0);
@@ -1459,6 +1463,31 @@ export class CardStackStorage {
         this.camera.projectionMatrixInverse.copy(this.camera.projectionMatrix).invert();
     }
     /* #region Responsive exploded spacing — preserves current animation progress */
+    applyOverviewPresentation(layout) {
+        this.overviewCameraBaseline ??= {fov:this.camera.fov, far:this.camera.far, direction:this._baseCamDir.clone()};
+        switch (layout.profile) {
+            case "portrait":
+                this.camera.fov=14;
+                this.camera.far=1000;
+                this._baseCamDir.set(0,.55,1).normalize();
+                break;
+            default:
+                this.camera.fov=this.overviewCameraBaseline.fov;
+                this.camera.far=this.overviewCameraBaseline.far;
+                this._baseCamDir.copy(this.overviewCameraBaseline.direction);
+        }
+        this.cfg.overviewCaptions=layout.cardCaptions;
+        this.labelTW.forEach((writer,index)=>{
+            const caption=layout.cardCaptions?.[index] ?? this.specs[index].label;
+            const progress=Math.min(1,writer.t*writer.cps/Math.max(1,writer.full.length));
+            writer.full=caption;
+            writer.t=progress*caption.length/writer.cps;
+            this.labelEls[index].title=this.labelEls[index].dataset.layerLabel;
+            switch (this.phase) {
+                case "shown": this.labelEls[index].querySelector(".t").textContent=caption; break;
+            }
+        });
+    }
     applyOverviewSpacing(nextGap) {
         const pose = resolveOverviewSpacing({
             positions:this.layers.map(layer=>layer.position.y), targets:this.layerTargetY,
@@ -1660,7 +1689,7 @@ export class CardStackStorage {
             if (this.phaseTime >= typeStart && this.labelEls[idx].dataset["typingStarted"] !== "1") {
                 this.labelEls[idx].dataset["typingStarted"] = "1";
                 if (this.cfg.labelTextEnabled)
-                    this.labelTW[idx].start(this.specs[idx].label, this.cfg.typeSpeedCps);
+                    this.labelTW[idx].start(this.cfg.overviewCaptions?.[idx] ?? this.specs[idx].label, this.cfg.typeSpeedCps);
                 this.zTW[idx].start(this.specs[idx].zText, this.cfg.typeSpeedCps);
             }
             if (this.cfg.labelTextEnabled && this.labelEls[idx].dataset["typingStarted"] === "1") {

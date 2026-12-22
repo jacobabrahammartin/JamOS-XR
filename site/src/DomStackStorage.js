@@ -1,4 +1,4 @@
-import { resolveOverviewSpacing } from "./web/system-overview/SystemOverviewLayout.js?v=overview-10";
+import { resolveOverviewSpacing } from "./web/system-overview/SystemOverviewLayout.js?v=overview-11";
 import { getDOMPresenterEventOwner, getDOMPresenterPauseResumeDetail, isOfficialDOMPresenterPauseResumeEvent, reportBlockedDOMPresenterPauseResumeEvent } from './DOMPresenterEventGuard.js';
 // DomStackStorage.ts
 // Standalone “DOM Stack” visual for JamOS System Overview.
@@ -1013,6 +1013,10 @@ export class DomStackStorage {
             // Connector polyline: p0 label edge -> p1 elbow -> p2 anchorWorld
             const p0w = this._tmp3;
             const p1w = this._tmp5.copy(p0w).add(this._tmpDir);
+            switch (this.cfg.overviewElbowFraction) {
+                case undefined: break;
+                default: p1w.set(this.cfg.overviewElbowFraction*2-1,ndcY,ndcZ).unproject(this.camera);
+            }
             const p2w = this._tmp0;
             const p0 = this._tmp1.copy(p0w);
             this.lineGroup.worldToLocal(p0);

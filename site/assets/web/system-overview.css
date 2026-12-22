@@ -114,3 +114,16 @@ body.so-system-overview-open #jamos-search-card-rail-open {
 }
 #system-overview-screen[data-so-profile="landscape"][data-so-profile] .jamos-donut-slice-label:is([data-overview-slot="2"],[data-overview-slot="3"],[data-overview-slot="4"],[data-overview-slot="5"]) .k { font-size: 10px; }
 #system-overview-screen[data-so-profile="landscape"][data-so-profile] .jamos-donut-slice-label:is([data-overview-slot="2"],[data-overview-slot="3"],[data-overview-slot="4"],[data-overview-slot="5"]) .v { font-size: 14px; }
+
+/* Portrait captions follow the approved reference; full names remain in ARIA and title. */
+#system-overview-screen[data-so-profile="portrait"][data-so-profile] .cardstack-pill {
+    box-shadow: none !important;
+    white-space: pre-line;
+    font-size: 8.5px;
+}
+#system-overview-screen[data-so-profile="portrait"][data-so-profile] .cardstack-pill .t {
+    overflow-wrap: normal;
+}
+#system-overview-screen[data-so-profile="portrait"][data-so-profile] .cardstack-pill .n {
+    width: 14px; height: 14px;
+}

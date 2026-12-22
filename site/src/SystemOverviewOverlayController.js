@@ -1,4 +1,4 @@
-import { resolveSystemOverviewLayout } from "./web/system-overview/SystemOverviewLayout.js?v=overview-10";
+import { resolveSystemOverviewLayout } from "./web/system-overview/SystemOverviewLayout.js?v=overview-11";
 import { getDOMPresenterEventOwner, getDOMPresenterPauseResumeDetail, isOfficialDOMPresenterPauseResumeEvent, reportBlockedDOMPresenterPauseResumeEvent } from './DOMPresenterEventGuard.js';
 import { isXRPresentationMode, onXRPresentationModeChange } from "./XRModeHooks.js";
 const PASS66_SYSTEM_OVERVIEW_OWNER = 'dom-system-overview-overlay';
@@ -7,8 +7,8 @@ function pass66SystemOverviewPaused() { try {
 }
 catch { } return false; }
 import * as THREE from "three";
-import { DomStackStorage } from "./DomStackStorage.js?v=overview-10";
-import { CardStackStorage } from "./CardStackStorage.js?v=overview-10";
+import { DomStackStorage } from "./DomStackStorage.js?v=overview-11";
+import { CardStackStorage } from "./CardStackStorage.js?v=overview-11";
 import { MainCodeStorageDonut } from "./MainCodeStorageDonut.js?v=overview-10";
 import { SystemPerformanceMonitor } from "./SystemPerformanceMonitor.js";
 const JAMOS_SUPPRESS_SYSTEM_OVERVIEW_UNTIL_KEY = "__jamosSuppressSystemOverviewUntil";
@@ -507,6 +507,7 @@ export class SystemOverviewOverlayController {
         if (dom?.cfg) {
             dom.applyOverviewSpacing(layout.domGap);
             dom.cfg.overviewSlots=layout.domSlots;
+            dom.cfg.overviewElbowFraction=layout.domElbow;
             dom.cfg.overviewLabelWidth=layout.labelWidth;
             dom.cfg.overviewViewWidth=layout.domViewWidth;
             dom.cfg.overviewViewHeight=layout.domViewHeight;
@@ -534,6 +535,8 @@ export class SystemOverviewOverlayController {
         }
         const card = this.cardStack;
         if (card?.cfg) {
+            card.applyOverviewPresentation(layout);
+            card.cfg.overviewElbowFraction=layout.cardElbow;
             card.applyOverviewSpacing(layout.cardGap);
             card.cfg.overviewLabelWidth=layout.cardWidth;
             card.cfg.overviewZRight=1;

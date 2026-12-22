@@ -65,3 +65,24 @@ test("portrait DOM label slots leave the central model band free",()=>{
     assert.ok(p.cardGap>1);
     assert.ok(p.domViewWidth>.8);
 });
+
+
+test("portrait captions and camera restore full landscape presentation after rotation", async()=>{
+    const {readFileSync}=await import("node:fs");
+    const code=readFileSync(new URL("../site/src/CardStackStorage.js",import.meta.url),"utf8");
+    const body=code.split("    applyOverviewPresentation(layout) {")[1].split("\n    applyOverviewSpacing")[0].replace(/\n    }\s*$/,"");
+    const vector=(x,y,z)=>({x,y,z,clone(){return vector(this.x,this.y,this.z);},set(x,y,z){Object.assign(this,{x,y,z});return this;},normalize(){return this;},copy(v){return this.set(v.x,v.y,v.z);}});
+    const field={textContent:"Full layer name"};
+    const el={dataset:{layerLabel:"Full layer name"},querySelector:()=>field};
+    const h={camera:{fov:34,far:100},_baseCamDir:vector(0,.28,1),cfg:{},phase:"shown",
+        labelTW:[{full:"Full layer name",t:2,cps:40}],labelEls:[el],specs:[{label:"Full layer name"}]};
+    const apply=Function("layout",body);
+    apply.call(h,{profile:"portrait",cardCaptions:["Current\ntarget"]});
+    assert.equal(h.camera.fov,14);assert.equal(h.camera.far,1000);
+    assert.equal(field.textContent,"Current\ntarget");
+    assert.equal(el.dataset.layerLabel,"Full layer name");
+    apply.call(h,{profile:"landscape",cardCaptions:null});
+    assert.equal(h.camera.fov,34);assert.equal(h.camera.far,100);
+    assert.equal(h._baseCamDir.y,.28);
+    assert.equal(field.textContent,"Full layer name");
+});
