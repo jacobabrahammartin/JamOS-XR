@@ -1,0 +1,98 @@
+/* #region System Overview bounded presentation */
+#system-overview-screen[data-so-profile][data-so-profile] {
+  grid-template-rows: auto minmax(0,1fr);
+  --so-label-width: 90px;
+  --so-font: 10px;
+  --so-number: 20px;
+  --so-donut-font: 13px;
+  --so-donut-value: 17px;
+}
+#system-overview-screen[data-so-profile][data-so-profile] .so-body {
+  height: auto; min-height: 0;
+  grid-template-columns: 1fr 1.12fr 1fr;
+  gap: 8px; padding: 8px; overflow: hidden;
+}
+#system-overview-screen[data-so-profile][data-so-profile] .so-col {
+  margin: 0; min-width: 0; overflow: hidden;
+}
+#system-overview-screen[data-so-profile][data-so-profile] .so-pane-label {
+  box-sizing: border-box; max-width: calc(100% - 8px);
+  padding: 5px 6px; top: 5px; text-align: center;
+  white-space: normal; font-size: var(--so-font); line-height: 1.15;
+}
+#system-overview-screen[data-so-profile][data-so-profile] .domstack-pill {
+  box-sizing: border-box; width: var(--so-label-width); min-width: 0;
+  max-width: var(--so-label-width); height: auto; min-height: 24px;
+  padding: 4px; font-size: var(--so-font); line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+#system-overview-screen[data-so-profile][data-so-profile] .cardstack-pill {
+  box-sizing: border-box; width: var(--so-label-width); max-width: var(--so-label-width);
+  gap: 3px; padding: 2px; font-size: var(--so-font); line-height: 1.12;
+  white-space: normal;
+}
+#system-overview-screen[data-so-profile][data-so-profile] .cardstack-pill .t {
+  min-width: 0; overflow-wrap: anywhere; text-align: left;
+}
+#system-overview-screen[data-so-profile][data-so-profile] .cardstack-pill .n {
+  width: var(--so-number); height: var(--so-number);
+  font-size: var(--so-font);
+}
+#system-overview-screen[data-so-profile][data-so-profile] .cardstack-z,
+#system-overview-screen[data-so-profile][data-so-profile] .domstack-z {
+  font-size: var(--so-font); letter-spacing: 0; right: 3px;
+}
+#system-overview-screen[data-so-profile][data-so-profile] .jamos-donut-slice-label {
+  box-sizing: border-box; width: var(--so-label-width);
+  padding: 4px 2px; border-radius: 9px; border-width: 1px;
+}
+#system-overview-screen[data-so-profile][data-so-profile] .jamos-donut-slice-label .k {
+  font-size: var(--so-donut-font); line-height: 1.1; letter-spacing: 0;
+  overflow-wrap: anywhere;
+}
+#system-overview-screen[data-so-profile][data-so-profile] .jamos-donut-slice-label .v {
+  font-size: var(--so-donut-value); line-height: 1.1;
+}
+#system-overview-screen[data-so-profile][data-so-profile] .jamos-donut-slice-label .s {
+  font-size: var(--so-font); line-height: 1.1;
+}
+#system-overview-screen[data-so-profile][data-so-profile] .jamos-donut-center {
+  padding: 3px 5px; font-size: var(--so-donut-font);
+}
+#system-overview-screen[data-so-profile][data-so-profile] .so-perf {
+  display: flex; zoom: 1; scale: 1; max-width: none;
+  width: min(45%,520px); height: 32px; padding: 4px 8px; gap: 8px;
+}
+#system-overview-screen[data-so-profile][data-so-profile] .so-perf-eq { min-width: 36px; height: 18px; gap: 4px; }
+#system-overview-screen[data-so-profile][data-so-profile] .so-perf-metrics { flex: 0 1 auto; min-width: 0; font-size: 9px; }
+#system-overview-screen[data-so-profile="portrait"][data-so-profile] {
+  width: calc(100vw - 16px); height: 77svh; top: 49%;
+  border-radius: 20px;
+}
+#system-overview-screen[data-so-profile="portrait"][data-so-profile] .so-header {
+  display: grid; grid-template-columns: minmax(0,1fr) 36px;
+  gap: 8px; padding: 10px;
+}
+#system-overview-screen[data-so-profile="portrait"][data-so-profile] .so-title { font-size: 18px; }
+#system-overview-screen[data-so-profile="portrait"][data-so-profile] .so-close {
+  width: 36px; height: 36px; min-width: 36px; min-height: 36px;
+}
+#system-overview-screen[data-so-profile="portrait"][data-so-profile] .so-perf {
+  position: relative; inset: auto; transform: none;
+  grid-column: 1 / -1; width: 100%; margin: 0; gap: 5px;
+}
+#system-overview-screen[data-so-profile="portrait"][data-so-profile] .so-perf-title { font-size: 8px; letter-spacing: 0; }
+#system-overview-screen[data-so-profile="portrait"][data-so-profile] .so-perf-metrics { flex: 0 1 auto; min-width: 0; font-size: 8px; letter-spacing: 0; }
+#system-overview-screen[data-so-profile="portrait"][data-so-profile] .so-body {
+  grid-template-columns: 1fr 1.06fr 1fr; gap: 3px; padding: 5px;
+}
+#system-overview-screen[data-so-profile="portrait"][data-so-profile] .domstack-z-title { font-size: 8px; left: 3px; top: 45px; }
+#system-overview-screen[data-so-profile="landscape"][data-so-profile] {
+  width: calc(100vw - 12px); height: calc(100svh - 58px); top: 46%;
+}
+#system-overview-screen[data-so-profile="landscape"][data-so-profile] .so-header { padding: 5px 10px; min-height: 38px; }
+#system-overview-screen[data-so-profile="landscape"][data-so-profile] .so-perf-title { font-size: 8px; }
+body.so-system-overview-open #jamos-search-card-rail-open {
+  opacity: 0; pointer-events: none;
+}
+/* #endregion */

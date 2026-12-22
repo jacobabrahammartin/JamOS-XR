@@ -1239,7 +1239,7 @@ export class CardStackStorage {
             }
             catch { }
         }
-        railXPx += this.cfg.labelStackOffsetX;
+        railXPx = this.cfg.overviewRailFraction * viewW || (railXPx + this.cfg.labelStackOffsetX);
         // Convert to NDC for label placement / unprojection.
         const railNdcX = (railXPx / viewW) * 2 - 1;
         // Update rail element (purely decorative).

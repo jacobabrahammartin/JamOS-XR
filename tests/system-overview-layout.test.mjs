@@ -1,0 +1,28 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {resolveSystemOverviewLayout} from "../site/src/web/system-overview/SystemOverviewLayout.js";
+
+test("handheld rotation and same-orientation size changes produce deterministic independent layouts", () => {
+    const dimensions = [[360,640],[412,800],[640,360],[800,412],[360,620],[360,640]];
+    const results = dimensions.map(([width,height]) => resolveSystemOverviewLayout({width,height,surface:"handheld"}));
+    assert.deepEqual(results.map(r=>r.profile),["portrait","portrait","landscape","landscape","portrait","portrait"]);
+    assert.deepEqual(results[0],results[5]);
+    assert.notEqual(results[0].key,results[4].key);
+    assert.equal(resolveSystemOverviewLayout({width:400,height:800}).profile,"desktop");
+});
+test("label rails and donut windows remain inside their own pane at baseline phone and desktop sizes", () => {
+    [[344,560],[396,680],[720,320],[1280,700],[1920,900]].forEach(([width,height])=>{
+        const r=resolveSystemOverviewLayout({width,height,surface:"handheld"});
+        [r.domRail,r.cardRail].forEach(x=>{
+            assert.ok(x*r.pane-r.labelWidth/2 >= 0);
+            assert.ok(x*r.pane+r.labelWidth/2 <= r.pane);
+        });
+        r.donutSlots.forEach(([x,y])=>{
+            assert.ok(x*r.pane-r.labelWidth/2 >= 0);
+            assert.ok(x*r.pane+r.labelWidth/2 <= r.pane);
+            assert.ok(y>0 && y<1);
+        });
+        assert.equal(r.donutSlots.length,6);
+        assert.equal(r.overscan,0);
+    });
+});

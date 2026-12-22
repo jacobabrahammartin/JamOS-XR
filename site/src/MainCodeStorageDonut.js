@@ -1024,6 +1024,23 @@ export class MainCodeStorageDonut {
     }
     // #endregion
     // #region Layout / CSS
+    /* #region Overview label placement — resize events only */
+    applyOverviewLabelLayout(slots) {
+        this.overviewLabelSlots = slots;
+        this.root.updateMatrixWorld(true);
+        this.camera.updateMatrixWorld(true);
+        this.slices.forEach((slice, index) => {
+            const slot = slots[index];
+            switch (slot?.length) {
+                case undefined: return;
+            }
+            const label = slice.labelObj;
+            const world = new THREE.Vector3(slot[0] * 2 - 1, 1 - slot[1] * 2, .5).unproject(this.camera);
+            label?.parent?.worldToLocal(world);
+            label?.position.copy(world);
+        });
+    }
+    /* #endregion */
     resize = () => {
         const w = this.cfg.container.clientWidth;
         const h = this.cfg.container.clientHeight;
@@ -1034,6 +1051,7 @@ export class MainCodeStorageDonut {
         this.renderer.setSize(w, h, false);
         this.labelRenderer.setSize(w, h);
         this.fitToViewIfNeeded();
+        this.applyOverviewLabelLayout(this.overviewLabelSlots ?? []);
     };
     applyBaseRootTransform() {
         // Option A (fitToView): keep rig at origin and use fitBiasX/Y to nudge framing.

@@ -934,7 +934,7 @@ export class DomStackStorage {
             frameMaxXPx = viewW;
         }
         const baseRailPxX = (this.cfg.labelSide === "right") ? frameMaxXPx : frameMinXPx;
-        const railPxX = baseRailPxX + (Number.isFinite(this.cfg.labelStackOffsetX) ? Number(this.cfg.labelStackOffsetX) : 0);
+        const railPxX = this.cfg.overviewRailFraction * viewW || (baseRailPxX + (Number.isFinite(this.cfg.labelStackOffsetX) ? Number(this.cfg.labelStackOffsetX) : 0));
         const railNdcX = THREE.MathUtils.clamp((railPxX / Math.max(1, viewW)) * 2 - 1, -0.98, 0.98);
         // Desired label Y in PIXELS (blend projected Y with uniform spacing to match the mock).
         const desiredYPx = new Array(n);
