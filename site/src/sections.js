@@ -274,10 +274,10 @@ export const SECTIONS = {
                 desc: "Additional case studies and prototypes coming soon.",
                 moreMenu: true,
                 moreMenuIcons: [
-                    "/projects_subdirs/_menu_icons/unity.png",
-                    "/projects_subdirs/_menu_icons/ux.png",
-                    "/projects_subdirs/_menu_icons/3d.png",
-                    "/projects_subdirs/_menu_icons/curriculum.png"
+                    new URL("../projects_subdirs/_menu_icons/unity.png", import.meta.url).href,
+                    new URL("../projects_subdirs/_menu_icons/ux.png", import.meta.url).href,
+                    new URL("../projects_subdirs/_menu_icons/3d.png", import.meta.url).href,
+                    new URL("../projects_subdirs/_menu_icons/curriculum.png", import.meta.url).href
                 ]
             }
         ],

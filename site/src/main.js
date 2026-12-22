@@ -45,7 +45,7 @@ import { DesktopZenithExpander } from "./DesktopZenithExpander.js?v=about-zenith
 import { AgentInputShield } from "./AgentInputShield.js";
 import { AgentScanningShield } from "./systems/AgentScanningShield.js";
 import { Router, isHome } from "./router.js";
-import { SECTIONS } from "./sections.js";
+import { SECTIONS } from "./sections.js?v=more-icons-8";
 import { buildJamOSSearchCardIndex, buildJamOSSearchSectionIndex } from "./search/JamOSSearchIndex.js?v=section-search-7";
 import { JamOSWebSearchCardRail, JAMOS_SEARCH_TX_EFFECT, JAMOS_SEARCH_SELECTION_DISPOSITION } from "./web/search-card-rail/JamOSWebSearchCardRail.js?v=portrait-6";
 // Pass 69.19: web badge animation is atlas-owned, not direct GIF-owned.
