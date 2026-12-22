@@ -1036,6 +1036,7 @@ export class MainCodeStorageDonut {
                 case undefined: return;
             }
             const label = slice.labelObj;
+            label?.element?.setAttribute("data-overview-slot",String(index));
             const world = new THREE.Vector3(slot[0] * 2 - 1, 1 - slot[1] * 2, depth).unproject(this.camera);
             label?.parent?.worldToLocal(world);
             label?.position.copy(world);
@@ -1109,8 +1110,8 @@ export class MainCodeStorageDonut {
         this._fitBox.getBoundingSphere(this._fitSphere);
         const radius = Math.max(0.001, this._fitSphere.radius);
         const center = this._fitSphere.center.clone();
-        const vFov = THREE.MathUtils.degToRad(this.camera.fov);
-        const hFov = 2 * Math.atan(Math.tan(vFov * 0.5) * this.camera.aspect);
+        const vFov = 2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(this.camera.fov)*.5) * (this.cfg.overviewViewHeight ?? 1));
+        const hFov = 2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(this.camera.fov) * .5) * this.camera.aspect);
         const axis = this.cfg.edgeHugAxis;
         const usedFov = axis === "x" ? hFov :
             axis === "y" ? vFov :

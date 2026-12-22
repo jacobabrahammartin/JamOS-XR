@@ -1,3 +1,4 @@
+import { resolveOverviewSpacing } from "./web/system-overview/SystemOverviewLayout.js?v=overview-10";
 import { getDOMPresenterEventOwner, getDOMPresenterPauseResumeDetail, isOfficialDOMPresenterPauseResumeEvent, reportBlockedDOMPresenterPauseResumeEvent } from './DOMPresenterEventGuard.js';
 // DomStackStorage.ts
 // Standalone “DOM Stack” visual for JamOS System Overview.
@@ -943,7 +944,7 @@ export class DomStackStorage {
         const autoBot = Math.round(viewH * 0.12);
         const topMarginPx = autoTop;
         const botMarginPx = autoBot;
-        const uniformBlend = 0.90;
+        const uniformBlend = this.cfg.overviewSlots ? 1 : .90;
         // Pass A: compute anchor positions + desired label Y.
         for (let i = 0; i < n; i++) {
             const layer = this.layers[i];
@@ -961,7 +962,7 @@ export class DomStackStorage {
             const projYpx = (-this._tmp1.y * 0.5 + 0.5) * viewH;
             // Uniform distribution top->bottom (stable "list" feel like the mock).
             const t = (n <= 1) ? 0 : (i / (n - 1));
-            const uniformYpx = topMarginPx + t * Math.max(1, (viewH - topMarginPx - botMarginPx));
+            const uniformYpx = (this.cfg.overviewSlots?.[i] * viewH) || (topMarginPx + t * Math.max(1, (viewH - topMarginPx - botMarginPx)));
             desiredYPx[i] = projYpx * (1 - uniformBlend) + uniformYpx * uniformBlend;
         }
         // Collision resolve in PIXELS (stable with CSS sizing).
@@ -1004,7 +1005,12 @@ export class DomStackStorage {
             this._tmp4.copy(this._tmp3);
             this.labelGroup.worldToLocal(this._tmp4);
             this.labelObjs[i].position.copy(this._tmp4);
-            // Connector polyline: p0 labelWorld -> p1 elbow -> p2 anchorWorld
+            switch (this.cfg.overviewRailFraction) {
+                case undefined: break;
+                default:
+                    this._tmp3.set((railPxX-(this.cfg.overviewLabelWidth ?? 0)*.5)/viewW*2-1,ndcY,ndcZ).unproject(this.camera);
+            }
+            // Connector polyline: p0 label edge -> p1 elbow -> p2 anchorWorld
             const p0w = this._tmp3;
             const p1w = this._tmp5.copy(p0w).add(this._tmpDir);
             const p2w = this._tmp0;
@@ -1023,6 +1029,16 @@ export class DomStackStorage {
             this.setLineDraw(i, this.lineDraw[i]);
         }
     }
+    /* #region Responsive exploded spacing — preserves current animation progress */
+    applyOverviewSpacing(nextGap) {
+        const pose = resolveOverviewSpacing({
+            positions:this.layers.map(layer=>layer.position.y), targets:this.layerTargetY,
+            starts:this.layerStartY, previousGap:this.overviewGap ?? .22, nextGap});
+        this.layers.forEach((layer,index)=>{layer.position.y=pose.positions[index];});
+        this.layerTargetY=pose.targets;
+        this.overviewGap=nextGap;
+    }
+    /* #endregion */
     resize = () => {
         const w = this.cfg.container.clientWidth;
         const h = this.cfg.container.clientHeight;
@@ -1040,6 +1056,8 @@ export class DomStackStorage {
         }
         catch { }
         this.fitToViewIfNeeded();
+        this.camera.projectionMatrix.elements[8] -= this.cfg.overviewFrameNdcX ?? 0;
+        this.camera.projectionMatrixInverse.copy(this.camera.projectionMatrix).invert();
     };
     fitToViewIfNeeded() {
         if (!this.cfg.fitToView)
@@ -1051,7 +1069,12 @@ export class DomStackStorage {
         catch { }
         // Fit only to the actual 3D stack geometry.
         // Note: CSS2D label objects are intentionally excluded from fit bounds.
+        const pose = this.layers.map(layer=>layer.position.y);
+        this.layers.forEach((layer,index)=>{layer.position.y=this.layerTargetY[index];});
+        this.root.updateMatrixWorld(true);
         this._fitBox.setFromObject(this.stackGroup);
+        this.layers.forEach((layer,index)=>{layer.position.y=pose[index];});
+        this.root.updateMatrixWorld(true);
         if (this.cfg.fitIncludeUiPads) {
             // Reserve extra space for pills + Z guides.
             // Keep these conservative so the camera doesn't get pushed too far (flattening perspective).
@@ -1097,8 +1120,8 @@ export class DomStackStorage {
         else {
             const halfY = Math.max(0.001, size.y * 0.5);
             const halfX = Math.max(0.001, size.x * 0.5);
-            const distY = halfY / Math.tan(vFov * 0.5);
-            const distX = halfX / Math.tan(hFov * 0.5);
+            const distY = halfY / (Math.tan(vFov * 0.5) * (this.cfg.overviewViewHeight ?? 1));
+            const distX = halfX / (Math.tan(hFov * 0.5) * (this.cfg.overviewViewWidth ?? 1));
             dist = Math.max(distX, distY);
             // A tiny depth bias so the far edge doesn't clip at extreme yaw.
             dist *= 1.04;

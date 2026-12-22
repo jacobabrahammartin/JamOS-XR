@@ -1,4 +1,4 @@
-import { resolveSystemOverviewLayout } from "./web/system-overview/SystemOverviewLayout.js?v=overview-9.2";
+import { resolveSystemOverviewLayout } from "./web/system-overview/SystemOverviewLayout.js?v=overview-10";
 import { getDOMPresenterEventOwner, getDOMPresenterPauseResumeDetail, isOfficialDOMPresenterPauseResumeEvent, reportBlockedDOMPresenterPauseResumeEvent } from './DOMPresenterEventGuard.js';
 import { isXRPresentationMode, onXRPresentationModeChange } from "./XRModeHooks.js";
 const PASS66_SYSTEM_OVERVIEW_OWNER = 'dom-system-overview-overlay';
@@ -7,9 +7,9 @@ function pass66SystemOverviewPaused() { try {
 }
 catch { } return false; }
 import * as THREE from "three";
-import { DomStackStorage } from "./DomStackStorage.js?v=overview-9";
-import { CardStackStorage } from "./CardStackStorage.js?v=overview-9.3";
-import { MainCodeStorageDonut } from "./MainCodeStorageDonut.js?v=overview-9.1";
+import { DomStackStorage } from "./DomStackStorage.js?v=overview-10";
+import { CardStackStorage } from "./CardStackStorage.js?v=overview-10";
+import { MainCodeStorageDonut } from "./MainCodeStorageDonut.js?v=overview-10";
 import { SystemPerformanceMonitor } from "./SystemPerformanceMonitor.js";
 const JAMOS_SUPPRESS_SYSTEM_OVERVIEW_UNTIL_KEY = "__jamosSuppressSystemOverviewUntil";
 function isSystemOverviewRouteSuppressed() {
@@ -486,10 +486,10 @@ export class SystemOverviewOverlayController {
         body.classList.toggle("so-system-overview-desktop", active && !this.mobileLandscape);
     }
     applyResponsiveLayout(force = false) {
-        const mobile = this.isLandscapeMobile();
         const handheld = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || "") || navigator.maxTouchPoints > 0;
         const layout = resolveSystemOverviewLayout({width: this.root.clientWidth || window.innerWidth,
-            height: this.root.clientHeight || window.innerHeight, surface: handheld ? "handheld" : "desktop"});
+            height: this.root.clientHeight || window.innerHeight, bodyHeight: this.body.clientHeight || undefined,
+            paneWidth: this.left.clientWidth || undefined, surface: this.cfg.layoutSurface ?? (handheld ? "handheld" : "desktop")});
         switch (force || layout.key + ":" + this.body.clientHeight !== this.overviewLayoutKey) {
             case false: return;
         }
@@ -497,17 +497,24 @@ export class SystemOverviewOverlayController {
         this.root.dataset.soProfile = layout.profile;
         Object.entries({"--so-label-width": layout.labelWidth, "--so-font": layout.font,
             "--so-number": layout.number, "--so-donut-font": layout.donutFont,
-            "--so-card-width": layout.cardWidth, "--so-card-font": layout.cardFont, "--so-donut-value": layout.donutValue}).forEach(([key, value]) => this.root.style.setProperty(key, value + "px"));
+            "--so-donut-small-width": layout.donutSmallWidth, "--so-donut-width": layout.donutWidth, "--so-card-row": layout.row, "--so-card-width": layout.cardWidth, "--so-card-font": layout.cardFont, "--so-donut-value": layout.donutValue}).forEach(([key, value]) => this.root.style.setProperty(key, value + "px"));
         this.overviewLayout = layout;
+        const mobile = layout.profile === "landscape";
         this.mobileLandscape = mobile;
         this.root.classList.toggle("so-mobile", mobile);
         this.syncBadgePlacementState();
         const dom = this.domStack;
         if (dom?.cfg) {
+            dom.applyOverviewSpacing(layout.domGap);
+            dom.cfg.overviewSlots=layout.domSlots;
+            dom.cfg.overviewLabelWidth=layout.labelWidth;
+            dom.cfg.overviewViewWidth=layout.domViewWidth;
+            dom.cfg.overviewViewHeight=layout.domViewHeight;
+            dom.cfg.overviewFrameNdcX=layout.domFrameX;
             dom.cfg.fitPadding = layout.domPadding;
             dom.cfg.overviewRailFraction = layout.domRail;
-            dom.cfg.fitBiasX = mobile ? 0.04 : 0.22;
-            dom.cfg.fitBiasY = mobile ? -0.03 : 0.00;
+            dom.cfg.fitBiasX = 0;
+            dom.cfg.fitBiasY = 0;
             try {
                 dom.resize?.();
             }
@@ -515,7 +522,9 @@ export class SystemOverviewOverlayController {
         }
         const donut = this.donut;
         if (donut?.cfg) {
-            donut.cfg.edgePadPx = Math.min(36, layout.pane * .14);
+            donut.cfg.edgePadPx = layout.donutEdge;
+            donut.cfg.stackScale = layout.donutScale;
+            donut.cfg.overviewViewHeight=layout.donutViewHeight;
             donut.cfg.fitBiasY = mobile ? -0.035 : 0.00;
             try {
                 donut.resize?.();
@@ -525,15 +534,20 @@ export class SystemOverviewOverlayController {
         }
         const card = this.cardStack;
         if (card?.cfg) {
+            card.applyOverviewSpacing(layout.cardGap);
+            card.cfg.overviewLabelWidth=layout.cardWidth;
+            card.cfg.overviewZRight=1;
+            card.cfg.overviewViewWidth=layout.cardViewWidth;
+            card.cfg.overviewViewHeight=layout.cardViewHeight;
             card.cfg.fitPadding = layout.cardPadding;
             card.cfg.overviewRailFraction = layout.cardRail;
             card.cfg.labelRailAnchorToFrameEdge = false;
             card.cfg.fitBiasY = mobile ? -0.035 : 0.00;
-            card.cfg.frameNdcX = layout.profile === "portrait" ? .5 : (mobile ? CARD_STACK_FRAMENDCX_MOBILE : CARD_STACK_FRAMENDCX_DESKTOP);
-            card.cfg.frameNdcY = mobile ? CARD_STACK_FRAMENDCY_MOBILE : CARD_STACK_FRAMENDCY_DESKTOP;
+            card.cfg.frameNdcX = layout.cardFrameX;
+            card.cfg.frameNdcY = 0;
             card.cfg.labelRailTopMarginPx = layout.top;
             card.cfg.labelRailBottomMarginPx = layout.bottom;
-            card.cfg.labelRailPaddingPx = mobile ? CARD_STACK_LABEL_RAIL_PADDING_MOBILE : CARD_STACK_LABEL_RAIL_PADDING_DESKTOP;
+            card.cfg.labelRailPaddingPx = 0;
             card.cfg.labelRailClampToViewport = true;
             card.cfg.labelRailUniformBlend = 1.0;
             card.cfg.connectorStrokeWidthPx = mobile ? 1.35 : 2;

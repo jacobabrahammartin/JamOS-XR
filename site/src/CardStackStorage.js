@@ -1,3 +1,4 @@
+import { resolveOverviewSpacing } from "./web/system-overview/SystemOverviewLayout.js?v=overview-10";
 import { getDOMPresenterEventOwner, getDOMPresenterPauseResumeDetail, isOfficialDOMPresenterPauseResumeEvent, reportBlockedDOMPresenterPauseResumeEvent } from './DOMPresenterEventGuard.js';
 // CardStackStorage.ts
 // Standalone “Card Stack” visual for JamOS System Overview.
@@ -1369,7 +1370,12 @@ export class CardStackStorage {
             this.root.worldToLocal(this._tmp5);
             labelYMin = Math.min(labelYMin, this._tmp5.y);
             labelYMax = Math.max(labelYMax, this._tmp5.y);
-            // Connector polyline: p0 labelWorld -> p1 elbow (screen-right) -> p2 anchorWorld.
+            switch (this.cfg.overviewRailFraction) {
+                case undefined: break;
+                default:
+                    this._tmp3.set((railXPx+(this.cfg.overviewLabelWidth ?? 0)*.5)/viewW*2-1,ndcY,ndcZ).unproject(this.camera);
+            }
+            // Connector polyline: p0 label edge -> p1 elbow -> p2 anchorWorld.
             const p0w = this._tmp3;
             const p1w = this._tmp0.copy(p0w).add(this._tmpDir);
             const p2w = anchorWorld;
@@ -1452,6 +1458,16 @@ export class CardStackStorage {
         e[9] = this._projBase9 - ndcY;
         this.camera.projectionMatrixInverse.copy(this.camera.projectionMatrix).invert();
     }
+    /* #region Responsive exploded spacing — preserves current animation progress */
+    applyOverviewSpacing(nextGap) {
+        const pose = resolveOverviewSpacing({
+            positions:this.layers.map(layer=>layer.position.y), targets:this.layerTargetY,
+            starts:this.layerStartY, previousGap:this.overviewGap ?? .28, nextGap});
+        this.layers.forEach((layer,index)=>{layer.position.y=pose.positions[index];});
+        this.layerTargetY=pose.targets;
+        this.overviewGap=nextGap;
+    }
+    /* #endregion */
     resize = () => {
         this.syncResponsiveClasses();
         const w = this.cfg.container.clientWidth;
@@ -1546,8 +1562,8 @@ export class CardStackStorage {
             this._fitBox.getSize(this._tmp0);
             const halfX = Math.max(0.001, this._tmp0.x * 0.5);
             const halfY = Math.max(0.001, this._tmp0.y * 0.5);
-            const distX = halfX / Math.tan(hFov * 0.5);
-            const distY = halfY / Math.tan(vFov * 0.5);
+            const distX = halfX / (Math.tan(hFov * 0.5) * (this.cfg.overviewViewWidth ?? 1));
+            const distY = halfY / (Math.tan(vFov * 0.5) * (this.cfg.overviewViewHeight ?? 1));
             dist = Math.max(distX, distY) * 1.06;
         }
         dist *= this.cfg.fitPadding;
@@ -1580,7 +1596,7 @@ export class CardStackStorage {
                 this.zEls[i].style.right = "";
             }
             else {
-                this.zEls[i].style.right = "18px";
+                this.zEls[i].style.right = (this.cfg.overviewZRight ?? 18) + "px";
                 this.zEls[i].style.left = "";
             }
         }
