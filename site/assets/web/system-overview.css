@@ -127,3 +127,8 @@ body.so-system-overview-open #jamos-search-card-rail-open {
 #system-overview-screen[data-so-profile="portrait"][data-so-profile] .cardstack-pill .n {
     width: 14px; height: 14px;
 }
+
+/* Keep the longest readout caption intact on the 360px baseline. */
+#system-overview-screen[data-so-profile="portrait"][data-so-profile] .jamos-donut-slice-label[data-overview-slot="0"] .k {
+    font-size: 7.5px; white-space: nowrap; overflow-wrap: normal; letter-spacing: -.15px;
+}
