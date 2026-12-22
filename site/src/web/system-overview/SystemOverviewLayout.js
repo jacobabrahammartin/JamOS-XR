@@ -32,7 +32,7 @@ export function resolveSystemOverviewLayout({width, height, bodyHeight, paneWidt
         domViewWidth: portrait ? .91 : .43,
         domViewHeight: portrait ? .32 : .72,
         cardViewWidth: portrait ? .49 : .43,
-        cardViewHeight: .80,
+        cardViewHeight: portrait ? .89 : .80,
         domFrameX: portrait ? 0 : -.49,
         cardFrameX: portrait ? .48 : .49,
         donutEdge: 0,

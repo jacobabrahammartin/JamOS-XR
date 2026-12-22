@@ -1,4 +1,4 @@
-import { resolveSystemOverviewLayout } from "./web/system-overview/SystemOverviewLayout.js?v=overview-11";
+import { resolveSystemOverviewLayout } from "./web/system-overview/SystemOverviewLayout.js?v=overview-11.1";
 import { getDOMPresenterEventOwner, getDOMPresenterPauseResumeDetail, isOfficialDOMPresenterPauseResumeEvent, reportBlockedDOMPresenterPauseResumeEvent } from './DOMPresenterEventGuard.js';
 import { isXRPresentationMode, onXRPresentationModeChange } from "./XRModeHooks.js";
 const PASS66_SYSTEM_OVERVIEW_OWNER = 'dom-system-overview-overlay';
@@ -7,8 +7,8 @@ function pass66SystemOverviewPaused() { try {
 }
 catch { } return false; }
 import * as THREE from "three";
-import { DomStackStorage } from "./DomStackStorage.js?v=overview-11";
-import { CardStackStorage } from "./CardStackStorage.js?v=overview-11";
+import { DomStackStorage } from "./DomStackStorage.js?v=overview-11.1";
+import { CardStackStorage } from "./CardStackStorage.js?v=overview-11.1";
 import { MainCodeStorageDonut } from "./MainCodeStorageDonut.js?v=overview-10";
 import { SystemPerformanceMonitor } from "./SystemPerformanceMonitor.js";
 const JAMOS_SUPPRESS_SYSTEM_OVERVIEW_UNTIL_KEY = "__jamosSuppressSystemOverviewUntil";
@@ -505,6 +505,8 @@ export class SystemOverviewOverlayController {
         this.syncBadgePlacementState();
         const dom = this.domStack;
         if (dom?.cfg) {
+            dom.cfg.overviewFitBounds=layout.profile === "portrait" ? "layers" : "stack";
+            dom.lines.forEach(line=>{line.frustumCulled=layout.profile !== "portrait";});
             dom.applyOverviewSpacing(layout.domGap);
             dom.cfg.overviewSlots=layout.domSlots;
             dom.cfg.overviewElbowFraction=layout.domElbow;
@@ -535,6 +537,7 @@ export class SystemOverviewOverlayController {
         }
         const card = this.cardStack;
         if (card?.cfg) {
+            card.cfg.overviewFitBounds=layout.profile === "portrait" ? "layers" : "stack";
             card.applyOverviewPresentation(layout);
             card.cfg.overviewElbowFraction=layout.cardElbow;
             card.applyOverviewSpacing(layout.cardGap);

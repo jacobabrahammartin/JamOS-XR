@@ -1,4 +1,4 @@
-import { resolveOverviewSpacing } from "./web/system-overview/SystemOverviewLayout.js?v=overview-11";
+import { resolveOverviewSpacing } from "./web/system-overview/SystemOverviewLayout.js?v=overview-11.1";
 import { getDOMPresenterEventOwner, getDOMPresenterPauseResumeDetail, isOfficialDOMPresenterPauseResumeEvent, reportBlockedDOMPresenterPauseResumeEvent } from './DOMPresenterEventGuard.js';
 // DomStackStorage.ts
 // Standalone “DOM Stack” visual for JamOS System Overview.
@@ -1076,7 +1076,17 @@ export class DomStackStorage {
         const pose = this.layers.map(layer=>layer.position.y);
         this.layers.forEach((layer,index)=>{layer.position.y=this.layerTargetY[index];});
         this.root.updateMatrixWorld(true);
-        this._fitBox.setFromObject(this.stackGroup);
+        switch (this.cfg.overviewFitBounds) {
+            case "layers":
+                this._overviewLayerBounds ??= new THREE.Box3();
+                this._fitBox.makeEmpty();
+                this.layers.forEach(layer=>{
+                    this._overviewLayerBounds.setFromObject(layer);
+                    this._fitBox.union(this._overviewLayerBounds);
+                });
+                break;
+            default: this._fitBox.setFromObject(this.stackGroup);
+        }
         this.layers.forEach((layer,index)=>{layer.position.y=pose[index];});
         this.root.updateMatrixWorld(true);
         if (this.cfg.fitIncludeUiPads) {

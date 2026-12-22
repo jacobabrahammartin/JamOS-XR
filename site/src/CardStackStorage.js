@@ -1,4 +1,4 @@
-import { resolveOverviewSpacing } from "./web/system-overview/SystemOverviewLayout.js?v=overview-11";
+import { resolveOverviewSpacing } from "./web/system-overview/SystemOverviewLayout.js?v=overview-11.1";
 import { getDOMPresenterEventOwner, getDOMPresenterPauseResumeDetail, isOfficialDOMPresenterPauseResumeEvent, reportBlockedDOMPresenterPauseResumeEvent } from './DOMPresenterEventGuard.js';
 // CardStackStorage.ts
 // Standalone “Card Stack” visual for JamOS System Overview.
@@ -1544,7 +1544,17 @@ export class CardStackStorage {
                 this.layers[i].position.y = this.layerTargetY[i];
         }
         this.root.updateMatrixWorld(true);
-        this._fitBox.setFromObject(this.stackGroup);
+        switch (this.cfg.overviewFitBounds) {
+            case "layers":
+                this._overviewLayerBounds ??= new THREE.Box3();
+                this._fitBox.makeEmpty();
+                this.layers.forEach(layer=>{
+                    this._overviewLayerBounds.setFromObject(layer);
+                    this._fitBox.union(this._overviewLayerBounds);
+                });
+                break;
+            default: this._fitBox.setFromObject(this.stackGroup);
+        }
         for (let i = 0; i < n; i++)
             this.layers[i].position.y = savedY[i];
         this.root.updateMatrixWorld(true);
