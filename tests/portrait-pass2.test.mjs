@@ -273,3 +273,54 @@ test("portrait title clearance bounds long text while allowing short titles",()=
     assert(p.titleScale*4<=p.innerWidth-.96+1e-9);
     assert(resolvePortraitInterior({...input,labelInkWidth:1}).titleScale>p.titleScale);
 });
+
+test("landscape folder grows uniformly without reducing the Pass 6 video size or violating safe bounds",()=>{
+    // Representative card interior and camera poses, covering regular Rail
+    // cards and the closer camera of a maximized project card.
+    const base={viewportKind:"mobile-landscape",cardWidth:3.6,dockHeight:.30,
+        videoBaseWidth:3.24,videoBaseHeight:1.8225,folderBaseWidth:5,
+        folderBaseHeight:.9,folderOpenVisualHeightMultiplier:2};
+    [2.2,3.8,7].forEach(cameraZ=>[0,.35,.65].forEach(cameraY=>{
+        const frame={left:-2.0,right:2.0,top:.95,bottom:-.95,cameraY,cameraZ};
+        const previousBounds=resolveProjectFrontBounds({...frame,frontZ:.25});
+        const bounds=resolveProjectFrontBounds({...frame,frontZ:.22,margin:.025});
+        const top=Math.min(.8254,bounds.top), oldTop=Math.min(.8254,previousBounds.top);
+        const p=resolveProjectOverlayLayout({...base,innerWidth:bounds.width,frameTopY:top,frameBottomY:bounds.bottom});
+        const oldGap=Math.max(.018,Math.min(.04,previousBounds.width*.009));
+        const oldUsable=oldTop-previousBounds.bottom-base.dockHeight-oldGap*4;
+        const oldVideo=Math.min(.30,previousBounds.width/base.videoBaseWidth,oldUsable*.28/base.videoBaseHeight);
+        const oldScale=Math.min(base.cardWidth*.22,previousBounds.width/5,(oldUsable-oldVideo*base.videoBaseHeight)/1.8);
+        assert(p.folderOpenScale>=oldScale*1.09, "folder must grow both width and height: "+JSON.stringify({p,oldScale}));
+        assert(p.videoOpenScale>=oldVideo-1e-9,"retain the existing video size");
+        assert(p.folderBottomTargetY>=bounds.bottom-1e-9);
+        assert(p.folderOpenScale*5<=bounds.width+1e-9);
+        assert(p.dockOpenCenterY-.15>p.folderOpenRootY);
+        assert(p.videoOpenCenterY-base.videoBaseHeight*p.videoOpenScale/2>p.dockOpenCenterY+.15);
+    }));
+});
+
+test("compact portrait Projects folders widen without reducing media or changing the maximized endpoint",()=>{
+    const base={viewportKind:"mobile-portrait",cardWidth:3.8,frameTopY:1.05,frameBottomY:-1.05,
+        dockHeight:.26,folderBaseWidth:5,folderBaseHeight:.9,folderOpenVisualHeightMultiplier:2,
+        videoBaseWidth:3.24,videoBaseHeight:1.8225};
+    const authored=resolveProjectOverlayLayout(base);
+    assert.deepEqual(resolveProjectOverlayLayout({...base,portraitCompactness:0}),authored);
+    const compact=resolveProjectOverlayLayout({...base,portraitCompactness:1});
+    assert(compact.folderOpenScale>=authored.folderOpenScale*1.15);
+    assert(compact.debug.folderOpenVisualHeight>=authored.debug.folderOpenVisualHeight*1.08);
+    [1.5,1.8,2.1,2.4,3.2,4.5].forEach(height=>{
+        const input={...base,frameTopY:height/2,frameBottomY:-height/2};
+        const reference=resolveProjectOverlayLayout(input);
+        Array.from({length:21},(_,i)=>i/20).forEach(portraitCompactness=>{
+            const p=resolveProjectOverlayLayout({...input,portraitCompactness});
+            assert(p.folderOpenScale>=reference.folderOpenScale-1e-9);
+            assert(p.debug.folderOpenVisualHeight>=reference.debug.folderOpenVisualHeight-1e-9);
+            assert(p.videoOpenScale>=reference.videoOpenScale-1e-9);
+            assert(p.folderOpenScale*5<=input.cardWidth*.98+1e-9);
+            assert(p.folderAspectY>=.90-1e-9 && p.folderAspectY<=1.8+1e-9);
+            assert(p.folderBottomTargetY>=input.frameBottomY-1e-9);
+            assert(p.dockOpenCenterY-input.dockHeight/2>p.folderOpenRootY);
+            assert(p.videoOpenCenterY-input.videoBaseHeight*p.videoOpenScale/2>p.dockOpenCenterY+input.dockHeight/2);
+        });
+    });
+});

@@ -2,7 +2,7 @@
 // Three.js + TypeScript • JamOS "Retro Futurism Folder"
 // FINAL: Twin-Plane Support + Cinematic Close + Optimized Circuit Shader (Masking)
 import * as THREE from "three";
-import { JamOSProjectFolderScreen } from "./JamOSProjectFolderScreen.js?v=portrait-6";
+import { JamOSProjectFolderScreen } from "./JamOSProjectFolderScreen.js?v=portrait-6.1";
 const Ease = {
     linear: (t) => t,
     inQuad: (t) => t * t,

@@ -14,8 +14,8 @@
 import * as THREE from "three";
 import { resolvePortraitRailY, resolvePortraitVisibility, resolvePortraitZenithFrame, resolvePortraitInterior, resolvePortraitFrameBands } from "./web/portrait/JamOSPortraitLayout.js?v=portrait-6";
 import { createAndAttachJamosDock } from './JamosDock.js?v=portrait-6';
-import { JamOSFolder } from './JamOSFolder.js?v=portrait-6';
-import { resolveProjectOverlayLayout, resolveProjectDockAction, resolveNativeProjectDockDensity, resolveProjectFrontBounds, resolveProjectTechIconOpacity } from './projects/ProjectOverlayLayoutResolver.js?v=portrait-6';
+import { JamOSFolder } from './JamOSFolder.js?v=portrait-6.1';
+import { resolveProjectOverlayLayout, resolveProjectDockAction, resolveNativeProjectDockDensity, resolveProjectFrontBounds, resolveProjectTechIconOpacity } from './projects/ProjectOverlayLayoutResolver.js?v=portrait-6.1';
 import { resolveJamOSMediaUrlAsync, resolveJamOSMediaUrlSync } from './JamOSProductionMediaResolver.js';
 import { findWebHostedVideoRoute, bindWebHostedVideo, recoverWebHostedVideo, hasActiveWebHostedVideoBinding, releaseWebHostedVideo } from './JamOSWebMediaAuthority.js';
 import { CardRailGlassWrapper } from "./CardRailGlassWrapper.js";
@@ -4374,11 +4374,18 @@ export class CardRail {
         const camera = window.__JAMOS_CAMERA__;
         const local = this._tmpProjectCameraLocal.set(0, 0, 5);
         camera && c.group.worldToLocal(camera.getWorldPosition(local));
-        const frontZ = Math.max(.25, (c.jamosDock?.position.z ?? .045) + (c.docFolderOffsetZ ?? .055)
-            + .02 + .08 * this.#opts.cardWidth * .22);
+        // The open folder's closest surface is its .08-local-unit A11Y
+        // outline plus the panel depth. Keep the original .25 envelope
+        // while unfolding, and tighten it smoothly to the measured open
+        // envelope (including a pad) as the existing animation settles.
+        const depthScale = Math.max(this.#opts.cardWidth * .22, c.docFolder?.scale.x ?? 0);
+        const openFrontZ = (c.jamosDock?.position.z ?? .045) + (c.docFolderOffsetZ ?? .055)
+            + .02 + .10 * depthScale + .012;
+        const frontZ = Math.max(openFrontZ, THREE.MathUtils.lerp(.25, .21, c.folderOpenFactor));
         return resolveProjectFrontBounds({left: fw * (uv.u0 - .5), right: fw * (uv.u1 - .5),
             top: fh * (outer.v1 - .5) * frameY - border, bottom: fh * (outer.v0 - .5) * frameY + border,
-            cameraX: local.x, cameraY: local.y, cameraZ: local.z, frontZ});
+            cameraX: local.x, cameraY: local.y, cameraZ: local.z, frontZ,
+            margin: THREE.MathUtils.lerp(.04, .025, c.folderOpenFactor)});
     }
     #applyLandscapeFolderTypography(c, scale, aspectY = 1) {
         const camera = window.__JAMOS_CAMERA__;
@@ -6745,8 +6752,9 @@ export class CardRail {
         // Its closed endpoint is now the portrait interior, so no two owners fight.
         const progress = c.folderOpenFactor;
         const frameTop = interior.mediaTop, frameBottom = interior.bottom + interior.gap;
+        const portraitCompactness = 1 - THREE.MathUtils.clamp(c.group.userData.__zenithT ?? 0, 0, 1);
         const open = c.docFolder && resolveProjectOverlayLayout({viewportKind: "mobile-portrait",
-            cardWidth: interior.innerWidth, cardHeight: frameTop - frameBottom,
+            portraitCompactness, cardWidth: interior.innerWidth, cardHeight: frameTop - frameBottom,
             frameTopY: frameTop, frameBottomY: frameBottom,
             folderBaseWidth: 5, folderBaseHeight: .9, folderOpenVisualHeightMultiplier: 2,
             dockHeight: interior.dockHeight,
@@ -6774,7 +6782,8 @@ export class CardRail {
         const profile = this._portraitProfile;
         const projectedWidth = 4.85 * end * c.group.scale.x * profile.pixelsPerUnit
             * profile.cameraDistance / Math.max(.1, profile.cameraDistance - c.group.position.z);
-        progress > .02 && folder.screen?.setPortraitTypography(projectedWidth, folderPose.aspectY);
+        progress > .02 && folder.screen?.setHandheldTypography(projectedWidth, folderPose.aspectY,
+            portraitCompactness > .5 ? "portrait-compact" : "portrait");
         lastProjectOverlayLayoutSnapshot = open;
     }
     // #endregion

@@ -127,10 +127,39 @@ function resolvePortraitProjectOverlay(input) {
     const videoY = top - gap - videoH * videoScale / 2;
     const dockY = videoY - videoH * videoScale / 2 - gap - dockHeight / 2;
     const folderY = dockY - dockHeight / 2 - gap;
-    return { videoOpenScale: videoScale, videoOpenCenterY: videoY,
+    const authored = { videoOpenScale: videoScale, videoOpenCenterY: videoY,
         dockOpenCenterY: dockY, folderOpenRootY: folderY, folderOpenScale: folderScale, folderAspectY,
         folderBottomTargetY: folderY - folderVisualHeight,
         debug: {frameTopY: top, frameBottomY: bottom, folderOpenVisualHeight: folderVisualHeight} };
+    // Compact portrait cards need a wider reading surface, not a miniature
+    // version of the maximized folder. The existing Zenith blend selects the
+    // two endpoints continuously, leaving the maximized layout intact.
+    const compactness = Math.max(0, Math.min(1, finite(input.portraitCompactness, 0)));
+    switch (compactness === 0) { case true: return authored; }
+    const compactGap = Math.max(.012, width * .007);
+    const compactUsable = Math.max(.001, height - dockHeight - compactGap * 4);
+    const compactFolderBudget = Math.max(.001, compactUsable - videoH * videoScale);
+    const compactScale = Math.min(width * .98 / Math.max(.01, finite(input.folderBaseWidth, 5)),
+        folderScale * 1.18, compactFolderBudget / (folderHeight * .90));
+    const compactVisualHeight = Math.min(compactFolderBudget, folderHeight * compactScale * 1.8);
+    const compactVideoScale = Math.min(width * .94 / videoW,
+        Math.max(.001, compactUsable - compactVisualHeight) / videoH);
+    const compactVideoY = top - compactGap - videoH * compactVideoScale / 2;
+    const compactDockY = compactVideoY - videoH * compactVideoScale / 2 - compactGap - dockHeight / 2;
+    const compactFolderY = compactDockY - dockHeight / 2 - compactGap;
+    // Interpolate physical dimensions, not aspect ratios: each intermediate
+    // pose remains contained and the original media/dock clearance is retained.
+    const blend = (from, to) => from + (to - from) * compactness;
+    const scale = blend(folderScale, compactScale);
+    const visualHeight = blend(folderVisualHeight, compactVisualHeight);
+    const root = blend(folderY, compactFolderY);
+    return {videoOpenScale: blend(videoScale, compactVideoScale),
+        videoOpenCenterY: blend(videoY, compactVideoY),
+        dockOpenCenterY: blend(dockY, compactDockY), folderOpenRootY: root,
+        folderOpenScale: scale, folderAspectY: visualHeight / (folderHeight * scale),
+        folderBottomTargetY: root - visualHeight,
+        debug: {frameTopY: top, frameBottomY: bottom, folderOpenVisualHeight: visualHeight,
+            portraitCompactness: compactness}};
 }
 // #endregion
 
@@ -174,14 +203,19 @@ export function resolveProjectFrontBounds({left, right, top, bottom, cameraX = 0
 function resolveHandheldLandscapeProjectOverlay(input) {
     const top = finite(input.frameTopY, .8), bottom = finite(input.frameBottomY, -.8);
     const width = Math.max(.001, finite(input.innerWidth, input.cardWidth));
-    const gap = Math.max(.018, Math.min(.04, width * .009));
+    // Pass 6.1: allocate the reclaimed inter-band space to the document,
+    // not to the media. Preserve the existing open-video size and full dock
+    // reservation; grow the folder uniformly rather than distorting its text.
+    const referenceGap = Math.max(.018, Math.min(.04, width * .009));
+    const gap = Math.max(.012, Math.min(.018, width * .004));
     const height = Math.max(.001, top - bottom);
     const dockHeight = Math.max(.001, finite(input.dockHeight, .2));
     const usable = Math.max(.001, height - dockHeight - gap * 4);
+    const referenceUsable = Math.max(.001, height - dockHeight - referenceGap * 4);
     const folderH = Math.max(.001, finite(input.folderBaseHeight, .9) * finite(input.folderOpenVisualHeightMultiplier, 2));
     const videoH = Math.max(.001, finite(input.videoBaseHeight, 1));
     const videoW = Math.max(.001, finite(input.videoBaseWidth, 1));
-    const preferredVideo = Math.min(.30, width / videoW, usable * .28 / videoH);
+    const preferredVideo = Math.min(.30, width / videoW, referenceUsable * .28 / videoH);
     const folderScale = Math.min(computeFolderOpenScale(input), width / Math.max(.001, finite(input.folderBaseWidth, 5)),
         (usable - preferredVideo * videoH) / folderH);
     const videoScale = Math.min(.30, width / videoW, (usable - folderScale * folderH) / videoH);
