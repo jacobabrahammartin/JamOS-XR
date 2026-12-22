@@ -1053,7 +1053,7 @@ export class SystemOverviewOverlayController {
         this.visualsReady = false;
         // Make visible immediately, then run the staged “window zoom” entry animation.
         this.backdrop.style.display = "block";
-        this.root.style.display = "block";
+        this.root.style.display = "grid";
         this.root.setAttribute("aria-hidden", "false");
         this.root.style.pointerEvents = "auto";
         this.syncBadgePlacementState();
