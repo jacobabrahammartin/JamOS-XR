@@ -127,13 +127,14 @@ export function resolvePortraitInterior({ width, top, bottom, labelHeight = .18,
     const iconsH = iconCount > 0 ? iconSize : 0;
     // Optional content only reserves a band when it exists. Constrain chrome
     // proportionally before allocating the remaining native-aspect media area.
-    const chrome = labelHeight + subtitleHeight + iconsH + descriptionHeight + dockHeight;
+    const readableDockHeight = dockHeight > 0 ? Math.max(dockHeight, width * .070) : 0;
+    const chrome = labelHeight + subtitleHeight + iconsH + descriptionHeight + readableDockHeight;
     const chromeScale = Math.min(1, height * .30 / Math.max(.001, chrome));
     const titleH = labelHeight * chromeScale;
     const subH = subtitleHeight * chromeScale;
     const badgesH = iconsH * chromeScale;
     const descH = descriptionHeight * chromeScale;
-    const dockH = dockHeight * chromeScale;
+    const dockH = readableDockHeight * chromeScale;
     const optionalGap = value => value > 0 ? gap : 0;
     const titleY = top - gap - titleH / 2;
     const subtitleY = titleY - titleH / 2 - optionalGap(subH) - subH / 2;
@@ -145,8 +146,19 @@ export function resolvePortraitInterior({ width, top, bottom, labelHeight = .18,
     const mediaBottom = dockY + dockH / 2 + gap;
     const mediaScale = Math.max(.001, Math.min(innerWidth / Math.max(.001, mediaWidth),
         Math.max(.001, mediaTop - mediaBottom) / Math.max(.001, mediaHeight)));
-    const mediaY = (mediaTop + mediaBottom) / 2;
+    const mediaY = dockH > 0 ? mediaTop - mediaHeight * mediaScale / 2 : (mediaTop + mediaBottom) / 2;
     return { innerWidth, titleY, subtitleY, iconsY, descriptionY, descriptionTop, dockY,
-        mediaTop, mediaBottom, mediaScale, mediaY, gap, chromeScale, dockHeight: dockH, folderProgress };
+        mediaTop, mediaBottom, mediaScale, mediaY, gap, chromeScale, bottom, dockHeight: dockH,
+        dockScale: dockHeight > 0 ? dockH / dockHeight : 1, folderProgress };
 }
 // #endregion
+
+// Preserve the visible silhouette anchors while stretching only the middle of
+// the existing card texture. UV edges/corners retain their authored world size.
+export function resolvePortraitFrameBands(outerPad, cornerBand, frameY) {
+    const pad = clamp(outerPad, 0, .45);
+    const corner = Math.min(.499, pad + Math.max(.001, cornerBand));
+    const middle = pad + Math.min(.499 - pad, (corner - pad) / Math.max(1, frameY));
+    return { source: [0, pad, corner, 1 - corner, 1 - pad, 1],
+        target: [0, pad, middle, 1 - middle, 1 - pad, 1] };
+}

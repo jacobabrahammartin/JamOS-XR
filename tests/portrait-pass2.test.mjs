@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {createViewportSnapshot, JamOSViewportCoordinator, VIEWPORT_POLICY} from "../site/src/web/viewport/JamOSViewportCoordinator.js";
 import {resolvePortraitCardProfile, resolvePortraitRailY, resolvePortraitZenithFrame,
-    resolvePortraitInterior, PORTRAIT_RAIL_COMPOSITION} from "../site/src/web/portrait/JamOSPortraitLayout.js";
+    resolvePortraitInterior, resolvePortraitFrameBands, PORTRAIT_RAIL_COMPOSITION} from "../site/src/web/portrait/JamOSPortraitLayout.js";
 import {resolveProjectOverlayLayout} from "../site/src/projects/ProjectOverlayLayoutResolver.js";
 import {fitAboutZenithScale} from "../site/src/web/about/JamOSAboutZenith.js";
 const snapshot=(w,h,native="portrait",extra={})=>createViewportSnapshot({
@@ -128,4 +128,29 @@ test("portrait media expands independently and empty optional bands do not consu
     assert(project.mediaScale*2.8<=project.innerWidth+1e-8);
     assert(project.mediaY-1.575*project.mediaScale/2>=project.mediaBottom-1e-8);
     assert(project.mediaY+1.575*project.mediaScale/2<=project.mediaTop+1e-8);
+});
+
+test("portrait frame bands preserve the authored edge thickness with invariant visible bounds",()=>{
+    [1,1.12,1.8,2.4,3.2].forEach(frameY=>{
+        const {source,target}=resolvePortraitFrameBands(.06,.17,frameY);
+        assert.equal(source[1],target[1]); assert.equal(source[4],target[4]);
+        assert(Math.abs((target[2]-target[1])*frameY-(source[2]-source[1]))<1e-9);
+        assert(target.every((value,i)=>i===0||value>target[i-1]));
+        assert.equal(target[0],0); assert.equal(target.at(-1),1);
+    });
+});
+test("portrait project layout gives the dock a readable band and yields the description band to the folder",()=>{
+    [3.2,3.8,4.6].forEach(width=>[2.6,3.8,5.5].forEach(height=>{
+        const p=resolvePortraitInterior({width,top:height/2,bottom:-height/2,iconCount:6,
+            labelHeight:.24,descriptionHeight:.34,mediaWidth:3.24,mediaHeight:1.8225,dockHeight:.08});
+        assert(p.dockHeight>.08);
+        const open=resolveProjectOverlayLayout({viewportKind:"mobile-portrait",cardWidth:p.innerWidth,
+            frameTopY:p.mediaTop,frameBottomY:p.bottom+p.gap,dockHeight:p.dockHeight,
+            folderBaseWidth:5,folderBaseHeight:.9,folderOpenVisualHeightMultiplier:2,
+            videoBaseWidth:3.24,videoBaseHeight:1.8225});
+        assert(open.folderBottomTargetY>=p.bottom+p.gap-1e-9);
+        assert(open.videoOpenCenterY-1.8225*open.videoOpenScale/2>open.dockOpenCenterY+p.dockHeight/2);
+        assert(open.dockOpenCenterY-p.dockHeight/2>open.folderOpenRootY);
+        assert(open.folderOpenScale*5<=p.innerWidth);
+    }));
 });

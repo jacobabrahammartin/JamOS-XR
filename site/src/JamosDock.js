@@ -476,12 +476,12 @@ export function createAndAttachJamosDock(parentMesh, config = {}) {
     dockMesh.setAgentHoverIndex = (index) => { _agentHoverIndex = Math.floor(index); };
     dockMesh.clearAgentHover = () => { _agentHoverIndex = -1; };
     // Deterministic spatial helpers (used by AutonomousJamOSAgent to partition LEFT vs RIGHT correctly)
-    // NOTE: We return LOCAL X (baseX). The dock is centered at X=0, so local X is stable and sufficient.
+    // Return the actual local hit position, including responsive presentation.
     dockMesh.getIconXAt = (index) => {
         const d = allIconData[index];
         if (!d)
             return null;
-        const x = d.baseX;
+        const x = d.mesh.position.x;
         return (typeof x === "number" && Number.isFinite(x)) ? x : null;
     };
     // Deterministic folder (center) icon index.
@@ -612,6 +612,40 @@ export function createAndAttachJamosDock(parentMesh, config = {}) {
     };
     buildSideIcons(s.leftIcons, -1);
     buildSideIcons(s.rightIcons, 1);
+    // #region Handheld presentation — authored geometry and hit meshes remain shared
+    const syncIconAnchor = () => {
+        staticIconGroup.position.copy(dockMesh.position);
+        staticIconGroup.quaternion.copy(dockMesh.quaternion);
+        staticIconGroup.updateMatrix();
+    };
+    let presentationDensity = 1;
+    const sideClusters = [-1, 1].map(sign => allIconData.filter(d => d.isSideIcon && Math.sign(d.baseX) === sign));
+    dockMesh.setCardPresentationDensity = density => {
+        const next = Math.max(.01, density);
+        syncIconAnchor();
+        switch (Math.abs(next - presentationDensity) < .0001) { case true: return; }
+        presentationDensity = next;
+        dockMesh.scale.y = next;
+        const blend = clamp((next - 1) / 1.5, 0, 1);
+        const centerScale = Math.min(next, fullWidth * .15 / centerIconSize);
+        sideClusters.forEach(cluster => {
+            const step = fullWidth * .36 / Math.max(1, cluster.length);
+            cluster.forEach((data, index) => {
+                const center = Math.sign(data.baseX) * fullWidth * .27;
+                const x = center + (index - (cluster.length - 1) / 2) * step;
+                const scale = Math.min(next, step * .8 / sideIconSize);
+                data.mesh.position.x = THREE.MathUtils.lerp(data.baseX, x, blend);
+                data.mesh.scale.setScalar(scale);
+                data.mesh.updateMatrix();
+            });
+        });
+        [_centerIconData?.mesh, _centerA11yOverlayMesh].filter(Boolean).forEach(mesh => {
+            mesh.scale.setScalar(centerScale);
+            mesh.updateMatrix();
+        });
+        tooltip.setScaleMult(next === 1 ? (_folderOpen ? .5 : 1) : Math.min(1.5, next));
+    };
+    // #endregion
     // 5. Interaction Logic
     dockMesh.isDockHovered = false;
     dockMesh.isFocused = false;
@@ -946,7 +980,7 @@ export function createAndAttachJamosDock(parentMesh, config = {}) {
                     data.hoverTimer += delta;
                 const showDelay = agentForcedHover ? 0.0 : 0.4;
                 if (data.hoverTimer >= showDelay && !isCenterIcon) {
-                    tooltipTarget = { text: _cleanDockLabel(data.id), pos: data.mesh.position, baseX: data.baseX };
+                    tooltipTarget = { text: _cleanDockLabel(data.id), pos: data.mesh.position, baseX: data.mesh.position.x };
                 }
             }
             else {
@@ -956,7 +990,7 @@ export function createAndAttachJamosDock(parentMesh, config = {}) {
         if (tooltipTarget) {
             if (!tooltip.visible || tooltip.position.x !== tooltipTarget.baseX) {
                 tooltip.position.x = tooltipTarget.baseX;
-                tooltip.setScaleMult(_folderOpen ? 0.5 : 1.0);
+                tooltip.setScaleMult(presentationDensity === 1 ? (_folderOpen ? 0.5 : 1.0) : Math.min(1.5, presentationDensity));
                 tooltip.show(tooltipTarget.text, tooltipTarget.pos);
             }
         }

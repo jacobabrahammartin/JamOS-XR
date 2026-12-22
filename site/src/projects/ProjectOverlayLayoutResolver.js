@@ -107,8 +107,11 @@ function resolvePortraitProjectOverlay(input) {
     const dockHeight = Math.max(.001, finite(input.dockHeight, .08));
     const folderHeight = Math.max(.01, finite(input.folderBaseHeight, .9))
         * Math.max(.1, finite(input.folderOpenVisualHeightMultiplier, 2));
-    const folderScale = Math.min(width * .92 / Math.max(.01, finite(input.folderBaseWidth, 5)),
-        height * .45 / folderHeight);
+    // Reserve the native-aspect video and the readable dock before fitting the folder.
+    // The folder uses the entire inner width whenever the available height permits it.
+    const usableHeight = Math.max(.001, height - dockHeight - gap * 4);
+    const folderScale = Math.min(width * .98 / Math.max(.01, finite(input.folderBaseWidth, 5)),
+        usableHeight * .62 / folderHeight);
     const folderVisualHeight = folderHeight * folderScale;
     const videoH = Math.max(.001, finite(input.videoBaseHeight, 1));
     const videoW = Math.max(.001, finite(input.videoBaseWidth, 1));

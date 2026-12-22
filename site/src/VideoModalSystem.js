@@ -17,6 +17,7 @@ export class VideoModalSystem {
     // Callback for Main.ts to handle audio/UI logic (e.g. fading background audio)
     onVideoStart = () => { };
     // 3D meshes/materials
+    modalRenderGroup = null;
     backdropMesh = null;
     backdropMat = null;
     modalMesh = null;
@@ -74,6 +75,12 @@ export class VideoModalSystem {
     init() {
         if (this.initialized)
             return;
+        // A transparent render group sorts before individual mesh renderOrder.
+        // Keep both modal surfaces in one foreground band above nested folder groups.
+        this.modalRenderGroup = new THREE.Group();
+        this.modalRenderGroup.name = "JamOSVideoModalForeground";
+        this.modalRenderGroup.renderOrder = 999998;
+        this.scene.add(this.modalRenderGroup);
         // --- 3D Backdrop (covers everything behind video so you never see UI “leaking” around edges) ---
         this.backdropMat = new THREE.MeshBasicMaterial({
             color: 0x000000,
@@ -87,7 +94,7 @@ export class VideoModalSystem {
         this.backdropMesh.visible = false;
         this.backdropMesh.renderOrder = 999998;
         this.backdropMesh.frustumCulled = false;
-        this.scene.add(this.backdropMesh);
+        this.modalRenderGroup.add(this.backdropMesh);
         // --- Video Mesh ---
         const placeholder = new THREE.Texture(); // prevents black flash before real video texture attaches
         const surfaceClass = document.documentElement.dataset.jamosDeviceClass;
@@ -101,7 +108,7 @@ export class VideoModalSystem {
         this.modalMesh.visible = false;
         this.modalMesh.renderOrder = 999999;
         this.modalMesh.frustumCulled = false;
-        this.scene.add(this.modalMesh);
+        this.modalRenderGroup.add(this.modalMesh);
         this.ensureModalLayerStyles();
         this.buildControls();
         this.initialized = true;
@@ -787,19 +794,21 @@ export class VideoModalSystem {
         }
         this.modalLayerStyleEl = null;
         if (this.backdropMesh) {
-            this.scene.remove(this.backdropMesh);
+            this.backdropMesh.removeFromParent();
             this.backdropMesh.geometry.dispose();
             this.backdropMat?.dispose();
             this.backdropMesh = null;
             this.backdropMat = null;
         }
         if (this.modalMesh) {
-            this.scene.remove(this.modalMesh);
+            this.modalMesh.removeFromParent();
             this.modalMesh.geometry.dispose();
             this.modalMat?.dispose();
             this.modalMesh = null;
             this.modalMat = null;
         }
+        this.modalRenderGroup?.removeFromParent();
+        this.modalRenderGroup = null;
         this.initialized = false;
         this.isAnimating = false;
         this.isOpen = false;

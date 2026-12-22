@@ -2,7 +2,7 @@
 // Three.js + TypeScript • JamOS "Retro Futurism Folder"
 // FINAL: Twin-Plane Support + Cinematic Close + Optimized Circuit Shader (Masking)
 import * as THREE from "three";
-import { JamOSProjectFolderScreen } from "./JamOSProjectFolderScreen.js";
+import { JamOSProjectFolderScreen } from "./JamOSProjectFolderScreen.js?v=portrait-4";
 const Ease = {
     linear: (t) => t,
     inQuad: (t) => t * t,
@@ -217,6 +217,15 @@ export class JamOSFolder extends THREE.Group {
     bottomFlapGroup;
     latchGroup;
     _screen;
+    // Null outside handheld portrait: the existing standalone hinge owns width.
+    _cardPresentationScale = null;
+    setCardPresentationScale(scale) {
+        this._cardPresentationScale = scale;
+        scale !== null && this.scale.setScalar(scale);
+    }
+    _applyHingeWidth(width) {
+        this.scale.setX(this._cardPresentationScale ?? width);
+    }
     _pendingProfileKey = null;
     _activeProjectKey = null;
     _anchorTarget = null;
@@ -571,7 +580,7 @@ export class JamOSFolder extends THREE.Group {
                 duration: 1.2, ease: Ease.appleSmooth,
                 onUpdate: (k) => {
                     hinge.rotation.x = THREE.MathUtils.lerp(startRot, 0, k);
-                    this.scale.setX(THREE.MathUtils.lerp(startScale, 1.0, k));
+                    this._applyHingeWidth(THREE.MathUtils.lerp(startScale, 1.0, k));
                     uniforms.uFlowSpeed.value = THREE.MathUtils.lerp(1.5, 8.0, k);
                     uniforms.uIntensity.value = THREE.MathUtils.lerp(2.0, 5.0, k);
                     this.latchGroup.position.y = this._latchBaseY;
@@ -588,7 +597,7 @@ export class JamOSFolder extends THREE.Group {
                 duration: 0.001, onUpdate: () => { },
                 onStart: () => {
                     hinge.rotation.x = 0;
-                    this.scale.setX(1.0);
+                    this._applyHingeWidth(1.0);
                     this._isLocked = false;
                     uniforms.uMaskActive.value = 1.0;
                     this.onOpenComplete?.();
@@ -623,7 +632,7 @@ export class JamOSFolder extends THREE.Group {
                     hinge.rotation.x = THREE.MathUtils.lerp(startRot, -Math.PI, rotK);
                     const scaleP = instant ? progress : THREE.MathUtils.smoothstep(progress, 0.5, 1.0);
                     const scaleK = Ease.appleSmooth(scaleP);
-                    this.scale.setX(THREE.MathUtils.lerp(startScale, 0.5, scaleK));
+                    this._applyHingeWidth(THREE.MathUtils.lerp(startScale, 0.5, scaleK));
                     const latchP = instant ? progress : THREE.MathUtils.smoothstep(progress, 0.9, 1.0);
                     this.latchGroup.position.y = THREE.MathUtils.lerp(this._latchBaseY, this._latchBaseY + 0.05, latchP);
                     uniforms.uFlowSpeed.value = THREE.MathUtils.lerp(1.5, -4.0, rotK);
@@ -633,7 +642,7 @@ export class JamOSFolder extends THREE.Group {
                 duration: 0.001, onUpdate: () => { },
                 onStart: () => {
                     hinge.rotation.x = -Math.PI;
-                    this.scale.setX(0.5);
+                    this._applyHingeWidth(0.5);
                     this.latchGroup.position.y = this._latchBaseY;
                     this._isLocked = false;
                     this.isOpen = false;

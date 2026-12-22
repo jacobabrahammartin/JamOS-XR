@@ -12,10 +12,10 @@
 Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬*/
 // #region Imports
 import * as THREE from "three";
-import { resolvePortraitRailY, resolvePortraitVisibility, resolvePortraitZenithFrame, resolvePortraitInterior } from "./web/portrait/JamOSPortraitLayout.js?v=portrait-3";
-import { createAndAttachJamosDock } from './JamosDock.js';
-import { JamOSFolder } from './JamOSFolder.js';
-import { resolveProjectOverlayLayout } from './projects/ProjectOverlayLayoutResolver.js?v=portrait-3';
+import { resolvePortraitRailY, resolvePortraitVisibility, resolvePortraitZenithFrame, resolvePortraitInterior, resolvePortraitFrameBands } from "./web/portrait/JamOSPortraitLayout.js?v=portrait-4";
+import { createAndAttachJamosDock } from './JamosDock.js?v=portrait-4';
+import { JamOSFolder } from './JamOSFolder.js?v=portrait-4';
+import { resolveProjectOverlayLayout } from './projects/ProjectOverlayLayoutResolver.js?v=portrait-4';
 import { resolveJamOSMediaUrlAsync, resolveJamOSMediaUrlSync } from './JamOSProductionMediaResolver.js';
 import { findWebHostedVideoRoute, bindWebHostedVideo, recoverWebHostedVideo, hasActiveWebHostedVideoBinding, releaseWebHostedVideo } from './JamOSWebMediaAuthority.js';
 import { CardRailGlassWrapper } from "./CardRailGlassWrapper.js";
@@ -4664,14 +4664,14 @@ export class CardRail {
         g.position.z = damp(g.position.z, target.z, speed, dt);
         g.rotation.set(0, damp(g.rotation.y, target.ry, speed, dt), 0);
         g.scale.setScalar(damp(g.scale.x, target.scale, speed, dt));
-        // Morph the holographic frame, not the media or lettering. Never
-        // rebuild shared plane geometry or stretch the video aspect ratio.
+        // Morph the holographic frame without stretching its authored bezel or media.
         const frameY = presentationFrameY;
         if (c.plane.scale.y !== frameY) {
             const liveFrameY = damp(c.plane.scale.y, frameY, speed, dt);
             c.plane.scale.y = Math.abs(liveFrameY - frameY) < .0001 ? frameY : liveFrameY;
             c.depthOccluder && (c.depthOccluder.scale.y = c.plane.scale.y);
         }
+        this.#syncPortraitFrameBands(c);
         // The outgoing silhouette remains owned until the live transform has
         // converged on the browsing pose; no second animation or timer.
         this._aboutZenithMaskIndex === i && zenithTarget === 0 &&
@@ -4749,8 +4749,7 @@ export class CardRail {
             const videoStackedY = projectLayout.videoOpenCenterY;
             const targetScale = THREE.MathUtils.lerp(1.0, shrinkScale, c.folderOpenFactor);
             const targetY = THREE.MathUtils.lerp(baseY, videoStackedY, c.folderOpenFactor);
-            c.mediaPlane.scale.setScalar(targetScale);
-            c.mediaPlane.position.y = targetY;
+            !this._portraitProfile && (c.mediaPlane.scale.setScalar(targetScale), c.mediaPlane.position.y = targetY);
         }
         // B. DOCK & FOLDER ANIMATION
         if (c.descBg && c.jamosDock) {
@@ -4758,7 +4757,7 @@ export class CardRail {
             const overlaySpotlightActive = ownsProjectOverlay;
             const targetOpacity = overlaySpotlightActive ? 1 : 0;
             c.descBg.material.opacity = damp(c.descBg.material.opacity, targetOpacity, 15, dt);
-            const isBlackBoxActive = c.descBg.material.opacity > 0.05;
+            const isBlackBoxActive = this._portraitProfile ? overlaySpotlightActive : c.descBg.material.opacity > 0.05;
             // Dock Logic
             this.#setProjectDockSpotlightState(c, overlaySpotlightActive);
             this.#setProjectDockFolderOpenState(c, c.folderOpenFactor > 0.1);
@@ -4776,7 +4775,7 @@ export class CardRail {
             const wantsDockExpanded = (c.folderOpenFactor > 0.1);
             if (c.jamosDock.forceExpanded !== wantsDockExpanded)
                 c.jamosDock.forceExpanded = wantsDockExpanded;
-            c.jamosDock.tick(dt);
+            !this._portraitProfile && c.jamosDock.tick(dt);
             const dockClosedY = c.dockClosedY ?? (this.#bottomHeaderCenterY() + 0.15);
             const dockHForLayout = c.jamosDock.geometry.parameters?.height || 0.08;
             const videoHForLayout = c.mediaPlane ? (c.mediaPlane._stackH || 1.0) : 1.0;
@@ -4786,7 +4785,8 @@ export class CardRail {
             const reverseDockOffsetY = Number.isFinite(c.reverseDockOffsetY)
                 ? Number(c.reverseDockOffsetY)
                 : 0;
-            c.jamosDock.position.y = currentDockY + reverseDockOffsetY;
+            c.__legacyDockY = currentDockY + reverseDockOffsetY;
+            !this._portraitProfile && (c.jamosDock.position.y = c.__legacyDockY);
             // Ensure the dock ALWAYS stays in front of the card's video plane (prevents "dock behind video").
             // Video plane default z is ~0.015; dock must be above that even as animations run.
             try {
@@ -4821,16 +4821,17 @@ export class CardRail {
                 const folderScaleLayout = activeProjectLayout || resolveActiveProjectOverlayLayout(c.mediaPlane ? (c.mediaPlane._stackH || 1.0) : 1.0, dockH);
                 const endScale = folderScaleLayout.folderOpenScale;
                 const dockedPos = this._tmpFolderDocked.copy(c.jamosDock.position);
-                dockedPos.y -= dockFloatOffset * c.folderOpenFactor;
+                dockedPos.y = c.__legacyDockY - dockFloatOffset * c.folderOpenFactor;
                 dockedPos.z += (c.docFolderOffsetZ ?? 0.055);
                 dockedPos.y += (c.docFolderOffsetY ?? (size * 0.22));
                 const layoutForFolder = activeProjectLayout || resolveActiveProjectOverlayLayout(c.mediaPlane ? (c.mediaPlane._stackH || 1.0) : 1.0, dockH);
                 const folderTargetY = layoutForFolder.folderOpenRootY;
                 const currentY = THREE.MathUtils.lerp(dockedPos.y, folderTargetY, c.folderOpenFactor);
-                c.docFolder.position.set(0, currentY, dockedPos.z);
-                c.docFolder.position.z += c.folderOpenFactor * 0.02;
+                c.docFolder.position.x = 0;
+                c.docFolder.position.z = dockedPos.z + c.folderOpenFactor * .02;
                 const currentScale = THREE.MathUtils.lerp(startScale, endScale, c.folderOpenFactor);
-                c.docFolder.scale.setScalar(currentScale);
+                c.__legacyFolderPose = {y: currentY, scale: currentScale};
+                !this._portraitProfile && (c.docFolder.position.y = currentY, c.docFolder.scale.setScalar(currentScale));
                 c.docFolder.update(dt);
                 this.#setProjectDocFolderVisible(c, ownsProjectOverlay && isDockVisible && (c.docFolder.isOpen || !!c.dockIconSuppressed));
             }
@@ -4985,7 +4986,7 @@ export class CardRail {
             c.descBg.scale.set(1, reverseDescScaleY, 1);
         if (c.descSprite)
             c.descSprite.scale.set(1, reverseDescTextScaleY, 1);
-        this.#applyPortraitInterior(c, dt);
+        this.#applyPortraitInterior(c, dt, true);
     }
     // #endregion
     #setProjectDockSpotlightState(c, isActive) {
@@ -5907,7 +5908,7 @@ export class CardRail {
             // Compute a tight rect that matches the rendered card border stroke (ignores glow/texture padding).
             const box = this._calcScreenRectFromObjectUVRect(plane, cam, canvasRect, uvRect);
             // Provide a screen-space corner radius so the DOM highlight matches the shader-rounded frame.
-            const cornerRadiusPx = Math.max(0, cornerRel * Math.min(box.w, box.h));
+            const cornerRadiusPx = Math.max(0, cornerRel * Math.min(box.w, box.h / Math.max(1, plane.scale.y)));
             this._fireA11yEvent(`card_frame_${cardIndex}`, "", box, "rail", "card", "rect", { cornerRadiusPx });
             active.add("card");
         }
@@ -6306,7 +6307,7 @@ export class CardRail {
         const canvasRect = layoutViewport ?? this.a11yGetCanvasRect();
         const { uvRect, cornerRel } = this._a11yCardFrameUvAndCornerRel();
         const box = this._calcScreenRectFromObjectUVRect(plane, cam, canvasRect, uvRect);
-        const cornerRadiusPx = Math.max(0, cornerRel * Math.min(box.w, box.h));
+        const cornerRadiusPx = Math.max(0, cornerRel * Math.min(box.w, box.h / Math.max(1, plane.scale.y)));
         return { rect: box, cornerRadiusPx };
     }
     /** Tight page-rect of the inner card fill (matches the frosted fill footprint inside the blue stroke). */
@@ -6331,8 +6332,12 @@ export class CardRail {
         catch { }
         const canvasRect = this.a11yGetCanvasRect();
         const { uvRect, cornerRel } = this._a11yCardInnerFillUvAndCornerRel();
-        const box = this._calcScreenRectFromObjectUVRect(plane, cam, canvasRect, uvRect);
-        const cornerRadiusPx = Math.max(0, cornerRel * Math.min(box.w, box.h));
+        const outer = this.getCardFrameUvRect();
+        const frameY = Math.max(1, plane.scale.y);
+        const physicalV0 = outer.v0 + (uvRect.v0 - outer.v0) / frameY;
+        const box = this._calcScreenRectFromObjectUVRect(plane, cam, canvasRect,
+            frameY === 1 ? uvRect : { ...uvRect, v0:physicalV0, v1:1-physicalV0 });
+        const cornerRadiusPx = Math.max(0, cornerRel * Math.min(box.w, box.h / Math.max(1, plane.scale.y)));
         return { rect: box, cornerRadiusPx };
     }
     /** Tight page-rect for the Title label text (matches your existing A11Y title highlight sizing). */
@@ -6398,13 +6403,46 @@ export class CardRail {
         return this.#cards[idx]?.group || null;
     }
     // #region Portrait contents. The existing host owns animation and lazy assets.
+    #syncPortraitFrameBands(c) {
+        const frameY = c.plane.scale.y;
+        switch (frameY === 1) {
+            case true:
+                c.__portraitFrameGeometry?.dispose();
+                c.__portraitFrameGeometry && (c.plane.geometry = this._sharedGeo, c.depthOccluder.geometry = this._sharedGeo,
+                    delete c.__portraitFrameGeometry, delete c.__portraitFrameBandKey);
+                return;
+        }
+        const { width, height } = this._sharedGeo.parameters;
+        const { uvRect, cornerRel } = this._a11yCardFrameUvAndCornerRel();
+        const cornerBand = cornerRel * Math.min(width, height) / height;
+        const key = [frameY, width, height, uvRect.v0, cornerBand].join("|");
+        switch (key === c.__portraitFrameBandKey && c.plane.geometry === c.__portraitFrameGeometry) { case true: return; }
+        const old = c.__portraitFrameGeometry;
+        const geo = old?.parameters.width === width && old?.parameters.height === height ? old : new THREE.PlaneGeometry(width, height, 1, 5);
+        old !== geo && old?.dispose();
+        const bands = resolvePortraitFrameBands(uvRect.v0, cornerBand, frameY);
+        const pos = geo.attributes.position, uv = geo.attributes.uv;
+        bands.source.forEach((v, row) => {
+            const y = (bands.target[row] - .5) * height;
+            const a = (5 - row) * 2;
+            pos.setY(a, y); pos.setY(a + 1, y);
+            uv.setY(a, v); uv.setY(a + 1, v);
+        });
+        pos.needsUpdate = true; uv.needsUpdate = true;
+        c.__portraitFrameGeometry = geo;
+        c.__portraitFrameBandKey = key;
+        c.plane.geometry = geo;
+        c.depthOccluder.geometry = geo;
+    }
     #resolvePortraitInterior(c) {
         const p = this._portraitProfile;
         switch (p === null) { case true: return null; }
-        const dims = c.plane.geometry.parameters, uv = this.getCardFrameUvRect();
+        const dims = c.plane.geometry.parameters, outer = this.getCardFrameUvRect();
+        const uv = this._a11yCardInnerFillUvAndCornerRel().uvRect;
         const width = dims.width * Math.abs(uv.u1 - uv.u0);
-        const top = dims.height * (Math.max(uv.v0, uv.v1) - .5) * c.plane.scale.y;
-        const bottom = dims.height * (Math.min(uv.v0, uv.v1) - .5) * c.plane.scale.y;
+        const border = dims.height * (uv.v0 - outer.v0);
+        const top = dims.height * (outer.v1 - .5) * c.plane.scale.y - border;
+        const bottom = dims.height * (outer.v0 - .5) * c.plane.scale.y + border;
         return resolvePortraitInterior({width, top, bottom,
             labelHeight: c.label?.geometry.parameters.height ?? .18,
             subtitleHeight: c.sub?.geometry.parameters.height ?? 0,
@@ -6415,9 +6453,32 @@ export class CardRail {
             dockHeight: c.jamosDock?.geometry.parameters.height ?? 0,
             folderProgress: c.folderOpenFactor});
     }
-    #applyPortraitInterior(c, dt) {
+    #applyPortraitInterior(c, dt, active = false) {
         switch (this._portraitProfile === null && c.__portraitContentPose == null) { case true: return; }
         const interior = this.#resolvePortraitInterior(c);
+        // Keep tweened root ownership explicit when a resize retires portrait.
+        const dock = c.jamosDock;
+        const folder = c.docFolder;
+        const density = interior?.dockScale ?? 1;
+        const dockPose = dock ? c.__portraitDockPose ??= {y: dock.position.y, density: dock.scale.y} : null;
+        const placeDock = y => {
+            switch (dockPose === null) { case true: return; }
+            dockPose.y = damp(dockPose.y, y, 14, dt);
+            dockPose.density = damp(dockPose.density, density, 14, dt);
+            Math.abs(dockPose.density - density) < .0001 && (dockPose.density = density);
+            dock.position.y = dockPose.y;
+            dock.setCardPresentationDensity(dockPose.density);
+            active && interior && dock.tick(dt);
+            c.dockIcon && (c.dockIcon.position.y = dock.position.y, c.dockIcon.scale.setScalar(dockPose.density));
+        };
+        const folderPose = folder ? c.__portraitFolderPose ??= {y: folder.position.y, scale: folder.scale.y} : null;
+        const placeFolder = (y, scale) => {
+            switch (folderPose === null) { case true: return; }
+            folderPose.y = damp(folderPose.y, y, 14, dt);
+            folderPose.scale = damp(folderPose.scale, scale, 14, dt);
+            folder.position.y = folderPose.y;
+            folder.setCardPresentationScale(folderPose.scale);
+        };
         const media = c.mediaPlane;
         const mediaPose = media ? c.__portraitMediaPose ??= {y: media.position.y, scale: media.scale.x} : null;
         const animateMedia = (y, scale) => {
@@ -6443,9 +6504,10 @@ export class CardRail {
                 : original.scaleY;
             const legacyScaleZ = more || description ? legacyScale : original.scaleZ;
             original.targetY = interior ? y : legacyY;
-            original.targetX = interior ? scale : legacyScale;
-            original.targetScaleY = interior ? scale : legacyScaleY;
-            original.targetZ = interior ? scale : legacyScaleZ;
+            const boundedScale = interior ? Math.min(scale, interior.innerWidth / Math.max(.001, node.geometry?.parameters?.width ?? 0.001)) : scale;
+            original.targetX = interior ? boundedScale : legacyScale;
+            original.targetScaleY = interior ? boundedScale : legacyScaleY;
+            original.targetZ = interior ? boundedScale : legacyScaleZ;
             const targetY = original.targetY;
             const targetScale = original.targetX;
             original.liveY = damp(original.liveY, targetY, 12, dt);
@@ -6459,41 +6521,65 @@ export class CardRail {
         place(c.sub, interior?.subtitleY, interior?.chromeScale);
         c.iconSprites?.forEach(icon => place(icon, interior?.iconsY, interior?.chromeScale));
         const descriptionY = interior?.descriptionY;
-        place(c.descSprite, descriptionY, interior?.chromeScale);
-        place(c.descBg, descriptionY, interior?.chromeScale);
+        (interior === null || !dock) && (place(c.descSprite, descriptionY, interior?.chromeScale), place(c.descBg, descriptionY, interior?.chromeScale));
         // The More chooser uses the same available content band, preserving its
         // own child animations and hit objects.
         place(c.moreMenu?.group, interior ? (interior.mediaTop + interior.mediaBottom) / 2 : 0,
             interior ? Math.max(.15, Math.min(1.25, (interior.mediaTop - interior.mediaBottom) / Math.max(.01, this.#frameHeight() * .6))) : 1);
         switch (interior === null) {
             case true:
+                const legacyDockY = c.__legacyDockY ?? dock?.position.y ?? 0;
+                placeDock(legacyDockY);
+                const legacyFolder = c.__legacyFolderPose;
+                legacyFolder && placeFolder(legacyFolder.y, legacyFolder.scale);
+                const folderSettled = !legacyFolder || (Math.abs(folderPose.y - legacyFolder.y) < .0001 && Math.abs(folderPose.scale - legacyFolder.scale) < .0001);
+                folderSettled && folder?.setCardPresentationScale(null);
+                folder?.screen?.setPortraitTypography(null);
+                c.descSprite && (c.descSprite.material.opacity = 1);
                 const legacyY = media?.position.y ?? 0, legacyScale = media?.scale.x ?? 1;
                 animateMedia(legacyY, legacyScale);
                 const mediaSettled = mediaPose === null || (Math.abs(mediaPose.y - legacyY) < .0001 && Math.abs(mediaPose.scale - legacyScale) < .0001);
-                mediaSettled && [...authored.entries()].every(([node, pose]) =>
+                mediaSettled && folderSettled && (dockPose === null || dockPose.density === 1 && Math.abs(dockPose.y - (c.__legacyDockY ?? dockPose.y)) < .001) && [...authored.entries()].every(([node, pose]) =>
                     Math.abs(node.position.y - pose.targetY) < .0001 && Math.abs(node.scale.x - pose.targetX) < .0001
                     && Math.abs(node.scale.y - pose.targetScaleY) < .0001 && Math.abs(node.scale.z - pose.targetZ) < .0001)
-                    && (authored.forEach((pose, node) => {node.position.y = pose.targetY;node.scale.set(pose.targetX, pose.targetScaleY, pose.targetZ);}), delete c.__portraitContentPose, delete c.__portraitMediaPose);
+                    && (authored.forEach((pose, node) => {node.position.y = pose.targetY;node.scale.set(pose.targetX, pose.targetScaleY, pose.targetZ);}), delete c.__portraitContentPose, delete c.__portraitMediaPose, delete c.__portraitDockPose, delete c.__portraitFolderPose);
                 return;
         }
         // Active folder choreography already owns the media and dock at open.
         // Its closed endpoint is now the portrait interior, so no two owners fight.
         const progress = c.folderOpenFactor;
-        const frameTop = interior.mediaTop, frameBottom = interior.mediaBottom;
+        const frameTop = interior.mediaTop, frameBottom = interior.bottom + interior.gap;
         const open = c.docFolder && resolveProjectOverlayLayout({viewportKind: "mobile-portrait",
             cardWidth: interior.innerWidth, cardHeight: frameTop - frameBottom,
-            frameTopY: frameTop, frameBottomY: interior.descriptionTop + interior.gap,
+            frameTopY: frameTop, frameBottomY: frameBottom,
             folderBaseWidth: 5, folderBaseHeight: .9, folderOpenVisualHeightMultiplier: 2,
-            dockHeight: c.jamosDock?.geometry.parameters.height ?? .08,
+            dockHeight: interior.dockHeight,
             videoBaseWidth: c.mediaPlane?.geometry.parameters.width ?? 1,
             videoBaseHeight: c.mediaPlane?._stackH ?? 1});
         const mediaScale = THREE.MathUtils.lerp(interior.mediaScale, open?.videoOpenScale ?? interior.mediaScale, progress);
         animateMedia(THREE.MathUtils.lerp(interior.mediaY, open?.videoOpenCenterY ?? interior.mediaY, progress), mediaScale);
-        c.jamosDock && (c.jamosDock.position.y = THREE.MathUtils.lerp(interior.dockY, open?.dockOpenCenterY ?? interior.dockY, progress));
-        c.dockIcon && c.jamosDock && (c.dockIcon.position.y = c.jamosDock.position.y);
-        c.docFolder && c.jamosDock && (
-            c.docFolder.position.y = THREE.MathUtils.lerp(c.jamosDock.position.y + (c.docFolderOffsetY ?? 0), open?.folderOpenRootY ?? interior.dockY, progress),
-            c.docFolder.scale.setScalar(THREE.MathUtils.lerp((c.dockIconSize ?? .12) / 2, open?.folderOpenScale ?? (c.dockIconSize ?? .12) / 2, progress)));
+        const closedDockY = interior.mediaY - (media?._stackH ?? 0) * interior.mediaScale / 2 - interior.gap - interior.dockHeight / 2;
+        placeDock(THREE.MathUtils.lerp(dock ? closedDockY : interior.dockY, open?.dockOpenCenterY ?? interior.dockY, progress));
+        // The description is adjacent to the dock when closed and yields its
+        // band to the document while open. Preserve the existing typing data.
+        c.descSprite && (c.descSprite.material.opacity = 1 - progress);
+        c.descBg && (c.descBg.material.opacity *= 1 - progress);
+        dock && [c.descSprite, c.descBg].forEach(node => {
+            node && place(node, closedDockY - interior.dockHeight / 2 - interior.gap
+                - (node.geometry.parameters.height * interior.chromeScale / 2), interior.chromeScale);
+        });
+        switch (folder == null || dock == null) { case true: return; }
+        const start = (c.dockIconSize ?? .12) / 2 * density;
+        const end = open?.folderOpenScale ?? start;
+        const scale = THREE.MathUtils.lerp(start, end, progress);
+        placeFolder(THREE.MathUtils.lerp(dock.position.y + (c.docFolderOffsetY ?? 0), open?.folderOpenRootY ?? dock.position.y, progress), scale);
+        // Evaluate typography against the intended open width, not the tiny
+        // intermediate hinge pose. A bucket change invalidates only text layout.
+        const profile = this._portraitProfile;
+        const projectedWidth = 4.85 * end * c.group.scale.x * profile.pixelsPerUnit
+            * profile.cameraDistance / Math.max(.1, profile.cameraDistance - c.group.position.z);
+        progress > .02 && folder.screen?.setPortraitTypography(projectedWidth);
+        lastProjectOverlayLayoutSnapshot = open;
     }
     // #endregion
     // #region Portrait Zenith: absolute projective fit, independent of live group scale

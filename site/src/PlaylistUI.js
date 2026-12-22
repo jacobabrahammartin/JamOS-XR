@@ -138,7 +138,7 @@ export class PlaylistUI {
         this.anchorOffsetPx = Math.max(0, offsetPx | 0);
         this.anchorEl = document.querySelector(anchorSelector);
         if (!this.anchorEl) {
-            this.root.style.top = "70px";
+            this.setTop(70);
             return;
         }
         this.refreshAnchor();
@@ -180,11 +180,12 @@ export class PlaylistUI {
             return;
         const r = this.anchorEl.getBoundingClientRect();
         const top = Math.max(0, Math.round(r.bottom + this.anchorOffsetPx));
-        this.root.style.top = `${top}px`;
+        this.setTop(top);
     }
     setTop(px) {
         const v = Number.isFinite(px) ? Math.max(0, Math.round(px)) : 0;
         this.root.style.top = `${v}px`;
+        this.root.style.setProperty("--jamos-playlist-anchor", `${v}px`);
     }
     setPlaylist(tracks) {
         this.tracks = Array.isArray(tracks) ? tracks : [];

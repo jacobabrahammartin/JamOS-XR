@@ -3,7 +3,7 @@ html[data-jamos-web-orientation="portrait"] {
   --jamos-portrait-top: max(8px, env(safe-area-inset-top));
   --jamos-portrait-utility-height: 44px;
   --jamos-portrait-audio-top: calc(var(--jamos-portrait-top) + 48px);
-  --jamos-portrait-title-top: calc(var(--jamos-portrait-top) + 103px);
+  --jamos-portrait-title-top: calc(var(--jamos-portrait-top) + 115px);
 }
 html[data-jamos-web-orientation="portrait"] :is(#a11y-btn,#ops-btn) {
   top: var(--jamos-portrait-top) !important;
@@ -29,6 +29,7 @@ html[data-jamos-web-orientation="portrait"] .mp-full-controls > div {
 }
 html[data-jamos-web-orientation="portrait"] #playlist-ui-root {
   max-width: calc(100vw - 24px); box-sizing: border-box;
+  top: max(calc(var(--jamos-portrait-audio-top) + 30px), var(--jamos-playlist-anchor, 0px)) !important;
 }
 html[data-jamos-web-orientation="portrait"] .pl-list-container { max-height: 40dvh !important; overflow-y: auto; }
 html[data-jamos-web-orientation="portrait"] body:not(.booting) .title:not([data-jamos-welcome-header]) {
@@ -69,3 +70,10 @@ html[data-jamos-web-orientation="portrait"] #jamos-fullscreen-control[data-works
 /* Keep the portrait grid row aspect and prevent horizontal deck overflow. */
 .jamos-web-search-card-rail[data-orientation="portrait"] .jamos-search-rail-viewport { overflow-x: hidden; }
 .jamos-web-search-card-rail[data-orientation="portrait"][data-layout="grid"] .jamos-search-rail-deck { grid-auto-rows: 76px; }
+
+/* The foreground canvas owns an expanded card. A covered launcher must not
+   remain partially visible or clickable; the existing HUD returns on collapse. */
+html[data-jamos-web-orientation="portrait"][data-jamos-portrait-card-foreground] #jamos-search-card-rail-open,
+html[data-jamos-web-orientation="portrait"] body.modal-active :is(#jamos-search-card-rail-open,#playlist-ui-root,#media-player-root,#a11y-btn,#ops-btn) {
+  opacity: 0 !important; visibility: hidden !important; pointer-events: none !important;
+}
