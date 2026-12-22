@@ -1,4 +1,4 @@
-import { resolveSystemOverviewLayout } from "./web/system-overview/SystemOverviewLayout.js?v=overview-9";
+import { resolveSystemOverviewLayout } from "./web/system-overview/SystemOverviewLayout.js?v=overview-9.2";
 import { getDOMPresenterEventOwner, getDOMPresenterPauseResumeDetail, isOfficialDOMPresenterPauseResumeEvent, reportBlockedDOMPresenterPauseResumeEvent } from './DOMPresenterEventGuard.js';
 import { isXRPresentationMode, onXRPresentationModeChange } from "./XRModeHooks.js";
 const PASS66_SYSTEM_OVERVIEW_OWNER = 'dom-system-overview-overlay';
@@ -497,7 +497,7 @@ export class SystemOverviewOverlayController {
         this.root.dataset.soProfile = layout.profile;
         Object.entries({"--so-label-width": layout.labelWidth, "--so-font": layout.font,
             "--so-number": layout.number, "--so-donut-font": layout.donutFont,
-            "--so-donut-value": layout.donutValue}).forEach(([key, value]) => this.root.style.setProperty(key, value + "px"));
+            "--so-card-width": layout.cardWidth, "--so-card-font": layout.cardFont, "--so-donut-value": layout.donutValue}).forEach(([key, value]) => this.root.style.setProperty(key, value + "px"));
         this.overviewLayout = layout;
         this.mobileLandscape = mobile;
         this.root.classList.toggle("so-mobile", mobile);
@@ -529,7 +529,7 @@ export class SystemOverviewOverlayController {
             card.cfg.overviewRailFraction = layout.cardRail;
             card.cfg.labelRailAnchorToFrameEdge = false;
             card.cfg.fitBiasY = mobile ? -0.035 : 0.00;
-            card.cfg.frameNdcX = mobile ? CARD_STACK_FRAMENDCX_MOBILE : CARD_STACK_FRAMENDCX_DESKTOP;
+            card.cfg.frameNdcX = layout.profile === "portrait" ? .5 : (mobile ? CARD_STACK_FRAMENDCX_MOBILE : CARD_STACK_FRAMENDCX_DESKTOP);
             card.cfg.frameNdcY = mobile ? CARD_STACK_FRAMENDCY_MOBILE : CARD_STACK_FRAMENDCY_DESKTOP;
             card.cfg.labelRailTopMarginPx = layout.top;
             card.cfg.labelRailBottomMarginPx = layout.bottom;

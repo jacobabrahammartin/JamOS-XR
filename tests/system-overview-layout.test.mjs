@@ -13,9 +13,9 @@ test("handheld rotation and same-orientation size changes produce deterministic 
 test("label rails and donut windows remain inside their own pane at baseline phone and desktop sizes", () => {
     [[344,560],[396,680],[720,320],[1280,700],[1920,900]].forEach(([width,height])=>{
         const r=resolveSystemOverviewLayout({width,height,surface:"handheld"});
-        [r.domRail,r.cardRail].forEach(x=>{
-            assert.ok(x*r.pane-r.labelWidth/2 >= 0);
-            assert.ok(x*r.pane+r.labelWidth/2 <= r.pane);
+        [[r.domRail,r.labelWidth],[r.cardRail,r.cardWidth]].forEach(([x,width])=>{
+            assert.ok(x*r.pane-width/2 >= 0);
+            assert.ok(x*r.pane+width/2 <= r.pane);
         });
         r.donutSlots.forEach(([x,y])=>{
             assert.ok(x*r.pane-r.labelWidth/2 >= 0);
