@@ -14,9 +14,9 @@ import { cursorParams, XR_NATIVE_CURSOR_RIPPLE_AVAILABLE, readGuiSettingsStorage
 import { addXRDeveloperModeListener, isXRDeveloperModeEnabled, resetXRDeveloperModeDefaultOn, setXRDeveloperModeEnabled } from "./XRDeveloperModeAuthority.js";
 import { PASS66_BROWSER_ANIMATION_OWNER_NAMES, pauseBrowserAnimationOwner, resumeBrowserAnimationOwner, cancelBrowserAnimationOwnerFrames, getReadOnlyBrowserAnimationGateDiagnostics } from "./BrowserAnimationOwnershipGate.js";
 import { dispatchOfficialDOMPresenterPause, dispatchOfficialDOMPresenterResume } from "./DOMPresenterEventGuard.js";
-import { VideoModalSystem } from "./VideoModalSystem.js?v=portrait-4";
-import { JamOSViewportCoordinator, VIEWPORT_PHASE, VIEWPORT_POLICY, createViewportSnapshot, resolveNativeOrientation } from "./web/viewport/JamOSViewportCoordinator.js?v=portrait-4";
-import { isPortraitWebViewport, resolvePortraitWelcome, resolvePortraitCardProfile, remapGridFocus } from "./web/portrait/JamOSPortraitLayout.js?v=portrait-4";
+import { VideoModalSystem } from "./VideoModalSystem.js?v=portrait-5";
+import { JamOSViewportCoordinator, VIEWPORT_PHASE, VIEWPORT_POLICY, createViewportSnapshot, resolveNativeOrientation } from "./web/viewport/JamOSViewportCoordinator.js?v=portrait-5";
+import { isPortraitWebViewport, resolvePortraitWelcome, resolvePortraitCardProfile, remapGridFocus } from "./web/portrait/JamOSPortraitLayout.js?v=portrait-5";
 import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
@@ -34,18 +34,19 @@ import badgeGifUrl from "./3dgifmaker82186.gif.js";
 import { XRJamosBadgePresenter } from "./XRJamosBadgePresenter.js";
 import { XRBadgeScaleAnimationController } from "./xr/badge/XRBadgeScaleAnimationController.js";
 import { JamOSXRPerformanceHotPath } from "./JamOSXRPerformanceHotPath.js";
-import { CardRail } from "./CardRail.js?v=portrait-4";
+import { CardRail } from "./CardRail.js?v=portrait-5";
+import { matchesProjectDockPress } from "./projects/ProjectOverlayLayoutResolver.js?v=portrait-5";
 import { usesAboutWebLayout, resolveAboutLayout, fitAboutTimelineScale, fitAboutProjectedCard } from "./web/about/JamOSAboutLayout.js?v=about-layout-13";
 import { resolveAboutZenithProfile, buildAboutTimelineClip } from "./web/about/JamOSAboutZenith.js?v=about-zenith-14";
 import { ReverseDockElevator } from "./ReverseDockElevator.js";
-import { MobileZenithExpander } from "./MobileZenithExpander.js?v=portrait-4";
+import { MobileZenithExpander } from "./MobileZenithExpander.js?v=portrait-5";
 import { DesktopZenithExpander } from "./DesktopZenithExpander.js?v=about-zenith-14";
 import { AgentInputShield } from "./AgentInputShield.js";
 import { AgentScanningShield } from "./systems/AgentScanningShield.js";
 import { Router, isHome } from "./router.js";
 import { SECTIONS } from "./sections.js";
 import { buildJamOSSearchCardIndex, buildJamOSSearchSectionIndex } from "./search/JamOSSearchIndex.js?v=section-search-7";
-import { JamOSWebSearchCardRail, JAMOS_SEARCH_TX_EFFECT, JAMOS_SEARCH_SELECTION_DISPOSITION } from "./web/search-card-rail/JamOSWebSearchCardRail.js?v=portrait-4";
+import { JamOSWebSearchCardRail, JAMOS_SEARCH_TX_EFFECT, JAMOS_SEARCH_SELECTION_DISPOSITION } from "./web/search-card-rail/JamOSWebSearchCardRail.js?v=portrait-5";
 // Pass 69.19: web badge animation is atlas-owned, not direct GIF-owned.
 // Legacy GIF imports intentionally removed from runtime badge ownership.
 import { VoxelCloudSystem } from "./VoxelClouds.js";
@@ -76,7 +77,7 @@ import { DigitalRippleScene } from "./DigitalRippleScene.js?v=welcome-111";
 import { isInstalledJamOSLaunch, mountJamOSInstallChoice } from "./web/pwa/JamOSPwaLaunch.js";
 import { BootBiosLogoPresenter } from "./BootBiosLogoPresenter.js?v=boot-viewport-19";
 import { TetrisGateway } from "./TetrisGateway.js";
-import { PlaylistUI } from "./PlaylistUI.js?v=portrait-4";
+import { PlaylistUI } from "./PlaylistUI.js?v=portrait-5";
 import { autoTracks, autoPlaylistSourceMode } from "./autoPlaylist.js";
 import { AutonomousJamOSAgent } from "./systems/AutonomousJamOSAgent.js";
 import { JamOSLocator } from "./JamOSLocator.js";
@@ -40591,6 +40592,8 @@ const browserCardRailPointerSession = {
     startY: 0,
     startedOnKind: null,
     startedOnCardIndex: -1,
+    startedDockAction: null,
+    startedDockIconIndex: null,
     lastHitKind: null,
     lastHitCardIndex: -1,
 };
@@ -40601,6 +40604,8 @@ function clearBrowserCardRailPointerSession(reason = 'clear') {
     browserCardRailPointerSession.startY = 0;
     browserCardRailPointerSession.startedOnKind = null;
     browserCardRailPointerSession.startedOnCardIndex = -1;
+    browserCardRailPointerSession.startedDockAction = null;
+    browserCardRailPointerSession.startedDockIconIndex = null;
     browserCardRailPointerSession.lastHitKind = null;
     browserCardRailPointerSession.lastHitCardIndex = -1;
     try {
@@ -40627,7 +40632,7 @@ function normalizeBrowserDockHit(raw) {
     const cardIndex = Number.isFinite(Number(rawAny))
         ? Number(rawAny)
         : (Number.isFinite(Number(rawAny?.cardIndex)) ? Number(rawAny.cardIndex) : -1);
-    return { kind: "dock", cardIndex, raw };
+    return { kind: "dock", cardIndex, raw, action: rawAny?.action ?? "none", iconIndex: rawAny?.iconIndex };
 }
 function resolveBrowserCardRailSemanticHit(ray, source = 'browser-pointer') {
     if (!rail)
@@ -40650,7 +40655,7 @@ function resolveBrowserCardRailSemanticHit(ray, source = 'browser-pointer') {
     catch { }
     try {
         const dockRaw = rail.pickDock
-            ? rail.pickDock(ray, { ignoreZenithOwnershipLock: allowGridZenithHoverHandoff })
+            ? rail.pickDock(ray, { ignoreZenithOwnershipLock: allowGridZenithHoverHandoff, semantic: true })
             : null;
         const dock = normalizeBrowserDockHit(dockRaw);
         if (dock)
@@ -40728,8 +40733,7 @@ function activateBrowserCardRailSemanticHit(hit) {
             return true;
         }
         clearAutoLongPress();
-        sfx.playSelect();
-        rail.toggleDocFolder(hit.raw ?? hit.cardIndex);
+        rail.activateDockHit(hit) && sfx.playSelect();
         return true;
     }
     if (hit.kind === "video") {
@@ -40927,6 +40931,8 @@ renderer.domElement.addEventListener("pointerdown", (e) => {
     browserCardRailPointerSession.startY = e.clientY;
     browserCardRailPointerSession.startedOnKind = semanticHit.kind;
     browserCardRailPointerSession.startedOnCardIndex = semanticHit.cardIndex;
+    browserCardRailPointerSession.startedDockAction = semanticHit.action ?? null;
+    browserCardRailPointerSession.startedDockIconIndex = semanticHit.iconIndex ?? null;
     browserCardRailPointerSession.lastHitKind = semanticHit.kind;
     browserCardRailPointerSession.lastHitCardIndex = semanticHit.cardIndex;
     applyBrowserCardRailHoverFromHit(semanticHit, e.clientX, e.clientY);
@@ -40945,7 +40951,7 @@ renderer.domElement.addEventListener("pointerdown", (e) => {
     }
     dragLastX = e.clientX;
     dragLastY = e.clientY;
-    beginMobileDockPressHover(e, semanticHit.kind === "dock" ? (semanticHit.raw ?? semanticHit.cardIndex) : null);
+    beginMobileDockPressHover(e, semanticHit.kind === "dock" ? semanticHit.cardIndex : null);
     // Mobile-only: long-press a Home card to start Single Section mode.
     // This remains mobile behavior even if a cursor is enabled via settings.
     tryStartAutoLongPress(e, semanticHit.kind === "card" ? semanticHit.cardIndex : null);
@@ -41146,7 +41152,7 @@ renderer.domElement.addEventListener("pointerup", (e) => {
             const semanticHit = resolveBrowserCardRailSemanticHit(raycaster, 'pointerup-activate');
             if (semanticHit) {
                 setBrowserCardRailInputReport('pointerup-activate-semantic-hit', { hit: semanticHit.kind, cardIndex: semanticHit.cardIndex, clientX: e.clientX, clientY: e.clientY });
-                activateBrowserCardRailSemanticHit(semanticHit);
+                matchesProjectDockPress(browserCardRailPointerSession, semanticHit) && activateBrowserCardRailSemanticHit(semanticHit);
             }
             else {
                 setBrowserCardRailInputReport('pointerup-rejected-no-semantic-hit', { clientX: e.clientX, clientY: e.clientY });

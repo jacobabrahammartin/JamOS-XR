@@ -154,3 +154,51 @@ test("portrait project layout gives the dock a readable band and yields the desc
         assert(open.folderOpenScale*5<=p.innerWidth);
     }));
 });
+
+test("portrait titles retain an independent, larger, ink-width-bounded size", async () => {
+    const {PORTRAIT_CARD_TITLE_SCALE} = await import("../site/src/web/portrait/JamOSPortraitLayout.js");
+    const input = {width:4.7,top:2.2,bottom:-2.2,labelHeight:.4,labelInkWidth:1.6,
+        mediaWidth:3.2,mediaHeight:1.8,descriptionHeight:.7,descriptionWidth:4.3,dockHeight:.08};
+    const p=resolvePortraitInterior(input);
+    assert.equal(p.titleScale,PORTRAIT_CARD_TITLE_SCALE);
+    assert(p.titleScale>1 && p.descriptionScale>0);
+    assert(p.titleY + input.labelHeight*.25*p.titleScale < input.top);
+    const long=resolvePortraitInterior({...input,labelInkWidth:4.5});
+    assert(long.titleScale*4.5<=long.innerWidth+1e-9);
+    assert(p.mediaY-1.8*p.mediaScale/2>=p.mediaBottom-1e-9);
+});
+test("portrait folder uses spare vertical space while preserving native media and bounded root",()=>{
+    const input = {viewportKind:"mobile-portrait",cardWidth:4.2,frameTopY:2.2,frameBottomY:-2.2,
+        videoBaseWidth:3.2,videoBaseHeight:1.8,folderBaseWidth:5,folderBaseHeight:.9,dockHeight:.26};
+    const p=resolveProjectOverlayLayout(input);
+    assert(p.folderAspectY>1 && p.folderAspectY<=1.8);
+    assert(p.folderBottomTargetY>=input.frameBottomY);
+    assert.equal(p.debug.folderOpenVisualHeight,1.8*p.folderOpenScale*p.folderAspectY);
+    const nativeFolderH=1.8*p.folderOpenScale;
+    const nativeVideoHeight=Math.min(input.cardWidth*.94/input.videoBaseWidth*input.videoBaseHeight,
+        input.frameTopY-input.frameBottomY-input.dockHeight-input.cardWidth*.015*4-nativeFolderH);
+    assert(p.videoOpenScale*input.videoBaseHeight>=nativeVideoHeight*.8-1e-9);
+    const native=resolveProjectOverlayLayout({...input,viewportKind:"mobile"});
+    assert.equal(native.folderAspectY,undefined);
+});
+test("only center dock icon toggles, all side icons retain label actions, background is inert",async()=>{
+    const {resolveProjectDockAction:action,matchesProjectDockPress:matches,resolveNativeProjectDockDensity:density}
+        = await import("../site/src/projects/ProjectOverlayLayoutResolver.js");
+    assert.equal(action({iconIndex:0,sideIcon:false}),"folder-toggle");
+    Array.from({length:16},(_,i)=>i+1).forEach(iconIndex=>assert.equal(action({iconIndex,sideIcon:true}),"label"));
+    assert.equal(action({standaloneCenter:true}),"folder-toggle");
+    assert.equal(action({}),"none");
+    assert.equal(action({folderSurface:true,standaloneCenter:true}),"none");
+    assert.equal(action({folderSurface:true,folderControl:"folder:close"}),"folder-close");
+    const hit={kind:"dock",cardIndex:2,action:"label",iconIndex:3};
+    const start={startedOnKind:"dock",startedOnCardIndex:2,startedDockAction:"label",startedDockIconIndex:3};
+    assert(matches(start,hit));
+    assert(!matches(start,{...hit,iconIndex:4}));
+    assert(!matches(start,{...hit,action:"folder-toggle"}));
+    assert(!matches(start,{...hit,kind:"card"}));
+    assert(!matches({...start,startedOnCardIndex:3},hit));
+    assert.equal(density("mobile","web"),2.5);
+    assert.equal(density("desktop","web"),1);
+    assert.equal(density("xr-browser-web","web"),1);
+    assert.equal(density("mobile","xr-vr"),1);
+});

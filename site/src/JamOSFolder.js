@@ -2,7 +2,7 @@
 // Three.js + TypeScript • JamOS "Retro Futurism Folder"
 // FINAL: Twin-Plane Support + Cinematic Close + Optimized Circuit Shader (Masking)
 import * as THREE from "three";
-import { JamOSProjectFolderScreen } from "./JamOSProjectFolderScreen.js?v=portrait-4";
+import { JamOSProjectFolderScreen } from "./JamOSProjectFolderScreen.js?v=portrait-5";
 const Ease = {
     linear: (t) => t,
     inQuad: (t) => t * t,
@@ -219,9 +219,9 @@ export class JamOSFolder extends THREE.Group {
     _screen;
     // Null outside handheld portrait: the existing standalone hinge owns width.
     _cardPresentationScale = null;
-    setCardPresentationScale(scale) {
+    setCardPresentationScale(scale, aspectY = 1) {
         this._cardPresentationScale = scale;
-        scale !== null && this.scale.setScalar(scale);
+        scale !== null && this.scale.set(scale, scale * aspectY, scale);
     }
     _applyHingeWidth(width) {
         this.scale.setX(this._cardPresentationScale ?? width);

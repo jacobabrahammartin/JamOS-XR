@@ -792,10 +792,17 @@ export class JamOSProjectFolderScreen extends THREE.Object3D {
     _portraitTextBucket = null;
     _portraitBodyFont = null;
     _portraitLineHeight = 50;
-    setPortraitTypography(projectedWidth) {
-        const bucket = projectedWidth === null ? null : Math.max(128, Math.round(projectedWidth / 24) * 24);
-        switch (bucket === this._portraitTextBucket) { case true: return; }
+    _portraitAspectY = 1;
+    setPortraitTypography(projectedWidth, aspectY = 1) {
+        const aspect = Math.max(1, Math.round(aspectY * 20) / 20);
+        const bucket = projectedWidth === null ? (aspect > 1 ? this._portraitTextBucket : null)
+            : Math.max(128, Math.round(projectedWidth / 24) * 24);
+        switch (bucket === this._portraitTextBucket && aspect === this._portraitAspectY) { case true: return; }
         this._portraitTextBucket = bucket;
+        this._portraitAspectY = aspect;
+        // Counter-scale the text drawing coordinates to keep glyph proportions
+        // during the folder's physical aspect morph. Keep existing GPU textures.
+        this.glassCtx.setTransform(1, 0, 0, 1 / aspect, 0, 0);
         this._a11yGridCache.length = 0;
         const text = this._fullData?.description;
         const state = this._typeState;
@@ -812,17 +819,17 @@ export class JamOSProjectFolderScreen extends THREE.Object3D {
         this.drawCanvas(true);
     }
     _portraitChromeMetrics(width, height) {
-        const font = Math.min(62, Math.max(40, Math.round(width * 10 / Math.max(128, this._portraitTextBucket))));
-        const pillH = Math.min(height * .17, Math.max(76, font * 1.55));
+        const font = Math.min(88, Math.max(48, Math.round(width * 13 / Math.max(128, this._portraitTextBucket))));
+        const pillH = Math.min(height * .20, Math.max(76, font * 1.45));
         return { font, pad: 48, pillW: Math.max(230, font * 4.6), pillY: 14, pillH,
-            barH: pillH + 28, bodyY: pillH + 96, lineBottom: height - 25 };
+            barH: pillH + 28, bodyY: pillH + 92, lineBottom: height - 25 };
     }
     _layoutPortraitText(text) {
-        const {width, height} = this.glassCanvas;
+        const width = this.glassCanvas.width, height = this.glassCanvas.height * this._portraitAspectY;
         const metrics = this._portraitChromeMetrics(width, height);
         const ctx = this.glassCtx;
         const usableWidth = width - 120;
-        const preferred = Math.min(88, Math.max(44, Math.round(width * 11 / this._portraitTextBucket)));
+        const preferred = Math.min(112, Math.max(52, Math.round(width * 14 / this._portraitTextBucket)));
         const sizes = [1, .94, .88, .82, .76, .70, .64, .58, .52, .46, .40].map(f => Math.max(20, Math.floor(preferred * f)));
         const compose = px => {
             const font = this._activeTheme.fontBody.replace(/\d+px/, `${px}px`);
@@ -904,12 +911,12 @@ export class JamOSProjectFolderScreen extends THREE.Object3D {
         if (!this._fullData && this._viewMode !== "home")
             return;
         // ★ OPTIMIZATION: Only update if visual state actually changed (controlled by ticker)
-        const { width, height } = this.baseCanvas;
+        const width = this.baseCanvas.width, height = this.baseCanvas.height * this._portraitAspectY;
         const theme = this._activeTheme;
         const padding = 60;
         // --- 1. DRAW BASE LAYER (Background Only) ---
         if (this._headerAnimProgress > 0 && this._headerAnimProgress < 1 || forceRedraw) {
-            theme.drawBackground(this.baseCtx, width, height, { ...theme, headerOffset: this._headerAnimProgress });
+            theme.drawBackground(this.baseCtx, width, this.baseCanvas.height, { ...theme, headerOffset: this._headerAnimProgress });
             this.baseTexture.needsUpdate = true;
         }
         // --- 2. DRAW GLASS LAYER (Text Only) ---
@@ -978,7 +985,8 @@ export class JamOSProjectFolderScreen extends THREE.Object3D {
         if (!this._precalculatedLines.length)
             return;
         const theme = this._activeTheme;
-        this.glassCtx.fillStyle = theme.textBody;
+        const bodyColor = this._portraitTextBucket !== null && theme.name === "JamOS Native" ? "#8CEFFF" : theme.textBody;
+        this.glassCtx.fillStyle = bodyColor;
         this.glassCtx.font = this._portraitTextBucket !== null ? this._portraitBodyFont ?? theme.fontBody : theme.fontBody;
         let charsToDraw = this._charIndex;
         let currentY = y;
@@ -999,7 +1007,7 @@ export class JamOSProjectFolderScreen extends THREE.Object3D {
                     const partialW = this.glassCtx.measureText(line.substring(0, charsToDraw)).width;
                     this.glassCtx.fillStyle = theme.textHighlight;
                     this.glassCtx.fillRect(x + partialW + 2, currentY - 30, 15, 40);
-                    this.glassCtx.fillStyle = theme.textBody; // Restore
+                    this.glassCtx.fillStyle = bodyColor; // Restore
                 }
                 charsToDraw = 0;
             }
@@ -1243,7 +1251,7 @@ export class JamOSProjectFolderScreen extends THREE.Object3D {
     /** Returns the UV-rect for the folder window chrome (top bar) in full-UV space. */
     getA11yWindowUVRect() {
         const w = this.baseCanvas?.width ?? 1024;
-        const h = this.baseCanvas?.height ?? 768;
+        const h = (this.baseCanvas?.height ?? 768) * this._portraitAspectY;
         return this.buildChromeRegions(w, h).chrome;
     }
     _portraitHomeGrid(width, height) {
@@ -1302,7 +1310,7 @@ export class JamOSProjectFolderScreen extends THREE.Object3D {
     getA11yHitFromUV(uv) {
         if (!uv)
             return null;
-        const { width, height } = this.baseCanvas;
+        const width = this.baseCanvas.width, height = this.baseCanvas.height * this._portraitAspectY;
         const { chrome, back, close, content } = this.buildChromeRegions(width, height);
         const inside = (r) => uv.x >= r.u0 && uv.x <= r.u1 && uv.y >= r.v0 && uv.y <= r.v1;
         // Buttons take priority
@@ -1383,7 +1391,7 @@ export class JamOSProjectFolderScreen extends THREE.Object3D {
             ctx.font = m ? `bold ${m.font}px 'Segoe UI', sans-serif` : "bold 26px 'Segoe UI', sans-serif";
             ctx.textAlign = "center";
             ctx.textBaseline = "middle";
-            ctx.fillStyle = theme.textBody;
+            ctx.fillStyle = m && theme.name === "JamOS Native" ? "#8CEFFF" : theme.textBody;
             ctx.fillText(label, x + pillW / 2, pillY + pillH / 2 + 2);
         };
         drawPill(48, "Back");

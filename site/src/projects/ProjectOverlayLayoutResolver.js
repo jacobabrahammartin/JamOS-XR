@@ -112,17 +112,45 @@ function resolvePortraitProjectOverlay(input) {
     const usableHeight = Math.max(.001, height - dockHeight - gap * 4);
     const folderScale = Math.min(width * .98 / Math.max(.01, finite(input.folderBaseWidth, 5)),
         usableHeight * .62 / folderHeight);
-    const folderVisualHeight = folderHeight * folderScale;
+    const nativeFolderHeight = folderHeight * folderScale;
     const videoH = Math.max(.001, finite(input.videoBaseHeight, 1));
     const videoW = Math.max(.001, finite(input.videoBaseWidth, 1));
+    const nativeVideoHeight = Math.min(width * .94 / videoW * videoH,
+        Math.max(.001, usableHeight - nativeFolderHeight));
+    // Use spare vertical space first; reserve at least 80% of the original media height.
+    const aspectBudget = Math.max(1, Math.min(1.8, (usableHeight - nativeVideoHeight * .80) / nativeFolderHeight));
+    const folderAspectY = Math.floor((aspectBudget + 1e-8) * 20) / 20;
+    const folderVisualHeight = nativeFolderHeight * folderAspectY;
     const available = Math.max(.001, height - folderVisualHeight - dockHeight - gap * 4);
     const videoScale = Math.min(width * .94 / videoW, available / videoH);
     const videoY = top - gap - videoH * videoScale / 2;
     const dockY = videoY - videoH * videoScale / 2 - gap - dockHeight / 2;
     const folderY = dockY - dockHeight / 2 - gap;
     return { videoOpenScale: videoScale, videoOpenCenterY: videoY,
-        dockOpenCenterY: dockY, folderOpenRootY: folderY, folderOpenScale: folderScale,
+        dockOpenCenterY: dockY, folderOpenRootY: folderY, folderOpenScale: folderScale, folderAspectY,
         folderBottomTargetY: folderY - folderVisualHeight,
         debug: {frameTopY: top, frameBottomY: bottom, folderOpenVisualHeight: folderVisualHeight} };
 }
 // #endregion
+
+
+// Project dock has one folder control. Side icons expose their own existing
+// labels; dock chrome and the document body are deliberately non-activating.
+export function resolveProjectDockAction({iconIndex, sideIcon, folderSurface, folderControl, standaloneCenter}) {
+    switch (Number.isInteger(iconIndex)) {
+        case true: return sideIcon ? "label" : "folder-toggle";
+        default: return folderSurface ? (folderControl === "folder:close" ? "folder-close" : "none")
+            : standaloneCenter ? "folder-toggle" : "none";
+    }
+}
+export function resolveNativeProjectDockDensity(viewportKind, runtimeMode) {
+    return viewportKind === "mobile" && runtimeMode === "web" ? 2.5 : 1;
+}
+export function matchesProjectDockPress(start, hit) {
+    switch (start.startedOnKind === "dock" || hit.kind === "dock") {
+        case true: return start.startedOnKind === hit.kind && start.startedOnCardIndex === hit.cardIndex
+            && start.startedDockAction === hit.action
+            && (hit.action !== "label" || start.startedDockIconIndex === hit.iconIndex);
+        default: return true;
+    }
+}

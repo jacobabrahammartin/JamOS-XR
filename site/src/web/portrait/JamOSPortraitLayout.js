@@ -118,22 +118,28 @@ export function resolvePortraitZenithFrame(profile, frameWidth, frameHeight) {
 }
 
 /** Card-local layout; media keeps its own aspect and folders remain top-rooted. */
-export function resolvePortraitInterior({ width, top, bottom, labelHeight = .18,
+export const PORTRAIT_CARD_TITLE_SCALE = 1.45;
+export function resolvePortraitInterior({ width, top, bottom, labelHeight = .18, labelInkWidth = 0,
     subtitleHeight = 0, iconCount = 0, iconSize = .26, mediaWidth = 1,
-    mediaHeight = .5625, descriptionHeight = 0, dockHeight = 0, folderProgress = 0 }) {
-    const gap = Math.max(.025, width * .012);
+    mediaHeight = .5625, descriptionHeight = 0, descriptionWidth = 0, dockHeight = 0, folderProgress = 0 }) {
+    const gap = Math.max(.025, width * .009);
     const innerWidth = width * .94;
     const height = Math.max(.01, top - bottom);
     const iconsH = iconCount > 0 ? iconSize : 0;
     // Optional content only reserves a band when it exists. Constrain chrome
     // proportionally before allocating the remaining native-aspect media area.
     const readableDockHeight = dockHeight > 0 ? Math.max(dockHeight, width * .070) : 0;
-    const chrome = labelHeight + subtitleHeight + iconsH + descriptionHeight + readableDockHeight;
-    const chromeScale = Math.min(1, height * .30 / Math.max(.001, chrome));
-    const titleH = labelHeight * chromeScale;
-    const subH = subtitleHeight * chromeScale;
+    // Reserve the actual title ink, not the transparent margin of its texture.
+    const titleScale = Math.min(PORTRAIT_CARD_TITLE_SCALE, innerWidth / Math.max(.001, labelInkWidth),
+        height * .16 / Math.max(.001, labelHeight * .50));
+    const titleH = labelHeight * .50 * titleScale;
+    const descriptionScale = Math.min(1, innerWidth / Math.max(.001, descriptionWidth),
+        height * .135 / Math.max(.001, descriptionHeight));
+    const descH = descriptionHeight * descriptionScale;
+    const chrome = subtitleHeight * .55 + iconsH + readableDockHeight;
+    const chromeScale = Math.min(1, height * .17 / Math.max(.001, chrome));
+    const subH = subtitleHeight * .55 * chromeScale;
     const badgesH = iconsH * chromeScale;
-    const descH = descriptionHeight * chromeScale;
     const dockH = readableDockHeight * chromeScale;
     const optionalGap = value => value > 0 ? gap : 0;
     const titleY = top - gap - titleH / 2;
@@ -148,7 +154,7 @@ export function resolvePortraitInterior({ width, top, bottom, labelHeight = .18,
         Math.max(.001, mediaTop - mediaBottom) / Math.max(.001, mediaHeight)));
     const mediaY = dockH > 0 ? mediaTop - mediaHeight * mediaScale / 2 : (mediaTop + mediaBottom) / 2;
     return { innerWidth, titleY, subtitleY, iconsY, descriptionY, descriptionTop, dockY,
-        mediaTop, mediaBottom, mediaScale, mediaY, gap, chromeScale, bottom, dockHeight: dockH,
+        mediaTop, mediaBottom, mediaScale, mediaY, gap, chromeScale, titleScale, descriptionScale, descriptionHeight: descH, bottom, dockHeight: dockH,
         dockScale: dockHeight > 0 ? dockH / dockHeight : 1, folderProgress };
 }
 // #endregion

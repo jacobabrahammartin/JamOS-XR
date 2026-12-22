@@ -12,10 +12,10 @@
 Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬*/
 // #region Imports
 import * as THREE from "three";
-import { resolvePortraitRailY, resolvePortraitVisibility, resolvePortraitZenithFrame, resolvePortraitInterior, resolvePortraitFrameBands } from "./web/portrait/JamOSPortraitLayout.js?v=portrait-4";
-import { createAndAttachJamosDock } from './JamosDock.js?v=portrait-4';
-import { JamOSFolder } from './JamOSFolder.js?v=portrait-4';
-import { resolveProjectOverlayLayout } from './projects/ProjectOverlayLayoutResolver.js?v=portrait-4';
+import { resolvePortraitRailY, resolvePortraitVisibility, resolvePortraitZenithFrame, resolvePortraitInterior, resolvePortraitFrameBands } from "./web/portrait/JamOSPortraitLayout.js?v=portrait-5";
+import { createAndAttachJamosDock } from './JamosDock.js?v=portrait-5';
+import { JamOSFolder } from './JamOSFolder.js?v=portrait-5';
+import { resolveProjectOverlayLayout, resolveProjectDockAction, resolveNativeProjectDockDensity } from './projects/ProjectOverlayLayoutResolver.js?v=portrait-5';
 import { resolveJamOSMediaUrlAsync, resolveJamOSMediaUrlSync } from './JamOSProductionMediaResolver.js';
 import { findWebHostedVideoRoute, bindWebHostedVideo, recoverWebHostedVideo, hasActiveWebHostedVideoBinding, releaseWebHostedVideo } from './JamOSWebMediaAuthority.js';
 import { CardRailGlassWrapper } from "./CardRailGlassWrapper.js";
@@ -357,6 +357,7 @@ function drawTextTextureFit(text, color, glowColor, glow, glowGain, basePx, maxW
         g.shadowColor = glowColor;
         g.shadowBlur = halo;
         g.fillText(draw, W / 2, H / 2);
+        c.dataset.inkWidth = String(Math.min(W, g.measureText(draw).width + 48));
         g.shadowBlur = 0;
         return c;
     });
@@ -421,6 +422,38 @@ function drawParagraphClamp3(text, color, glowColor, glow, glowGain, widthPx, li
 }
 function drawParagraphClamp3Uncached(text, color, glowColor, glow, glowGain, widthPx, linePx = 42) {
     return drawParagraphClamp3Raw(text, color, glowColor, glow, glowGain, widthPx, linePx);
+}
+// Portrait description is a native-aspect texture with larger glyphs and stable
+// line wrapping throughout the existing typewriter reveal.
+function drawPortraitDescription(text, visibleChars, color, glowColor, widthPx) {
+    const canvas = document.createElement("canvas");
+    const px = 88, step = 106, padding = 48;
+    canvas.width = Math.max(1024, widthPx + padding * 2);
+    const ctx = canvas.getContext("2d");
+    const font = `600 ${px}px ui-sans-serif, system-ui, Segoe UI, Roboto, Helvetica, Arial`;
+    ctx.font = font;
+    const words = normalizeDisplayText(text).trim().split(/\s+/);
+    const wrapped = words.reduce((lines, word) => {
+        const last = lines.at(-1);
+        const next = last ? last + " " + word : word;
+        ctx.measureText(next).width <= widthPx || !last ? (lines[lines.length - 1] = next) : lines.push(word);
+        return lines;
+    }, [""]);
+    const lines = wrapped.slice(0, 5);
+    wrapped.length > lines.length && (lines[lines.length - 1] = lines.at(-1).slice(0, -1) + "…");
+    canvas.height = Math.max(1, lines.length) * step + padding * 2;
+    ctx.font = font;
+    ctx.fillStyle = color;
+    ctx.textBaseline = "middle";
+    ctx.shadowColor = glowColor;
+    ctx.shadowBlur = 8;
+    let remaining = visibleChars;
+    lines.forEach((line, i) => {
+        ctx.fillText(line.slice(0, Math.max(0, remaining)), padding, padding + step * (i + .5), widthPx);
+        remaining -= line.length + 1;
+    });
+    canvas.dataset.lineCount = String(lines.length);
+    return canvas;
 }
 // #endregion
 // #region Rounded Video Shader
@@ -2057,12 +2090,12 @@ export class CardRail {
             if (!c)
                 continue;
             if (c.jamosDock && this.isCursorDockRaycastVisible(c.jamosDock)) {
-                dockHitTargets.push(c.jamosDock);
+                dockHitTargets.push(c.jamosDock, ...c.jamosDock.getSemanticIconTargets());
             }
             if (c.dockIcon && this.isCursorDockRaycastVisible(c.dockIcon)) {
                 dockHitTargets.push(c.dockIcon);
             }
-            const allowFolderHoverProxy = !!c.docFolder && !this.isFolderHoverSuppressedAt(i);
+            const allowFolderHoverProxy = !opts?.semantic && !!c.docFolder && !this.isFolderHoverSuppressedAt(i);
             if (c.docFolder && (this.isCursorDockRaycastVisible(c.docFolder) || allowFolderHoverProxy)) {
                 dockHitTargets.push(c.docFolder);
             }
@@ -2072,7 +2105,10 @@ export class CardRail {
             this.a11yLeaveIfNeeded();
             return null;
         }
-        const hits = raycaster.intersectObjects(dockHitTargets, true);
+        const hits = raycaster.intersectObjects(dockHitTargets, true).filter(hit =>
+            (!opts?.semantic || this.isCursorDockRaycastVisible(hit.object)) &&
+            (!hit.object.userData.__jamosDockSideIcon || !hit.uv ||
+                (hit.uv.x - .5) ** 2 + (hit.uv.y - .5) ** 2 <= .25));
         if (!hits.length) {
             this.clearCursorDockHoverState();
             this.a11yLeaveIfNeeded();
@@ -2107,10 +2143,22 @@ export class CardRail {
                 this._cursorDockHoverHitObject = hit.object;
                 const hitIsFolder = this.isDescendantOfCursorDockTarget(hit.object, c?.docFolder ?? null);
                 const hitIsDockIcon = this.isDescendantOfCursorDockTarget(hit.object, c?.dockIcon ?? null) || hitIsFolder;
-                const hitIsDockChild = !!c?.jamosDock && hit.object !== c.jamosDock && this.isDescendantOfCursorDockTarget(hit.object, c.jamosDock);
+                const iconIndex = hit.object.userData.__jamosDockIconIndex;
+                const hitIsStaticIcon = Number.isInteger(iconIndex);
+                hitIsStaticIcon && c?.jamosDock?.interact(raycaster);
+                const hitIsDockChild = hitIsStaticIcon || !!c?.jamosDock && hit.object !== c.jamosDock && this.isDescendantOfCursorDockTarget(hit.object, c.jamosDock);
                 this._cursorDockHoverOverIcon = hitIsDockIcon || hitIsDockChild;
                 this._cursorDockHoverKind = this._cursorDockHoverOverIcon ? (hitIsFolder ? 'folder' : 'icon') : 'none';
-                return cardIndex;
+                switch (opts?.semantic) {
+                    case true: {
+                        const folderHit = hitIsFolder && hit.uv
+                            ? this.a11yFindFolderScreenRefFromObject(hit.object)?.getA11yHitFromUV(hit.uv) : null;
+                        const action = resolveProjectDockAction({iconIndex, sideIcon: hit.object.userData.__jamosDockSideIcon,
+                            folderSurface: hitIsFolder, folderControl: folderHit?.id, standaloneCenter: hitIsDockIcon});
+                        return {kind: "dock", cardIndex, action, iconIndex};
+                    }
+                    default: return cardIndex;
+                }
             }
             if (obj === this.object3d)
                 break;
@@ -2118,6 +2166,19 @@ export class CardRail {
         }
         this.clearCursorDockHoverState();
         return null;
+    }
+    activateDockHit({cardIndex, action, iconIndex}) {
+        const card = this.#cards[cardIndex];
+        switch (action) {
+            case "folder-toggle":
+                card?.jamosDock?.clearIconLabel();
+                return this.toggleDocFolder(cardIndex);
+            case "label": return card?.jamosDock?.showIconLabel(iconIndex) ?? false;
+            case "folder-close":
+                void this.closeFolderAt(cardIndex);
+                return true;
+            default: return false;
+        }
     }
     /**
      * Raycast against video media planes on project cards.
@@ -4709,6 +4770,10 @@ export class CardRail {
         // SHARED CONSTANTS
         const item = this.#items[i];
         const projectOverlayViewportKind = this.#projectOverlayViewportKind();
+        // Handheld landscape shares readable dock icon sizing with portrait.
+        // Desktop and XR retain their authored density.
+        const nativeDockDensity = resolveNativeProjectDockDensity(projectOverlayViewportKind, this._runtimeMode);
+        c.__legacyDockDensity = nativeDockDensity;
         // Touch these retired elevator hooks so they remain visible to diagnostics
         // while no longer owning mobile Y placement.
         void this.#mobileProjectsOpenElevatorLift(item);
@@ -4743,7 +4808,7 @@ export class CardRail {
         if (c.mediaPlane) {
             const baseH = c.mediaPlane._stackH || 1.0;
             const baseY = c.mediaPlane._stackCenterY || 0.0;
-            const dockH = c.jamosDock ? (c.jamosDock.geometry.parameters?.height || 0.08) : 0.08;
+            const dockH = c.jamosDock ? (c.jamosDock.geometry.parameters?.height || 0.08) * nativeDockDensity : 0.08;
             const projectLayout = resolveActiveProjectOverlayLayout(baseH, dockH);
             const shrinkScale = projectLayout.videoOpenScale;
             const videoStackedY = projectLayout.videoOpenCenterY;
@@ -4775,9 +4840,9 @@ export class CardRail {
             const wantsDockExpanded = (c.folderOpenFactor > 0.1);
             if (c.jamosDock.forceExpanded !== wantsDockExpanded)
                 c.jamosDock.forceExpanded = wantsDockExpanded;
-            !this._portraitProfile && c.jamosDock.tick(dt);
-            const dockClosedY = c.dockClosedY ?? (this.#bottomHeaderCenterY() + 0.15);
-            const dockHForLayout = c.jamosDock.geometry.parameters?.height || 0.08;
+            const baseDockH = c.jamosDock.geometry.parameters?.height || 0.08;
+            const dockClosedY = (c.dockClosedY ?? (this.#bottomHeaderCenterY() + 0.15)) + baseDockH * (nativeDockDensity - 1) / 2;
+            const dockHForLayout = baseDockH * nativeDockDensity;
             const videoHForLayout = c.mediaPlane ? (c.mediaPlane._stackH || 1.0) : 1.0;
             const activeProjectLayout = resolveActiveProjectOverlayLayout(videoHForLayout, dockHForLayout);
             const finalOpenY = activeProjectLayout.dockOpenCenterY + dockFloatOffset;
@@ -4786,7 +4851,8 @@ export class CardRail {
                 ? Number(c.reverseDockOffsetY)
                 : 0;
             c.__legacyDockY = currentDockY + reverseDockOffsetY;
-            !this._portraitProfile && (c.jamosDock.position.y = c.__legacyDockY);
+            !this._portraitProfile && (c.jamosDock.position.y = c.__legacyDockY,
+                c.jamosDock.setCardPresentationDensity(c.__portraitDockPose?.density ?? nativeDockDensity));
             // Ensure the dock ALWAYS stays in front of the card's video plane (prevents "dock behind video").
             // Video plane default z is ~0.015; dock must be above that even as animations run.
             try {
@@ -4812,12 +4878,13 @@ export class CardRail {
                 this.#setProjectDockIconVisible(c, isDockVisible && !suppressed);
                 c.dockIcon.position.copy(c.jamosDock.position);
                 c.dockIcon.position.z += 0.01;
+                !this._portraitProfile && c.dockIcon.scale.setScalar(c.__portraitDockPose?.density ?? nativeDockDensity);
             }
             // Folder Sync
             if (c.docFolder) {
                 const size = c.dockIconSize ?? 0.12;
                 const dockH = c.jamosDock.geometry.parameters?.height || 0.08;
-                const startScale = size / 2;
+                const startScale = size / 2 * nativeDockDensity;
                 const folderScaleLayout = activeProjectLayout || resolveActiveProjectOverlayLayout(c.mediaPlane ? (c.mediaPlane._stackH || 1.0) : 1.0, dockH);
                 const endScale = folderScaleLayout.folderOpenScale;
                 const dockedPos = this._tmpFolderDocked.copy(c.jamosDock.position);
@@ -4836,6 +4903,7 @@ export class CardRail {
                 this.#setProjectDocFolderVisible(c, ownsProjectOverlay && isDockVisible && (c.docFolder.isOpen || !!c.dockIconSuppressed));
             }
         }
+        !this._portraitProfile && c.jamosDock?.tick(dt);
         // C. MORE MENU (Bento chooser)
         if (c.moreMenu) {
             const mm = c.moreMenu;
@@ -5107,7 +5175,7 @@ export class CardRail {
         c.typeProg = damp(c.typeProg, targetTypeProg, 4.0, dt);
         const maxChars = Math.floor(it.desc.length * c.typeProg);
         const yCenter = this.#bottomHeaderCenterY();
-        const layoutSig = `${yCenter.toFixed(4)}|${this.#bottomHeaderHeight().toFixed(4)}`;
+        const layoutSig = `${yCenter.toFixed(4)}|${this.#bottomHeaderHeight().toFixed(4)}|${this._portraitProfile ? "portrait" : "native"}`;
         if (c.lastTypeChars === maxChars && c.lastDescLayoutSig === layoutSig)
             return;
         if (c.lastTypeRedraw && now - c.lastTypeRedraw < 33 && maxChars > 0 && c.lastDescLayoutSig === layoutSig)
@@ -5115,7 +5183,8 @@ export class CardRail {
         const slice = sliceToBudget(it.desc, maxChars);
         const textWidthPx = Math.floor(this.#opts.cardWidth * 0.90 * 512);
         const linePx = 44;
-        const cnv = drawParagraphClamp3Uncached(slice, this.#opts.subTextColor, this.#opts.glowColor, this.#opts.textGlow * 0.45, this.#opts.glowGain * 0.9, textWidthPx, linePx);
+        const cnv = this._portraitProfile ? drawPortraitDescription(it.desc, maxChars, this.#opts.subTextColor, this.#opts.glowColor, textWidthPx)
+                : drawParagraphClamp3Uncached(slice, this.#opts.subTextColor, this.#opts.glowColor, this.#opts.textGlow * 0.45, this.#opts.glowGain * 0.9, textWidthPx, linePx);
         if (c.descTex.image.width !== cnv.width || c.descTex.image.height !== cnv.height) {
             c.descTex.dispose();
             c.descTex = new THREE.CanvasTexture(cnv);
@@ -5130,7 +5199,7 @@ export class CardRail {
         }
         const wText = this.#opts.cardWidth * 0.90;
         let hText = (cnv.height / cnv.width) * wText;
-        const maxH = Math.max(0.10, this.#bottomHeaderHeight() - this.#opts.bottomHeaderPad * 2);
+        const maxH = this._portraitProfile ? Infinity : Math.max(0.10, this.#bottomHeaderHeight() - this.#opts.bottomHeaderPad * 2);
         if (hText > maxH)
             hText = maxH;
         if (c.descSprite.geometry.parameters.width !== wText || c.descSprite.geometry.parameters.height !== hText) {
@@ -5140,7 +5209,7 @@ export class CardRail {
         c.descSprite.position.set(0, yCenter, 0.02);
         if (c.descBg) {
             const lineCount = parseInt(cnv.dataset.lineCount || "1", 10);
-            const visibleTextHeight = (lineCount * (linePx + 8)) + 80;
+            const visibleTextHeight = this._portraitProfile ? cnv.height : (lineCount * (linePx + 8)) + 80;
             const pixelRatio = visibleTextHeight / cnv.height;
             const worldHeight = hText * pixelRatio;
             const bgW = wText + 0.15;
@@ -5174,13 +5243,14 @@ export class CardRail {
             c.typeProg = clamp01(c.typeProg - dt * 0.35);
             const maxChars = Math.floor(it.desc.length * c.typeProg);
             const yCenter = this.#bottomHeaderCenterY();
-            const layoutSig = `${yCenter.toFixed(4)}|${this.#bottomHeaderHeight().toFixed(4)}`;
+            const layoutSig = `${yCenter.toFixed(4)}|${this.#bottomHeaderHeight().toFixed(4)}|${this._portraitProfile ? "portrait" : "native"}`;
             if (c.lastTypeChars === maxChars && c.lastDescLayoutSig === layoutSig)
                 continue;
             const slice = sliceToBudget(it.desc, maxChars);
             const textWidthPx = Math.floor(this.#opts.cardWidth * 0.90 * 512);
             const linePx = 44;
-            const cnv = drawParagraphClamp3Uncached(slice, this.#opts.subTextColor, this.#opts.glowColor, this.#opts.textGlow * 0.45, this.#opts.glowGain * 0.9, textWidthPx, linePx);
+            const cnv = this._portraitProfile ? drawPortraitDescription(it.desc, maxChars, this.#opts.subTextColor, this.#opts.glowColor, textWidthPx)
+                : drawParagraphClamp3Uncached(slice, this.#opts.subTextColor, this.#opts.glowColor, this.#opts.textGlow * 0.45, this.#opts.glowGain * 0.9, textWidthPx, linePx);
             if (c.descTex.image.width !== cnv.width || c.descTex.image.height !== cnv.height) {
                 c.descTex.dispose();
                 c.descTex = new THREE.CanvasTexture(cnv);
@@ -5195,7 +5265,7 @@ export class CardRail {
             }
             const wText = this.#opts.cardWidth * 0.90;
             let hText = (cnv.height / cnv.width) * wText;
-            const maxH = Math.max(0.10, this.#bottomHeaderHeight() - this.#opts.bottomHeaderPad * 2);
+            const maxH = this._portraitProfile ? Infinity : Math.max(0.10, this.#bottomHeaderHeight() - this.#opts.bottomHeaderPad * 2);
             if (hText > maxH)
                 hText = maxH;
             if (c.descSprite.geometry.parameters.width !== wText || c.descSprite.geometry.parameters.height !== hText) {
@@ -5205,7 +5275,7 @@ export class CardRail {
             c.descSprite.position.set(0, yCenter, 0.02);
             if (c.descBg) {
                 const lineCount = parseInt(cnv.dataset.lineCount || "1", 10);
-                const visibleTextHeight = (lineCount * (linePx + 8)) + 80;
+                const visibleTextHeight = this._portraitProfile ? cnv.height : (lineCount * (linePx + 8)) + 80;
                 const pixelRatio = visibleTextHeight / cnv.height;
                 const worldHeight = hText * pixelRatio;
                 const bgW = wText + 0.15;
@@ -6445,11 +6515,13 @@ export class CardRail {
         const bottom = dims.height * (outer.v0 - .5) * c.plane.scale.y + border;
         return resolvePortraitInterior({width, top, bottom,
             labelHeight: c.label?.geometry.parameters.height ?? .18,
+            labelInkWidth: (c.label?.geometry.parameters.width ?? 0) * Number(c.labelTex?.image?.dataset?.inkWidth ?? c.labelTex?.image?.width ?? 1) / Math.max(1, c.labelTex?.image?.width ?? 1),
             subtitleHeight: c.sub?.geometry.parameters.height ?? 0,
             iconCount: c.iconSprites?.length ?? 0, iconSize: c.iconH ?? .26,
             mediaWidth: c.mediaPlane?.geometry.parameters.width ?? width,
             mediaHeight: c.mediaPlane?._stackH ?? 1,
             descriptionHeight: Math.max(c.descSprite?.geometry.parameters.height ?? 0, c.descBg?.geometry.parameters.height ?? 0),
+            descriptionWidth: Math.max(c.descSprite?.geometry.parameters.width ?? 0, c.descBg?.geometry.parameters.width ?? 0),
             dockHeight: c.jamosDock?.geometry.parameters.height ?? 0,
             folderProgress: c.folderOpenFactor});
     }
@@ -6459,7 +6531,7 @@ export class CardRail {
         // Keep tweened root ownership explicit when a resize retires portrait.
         const dock = c.jamosDock;
         const folder = c.docFolder;
-        const density = interior?.dockScale ?? 1;
+        const density = interior?.dockScale ?? c.__legacyDockDensity ?? 1;
         const dockPose = dock ? c.__portraitDockPose ??= {y: dock.position.y, density: dock.scale.y} : null;
         const placeDock = y => {
             switch (dockPose === null) { case true: return; }
@@ -6471,13 +6543,14 @@ export class CardRail {
             active && interior && dock.tick(dt);
             c.dockIcon && (c.dockIcon.position.y = dock.position.y, c.dockIcon.scale.setScalar(dockPose.density));
         };
-        const folderPose = folder ? c.__portraitFolderPose ??= {y: folder.position.y, scale: folder.scale.y} : null;
-        const placeFolder = (y, scale) => {
+        const folderPose = folder ? c.__portraitFolderPose ??= {y: folder.position.y, scale: folder.scale.y, aspectY: 1} : null;
+        const placeFolder = (y, scale, aspectY = 1) => {
             switch (folderPose === null) { case true: return; }
             folderPose.y = damp(folderPose.y, y, 14, dt);
             folderPose.scale = damp(folderPose.scale, scale, 14, dt);
             folder.position.y = folderPose.y;
-            folder.setCardPresentationScale(folderPose.scale);
+            folderPose.aspectY = damp(folderPose.aspectY, aspectY, 14, dt);
+            folder.setCardPresentationScale(folderPose.scale, folderPose.aspectY);
         };
         const media = c.mediaPlane;
         const mediaPose = media ? c.__portraitMediaPose ??= {y: media.position.y, scale: media.scale.x} : null;
@@ -6504,7 +6577,7 @@ export class CardRail {
                 : original.scaleY;
             const legacyScaleZ = more || description ? legacyScale : original.scaleZ;
             original.targetY = interior ? y : legacyY;
-            const boundedScale = interior ? Math.min(scale, interior.innerWidth / Math.max(.001, node.geometry?.parameters?.width ?? 0.001)) : scale;
+            const boundedScale = interior && node !== c.label ? Math.min(scale, interior.innerWidth / Math.max(.001, node.geometry?.parameters?.width ?? 0.001)) : scale;
             original.targetX = interior ? boundedScale : legacyScale;
             original.targetScaleY = interior ? boundedScale : legacyScaleY;
             original.targetZ = interior ? boundedScale : legacyScaleZ;
@@ -6517,11 +6590,11 @@ export class CardRail {
             node.position.y = original.liveY;
             node.scale.set(original.liveX, original.liveScaleY, original.liveZ);
         };
-        place(c.label, interior?.titleY, interior?.chromeScale);
+        place(c.label, interior?.titleY, interior?.titleScale);
         place(c.sub, interior?.subtitleY, interior?.chromeScale);
         c.iconSprites?.forEach(icon => place(icon, interior?.iconsY, interior?.chromeScale));
         const descriptionY = interior?.descriptionY;
-        (interior === null || !dock) && (place(c.descSprite, descriptionY, interior?.chromeScale), place(c.descBg, descriptionY, interior?.chromeScale));
+        (interior === null || !dock) && (place(c.descSprite, descriptionY, interior?.descriptionScale), place(c.descBg, descriptionY, interior?.descriptionScale));
         // The More chooser uses the same available content band, preserving its
         // own child animations and hit objects.
         place(c.moreMenu?.group, interior ? (interior.mediaTop + interior.mediaBottom) / 2 : 0,
@@ -6532,14 +6605,14 @@ export class CardRail {
                 placeDock(legacyDockY);
                 const legacyFolder = c.__legacyFolderPose;
                 legacyFolder && placeFolder(legacyFolder.y, legacyFolder.scale);
-                const folderSettled = !legacyFolder || (Math.abs(folderPose.y - legacyFolder.y) < .0001 && Math.abs(folderPose.scale - legacyFolder.scale) < .0001);
+                const folderSettled = !legacyFolder || (Math.abs(folderPose.y - legacyFolder.y) < .0001 && Math.abs(folderPose.scale - legacyFolder.scale) < .0001 && Math.abs(folderPose.aspectY - 1) < .0001);
                 folderSettled && folder?.setCardPresentationScale(null);
-                folder?.screen?.setPortraitTypography(null);
+                folder?.screen?.setPortraitTypography(null, folderPose?.aspectY ?? 1);
                 c.descSprite && (c.descSprite.material.opacity = 1);
                 const legacyY = media?.position.y ?? 0, legacyScale = media?.scale.x ?? 1;
                 animateMedia(legacyY, legacyScale);
                 const mediaSettled = mediaPose === null || (Math.abs(mediaPose.y - legacyY) < .0001 && Math.abs(mediaPose.scale - legacyScale) < .0001);
-                mediaSettled && folderSettled && (dockPose === null || dockPose.density === 1 && Math.abs(dockPose.y - (c.__legacyDockY ?? dockPose.y)) < .001) && [...authored.entries()].every(([node, pose]) =>
+                mediaSettled && folderSettled && (dockPose === null || dockPose.density === density && Math.abs(dockPose.y - (c.__legacyDockY ?? dockPose.y)) < .001) && [...authored.entries()].every(([node, pose]) =>
                     Math.abs(node.position.y - pose.targetY) < .0001 && Math.abs(node.scale.x - pose.targetX) < .0001
                     && Math.abs(node.scale.y - pose.targetScaleY) < .0001 && Math.abs(node.scale.z - pose.targetZ) < .0001)
                     && (authored.forEach((pose, node) => {node.position.y = pose.targetY;node.scale.set(pose.targetX, pose.targetScaleY, pose.targetZ);}), delete c.__portraitContentPose, delete c.__portraitMediaPose, delete c.__portraitDockPose, delete c.__portraitFolderPose);
@@ -6566,19 +6639,19 @@ export class CardRail {
         c.descBg && (c.descBg.material.opacity *= 1 - progress);
         dock && [c.descSprite, c.descBg].forEach(node => {
             node && place(node, closedDockY - interior.dockHeight / 2 - interior.gap
-                - (node.geometry.parameters.height * interior.chromeScale / 2), interior.chromeScale);
+                - interior.descriptionHeight / 2, interior.descriptionScale);
         });
         switch (folder == null || dock == null) { case true: return; }
         const start = (c.dockIconSize ?? .12) / 2 * density;
         const end = open?.folderOpenScale ?? start;
         const scale = THREE.MathUtils.lerp(start, end, progress);
-        placeFolder(THREE.MathUtils.lerp(dock.position.y + (c.docFolderOffsetY ?? 0), open?.folderOpenRootY ?? dock.position.y, progress), scale);
+        placeFolder(THREE.MathUtils.lerp(dock.position.y + (c.docFolderOffsetY ?? 0), open?.folderOpenRootY ?? dock.position.y, progress), scale, THREE.MathUtils.lerp(1, open?.folderAspectY ?? 1, progress));
         // Evaluate typography against the intended open width, not the tiny
         // intermediate hinge pose. A bucket change invalidates only text layout.
         const profile = this._portraitProfile;
         const projectedWidth = 4.85 * end * c.group.scale.x * profile.pixelsPerUnit
             * profile.cameraDistance / Math.max(.1, profile.cameraDistance - c.group.position.z);
-        progress > .02 && folder.screen?.setPortraitTypography(projectedWidth);
+        progress > .02 && folder.screen?.setPortraitTypography(projectedWidth, folderPose.aspectY);
         lastProjectOverlayLayoutSnapshot = open;
     }
     // #endregion

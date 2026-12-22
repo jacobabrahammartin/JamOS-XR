@@ -461,6 +461,7 @@ export function createAndAttachJamosDock(parentMesh, config = {}) {
     let _agentHoverIndex = -1;
     let _hoveredIconIndex = -1;
     let _hoveredIconId = null;
+    let labelSelection = null;
     // Cached center icon (used for persistent "folder open" ring)
     let _centerIconData = null;
     // Accessibility: optional overlay that sits above the center folder icon in A11Y mode.
@@ -563,6 +564,8 @@ export function createAndAttachJamosDock(parentMesh, config = {}) {
         staticIconGroup.add(mesh);
         const distRatio = Math.abs(xPos) / (fullWidth * 0.45);
         const threshold = Math.max(0.1, distRatio);
+        mesh.userData.__jamosDockIconIndex = allIconData.length;
+        mesh.userData.__jamosDockSideIcon = isSide;
         allIconData.push({
             id: filename, mesh: mesh, baseX: xPos, hoverTimer: 0, isHovered: false,
             isSideIcon: isSide, distFromCenter: distRatio, spawnThreshold: threshold
@@ -667,7 +670,26 @@ export function createAndAttachJamosDock(parentMesh, config = {}) {
             return;
         dockMesh.isFocused = focused;
     };
+    // Fresh icon meshes are the semantic hit authority; background and
+    // hidden/spawning icons have no folder action.
+    dockMesh.getSemanticIconTargets = () => {
+        const progress = (dockMesh.scale.x - targetCollapsedScale) / (1 - targetCollapsedScale);
+        return allIconData.filter(data => _visualVisible && data.mesh.visible &&
+            (!data.isSideIcon || progress > data.spawnThreshold && data.mesh.material.uniforms.uOpacity.value > .10))
+            .map(data => data.mesh);
+    };
+    dockMesh.showIconLabel = index => {
+        const data = allIconData[index];
+        switch (data?.isSideIcon && _visualVisible && _spotlightState) {
+            case true:
+                labelSelection = { index, expiresAt: performance.now() + 1800 };
+                return true;
+            default: return false;
+        }
+    };
+    dockMesh.clearIconLabel = () => { labelSelection = null; };
     dockMesh.setSpotlightState = (isHovered) => {
+        !isHovered && (labelSelection = null);
         const focused = !!isHovered;
         if (_spotlightState === focused && dockMesh.isFocused === focused)
             return;
@@ -678,6 +700,7 @@ export function createAndAttachJamosDock(parentMesh, config = {}) {
         const open = !!isOpen;
         if (_folderOpenState === open && _folderOpen === open && dockMesh.forceExpanded === open)
             return;
+        labelSelection = null;
         _folderOpenState = open;
         _folderOpen = open;
         dockMesh.forceExpanded = open;
@@ -701,6 +724,7 @@ export function createAndAttachJamosDock(parentMesh, config = {}) {
         dockMesh.visible = visible;
         staticIconGroup.visible = visible;
         if (!visible) {
+            labelSelection = null;
             // Hide only the visual layers. Do NOT clear spotlight/focus ownership here,
             // because CardRail may be intentionally hiding the dock for a frame while the
             // black-box fades in and the dock expands toward spotlight size.
@@ -916,11 +940,13 @@ export function createAndAttachJamosDock(parentMesh, config = {}) {
         }
         const progress = (dockMesh.scale.x - targetCollapsedScale) / (1.0 - targetCollapsedScale);
         let tooltipTarget = null;
+        labelSelection && time * 1000 >= labelSelection.expiresAt && (labelSelection = null);
         // OPTIMIZATION: Loop efficiency
         for (let i = 0; i < allIconData.length; i++) {
             const data = allIconData[i];
             const agentActive = !!window.__AUTO_AGENT_ACTIVE__;
-            const effectiveHovered = agentActive ? (i === _agentHoverIndex) : (data.isHovered || (i === _agentHoverIndex));
+            const selectedLabel = i === labelSelection?.index;
+            const effectiveHovered = agentActive ? (i === _agentHoverIndex) : (labelSelection ? selectedLabel : data.isHovered || (i === _agentHoverIndex));
             const agentForcedHover = agentActive && (i === _agentHoverIndex);
             const isCenterIcon = (String(data.id ?? "").toLowerCase() === String(s.centerIcon ?? "").toLowerCase()) || /\bfolder\b/i.test(_cleanDockLabel(data.id));
             const mat = data.mesh.material;
@@ -978,7 +1004,7 @@ export function createAndAttachJamosDock(parentMesh, config = {}) {
                     data.hoverTimer = 999;
                 else
                     data.hoverTimer += delta;
-                const showDelay = agentForcedHover ? 0.0 : 0.4;
+                const showDelay = agentForcedHover || selectedLabel ? 0.0 : 0.4;
                 if (data.hoverTimer >= showDelay && !isCenterIcon) {
                     tooltipTarget = { text: _cleanDockLabel(data.id), pos: data.mesh.position, baseX: data.mesh.position.x };
                 }
