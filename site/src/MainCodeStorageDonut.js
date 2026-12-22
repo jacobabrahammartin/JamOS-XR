@@ -1029,13 +1029,14 @@ export class MainCodeStorageDonut {
         this.overviewLabelSlots = slots;
         this.root.updateMatrixWorld(true);
         this.camera.updateMatrixWorld(true);
+        const depth = this.root.getWorldPosition(new THREE.Vector3()).project(this.camera).z;
         this.slices.forEach((slice, index) => {
             const slot = slots[index];
             switch (slot?.length) {
                 case undefined: return;
             }
             const label = slice.labelObj;
-            const world = new THREE.Vector3(slot[0] * 2 - 1, 1 - slot[1] * 2, .5).unproject(this.camera);
+            const world = new THREE.Vector3(slot[0] * 2 - 1, 1 - slot[1] * 2, depth).unproject(this.camera);
             label?.parent?.worldToLocal(world);
             label?.position.copy(world);
         });

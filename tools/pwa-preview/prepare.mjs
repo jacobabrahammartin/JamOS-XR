@@ -44,8 +44,8 @@ export async function preparePreview({ site = defaultSite, commit }) {
         '<head>\n    <script src="./preview-storage.js"></script>\n    <meta name="robots" content="noindex, nofollow" />');
     const previewTitle = replaceOnce(previewIndex, "<title>jamOS • Three.js Edition</title>",
         "<title>JamOS XR Preview • Three.js Edition</title>");
-    const guardedIndex = replaceOnce(previewTitle, '<script type="module" src="./src/main.js?v=portrait-9"></script>',
-        '<script type="module">window.__JAMOS_PREVIEW_STORAGE_READY__ === true ? await import("./src/main.js?v=portrait-9") : document.body.replaceChildren(Object.assign(document.createElement("p"), { textContent: "Preview storage could not be isolated. Open this preview in a separate browser profile.", style: "color: white; padding: 24px" }));</script>');
+    const guardedIndex = replaceOnce(previewTitle, '<script type="module" src="./src/main.js?v=portrait-9.1"></script>',
+        '<script type="module">window.__JAMOS_PREVIEW_STORAGE_READY__ === true ? await import("./src/main.js?v=portrait-9.1") : document.body.replaceChildren(Object.assign(document.createElement("p"), { textContent: "Preview storage could not be isolated. Open this preview in a separate browser profile.", style: "color: white; padding: 24px" }));</script>');
     const previewLauncher = launcher.replaceAll("JamOS XR", "JamOS XR Preview");
     await Promise.all([
         write(root, "manifest.webmanifest", JSON.stringify(previewManifest, null, 2) + "\n"),
