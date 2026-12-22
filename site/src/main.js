@@ -53,7 +53,7 @@ import { JamOSWebSearchCardRail, JAMOS_SEARCH_TX_EFFECT, JAMOS_SEARCH_SELECTION_
 import { VoxelCloudSystem } from "./VoxelClouds.js";
 import { AccessibilityManager } from "./AccessibilityManager.js";
 import { JamOSTTSTransportController } from "./JamOSTTSTransportController.js";
-import { SystemOverviewOverlayController } from "./SystemOverviewOverlayController.js?v=overview-9.2";
+import { SystemOverviewOverlayController } from "./SystemOverviewOverlayController.js?v=overview-9.3";
 import { TTSEnergyDriver } from "./TTSEnergyDriver.js";
 import { TTSOrbVisualizer } from "./TTSOrbVisualizer.js";
 import { getJamOSTargetCoordinator } from "./TargetCoordinator.js";

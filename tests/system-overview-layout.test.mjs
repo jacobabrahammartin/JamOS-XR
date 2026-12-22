@@ -26,3 +26,16 @@ test("label rails and donut windows remain inside their own pane at baseline pho
         assert.equal(r.overscan,0);
     });
 });
+
+
+test("card camera inverse is refreshed after projection offsets, before label unprojection", async () => {
+    const {readFileSync}=await import("node:fs");
+    const code=readFileSync(new URL("../site/src/CardStackStorage.js",import.meta.url),"utf8");
+    const body=code.split("    applyProjectionShift() {")[1].split("\n    resize =")[0].replace(/\n    }\s*$/,"");
+    const elements=Array(16).fill(0);
+    let inverted=0;
+    const inverse={copy(matrix){assert.equal(matrix.elements[8],-.5);assert.equal(matrix.elements[9],-.25);return this;},invert(){inverted++;return this;}};
+    const host={cfg:{frameNdcX:.5,frameNdcY:.25},_projBase8:0,_projBase9:0,camera:{projectionMatrix:{elements},projectionMatrixInverse:inverse}};
+    Function(body).call(host);
+    assert.equal(inverted,1);
+});

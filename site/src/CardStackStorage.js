@@ -1450,6 +1450,7 @@ export class CardStackStorage {
         const e = this.camera.projectionMatrix.elements;
         e[8] = this._projBase8 - ndcX;
         e[9] = this._projBase9 - ndcY;
+        this.camera.projectionMatrixInverse.copy(this.camera.projectionMatrix).invert();
     }
     resize = () => {
         this.syncResponsiveClasses();
