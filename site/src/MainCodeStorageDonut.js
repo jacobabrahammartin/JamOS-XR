@@ -1,3 +1,4 @@
+import { writeReadoutConnector } from "./web/system-overview/SystemOverviewConnectors.js?v=overview-12";
 import { getDOMPresenterEventOwner, getDOMPresenterPauseResumeDetail, isOfficialDOMPresenterPauseResumeEvent, reportBlockedDOMPresenterPauseResumeEvent } from './DOMPresenterEventGuard.js';
 /*──────────────────────────────────────────────────────────────────────────────
   MainCodeStorageDonut.ts
@@ -323,6 +324,10 @@ export class MainCodeStorageDonut {
     raycaster = new THREE.Raycaster();
     ndc = new THREE.Vector2();
     slices = [];
+    overviewConnectorSvg = null;
+    overviewConnectors = [];
+    connectorAnchorWorld = new THREE.Vector3();
+    connectorLabelWorld = new THREE.Vector3();
     hovered = -1;
     forcedHover = -1;
     ro = null;
@@ -620,6 +625,9 @@ export class MainCodeStorageDonut {
             document.body.removeChild(this.tooltip);
         }
         catch { }
+        this.overviewConnectorSvg?.remove();
+        this.overviewConnectors.length=0;
+        this.overviewConnectorSvg=null;
         this.renderer.dispose();
     }
     // Expose scene/camera for shared-canvas compositing (Option B).
@@ -881,6 +889,8 @@ export class MainCodeStorageDonut {
                 halo,
                 spec,
                 labelObj,
+                connectorAnchorLocal:new THREE.Vector3(Math.cos(mid)*(this.cfg.innerRadius+this.cfg.outerRadius)*.5,
+                    Math.sin(mid)*(this.cfg.innerRadius+this.cfg.outerRadius)*.5,this.cfg.thickness*.5+.005),
                 isUnlitCore: isMicroPop,
                 baseMeshScale,
                 hoverMeshScale,
@@ -1040,6 +1050,64 @@ export class MainCodeStorageDonut {
             const world = new THREE.Vector3(slot[0] * 2 - 1, 1 - slot[1] * 2, depth).unproject(this.camera);
             label?.parent?.worldToLocal(world);
             label?.position.copy(world);
+        });
+        switch (slots.length) {
+            case 0: return;
+            default:
+                this.overviewConnectorSvg ??= this.createOverviewConnectors();
+                this.overviewConnectorSvg.setAttribute("viewBox", "0 0 "+this.viewW+" "+this.viewH);
+                this.overviewConnectors.forEach(entry=>{
+                    entry.halfWidth=entry.slice.labelObj.element.offsetWidth*.5;
+                    entry.halfHeight=entry.slice.labelObj.element.offsetHeight*.5;
+                });
+        }
+    }
+    createOverviewConnectors() {
+        const ns="http://www.w3.org/2000/svg";
+        const svg=document.createElementNS(ns,"svg");
+        svg.classList.add("so-donut-connectors");
+        svg.setAttribute("aria-hidden","true");
+        svg.style.cssText="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:hidden;z-index:1";
+        this.labelRenderer.domElement.style.zIndex="2";
+        this.overviewConnectors=this.slices.filter(slice=>slice.labelObj).map(slice=>{
+            const path=document.createElementNS(ns,"path"), dot=document.createElementNS(ns,"circle");
+            path.setAttribute("data-slice",slice.spec.label);
+            path.setAttribute("fill","none");
+            path.setAttribute("stroke",slice.spec.color);
+            path.setAttribute("stroke-width","1.2");
+            path.setAttribute("stroke-opacity",".8");
+            dot.setAttribute("r","2.3");
+            dot.setAttribute("fill",slice.spec.color);
+            svg.append(path,dot);
+            return {slice,path,dot,points:new Float64Array(4),halfWidth:0,halfHeight:0,lastPath:""};
+        });
+        this.cfg.container.appendChild(svg);
+        return svg;
+    }
+    updateOverviewConnectors() {
+        // Reuse the existing animation tick; no additional scheduler or layout reads.
+        switch (this.overviewConnectors.length) { case 0: return; }
+        this.sliceGroup.updateWorldMatrix(true,true);
+        this.camera.updateMatrixWorld(true);
+        this.overviewConnectors.forEach(entry=>{
+            const anchor=this.connectorAnchorWorld.copy(entry.slice.connectorAnchorLocal);
+            entry.slice.mesh.localToWorld(anchor).project(this.camera);
+            const label=entry.slice.labelObj.getWorldPosition(this.connectorLabelWorld).project(this.camera);
+            const p=writeReadoutConnector(entry.points,
+                (label.x*.5+.5)*this.viewW,(-label.y*.5+.5)*this.viewH,
+                entry.halfWidth,entry.halfHeight,
+                (anchor.x*.5+.5)*this.viewW,(-anchor.y*.5+.5)*this.viewH);
+            const x0=Math.round(p[0]*2)/2, y0=Math.round(p[1]*2)/2;
+            const x1=Math.round(p[2]*2)/2, y1=Math.round(p[3]*2)/2;
+            const d="M "+x0+" "+y0+" L "+x1+" "+y1;
+            switch (d) {
+                case entry.lastPath: return;
+                default:
+                    entry.lastPath=d;
+                    entry.path.setAttribute("d",d);
+                    entry.dot.setAttribute("cx",String(x1));
+                    entry.dot.setAttribute("cy",String(y1));
+            }
         });
     }
     /* #endregion */
@@ -1334,5 +1402,6 @@ export class MainCodeStorageDonut {
         if (!this.externalWebGL)
             this.renderer.render(this.scene, this.camera);
         this.labelRenderer.render(this.scene, this.camera);
+        this.updateOverviewConnectors();
     };
 }

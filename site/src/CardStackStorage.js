@@ -1,3 +1,4 @@
+import { resolveAnimatedLabelEdge } from "./web/system-overview/SystemOverviewConnectors.js?v=overview-12";
 import { resolveOverviewSpacing } from "./web/system-overview/SystemOverviewLayout.js?v=overview-11.1";
 import { getDOMPresenterEventOwner, getDOMPresenterPauseResumeDetail, isOfficialDOMPresenterPauseResumeEvent, reportBlockedDOMPresenterPauseResumeEvent } from './DOMPresenterEventGuard.js';
 // CardStackStorage.ts
@@ -862,6 +863,7 @@ export class CardStackStorage {
         this.labelGroup.position.sub(this._tmp0);
         this._pivotOffset.add(this._tmp0);
     }
+    overviewLabelPose = [];
     setLabelAlpha(i, a01) {
         const t = clamp01(a01);
         const el = this.labelEls[i];
@@ -869,6 +871,8 @@ export class CardStackStorage {
         const dir = (this.cfg.labelSide === "right" ? 1 : -1) * (this.cfg.mirrored ? -1 : 1);
         const x = (1 - t) * 16 * dir;
         const s = 0.84 + 0.16 * t;
+        const pose = this.overviewLabelPose[i] ??= {x:0,scale:1};
+        pose.x=x; pose.scale=s;
         const blur = (1 - t) * 1.0;
         el.style.transform = `translateX(${x}px) scale(${s})`;
         el.style.filter = `blur(${blur}px)`;
@@ -1373,7 +1377,7 @@ export class CardStackStorage {
             switch (this.cfg.overviewRailFraction) {
                 case undefined: break;
                 default:
-                    this._tmp3.set((railXPx+(this.cfg.overviewLabelWidth ?? 0)*.5)/viewW*2-1,ndcY,ndcZ).unproject(this.camera);
+                    this._tmp3.set((resolveAnimatedLabelEdge(railXPx,this.cfg.overviewLabelWidth ?? 0,1,this.overviewLabelPose[i]?.x ?? 0,this.overviewLabelPose[i]?.scale ?? 1))/viewW*2-1,ndcY,ndcZ).unproject(this.camera);
             }
             // Connector polyline: p0 label edge -> p1 elbow -> p2 anchorWorld.
             const p0w = this._tmp3;
@@ -1413,7 +1417,7 @@ export class CardStackStorage {
                     const pillW = (this.labelPxWidths[i] ?? 0) || Math.round(this.labelEls[i].getBoundingClientRect().width || 0);
                     const inset = Math.max(0, this.cfg.connectorStartInsetPx);
                     const dir = Math.sign(x2 - x0) || 1; // toward node in screen space
-                    const edgeX = (this.cfg.connectorStartFromPillEdge && pillW > 1)
+                    const edgeX = (this.cfg.overviewRailFraction === undefined && this.cfg.connectorStartFromPillEdge && pillW > 1)
                         ? (x0 + dir * Math.max(0, pillW * 0.5 - inset))
                         : x0;
                     const edgeY = y0;

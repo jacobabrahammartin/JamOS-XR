@@ -7,9 +7,9 @@ function pass66SystemOverviewPaused() { try {
 }
 catch { } return false; }
 import * as THREE from "three";
-import { DomStackStorage } from "./DomStackStorage.js?v=overview-11.1";
-import { CardStackStorage } from "./CardStackStorage.js?v=overview-11.1";
-import { MainCodeStorageDonut } from "./MainCodeStorageDonut.js?v=overview-10";
+import { DomStackStorage } from "./DomStackStorage.js?v=overview-12";
+import { CardStackStorage } from "./CardStackStorage.js?v=overview-12";
+import { MainCodeStorageDonut } from "./MainCodeStorageDonut.js?v=overview-12";
 import { SystemPerformanceMonitor } from "./SystemPerformanceMonitor.js";
 const JAMOS_SUPPRESS_SYSTEM_OVERVIEW_UNTIL_KEY = "__jamosSuppressSystemOverviewUntil";
 function isSystemOverviewRouteSuppressed() {
@@ -506,7 +506,7 @@ export class SystemOverviewOverlayController {
         const dom = this.domStack;
         if (dom?.cfg) {
             dom.cfg.overviewFitBounds=layout.profile === "portrait" ? "layers" : "stack";
-            dom.lines.forEach(line=>{line.frustumCulled=layout.profile !== "portrait";});
+            dom.lines.forEach(line=>{line.frustumCulled=false;});
             dom.applyOverviewSpacing(layout.domGap);
             dom.cfg.overviewSlots=layout.domSlots;
             dom.cfg.overviewElbowFraction=layout.domElbow;
@@ -541,6 +541,7 @@ export class SystemOverviewOverlayController {
             card.applyOverviewPresentation(layout);
             card.cfg.overviewElbowFraction=layout.cardElbow;
             card.applyOverviewSpacing(layout.cardGap);
+            card.lines.forEach(line=>{line.frustumCulled=false;});
             card.cfg.overviewLabelWidth=layout.cardWidth;
             card.cfg.overviewZRight=1;
             card.cfg.overviewViewWidth=layout.cardViewWidth;

@@ -1,3 +1,4 @@
+import { resolveAnimatedLabelEdge } from "./web/system-overview/SystemOverviewConnectors.js?v=overview-12";
 import { resolveOverviewSpacing } from "./web/system-overview/SystemOverviewLayout.js?v=overview-11.1";
 import { getDOMPresenterEventOwner, getDOMPresenterPauseResumeDetail, isOfficialDOMPresenterPauseResumeEvent, reportBlockedDOMPresenterPauseResumeEvent } from './DOMPresenterEventGuard.js';
 // DomStackStorage.ts
@@ -829,6 +830,7 @@ export class DomStackStorage {
         this.labelGroup.scale.x = mirror;
         this.lineGroup.scale.x = mirror;
     }
+    overviewLabelPose = [];
     setLabelAlpha(i, a01) {
         const t = clamp01(a01);
         const el = this.labelEls[i];
@@ -836,6 +838,8 @@ export class DomStackStorage {
         const dir = (this.cfg.labelSide === "right" ? 1 : -1) * (this.cfg.mirrored ? -1 : 1);
         const x = (1 - t) * 14 * dir;
         const s = 0.84 + 0.16 * t;
+        const pose = this.overviewLabelPose[i] ??= {x:0,scale:1};
+        pose.x=x; pose.scale=s;
         const blur = (1 - t) * 1.0;
         el.style.transform = `translateX(${x}px) scale(${s})`;
         el.style.filter = `blur(${blur}px)`;
@@ -1008,7 +1012,7 @@ export class DomStackStorage {
             switch (this.cfg.overviewRailFraction) {
                 case undefined: break;
                 default:
-                    this._tmp3.set((railPxX-(this.cfg.overviewLabelWidth ?? 0)*.5)/viewW*2-1,ndcY,ndcZ).unproject(this.camera);
+                    this._tmp3.set((resolveAnimatedLabelEdge(railPxX,this.cfg.overviewLabelWidth ?? 0,-1,this.overviewLabelPose[i]?.x ?? 0,this.overviewLabelPose[i]?.scale ?? 1))/viewW*2-1,ndcY,ndcZ).unproject(this.camera);
             }
             // Connector polyline: p0 label edge -> p1 elbow -> p2 anchorWorld
             const p0w = this._tmp3;
