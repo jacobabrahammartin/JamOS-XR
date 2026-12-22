@@ -14,9 +14,9 @@ import { cursorParams, XR_NATIVE_CURSOR_RIPPLE_AVAILABLE, readGuiSettingsStorage
 import { addXRDeveloperModeListener, isXRDeveloperModeEnabled, resetXRDeveloperModeDefaultOn, setXRDeveloperModeEnabled } from "./XRDeveloperModeAuthority.js";
 import { PASS66_BROWSER_ANIMATION_OWNER_NAMES, pauseBrowserAnimationOwner, resumeBrowserAnimationOwner, cancelBrowserAnimationOwnerFrames, getReadOnlyBrowserAnimationGateDiagnostics } from "./BrowserAnimationOwnershipGate.js";
 import { dispatchOfficialDOMPresenterPause, dispatchOfficialDOMPresenterResume } from "./DOMPresenterEventGuard.js";
-import { VideoModalSystem } from "./VideoModalSystem.js?v=portrait-5";
-import { JamOSViewportCoordinator, VIEWPORT_PHASE, VIEWPORT_POLICY, createViewportSnapshot, resolveNativeOrientation } from "./web/viewport/JamOSViewportCoordinator.js?v=portrait-5";
-import { isPortraitWebViewport, resolvePortraitWelcome, resolvePortraitCardProfile, remapGridFocus } from "./web/portrait/JamOSPortraitLayout.js?v=portrait-5";
+import { VideoModalSystem } from "./VideoModalSystem.js?v=portrait-6";
+import { JamOSViewportCoordinator, VIEWPORT_PHASE, VIEWPORT_POLICY, createViewportSnapshot, resolveNativeOrientation } from "./web/viewport/JamOSViewportCoordinator.js?v=portrait-6";
+import { isPortraitWebViewport, resolvePortraitWelcome, resolvePortraitCardProfile, remapGridFocus } from "./web/portrait/JamOSPortraitLayout.js?v=portrait-6";
 import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
@@ -34,19 +34,20 @@ import badgeGifUrl from "./3dgifmaker82186.gif.js";
 import { XRJamosBadgePresenter } from "./XRJamosBadgePresenter.js";
 import { XRBadgeScaleAnimationController } from "./xr/badge/XRBadgeScaleAnimationController.js";
 import { JamOSXRPerformanceHotPath } from "./JamOSXRPerformanceHotPath.js";
-import { CardRail } from "./CardRail.js?v=portrait-5";
-import { matchesProjectDockPress } from "./projects/ProjectOverlayLayoutResolver.js?v=portrait-5";
+import { CardRail } from "./CardRail.js?v=portrait-6";
+import { HandheldProjectRailGesture } from "./input/HandheldProjectRailGesture.js?v=portrait-6";
+import { matchesProjectDockPress } from "./projects/ProjectOverlayLayoutResolver.js?v=portrait-6";
 import { usesAboutWebLayout, resolveAboutLayout, fitAboutTimelineScale, fitAboutProjectedCard } from "./web/about/JamOSAboutLayout.js?v=about-layout-13";
 import { resolveAboutZenithProfile, buildAboutTimelineClip } from "./web/about/JamOSAboutZenith.js?v=about-zenith-14";
 import { ReverseDockElevator } from "./ReverseDockElevator.js";
-import { MobileZenithExpander } from "./MobileZenithExpander.js?v=portrait-5";
+import { MobileZenithExpander } from "./MobileZenithExpander.js?v=portrait-6";
 import { DesktopZenithExpander } from "./DesktopZenithExpander.js?v=about-zenith-14";
 import { AgentInputShield } from "./AgentInputShield.js";
 import { AgentScanningShield } from "./systems/AgentScanningShield.js";
 import { Router, isHome } from "./router.js";
 import { SECTIONS } from "./sections.js";
 import { buildJamOSSearchCardIndex, buildJamOSSearchSectionIndex } from "./search/JamOSSearchIndex.js?v=section-search-7";
-import { JamOSWebSearchCardRail, JAMOS_SEARCH_TX_EFFECT, JAMOS_SEARCH_SELECTION_DISPOSITION } from "./web/search-card-rail/JamOSWebSearchCardRail.js?v=portrait-5";
+import { JamOSWebSearchCardRail, JAMOS_SEARCH_TX_EFFECT, JAMOS_SEARCH_SELECTION_DISPOSITION } from "./web/search-card-rail/JamOSWebSearchCardRail.js?v=portrait-6";
 // Pass 69.19: web badge animation is atlas-owned, not direct GIF-owned.
 // Legacy GIF imports intentionally removed from runtime badge ownership.
 import { VoxelCloudSystem } from "./VoxelClouds.js";
@@ -77,7 +78,7 @@ import { DigitalRippleScene } from "./DigitalRippleScene.js?v=welcome-111";
 import { isInstalledJamOSLaunch, mountJamOSInstallChoice } from "./web/pwa/JamOSPwaLaunch.js";
 import { BootBiosLogoPresenter } from "./BootBiosLogoPresenter.js?v=boot-viewport-19";
 import { TetrisGateway } from "./TetrisGateway.js";
-import { PlaylistUI } from "./PlaylistUI.js?v=portrait-5";
+import { PlaylistUI } from "./PlaylistUI.js?v=portrait-6";
 import { autoTracks, autoPlaylistSourceMode } from "./autoPlaylist.js";
 import { AutonomousJamOSAgent } from "./systems/AutonomousJamOSAgent.js";
 import { JamOSLocator } from "./JamOSLocator.js";
@@ -1239,6 +1240,7 @@ function applyXRBrowserWebViewportStability(reason = 'viewport-stability') {
         }
         catch { }
     }
+    try { syncHandheldProjectGestureSurface(); } catch { }
     try {
         invalidateRendererRectCache();
     }
@@ -17728,6 +17730,7 @@ function verifyNoCompetingOwners(mode, reason) {
     catch { }
 }
 function resetBrowserShellInputStateForModeBoundary() {
+    try { handheldProjectGesture && clearBrowserCardRailPointerSession("mode-boundary"); } catch { }
     try {
         clearAutoLongPress();
     }
@@ -23953,6 +23956,7 @@ function __syncRailInputLock() {
     __mobileOverlayRailInputLocked = __shouldLockMobileRailInputNow();
     __videoModalRailInputLocked = !!videoModalSystem?.isOpen;
     if (__shouldLockRailInputNow()) {
+        try { handheldProjectGesture && clearBrowserCardRailPointerSession("input-owner-change"); } catch { }
         try {
             dragging = false;
         }
@@ -27421,6 +27425,7 @@ function restoreLegacyRouteAnchors() {
 }
 
 function onBrowserCardContentChange(mode, focusIndex) {
+    try { handheldProjectGesture && clearBrowserCardRailPointerSession("collection-change"); } catch { }
     return usesBrowserVerticalLayout() && syncBrowserCardContent(mode, focusIndex);
 }
 
@@ -35114,7 +35119,9 @@ function setLayout(next) {
     // the owner resolver is allowed to hide or reveal either presenter.
     const spatialLayoutPreparation = prepareConfiguredSpatialLayoutForCommit(next, `layout-precommit:${layout}-to-${next}`);
     const portraitFocus = isHandheldPortraitLayout() && rail ? rail.getFocusedIndex() : null;
+    try { handheldProjectGesture && clearBrowserCardRailPointerSession("layout-change"); } catch { }
     layout = next;
+    syncHandheldProjectGestureSurface();
     requestWebPresentation();
     try {
         document.body.dataset.jamosXRGridTransformOwner = next === 'grid'
@@ -40597,7 +40604,28 @@ const browserCardRailPointerSession = {
     lastHitKind: null,
     lastHitCardIndex: -1,
 };
+// Only the handheld Projects Rail uses this exclusive gesture policy.
+let handheldProjectGesture = null;
+function projectRailGestureEpoch() {
+    return [router.path, layout, rail?.getContentGeneration(), isHandheldPortraitLayout() ? "portrait" : "landscape"].join("|");
+}
+function isHandheldProjectRail() {
+    return isMobile && route === "projects" && layout === "rail"
+        && xrModeGate.getMode() === "web" && !isXRBrowserWebSurfacePolicyActive();
+}
+function syncHandheldProjectGestureSurface() {
+    renderer.domElement.dataset.jamosProjectRailGesture = isHandheldProjectRail() ? "active" : "inactive";
+}
+function cancelHandheldProjectGesture() {
+    const session = handheldProjectGesture;
+    handheldProjectGesture = null;
+    switch (session?.phase) {
+        case "rail": session.owner.getContentGeneration() === session.generation && session.owner.endHandheldDrag(Math.round(session.owner.index)); break;
+    }
+    session && (dragging = false, momentumVelocity = 0, clearMobileDockPressHover(), __clearInteractiveHoverState());
+}
 function clearBrowserCardRailPointerSession(reason = 'clear') {
+    cancelHandheldProjectGesture();
     browserCardRailPointerSession.active = false;
     browserCardRailPointerSession.pointerId = -1;
     browserCardRailPointerSession.startX = 0;
@@ -40803,6 +40831,7 @@ let dragging = false;
 let dragLastX = 0;
 let dragLastY = 0;
 let momentumVelocity = 0;
+syncHandheldProjectGestureSurface();
 // ─────────────────────────────────────────────────────────────
 // Autonomous Agent • Mobile Long-Press Activation (Home only)
 // - We treat ANY touch-capable device as "mobile" even if a cursor is enabled.
@@ -40894,6 +40923,8 @@ function navigateGrid(rowDelta, colDelta) {
 // ─── ROBUST INPUT HANDLING (Window-Level Listeners) ──────────────────────
 // 1. Pointer Down
 renderer.domElement.addEventListener("pointerdown", (e) => {
+    switch (handheldProjectGesture !== null || (isHandheldProjectRail() && e.isPrimary === false)) { case true: return; }
+
     if (!shouldAllowBrowserShellInput()) {
         resetBrowserShellInputStateForModeBoundary();
         return;
@@ -40936,6 +40967,19 @@ renderer.domElement.addEventListener("pointerdown", (e) => {
     browserCardRailPointerSession.lastHitKind = semanticHit.kind;
     browserCardRailPointerSession.lastHitCardIndex = semanticHit.cardIndex;
     applyBrowserCardRailHoverFromHit(semanticHit, e.clientX, e.clientY);
+    switch (isHandheldProjectRail()) {
+        case true: {
+            handheldProjectGesture = new HandheldProjectRailGesture(e,
+                isHandheldPortraitLayout() ? "portrait" : "landscape", semanticHit, projectRailGestureEpoch());
+            handheldProjectGesture.owner = rail;
+            handheldProjectGesture.generation = rail.getContentGeneration();
+            dragging = false;
+            momentumVelocity = 0;
+            clearMobileDockPressHover();
+            try { e.currentTarget.setPointerCapture(e.pointerId); } catch { }
+            return;
+        }
+    }
     if (layout === "grid") {
         scrollState.isTouching = semanticHit.kind === "card";
         scrollState.touchStartY = e.clientY;
@@ -40961,6 +41005,34 @@ renderer.domElement.addEventListener("pointerdown", (e) => {
 });
 // 2. Pointer Move
 renderer.domElement.addEventListener("pointermove", (e) => {
+    switch (handheldProjectGesture !== null) {
+        case true: {
+            const session = handheldProjectGesture;
+            switch (e.pointerId !== session.pointerId) { case true: return; }
+            switch (session.owner !== rail || session.epoch !== projectRailGestureEpoch()
+                || !shouldAllowBrowserShellInput() || __shouldLockRailInputNow()
+                || rail.isInputLocked?.() || isTutorialRuntimeActiveForInput()
+                || isAutonomousAgentRuntimeActiveForInput() || videoModalSystem?.isOpen) {
+                case true: clearBrowserCardRailPointerSession("gesture-owner-retired"); return;
+            }
+            const motion = session.move(e);
+            switch (motion.kind) {
+                case "claim":
+                    clearMobileDockPressHover();
+                    clearAutoLongPress();
+                    __clearInteractiveHoverState();
+                    rail.beginDrag();
+                    dragging = true;
+                    // fall through: the acquired axis owns this residual displacement.
+                case "drag":
+                    rail.setHandheldDragOffset(motion.offset);
+                    break;
+                case "cancelled": __clearInteractiveHoverState(); break;
+            }
+            return;
+        }
+    }
+
     if (!shouldAllowBrowserShellInput()) {
         resetBrowserShellInputStateForModeBoundary();
         return;
@@ -41093,11 +41165,52 @@ renderer.domElement.addEventListener("pointerleave", () => {
     __clearInteractiveHoverState();
 });
 window.addEventListener("blur", () => {
+    handheldProjectGesture && clearBrowserCardRailPointerSession("window-blur");
     clearMobileDockPressHover();
     __clearInteractiveHoverState({ clearAgentHover: true });
 });
 // 3. Pointer Up
 renderer.domElement.addEventListener("pointerup", (e) => {
+    switch (handheldProjectGesture !== null) {
+        case true: {
+            const session = handheldProjectGesture;
+            switch (e.pointerId !== session.pointerId) { case true: return; }
+            switch (session.owner !== rail || session.epoch !== projectRailGestureEpoch()
+                || !shouldAllowBrowserShellInput() || __shouldLockRailInputNow()
+                || rail.isInputLocked?.() || isTutorialRuntimeActiveForInput()
+                || isAutonomousAgentRuntimeActiveForInput() || videoModalSystem?.isOpen) {
+                case true: clearBrowserCardRailPointerSession("gesture-release-retired"); return;
+            }
+            const motion = session.move(e);
+            switch (motion.kind) {
+                case "claim": rail.beginDrag(); rail.setHandheldDragOffset(motion.offset); break;
+                case "drag": rail.setHandheldDragOffset(motion.offset); break;
+            }
+            const phase = session.phase;
+            handheldProjectGesture = null;
+            clearBrowserCardRailPointerSession("exclusive-project-gesture-complete");
+            dragging = false;
+            momentumVelocity = 0;
+            switch (phase) {
+                case "rail":
+                    rail.endHandheldDrag(session.releaseTarget(rail.index, rail.length));
+                    __clearInteractiveHoverState();
+                    return;
+                case "pending":
+                    switch (__isZenithButtonInteractionBlocking() || !__shouldRaycastPointerEvent(e) || uiWantsEvent(e.target)) {
+                        case true: return;
+                    }
+                    toNDC(e);
+                    raycaster.setFromCamera(ndc, camera);
+                    raycaster.camera = camera;
+                    const hit = resolveBrowserCardRailSemanticHit(raycaster, "project-gesture-tap");
+                    session.matchesTap(hit, projectRailGestureEpoch()) && activateBrowserCardRailSemanticHit(hit);
+                    return;
+                default: return;
+            }
+        }
+    }
+
     if (!shouldAllowBrowserShellInput()) {
         resetBrowserShellInputStateForModeBoundary();
         return;
@@ -41169,7 +41282,15 @@ renderer.domElement.addEventListener("pointerup", (e) => {
         rail?.endDrag();
 });
 // 4. Pointer Cancel/Leave - Safety reset
-renderer.domElement.addEventListener("pointercancel", () => {
+renderer.domElement.addEventListener("lostpointercapture", e => {
+    handheldProjectGesture?.pointerId === e.pointerId && clearBrowserCardRailPointerSession("lost-pointer-capture");
+});
+renderer.domElement.addEventListener("pointercancel", (e) => {
+    switch (handheldProjectGesture !== null) {
+        case true:
+            handheldProjectGesture.pointerId === e.pointerId && clearBrowserCardRailPointerSession("project-pointercancel");
+            return;
+    }
     if (!shouldAllowBrowserShellInput()) {
         resetBrowserShellInputStateForModeBoundary();
         return;
@@ -41184,7 +41305,8 @@ renderer.domElement.addEventListener("pointercancel", () => {
 // Window-level CardRail handlers are clear-only safety nets. They must never
 // hover, raycast, pick, drag, or activate cards/buttons from document/window
 // regions.
-window.addEventListener("pointerup", () => {
+window.addEventListener("pointerup", e => {
+    switch (handheldProjectGesture !== null) { case true: handheldProjectGesture.pointerId === e.pointerId && clearBrowserCardRailPointerSession("window-project-pointerup"); return; }
     if (!browserCardRailPointerSession.active)
         return;
     clearBrowserCardRailPointerSession('window-pointerup-clear-only');
@@ -41199,7 +41321,8 @@ window.addEventListener("pointerup", () => {
     }
     catch { }
 }, { passive: true });
-window.addEventListener("pointercancel", () => {
+window.addEventListener("pointercancel", e => {
+    switch (handheldProjectGesture !== null) { case true: handheldProjectGesture.pointerId === e.pointerId && clearBrowserCardRailPointerSession("window-project-pointercancel"); return; }
     clearBrowserCardRailPointerSession('window-pointercancel-clear-only');
     dragging = false;
     momentumVelocity = 0;
@@ -42711,7 +42834,9 @@ function get3DTimelineData() {
                         if (window.bootVis)
                             window.bootVis.startTransition(1800);
                     }
+                    handheldProjectGesture && clearBrowserCardRailPointerSession("route-change");
                     route = r;
+                    syncHandheldProjectGestureSurface();
                     if (prevRoute === 'home' && r !== 'home' && pass682IsImmersiveRuntimeMode()) {
                         try {
                             pass69218LastHomeFocusedIndex = Math.max(0, getActiveImmersiveRailIndex());

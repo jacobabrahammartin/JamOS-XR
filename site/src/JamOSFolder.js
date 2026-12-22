@@ -2,7 +2,7 @@
 // Three.js + TypeScript • JamOS "Retro Futurism Folder"
 // FINAL: Twin-Plane Support + Cinematic Close + Optimized Circuit Shader (Masking)
 import * as THREE from "three";
-import { JamOSProjectFolderScreen } from "./JamOSProjectFolderScreen.js?v=portrait-5";
+import { JamOSProjectFolderScreen } from "./JamOSProjectFolderScreen.js?v=portrait-6";
 const Ease = {
     linear: (t) => t,
     inQuad: (t) => t * t,
@@ -217,7 +217,7 @@ export class JamOSFolder extends THREE.Group {
     bottomFlapGroup;
     latchGroup;
     _screen;
-    // Null outside handheld portrait: the existing standalone hinge owns width.
+    // Null outside handheld card presentation: the existing standalone hinge owns width.
     _cardPresentationScale = null;
     setCardPresentationScale(scale, aspectY = 1) {
         this._cardPresentationScale = scale;
@@ -378,6 +378,7 @@ export class JamOSFolder extends THREE.Group {
     }
     dispatchStateEvent(state) {
         const detail = { state: state, project: this._activeProjectKey, folderId: this.uuid };
+        this.dispatchEvent({type: "jamos_folder_state", detail});
         const event = new CustomEvent("jamos_folder_state", { detail });
         window.dispatchEvent(event);
         // New semantic events for Accessibility priority / folder readability

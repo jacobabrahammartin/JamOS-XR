@@ -202,3 +202,74 @@ test("only center dock icon toggles, all side icons retain label actions, backgr
     assert.equal(density("xr-browser-web","web"),1);
     assert.equal(density("mobile","xr-vr"),1);
 });
+
+import {resolveProjectFrontBounds, resolveProjectTechIconOpacity} from "../site/src/projects/ProjectOverlayLayoutResolver.js";
+import {HandheldProjectRailGesture} from "../site/src/input/HandheldProjectRailGesture.js";
+const inputEvent = (x,y,timeStamp,pointerId=7)=>({clientX:x,clientY:y,timeStamp,pointerId});
+const projectHit = {kind:"dock",cardIndex:2,action:"label",iconIndex:3};
+test("handheld Projects gestures exclusively claim the intended axis from each semantic surface",()=>{
+    const surfaces = [{kind:"card",cardIndex:2},{kind:"video",cardIndex:2},projectHit,
+        {kind:"dock",cardIndex:2,action:"folder-toggle"},{kind:"dock",cardIndex:2,action:"folder-close"},
+        {kind:"submenu",cardIndex:2,key:"unity"}];
+    surfaces.forEach(hit=>{
+        const g=new HandheldProjectRailGesture(inputEvent(100,100,0),"portrait",hit,"projects/unity");
+        assert.equal(g.move(inputEvent(102,105,16)).kind,"pending");
+        assert.equal(g.move(inputEvent(102,130,32)).kind,"claim");
+        assert.equal(g.move(inputEvent(100,100,48)).kind,"drag");
+        assert.equal(g.matchesTap(hit,"projects/unity"),false);
+    });
+});
+test("landscape gesture preserves horizontal direction and rejects cross-axis taps",()=>{
+    const a = new HandheldProjectRailGesture(inputEvent(100,100,0),"landscape",projectHit,"A");
+    assert(a.move(inputEvent(70,102,30)).offset>0);
+    const b = new HandheldProjectRailGesture(inputEvent(100,100,0),"landscape",projectHit,"A");
+    assert.equal(b.move(inputEvent(100,121,30)).kind,"cancelled");
+    b.move(inputEvent(100,100,50));
+    assert.equal(b.matchesTap(projectHit,"A"),false);
+});
+test("pointer identity, semantic target and collection epoch reject stale and mismatched taps",()=>{
+    const g=new HandheldProjectRailGesture(inputEvent(0,0,0),"portrait",projectHit,"A");
+    assert.equal(g.move(inputEvent(0,300,10,8)).kind,"ignore");
+    g.move(inputEvent(1,2,50));
+    assert(g.matchesTap(projectHit,"A"));
+    [{...projectHit,iconIndex:4},{...projectHit,action:"folder-toggle"},{...projectHit,cardIndex:3},{kind:"card",cardIndex:2}].forEach(hit=>assert(!g.matchesTap(hit,"A")));
+    assert(!g.matchesTap(projectHit,"B"));
+});
+test("bounded release is time-based, not event-rate-based; stale velocity and edges are clamped",()=>{
+    const make=rate=>{
+        const g=new HandheldProjectRailGesture(inputEvent(0,0,0),"portrait",projectHit,"A");
+        Array.from({length:rate},(_,n)=>g.move(inputEvent(0,(n+1)*120/rate,(n+1)*100/rate)));
+        return g;
+    };
+    assert.equal(make(6).releaseTarget(3,20),make(12).releaseTarget(3,20));
+    assert(make(12).releaseTarget(3,20)<=5);
+    assert.equal(make(12).releaseTarget(19,20),19);
+    const stopped=make(12);stopped.move(inputEvent(0,120,250));
+    assert.equal(stopped.releaseTarget(3,20),3);
+});
+test("handheld landscape document uses safe projected inner frame at each camera pose",()=>{
+    [0,.7,-.7].forEach(cameraY=>[2.2,3.8,7].forEach(cameraZ=>{
+        const bounds=resolveProjectFrontBounds({left:-2.2,right:2.2,top:1.05,bottom:-1.05,cameraY,cameraZ,frontZ:.25});
+        const p=resolveProjectOverlayLayout({viewportKind:"mobile-landscape",cardWidth:3.6,innerWidth:bounds.width,
+            frameTopY:Math.min(.8,bounds.top),frameBottomY:bounds.bottom,dockHeight:.30,videoBaseWidth:3.2,videoBaseHeight:1.8,
+            folderBaseWidth:5,folderBaseHeight:.9,folderOpenVisualHeightMultiplier:2});
+        assert(p.folderBottomTargetY>=bounds.bottom-1e-9);
+        assert(p.folderOpenScale*5<=bounds.width+1e-9);
+        assert(p.dockOpenCenterY-.15>p.folderOpenRootY);
+        assert(p.videoOpenCenterY-.9*p.videoOpenScale>p.dockOpenCenterY+.15);
+        assert(p.videoOpenScale>0);
+    }));
+});
+test("technology overlay lifecycle only suppresses handheld landscape; close restores it",()=>{
+    ["opening","opened","closing"].forEach(phase=>{
+        assert.equal(resolveProjectTechIconOpacity("mobile-landscape",phase),0);
+        ["mobile-portrait","native"].forEach(surface=>assert.equal(resolveProjectTechIconOpacity(surface,phase),1));
+    });
+    assert.equal(resolveProjectTechIconOpacity("mobile-landscape","closed"),1);
+});
+test("portrait title clearance bounds long text while allowing short titles",()=>{
+    const input={width:4,top:2,bottom:-2,labelHeight:.3,labelInkWidth:4,titleSideReserve:.48};
+    const p=resolvePortraitInterior(input);
+    assert(p.titleScale*4<=p.innerWidth-.96+1e-9);
+    assert(resolvePortraitInterior({...input,labelInkWidth:1}).titleScale>p.titleScale);
+});

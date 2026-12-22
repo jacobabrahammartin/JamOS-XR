@@ -793,11 +793,16 @@ export class JamOSProjectFolderScreen extends THREE.Object3D {
     _portraitBodyFont = null;
     _portraitLineHeight = 50;
     _portraitAspectY = 1;
+    _handheldTypographyMode = "portrait";
     setPortraitTypography(projectedWidth, aspectY = 1) {
+        this.setHandheldTypography(projectedWidth, aspectY, "portrait");
+    }
+    setHandheldTypography(projectedWidth, aspectY = 1, mode = "landscape") {
         const aspect = Math.max(1, Math.round(aspectY * 20) / 20);
         const bucket = projectedWidth === null ? (aspect > 1 ? this._portraitTextBucket : null)
             : Math.max(128, Math.round(projectedWidth / 24) * 24);
-        switch (bucket === this._portraitTextBucket && aspect === this._portraitAspectY) { case true: return; }
+        switch (bucket === this._portraitTextBucket && aspect === this._portraitAspectY && mode === this._handheldTypographyMode) { case true: return; }
+        this._handheldTypographyMode = mode;
         this._portraitTextBucket = bucket;
         this._portraitAspectY = aspect;
         // Counter-scale the text drawing coordinates to keep glyph proportions
@@ -822,7 +827,7 @@ export class JamOSProjectFolderScreen extends THREE.Object3D {
         const font = Math.min(88, Math.max(48, Math.round(width * 13 / Math.max(128, this._portraitTextBucket))));
         const pillH = Math.min(height * .20, Math.max(76, font * 1.45));
         return { font, pad: 48, pillW: Math.max(230, font * 4.6), pillY: 14, pillH,
-            barH: pillH + 28, bodyY: pillH + 92, lineBottom: height - 25 };
+            barH: pillH + 28, bodyY: pillH + (this._handheldTypographyMode === "landscape" ? 65 : 92), lineBottom: height - 25 };
     }
     _layoutPortraitText(text) {
         const width = this.glassCanvas.width, height = this.glassCanvas.height * this._portraitAspectY;
@@ -847,7 +852,7 @@ export class JamOSProjectFolderScreen extends THREE.Object3D {
             });
             return {font, lines, lineHeight: px * 1.19};
         };
-        const available = metrics.lineBottom - metrics.bodyY;
+        const available = metrics.lineBottom - metrics.bodyY - (this._displayTitle ? 58 : 0);
         let fit = null;
         sizes.some(px => {
             fit = compose(px);

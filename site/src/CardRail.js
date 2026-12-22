@@ -12,10 +12,10 @@
 Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬*/
 // #region Imports
 import * as THREE from "three";
-import { resolvePortraitRailY, resolvePortraitVisibility, resolvePortraitZenithFrame, resolvePortraitInterior, resolvePortraitFrameBands } from "./web/portrait/JamOSPortraitLayout.js?v=portrait-5";
-import { createAndAttachJamosDock } from './JamosDock.js?v=portrait-5';
-import { JamOSFolder } from './JamOSFolder.js?v=portrait-5';
-import { resolveProjectOverlayLayout, resolveProjectDockAction, resolveNativeProjectDockDensity } from './projects/ProjectOverlayLayoutResolver.js?v=portrait-5';
+import { resolvePortraitRailY, resolvePortraitVisibility, resolvePortraitZenithFrame, resolvePortraitInterior, resolvePortraitFrameBands } from "./web/portrait/JamOSPortraitLayout.js?v=portrait-6";
+import { createAndAttachJamosDock } from './JamosDock.js?v=portrait-6';
+import { JamOSFolder } from './JamOSFolder.js?v=portrait-6';
+import { resolveProjectOverlayLayout, resolveProjectDockAction, resolveNativeProjectDockDensity, resolveProjectFrontBounds, resolveProjectTechIconOpacity } from './projects/ProjectOverlayLayoutResolver.js?v=portrait-6';
 import { resolveJamOSMediaUrlAsync, resolveJamOSMediaUrlSync } from './JamOSProductionMediaResolver.js';
 import { findWebHostedVideoRoute, bindWebHostedVideo, recoverWebHostedVideo, hasActiveWebHostedVideoBinding, releaseWebHostedVideo } from './JamOSWebMediaAuthority.js';
 import { CardRailGlassWrapper } from "./CardRailGlassWrapper.js";
@@ -493,6 +493,43 @@ const RoundedVideoShader = {
   `
 };
 // #endregion
+const PROJECT_ICON_BLUR_GLSL = `
+    vec4 sampleBlur9(vec2 uv, float r) {
+      if (r <= 0.00001) return texture2D(map, uv);
+
+      // 9-tap "cheap gaussian" (good enough for small icons)
+      vec2 o = vec2(r, r);
+      vec4 c = vec4(0.0);
+      c += texture2D(map, uv) * 0.36;
+      c += texture2D(map, uv + vec2(o.x, 0.0)) * 0.11;
+      c += texture2D(map, uv - vec2(o.x, 0.0)) * 0.11;
+      c += texture2D(map, uv + vec2(0.0, o.y)) * 0.11;
+      c += texture2D(map, uv - vec2(0.0, o.y)) * 0.11;
+      c += texture2D(map, uv + vec2(o.x, o.y)) * 0.05;
+      c += texture2D(map, uv + vec2(o.x,-o.y)) * 0.05;
+      c += texture2D(map, uv + vec2(-o.x, o.y)) * 0.05;
+      c += texture2D(map, uv + vec2(-o.x,-o.y)) * 0.05;
+      return c;
+    }
+`;
+function installProjectIconBlur(material, uniforms) {
+    material.onBeforeCompile = shader => {
+        shader.uniforms.uFolderIconBlur = uniforms.blur;
+        shader.uniforms.uFolderIconOpacity = uniforms.opacity;
+        shader.fragmentShader = shader.fragmentShader
+            .replace("#include <map_pars_fragment>", `#include <map_pars_fragment>
+#ifdef USE_MAP
+uniform float uFolderIconBlur;
+uniform float uFolderIconOpacity;
+${PROJECT_ICON_BLUR_GLSL}
+#endif`)
+            .replace("#include <map_fragment>", THREE.ShaderChunk.map_fragment.replace(
+                "texture2D( map, vMapUv )", "sampleBlur9(vMapUv, uFolderIconBlur)") +
+                "\n#ifdef USE_MAP\ndiffuseColor.a *= uFolderIconOpacity;\n#endif");
+    };
+    material.customProgramCacheKey = () => "jamos-project-tech-icon-blur-v1";
+    material.needsUpdate = true;
+}
 const RoundedIconShader = {
     uniforms: {
         map: { value: null },
@@ -524,23 +561,7 @@ const RoundedIconShader = {
       return smoothstep(0.0, aa, -d);
     }
 
-    vec4 sampleBlur9(vec2 uv, float r) {
-      if (r <= 0.00001) return texture2D(map, uv);
-
-      // 9-tap "cheap gaussian" (good enough for small icons)
-      vec2 o = vec2(r, r);
-      vec4 c = vec4(0.0);
-      c += texture2D(map, uv) * 0.36;
-      c += texture2D(map, uv + vec2(o.x, 0.0)) * 0.11;
-      c += texture2D(map, uv - vec2(o.x, 0.0)) * 0.11;
-      c += texture2D(map, uv + vec2(0.0, o.y)) * 0.11;
-      c += texture2D(map, uv - vec2(0.0, o.y)) * 0.11;
-      c += texture2D(map, uv + vec2(o.x, o.y)) * 0.05;
-      c += texture2D(map, uv + vec2(o.x,-o.y)) * 0.05;
-      c += texture2D(map, uv + vec2(-o.x, o.y)) * 0.05;
-      c += texture2D(map, uv + vec2(-o.x,-o.y)) * 0.05;
-      return c;
-    }
+${PROJECT_ICON_BLUR_GLSL}
 
     void main(){
       float m = roundedRectMask(vUv, clamp(cornerRadius, 0.0, 0.48));
@@ -743,6 +764,7 @@ export class CardRail {
     _tmpUvLocal = new THREE.Vector3();
     _tmpUvWorld = new THREE.Vector3();
     _tmpFolderDocked = new THREE.Vector3();
+    _tmpProjectCameraLocal = new THREE.Vector3();
     _tmpUnderLocal = new THREE.Vector3();
     _renderSortBuf = [];
     _railRenderStackStateKey = "";
@@ -1134,6 +1156,7 @@ export class CardRail {
         next !== "web" && this.setAboutZenithProfile(null);
         this._cachedTouchLike = null;
         this._cachedTouchLikeTs = -1;
+        this.#cards.forEach(c => this.#retargetProjectTechIcons(c));
         if (this._runtimeMode === 'xr-vr' || this._runtimeMode === 'xr-ar') {
             try {
                 this._zenithCssGlass?.hide(true);
@@ -1473,6 +1496,18 @@ export class CardRail {
             this.index += dx * k;
         }
     }
+    // The exclusive Projects gesture commits one bounded target. No accumulated
+    // displacement is reinterpreted as velocity by either existing inertia path.
+    setHandheldDragOffset(offset) {
+        this.index = THREE.MathUtils.clamp(this.index + offset, 0, Math.max(0, this.#cards.length - 1));
+    }
+    endHandheldDrag(target) {
+        this.dragging = false;
+        this.dragAccum = 0;
+        this.dragVelocity = 0;
+        this.setIndex(THREE.MathUtils.clamp(Math.round(target), 0, Math.max(0, this.#cards.length - 1)));
+    }
+    getContentGeneration() { return this.#contentGeneration; }
     endDrag() {
         if (!this.dragging)
             return;
@@ -1640,6 +1675,7 @@ export class CardRail {
         const next = this._runtimeMode === "web" ? profile : null;
         const changed = Boolean(this._portraitProfile) !== Boolean(next);
         this._portraitProfile = next;
+        changed && this.#cards.forEach(c => this.#retargetProjectTechIcons(c));
         this._portraitRoute = next ? route : "";
         this.gridCols = next ? 1 : this._authoredGridCols;
         changed && this.layout === "grid" && this.setGridFocusIndex(focus);
@@ -2114,7 +2150,8 @@ export class CardRail {
             this.a11yLeaveIfNeeded();
             return null;
         }
-        const hit = zenithLocked ? this.#getFirstOwnedHit(hits, zenithCardIdx) : hits[0];
+        const foremost = zenithLocked ? this.#getFirstOwnedHit(hits, zenithCardIdx) : hits[0];
+        const hit = opts?.semantic ? this.#preferVisibleProjectDockIcon(foremost, hits) : foremost;
         if (!hit) {
             this.clearCursorDockHoverState();
             this.a11yLeaveIfNeeded();
@@ -2167,16 +2204,27 @@ export class CardRail {
         this.clearCursorDockHoverState();
         return null;
     }
+    #preferVisibleProjectDockIcon(hit, hits) {
+        switch (hit == null) { case true: return hit; }
+        const owner = hit.object;
+        const card = this.#cards.find(c => c.docFolder && this.isDescendantOfCursorDockTarget(owner, c.docFolder));
+        switch (card == null) { case true: return hit; }
+        const control = hit.uv && this.a11yFindFolderScreenRefFromObject(owner)?.getA11yHitFromUV(hit.uv);
+        switch (control?.id === "folder:close") { case true: return hit; }
+        const icons = card.jamosDock?.getSemanticIconTargets() ?? [];
+        return hits.find(candidate => icons.includes(candidate.object) &&
+            Number.isInteger(candidate.object.userData.__jamosDockIconIndex)) ?? hit;
+    }
     activateDockHit({cardIndex, action, iconIndex}) {
         const card = this.#cards[cardIndex];
         switch (action) {
+            case "folder-close":
+                switch (!card?.docFolder?.isOpen) { case true: return false; }
+                // Same action and transition lock as the center folder icon.
             case "folder-toggle":
                 card?.jamosDock?.clearIconLabel();
                 return this.toggleDocFolder(cardIndex);
             case "label": return card?.jamosDock?.showIconLabel(iconIndex) ?? false;
-            case "folder-close":
-                void this.closeFolderAt(cardIndex);
-                return true;
             default: return false;
         }
     }
@@ -4201,6 +4249,12 @@ export class CardRail {
             circuitMapUrl: new URL("../ui_textures/folder_circut_texture.png", import.meta.url).href, blendMode: "glass", opacity: 0.35
         });
         c.docFolder.setProjectProfile(item.label);
+        c.__projectTechPhase = "closed";
+        c.docFolder.addEventListener("jamos_folder_state", ({detail}) => {
+            c.__projectTechPhase = detail.state;
+            this.#retargetProjectTechIcons(c);
+        });
+        this.#retargetProjectTechIcons(c);
         // Ensure folder screens ALWAYS draw above card layers (works with CardRail's renderOrder scheme).
         try {
             c.docFolder.userData.__jamosFolderRenderBase = 12000;
@@ -4227,6 +4281,7 @@ export class CardRail {
         c.docFolder.position.z += c.docFolderOffsetZ || 0;
         const startScale = iconSize / 2;
         c.docFolder.scale.setScalar(startScale);
+        this.#handheldProjectSurface() === "mobile-landscape" && c.docFolder.setCardPresentationScale(startScale);
         c.docFolder.onOpenStart = () => {
             if (this.#cards[i])
                 this.#cards[i].dockIconSuppressed = true;
@@ -4288,6 +4343,52 @@ export class CardRail {
         this._dockHitObjects.push(c.docFolder);
     }
     // #endregion
+    #handheldProjectSurface() {
+        return this._runtimeMode === "web" && this.#projectOverlayViewportKind() === "mobile"
+            ? (this._portraitProfile ? "mobile-portrait" : "mobile-landscape") : "native";
+    }
+    #retargetProjectTechIcons(c) {
+        switch (c.__projectTechPhase == null || !c.iconSprites?.length) { case true: return; }
+        const surface = this.#handheldProjectSurface();
+        switch (surface === "native" && c.__projectTechTransition == null) { case true: return; }
+        const state = c.__projectTechTransition ??= {opacity: {value: 1}, blur: {value: 0}, target: 1};
+        switch (state.target === 1 && state.opacity.value === 1 && surface !== "mobile-landscape") { case true: return; }
+        c.iconSprites.forEach(spr => {
+            switch (spr.userData.projectTechBlur === state) { case true: return; }
+            installProjectIconBlur(spr.material, state);
+            spr.userData.projectTechBlur = state;
+        });
+        state.target = resolveProjectTechIconOpacity(surface, c.__projectTechPhase);
+    }
+    #advanceProjectTechIcons(c, dt) {
+        const state = c.__projectTechTransition;
+        switch (state == null || state.opacity.value === state.target) { case true: return; }
+        const next = damp(state.opacity.value, state.target, 14, dt);
+        state.opacity.value = Math.abs(next - state.target) < .001 ? state.target : next;
+        state.blur.value = (1 - state.opacity.value) * .045;
+    }
+    #projectLandscapeBounds(c, frameY = 1) {
+        const {fw, fh} = this.#frameDims();
+        const uv = this._a11yCardInnerFillUvAndCornerRel().uvRect, outer = this.getCardFrameUvRect();
+        const border = fh * (uv.v0 - outer.v0);
+        const camera = window.__JAMOS_CAMERA__;
+        const local = this._tmpProjectCameraLocal.set(0, 0, 5);
+        camera && c.group.worldToLocal(camera.getWorldPosition(local));
+        const frontZ = Math.max(.25, (c.jamosDock?.position.z ?? .045) + (c.docFolderOffsetZ ?? .055)
+            + .02 + .08 * this.#opts.cardWidth * .22);
+        return resolveProjectFrontBounds({left: fw * (uv.u0 - .5), right: fw * (uv.u1 - .5),
+            top: fh * (outer.v1 - .5) * frameY - border, bottom: fh * (outer.v0 - .5) * frameY + border,
+            cameraX: local.x, cameraY: local.y, cameraZ: local.z, frontZ});
+    }
+    #applyLandscapeFolderTypography(c, scale, aspectY = 1) {
+        const camera = window.__JAMOS_CAMERA__;
+        const width = window.__JAMOS_CANVAS__?.clientWidth ?? window.innerWidth;
+        const local = this._tmpProjectCameraLocal.set(0, 0, 5);
+        camera && c.group.worldToLocal(camera.getWorldPosition(local));
+        const pixels = 4.85 * scale * width * (camera?.projectionMatrix.elements[0] ?? 1)
+            / (2 * Math.max(.1, local.z - c.docFolder.position.z));
+        c.docFolder.screen?.setHandheldTypography(pixels, aspectY, "landscape");
+    }
     #refreshPanels() { this.#invalidateFrameCaches(); this.#refreshSharedTexture(); this.#syncZenithGlassFit(); }
     #refreshText() {
         for (let i = 0; i < this.#cards.length; i++) {
@@ -4584,6 +4685,7 @@ export class CardRail {
         // 4. ANIMATION STATE & "SLEEP MODE"
         // Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
         // Determine target state
+        this.#advanceProjectTechIcons(c, dt);
         const targetFolderT = (c.docFolder && (c.docFolder.isOpen || c.dockIconSuppressed)) ? 1.0 : 0.0;
         // Check if we are "Settled" (Close enough to target to stop calculating)
         const delta = Math.abs(c.folderOpenFactor - targetFolderT);
@@ -4782,11 +4884,14 @@ export class CardRail {
         const dockFloatOffset = 0;
         const ownsProjectOverlay = isHovered;
         const frameHForProjectLayout = this.#frameHeight();
-        const projectLayoutFrameBottomY = -frameHForProjectLayout * 0.5;
-        const projectLayoutFrameTopY = this.#labelTopY() - 0.12;
+        const nativeHandheld = this._runtimeMode === "web" && projectOverlayViewportKind === "mobile";
+        const landscapeBounds = nativeHandheld && !this._portraitProfile && c.docFolder ? this.#projectLandscapeBounds(c) : null;
+        const projectLayoutFrameBottomY = landscapeBounds?.bottom ?? -frameHForProjectLayout * 0.5;
+        const projectLayoutFrameTopY = Math.min(landscapeBounds?.top ?? Infinity, this.#labelTopY() - 0.12);
         const resolveActiveProjectOverlayLayout = (videoBaseHeight, dockHeight) => {
             const snapshot = resolveProjectOverlayLayout({
-                viewportKind: projectOverlayViewportKind,
+                viewportKind: landscapeBounds ? "mobile-landscape" : projectOverlayViewportKind,
+                innerWidth: landscapeBounds?.width,
                 cardWidth: this.#opts.cardWidth,
                 cardHeight: this.#opts.cardHeight,
                 frameTopY: projectLayoutFrameTopY,
@@ -4796,7 +4901,7 @@ export class CardRail {
                 folderBaseHeight: 0.9,
                 folderOpenVisualHeightMultiplier: 2.0,
                 dockWidth: this.#opts.cardWidth,
-                dockHeight,
+                dockHeight: landscapeBounds ? Math.max(dockHeight, (c.dockIconSize ?? .12) * nativeDockDensity) : dockHeight,
                 videoBaseWidth: this.#opts.cardWidth * this.#opts.videoScale,
                 videoBaseHeight,
                 openProgress: c.folderOpenFactor,
@@ -4804,12 +4909,12 @@ export class CardRail {
             lastProjectOverlayLayoutSnapshot = snapshot;
             return snapshot;
         };
+        const sharedProjectLayout = c.jamosDock || c.mediaPlane ? resolveActiveProjectOverlayLayout(
+            c.mediaPlane?._stackH || 1, c.jamosDock ? (c.jamosDock.geometry.parameters?.height || .08) * nativeDockDensity : .08) : null;
         // A. VIDEO ANIMATION
         if (c.mediaPlane) {
-            const baseH = c.mediaPlane._stackH || 1.0;
             const baseY = c.mediaPlane._stackCenterY || 0.0;
-            const dockH = c.jamosDock ? (c.jamosDock.geometry.parameters?.height || 0.08) * nativeDockDensity : 0.08;
-            const projectLayout = resolveActiveProjectOverlayLayout(baseH, dockH);
+            const projectLayout = sharedProjectLayout;
             const shrinkScale = projectLayout.videoOpenScale;
             const videoStackedY = projectLayout.videoOpenCenterY;
             const targetScale = THREE.MathUtils.lerp(1.0, shrinkScale, c.folderOpenFactor);
@@ -4842,9 +4947,7 @@ export class CardRail {
                 c.jamosDock.forceExpanded = wantsDockExpanded;
             const baseDockH = c.jamosDock.geometry.parameters?.height || 0.08;
             const dockClosedY = (c.dockClosedY ?? (this.#bottomHeaderCenterY() + 0.15)) + baseDockH * (nativeDockDensity - 1) / 2;
-            const dockHForLayout = baseDockH * nativeDockDensity;
-            const videoHForLayout = c.mediaPlane ? (c.mediaPlane._stackH || 1.0) : 1.0;
-            const activeProjectLayout = resolveActiveProjectOverlayLayout(videoHForLayout, dockHForLayout);
+            const activeProjectLayout = sharedProjectLayout;
             const finalOpenY = activeProjectLayout.dockOpenCenterY + dockFloatOffset;
             const currentDockY = THREE.MathUtils.lerp(dockClosedY, finalOpenY, c.folderOpenFactor);
             const reverseDockOffsetY = Number.isFinite(c.reverseDockOffsetY)
@@ -4898,7 +5001,10 @@ export class CardRail {
                 c.docFolder.position.z = dockedPos.z + c.folderOpenFactor * .02;
                 const currentScale = THREE.MathUtils.lerp(startScale, endScale, c.folderOpenFactor);
                 c.__legacyFolderPose = {y: currentY, scale: currentScale};
-                !this._portraitProfile && (c.docFolder.position.y = currentY, c.docFolder.scale.setScalar(currentScale));
+                !this._portraitProfile && (c.docFolder.position.y = currentY,
+                    nativeHandheld ? c.docFolder.setCardPresentationScale(currentScale) : c.docFolder.scale.setScalar(currentScale));
+                nativeHandheld && !this._portraitProfile && c.__portraitContentPose == null && c.folderOpenFactor > .02
+                    && this.#applyLandscapeFolderTypography(c, endScale);
                 c.docFolder.update(dt);
                 this.#setProjectDocFolderVisible(c, ownsProjectOverlay && isDockVisible && (c.docFolder.isOpen || !!c.dockIconSuppressed));
             }
@@ -6515,6 +6621,7 @@ export class CardRail {
         const bottom = dims.height * (outer.v0 - .5) * c.plane.scale.y + border;
         return resolvePortraitInterior({width, top, bottom,
             labelHeight: c.label?.geometry.parameters.height ?? .18,
+            titleSideReserve: width * .12 * (c.group.userData.__zenithT ?? 0),
             labelInkWidth: (c.label?.geometry.parameters.width ?? 0) * Number(c.labelTex?.image?.dataset?.inkWidth ?? c.labelTex?.image?.width ?? 1) / Math.max(1, c.labelTex?.image?.width ?? 1),
             subtitleHeight: c.sub?.geometry.parameters.height ?? 0,
             iconCount: c.iconSprites?.length ?? 0, iconSize: c.iconH ?? .26,
@@ -6606,8 +6713,24 @@ export class CardRail {
                 const legacyFolder = c.__legacyFolderPose;
                 legacyFolder && placeFolder(legacyFolder.y, legacyFolder.scale);
                 const folderSettled = !legacyFolder || (Math.abs(folderPose.y - legacyFolder.y) < .0001 && Math.abs(folderPose.scale - legacyFolder.scale) < .0001 && Math.abs(folderPose.aspectY - 1) < .0001);
-                folderSettled && folder?.setCardPresentationScale(null);
-                folder?.screen?.setPortraitTypography(null, folderPose?.aspectY ?? 1);
+                const handheld = this.#handheldProjectSurface() === "mobile-landscape";
+                switch (handheld && folderPose !== null && c.folderOpenFactor > .02) {
+                    case true: {
+                        const bounds = this.#projectLandscapeBounds(c, c.plane.scale.y);
+                        const visualHeight = 1.8 * folderPose.scale * folderPose.aspectY;
+                        const fitScale = Math.min(folderPose.scale, bounds.width / 5,
+                            Math.max(.001, bounds.top - bounds.bottom) / (1.8 * folderPose.aspectY));
+                        folderPose.scale = fitScale;
+                        folderPose.y = Math.min(bounds.top, Math.max(bounds.bottom + Math.min(visualHeight, 1.8 * fitScale * folderPose.aspectY), folderPose.y));
+                        folder.position.y = folderPose.y;
+                        folder.setCardPresentationScale(fitScale, folderPose.aspectY);
+                        this.#applyLandscapeFolderTypography(c, Math.max(fitScale, legacyFolder?.scale ?? fitScale), folderPose.aspectY);
+                        break;
+                    }
+                    default:
+                        !handheld && folderSettled && folder?.setCardPresentationScale(null);
+                        !handheld && folder?.screen?.setPortraitTypography(null, folderPose?.aspectY ?? 1);
+                }
                 c.descSprite && (c.descSprite.material.opacity = 1);
                 const legacyY = media?.position.y ?? 0, legacyScale = media?.scale.x ?? 1;
                 animateMedia(legacyY, legacyScale);

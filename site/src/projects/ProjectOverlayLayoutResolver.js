@@ -24,6 +24,7 @@ function computeFolderOpenScale(input) {
 export function resolveProjectOverlayLayout(input) {
     switch (input.viewportKind) {
         case "mobile-portrait": return resolvePortraitProjectOverlay(input);
+        case "mobile-landscape": return resolveHandheldLandscapeProjectOverlay(input);
     }
     const viewportKind = input.viewportKind;
     const frameTopY = finite(input.frameTopY, finite(input.cardHeight, 2) * 0.5);
@@ -154,3 +155,47 @@ export function matchesProjectDockPress(start, hit) {
         default: return true;
     }
 }
+
+// #region Handheld landscape: use the visible inner frame, not its padded texture.
+// Intersect the native inner rectangle with its projection onto the folder's
+// nearest Z plane. This keeps a top-rooted document inside the visible frame
+// even when the camera is displaced or a card is expanded.
+export function resolveProjectFrontBounds({left, right, top, bottom, cameraX = 0,
+    cameraY = 0, cameraZ = 5, frontZ = .25, margin = .04}) {
+    const factor = Math.max(.05, Math.min(1, 1 - frontZ / Math.max(.1, cameraZ)));
+    const projectX = x => cameraX + (x - cameraX) * factor;
+    const projectY = y => cameraY + (y - cameraY) * factor;
+    const l = Math.max(left, projectX(left)) + margin;
+    const r = Math.min(right, projectX(right)) - margin;
+    return {left: l, right: r, width: Math.max(.001, 2 * Math.min(-l, r)),
+        top: Math.min(top, projectY(top)) - margin,
+        bottom: Math.max(bottom, projectY(bottom)) + margin};
+}
+function resolveHandheldLandscapeProjectOverlay(input) {
+    const top = finite(input.frameTopY, .8), bottom = finite(input.frameBottomY, -.8);
+    const width = Math.max(.001, finite(input.innerWidth, input.cardWidth));
+    const gap = Math.max(.018, Math.min(.04, width * .009));
+    const height = Math.max(.001, top - bottom);
+    const dockHeight = Math.max(.001, finite(input.dockHeight, .2));
+    const usable = Math.max(.001, height - dockHeight - gap * 4);
+    const folderH = Math.max(.001, finite(input.folderBaseHeight, .9) * finite(input.folderOpenVisualHeightMultiplier, 2));
+    const videoH = Math.max(.001, finite(input.videoBaseHeight, 1));
+    const videoW = Math.max(.001, finite(input.videoBaseWidth, 1));
+    const preferredVideo = Math.min(.30, width / videoW, usable * .28 / videoH);
+    const folderScale = Math.min(computeFolderOpenScale(input), width / Math.max(.001, finite(input.folderBaseWidth, 5)),
+        (usable - preferredVideo * videoH) / folderH);
+    const videoScale = Math.min(.30, width / videoW, (usable - folderScale * folderH) / videoH);
+    const videoY = top - gap - videoH * videoScale / 2;
+    const dockY = videoY - videoH * videoScale / 2 - gap - dockHeight / 2;
+    const folderY = dockY - dockHeight / 2 - gap;
+    return {videoOpenScale: videoScale, videoOpenCenterY: videoY,
+        dockOpenCenterY: dockY, folderOpenRootY: folderY, folderOpenScale: folderScale,
+        folderOpenCenterY: folderY - folderScale * folderH / 2,
+        folderBottomTargetY: folderY - folderScale * folderH,
+        debug: {frameTopY: top, frameBottomY: bottom, folderOpenVisualHeight: folderScale * folderH,
+            dockHeight, gap, availableVideoHeight: usable - folderScale * folderH}};
+}
+// #endregion
+
+export const resolveProjectTechIconOpacity = (surface, phase) =>
+    surface === "mobile-landscape" && phase !== "closed" ? 0 : 1;

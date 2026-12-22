@@ -119,7 +119,7 @@ export function resolvePortraitZenithFrame(profile, frameWidth, frameHeight) {
 
 /** Card-local layout; media keeps its own aspect and folders remain top-rooted. */
 export const PORTRAIT_CARD_TITLE_SCALE = 1.45;
-export function resolvePortraitInterior({ width, top, bottom, labelHeight = .18, labelInkWidth = 0,
+export function resolvePortraitInterior({ width, top, bottom, labelHeight = .18, labelInkWidth = 0, titleSideReserve = 0,
     subtitleHeight = 0, iconCount = 0, iconSize = .26, mediaWidth = 1,
     mediaHeight = .5625, descriptionHeight = 0, descriptionWidth = 0, dockHeight = 0, folderProgress = 0 }) {
     const gap = Math.max(.025, width * .009);
@@ -130,7 +130,7 @@ export function resolvePortraitInterior({ width, top, bottom, labelHeight = .18,
     // proportionally before allocating the remaining native-aspect media area.
     const readableDockHeight = dockHeight > 0 ? Math.max(dockHeight, width * .070) : 0;
     // Reserve the actual title ink, not the transparent margin of its texture.
-    const titleScale = Math.min(PORTRAIT_CARD_TITLE_SCALE, innerWidth / Math.max(.001, labelInkWidth),
+    const titleScale = Math.min(PORTRAIT_CARD_TITLE_SCALE, Math.max(.001, innerWidth - titleSideReserve * 2) / Math.max(.001, labelInkWidth),
         height * .16 / Math.max(.001, labelHeight * .50));
     const titleH = labelHeight * .50 * titleScale;
     const descriptionScale = Math.min(1, innerWidth / Math.max(.001, descriptionWidth),
