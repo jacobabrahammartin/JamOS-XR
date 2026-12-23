@@ -134,7 +134,7 @@ export function resolvePortraitInterior({ width, top, bottom, labelHeight = .18,
         height * .16 / Math.max(.001, labelHeight * .50));
     const titleH = labelHeight * .50 * titleScale;
     const descriptionScale = Math.min(1, innerWidth / Math.max(.001, descriptionWidth),
-        height * .135 / Math.max(.001, descriptionHeight));
+        height * .22 / Math.max(.001, descriptionHeight));
     const descH = descriptionHeight * descriptionScale;
     const chrome = subtitleHeight * .55 + iconsH + readableDockHeight;
     const chromeScale = Math.min(1, height * .17 / Math.max(.001, chrome));

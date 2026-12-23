@@ -124,7 +124,8 @@ test("portrait media expands independently and empty optional bands do not consu
     const project=resolvePortraitInterior({...input,subtitleHeight:.2,iconCount:6,iconSize:.26,
         descriptionHeight:.6,dockHeight:.08});
     assert(plain.mediaScale>1.4);
-    assert(project.mediaScale>1.2);
+    // A readable description now reserves more height; media must still expand.
+    assert(project.mediaScale>1.1);
     assert(project.mediaScale*2.8<=project.innerWidth+1e-8);
     assert(project.mediaY-1.575*project.mediaScale/2>=project.mediaBottom-1e-8);
     assert(project.mediaY+1.575*project.mediaScale/2<=project.mediaTop+1e-8);

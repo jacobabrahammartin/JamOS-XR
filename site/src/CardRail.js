@@ -12,7 +12,7 @@
 Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬*/
 // #region Imports
 import * as THREE from "three";
-import { resolvePortraitRailY, resolvePortraitVisibility, resolvePortraitZenithFrame, resolvePortraitInterior, resolvePortraitFrameBands } from "./web/portrait/JamOSPortraitLayout.js?v=portrait-6";
+import { resolvePortraitRailY, resolvePortraitVisibility, resolvePortraitZenithFrame, resolvePortraitInterior, resolvePortraitFrameBands } from "./web/portrait/JamOSPortraitLayout.js?v=portrait-13";
 import { createAndAttachJamosDock } from './JamosDock.js?v=portrait-6';
 import { JamOSFolder } from './JamOSFolder.js?v=portrait-6.1';
 import { resolveProjectOverlayLayout, resolveProjectDockAction, resolveNativeProjectDockDensity, resolveProjectFrontBounds, resolveProjectTechIconOpacity } from './projects/ProjectOverlayLayoutResolver.js?v=portrait-6.1';
@@ -427,7 +427,7 @@ function drawParagraphClamp3Uncached(text, color, glowColor, glow, glowGain, wid
 // line wrapping throughout the existing typewriter reveal.
 function drawPortraitDescription(text, visibleChars, color, glowColor, widthPx) {
     const canvas = document.createElement("canvas");
-    const px = 88, step = 106, padding = 48;
+    const px = 104, step = 122, padding = 32;
     canvas.width = Math.max(1024, widthPx + padding * 2);
     const ctx = canvas.getContext("2d");
     const font = `600 ${px}px ui-sans-serif, system-ui, Segoe UI, Roboto, Helvetica, Arial`;
@@ -439,7 +439,7 @@ function drawPortraitDescription(text, visibleChars, color, glowColor, widthPx) 
         ctx.measureText(next).width <= widthPx || !last ? (lines[lines.length - 1] = next) : lines.push(word);
         return lines;
     }, [""]);
-    const lines = wrapped.slice(0, 5);
+    const lines = wrapped.slice(0, 3);
     wrapped.length > lines.length && (lines[lines.length - 1] = lines.at(-1).slice(0, -1) + "…");
     canvas.height = Math.max(1, lines.length) * step + padding * 2;
     ctx.font = font;
@@ -4096,7 +4096,7 @@ export class CardRail {
         // They are created in #ensureDetailedAssets when needed.
         if (hasDesc) {
             const textWidthPx = Math.floor(this.#opts.cardWidth * 0.90 * 512);
-            const linePx = 44;
+            const linePx = 64;
             const startCanvas = drawParagraphClamp3("", this.#opts.subTextColor, this.#opts.glowColor, this.#opts.textGlow * 0.45, this.#opts.glowGain * 0.9, textWidthPx, linePx);
             descTex = new THREE.CanvasTexture(startCanvas);
             descTex.colorSpace = THREE.SRGBColorSpace ?? THREE.sRGBEncoding;
@@ -5295,7 +5295,7 @@ export class CardRail {
             return;
         const slice = sliceToBudget(it.desc, maxChars);
         const textWidthPx = Math.floor(this.#opts.cardWidth * 0.90 * 512);
-        const linePx = 44;
+        const linePx = 64;
         const cnv = this._portraitProfile ? drawPortraitDescription(it.desc, maxChars, this.#opts.subTextColor, this.#opts.glowColor, textWidthPx)
                 : drawParagraphClamp3Uncached(slice, this.#opts.subTextColor, this.#opts.glowColor, this.#opts.textGlow * 0.45, this.#opts.glowGain * 0.9, textWidthPx, linePx);
         if (c.descTex.image.width !== cnv.width || c.descTex.image.height !== cnv.height) {
@@ -5361,7 +5361,7 @@ export class CardRail {
                 continue;
             const slice = sliceToBudget(it.desc, maxChars);
             const textWidthPx = Math.floor(this.#opts.cardWidth * 0.90 * 512);
-            const linePx = 44;
+            const linePx = 64;
             const cnv = this._portraitProfile ? drawPortraitDescription(it.desc, maxChars, this.#opts.subTextColor, this.#opts.glowColor, textWidthPx)
                 : drawParagraphClamp3Uncached(slice, this.#opts.subTextColor, this.#opts.glowColor, this.#opts.textGlow * 0.45, this.#opts.glowGain * 0.9, textWidthPx, linePx);
             if (c.descTex.image.width !== cnv.width || c.descTex.image.height !== cnv.height) {
