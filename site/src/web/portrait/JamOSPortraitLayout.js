@@ -25,6 +25,7 @@ export function resolvePortraitWelcome(viewport) {
             jamosOffsetYPx: 0,
             controlsMaxWidthPx: Math.round(width * .84),
             controlsOffsetYPx: 0,
+            foregroundOffsetYPx: -Math.round(height * .14),
             stageWidthCss: Math.round(width * .94) + "px",
             stageHeightPx: Math.round(height * .22),
             stageOffsetYPx: 0, startButtonOffsetYPx: 0, jamosScale: 1,

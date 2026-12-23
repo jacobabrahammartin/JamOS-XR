@@ -20,7 +20,7 @@ import { PASS66_BROWSER_ANIMATION_OWNER_NAMES, pauseBrowserAnimationOwner, resum
 import { dispatchOfficialDOMPresenterPause, dispatchOfficialDOMPresenterResume } from "./DOMPresenterEventGuard.js";
 import { VideoModalSystem } from "./VideoModalSystem.js?v=portrait-6";
 import { JamOSViewportCoordinator, VIEWPORT_PHASE, VIEWPORT_POLICY, createViewportSnapshot, resolveNativeOrientation } from "./web/viewport/JamOSViewportCoordinator.js?v=portrait-6";
-import { isPortraitWebViewport, resolvePortraitWelcome, resolvePortraitCardProfile, remapGridFocus } from "./web/portrait/JamOSPortraitLayout.js?v=portrait-6";
+import { isPortraitWebViewport, resolvePortraitWelcome, resolvePortraitCardProfile, remapGridFocus } from "./web/portrait/JamOSPortraitLayout.js?v=welcome-spacing-3";
 import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
@@ -29295,6 +29295,7 @@ class BootVisuals {
                     jamosHeightPx, jamosOffsetYPx: 0,
                     controlsMaxWidthPx: Math.round(Math.min(width * 0.75, 340)),
                     controlsOffsetYPx: 0, startButtonOffsetYPx: 0,
+                    foregroundOffsetYPx: -Math.round(height * .10),
                     stageWidthCss: stageWidth + "px", stageHeightPx, stageOffsetYPx: 0, jamosScale: 1,
                 },
                 ripple: { ...WELCOME_SCREEN_TUNING.ripple.mobileLandscape,
@@ -29370,6 +29371,10 @@ class BootVisuals {
             jamosWrap.style.marginTop = `${layout.jamosOffsetYPx}px`;
             controlsWrap.style.maxWidth = `${layout.controlsMaxWidthPx}px`;
             controlsWrap.style.marginTop = `${layout.controlsOffsetYPx}px`;
+            // Raise the existing foreground in flow order without changing the
+            // shell dimensions, header placement, entrance transforms or ripple anchor.
+            jamosWrap.style.top = `${layout.foregroundOffsetYPx ?? 0}px`;
+            controlsWrap.style.top = `${layout.foregroundOffsetYPx ?? 0}px`;
             stageWrap.style.width = layout.stageWidthCss;
             stageWrap.style.height = `${layout.stageHeightPx}px`;
             stageWrap.style.marginTop = `${layout.stageOffsetYPx}px`;
