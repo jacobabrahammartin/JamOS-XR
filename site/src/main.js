@@ -13,6 +13,7 @@ import * as THREE from "three";
 import { homeCardPreferences } from "./home/HomeCardPreferences.js";
 import { mountHomeCardGraphicsPreferences } from "./home/HomeCardGraphicsPreferencesUI.js";
 import { mountPortraitLayoutTuningPreferences } from "./home/PortraitLayoutTuningPreferencesUI.js";
+import { getPortraitLayoutTuning } from "./web/portrait/PortraitLayoutTuning.js";
 import { cursorParams, XR_NATIVE_CURSOR_RIPPLE_AVAILABLE, readGuiSettingsStorage, writeGuiSettingsStorage, clearGuiSettingsStorage } from "./Settings.js";
 import { addXRDeveloperModeListener, isXRDeveloperModeEnabled, resetXRDeveloperModeDefaultOn, setXRDeveloperModeEnabled } from "./XRDeveloperModeAuthority.js";
 import { PASS66_BROWSER_ANIMATION_OWNER_NAMES, pauseBrowserAnimationOwner, resumeBrowserAnimationOwner, cancelBrowserAnimationOwnerFrames, getReadOnlyBrowserAnimationGateDiagnostics } from "./BrowserAnimationOwnershipGate.js";
@@ -28081,6 +28082,17 @@ function updateTrackedSpotlightVisuals(dt, effectiveSpotIndex) {
     }
     else {
         rail.getUnderAnchorForIndex(targetSpotIndex, tmp, spotVerticalOffset);
+    }
+    const portraitProfile = rail.getPortraitProfile?.();
+    const portraitTuning = portraitProfile && !xrModeGate.isXR() ? getPortraitLayoutTuning() : null;
+    const portraitSpotMode = spotlightLayout === 'grid' ? 'grid' : 'rail';
+    const portraitSpotScale = portraitTuning ? portraitTuning[`${portraitSpotMode}SpotScale`] : 1;
+    const portraitSpotY = portraitTuning ? portraitTuning[`${portraitSpotMode}SpotY`] : 0;
+    const portraitSpotZ = portraitTuning ? portraitTuning[`${portraitSpotMode}SpotZ`] : 0;
+    if (portraitTuning) {
+        tmp.y += portraitSpotY;
+        tmp.z += portraitSpotZ;
+        spotTarget = { ...spotTarget, w: spotTarget.w * portraitSpotScale, h: spotTarget.h * portraitSpotScale };
     }
     // Pass 54 Part 1 / Part 5: the default AR/VR spotlight (SpatialSpotlight3D)
     // belongs to the immersive presenter path. When the spatial alternate is

@@ -4,6 +4,8 @@ import { HOME_CARD_IDS, HOME_CARD_LABELS, homeCardPreferences, homeCardPreset } 
 export function mountHomeCardGraphicsPreferences(container, store = homeCardPreferences) {
     const accordion = document.createElement('details');
     accordion.className = 'home-card-graphics-preferences-accordion';
+    accordion.open = localStorage.getItem('jamxr.home-card-graphics-open') === '1';
+    accordion.addEventListener('toggle', () => localStorage.setItem('jamxr.home-card-graphics-open', accordion.open ? '1' : '0'));
     const summary = document.createElement('summary');
     summary.textContent = 'Home Card Graphics';
     accordion.append(summary);

@@ -1,6 +1,7 @@
 import { getPortraitLayoutTuning, setPortraitLayoutTuning, resetPortraitLayoutTuning } from '../web/portrait/PortraitLayoutTuning.js';
 export function mountPortraitLayoutTuningPreferences(container) {
-    const details = document.createElement('details'); details.className = 'portrait-layout-tuning';
+    const details = document.createElement('details'); details.className = 'portrait-layout-tuning'; details.open = localStorage.getItem('jamxr.portrait-layout-tuning-open') === '1';
+    details.addEventListener('toggle', () => localStorage.setItem('jamxr.portrait-layout-tuning-open', details.open ? '1' : '0'));
     const summary = document.createElement('summary'); summary.textContent = 'Portrait Layout Tuning'; details.append(summary);
     const hint = document.createElement('p'); hint.textContent = 'Developer controls for portrait rail/grid spacing and spotlight placement. Changes apply immediately.'; details.append(hint);
     const fields = [['railY','Rail Y spacing',0.25,3,.01],['railZ','Rail Z depth',0.25,5,.01],['gridY','Grid Y spacing',0.25,3,.01],['railSpotScale','Rail spotlight scale',.25,3,.01],['railSpotY','Rail spotlight Y',-3,3,.01],['railSpotZ','Rail spotlight Z',-3,3,.01],['gridSpotScale','Grid spotlight scale',.25,3,.01],['gridSpotY','Grid spotlight Y',-3,3,.01],['gridSpotZ','Grid spotlight Z',-3,3,.01]];
