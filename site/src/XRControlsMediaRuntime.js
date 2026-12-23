@@ -126,15 +126,15 @@ function createPreassembledHitForNode(id, visualNode, cb, options = {}) {
 }
 const XR_MP3_PRIMITIVE_PROXY_GROUP_ID = 'mp3-player:primitive-proxies';
 const XR_MP3_PRIMITIVE_PROXY_TEXTURES = Object.freeze({
-    backingPlate: { url: '/assets/xr/primitives/mp3-player/backing_plate_proxy.png', aspect: 1024 / 164 },
-    rewind: { url: '/assets/xr/primitives/mp3-player/rewind_button_proxy.png', aspect: 1 },
-    pause: { url: '/assets/xr/primitives/mp3-player/pause_button_proxy.png', aspect: 1 },
-    play: { url: '/assets/xr/primitives/mp3-player/play_button_proxy.png', aspect: 1 },
-    fastForward: { url: '/assets/xr/primitives/mp3-player/fast_forward_button_proxy.png', aspect: 1 },
-    nowPlaying: { url: '/assets/xr/primitives/mp3-player/cyan_pill_proxy.png', aspect: 1024 / 146 },
-    equalizerPanel: { url: '/assets/xr/primitives/mp3-player/equalizer_panel_proxy.png', aspect: 512 / 99 },
-    equalizerBars: { url: '/assets/xr/primitives/mp3-player/equalizer_bars_group_proxy.png', aspect: 256 / 242 },
-    dropdownTriangle: { url: '/assets/xr/primitives/mp3-player/dropdown_triangle_proxy.png', aspect: 128 / 114 },
+    backingPlate: { url: './assets/xr/primitives/mp3-player/backing_plate_proxy.png', aspect: 1024 / 164 },
+    rewind: { url: './assets/xr/primitives/mp3-player/rewind_button_proxy.png', aspect: 1 },
+    pause: { url: './assets/xr/primitives/mp3-player/pause_button_proxy.png', aspect: 1 },
+    play: { url: './assets/xr/primitives/mp3-player/play_button_proxy.png', aspect: 1 },
+    fastForward: { url: './assets/xr/primitives/mp3-player/fast_forward_button_proxy.png', aspect: 1 },
+    nowPlaying: { url: './assets/xr/primitives/mp3-player/cyan_pill_proxy.png', aspect: 1024 / 146 },
+    equalizerPanel: { url: './assets/xr/primitives/mp3-player/equalizer_panel_proxy.png', aspect: 512 / 99 },
+    equalizerBars: { url: './assets/xr/primitives/mp3-player/equalizer_bars_group_proxy.png', aspect: 256 / 242 },
+    dropdownTriangle: { url: './assets/xr/primitives/mp3-player/dropdown_triangle_proxy.png', aspect: 128 / 114 },
 });
 const XR_MP3_PRIMITIVE_PROXY_TEXTURE_LOADER = new THREE.TextureLoader();
 const XR_MP3_PRIMITIVE_PROXY_DEBUG_MATERIALS = new Map();

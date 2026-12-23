@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { createGLTFLoader } from "./gltf/createGLTFLoader.js";
-const XR_FLYING_BADGE_GLB_URL = "/assets/xr/badge/jamos_fill_plus_tight_hug_outline_parent_optimized_balanced_outline_smoothed.glb";
+const XR_FLYING_BADGE_GLB_URL = "./assets/xr/badge/jamos_fill_plus_tight_hug_outline_parent_optimized_balanced_outline_smoothed.glb";
 // XR FLYING BADGE MESH REPLACEMENT RULE:
 // DOM/web may clone DOM image frames for a browser-only screen effect. Confirmed
 // immersive XR must never use sprite sheets, atlas pages, GIF/canvas frames, or

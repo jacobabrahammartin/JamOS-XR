@@ -933,23 +933,23 @@ function resolveXRProjectsSubsectionRouteKey(value) {
     return resolved?.startsWith('projects-subsection-') ? resolved : null;
 }
 const IMMERSIVE_SECTION_RAIL_LIVE_HIERARCHY_URLS = {
-    home: '/assets/xr/immersive-card-rail/home/xr-home-immersive-card-rail.glb',
-    about: '/assets/xr/immersive-card-rail/about/xr-about-immersive-card-rail.glb',
-    skills: '/assets/xr/immersive-card-rail/skills/xr-skills-immersive-card-rail.glb',
-    contact: '/assets/xr/immersive-card-rail/contact/xr-contact-immersive-card-rail.glb',
-    settings: '/assets/xr/immersive-card-rail/settings/xr-settings-immersive-card-rail.glb',
-    projects: '/assets/xr/immersive-card-rail/projects/xr-projects-immersive-card-rail.glb',
-    'projects-subsection-unity': '/assets/xr/immersive-card-rail/projects/subsections/unity/xr-projects-unity-subsection-immersive-card-rail.glb',
-    'projects-subsection-ux': '/assets/xr/immersive-card-rail/projects/subsections/ux/xr-projects-ux-subsection-immersive-card-rail.glb',
-    'projects-subsection-curriculum': '/assets/xr/immersive-card-rail/projects/subsections/curriculum/xr-projects-curriculum-subsection-immersive-card-rail.glb',
-    'projects-subsection-3d-modeling': '/assets/xr/immersive-card-rail/projects/subsections/3d-modeling/xr-projects-3d-modeling-subsection-immersive-card-rail.glb',
+    home: './assets/xr/immersive-card-rail/home/xr-home-immersive-card-rail.glb',
+    about: './assets/xr/immersive-card-rail/about/xr-about-immersive-card-rail.glb',
+    skills: './assets/xr/immersive-card-rail/skills/xr-skills-immersive-card-rail.glb',
+    contact: './assets/xr/immersive-card-rail/contact/xr-contact-immersive-card-rail.glb',
+    settings: './assets/xr/immersive-card-rail/settings/xr-settings-immersive-card-rail.glb',
+    projects: './assets/xr/immersive-card-rail/projects/xr-projects-immersive-card-rail.glb',
+    'projects-subsection-unity': './assets/xr/immersive-card-rail/projects/subsections/unity/xr-projects-unity-subsection-immersive-card-rail.glb',
+    'projects-subsection-ux': './assets/xr/immersive-card-rail/projects/subsections/ux/xr-projects-ux-subsection-immersive-card-rail.glb',
+    'projects-subsection-curriculum': './assets/xr/immersive-card-rail/projects/subsections/curriculum/xr-projects-curriculum-subsection-immersive-card-rail.glb',
+    'projects-subsection-3d-modeling': './assets/xr/immersive-card-rail/projects/subsections/3d-modeling/xr-projects-3d-modeling-subsection-immersive-card-rail.glb',
 };
 const XR_PROJECTS_ACCESSORY_URLS = {
-    dock: '/assets/xr/immersive-card-rail/projects/xr-projects-icon-dock.glb',
-    folder: '/assets/xr/immersive-card-rail/projects/xr-projects-folder.glb',
+    dock: './assets/xr/immersive-card-rail/projects/xr-projects-icon-dock.glb',
+    folder: './assets/xr/immersive-card-rail/projects/xr-projects-folder.glb',
 };
 const XR_PROJECTS_MORE_INDEX = 9;
-const XR_PROJECTS_MORE_ICONS_URL = '/assets/xr/immersive-card-rail/projects/subsections/xr-project-subsection-icons.glb';
+const XR_PROJECTS_MORE_ICONS_URL = './assets/xr/immersive-card-rail/projects/subsections/xr-project-subsection-icons.glb';
 const XR_PROJECTS_EXPECTED_CARD_ROOT_NAMES = [
     'xr-projects-base-index-0-general-project-showreel-card',
     'xr-projects-base-index-1-arturnia-card',

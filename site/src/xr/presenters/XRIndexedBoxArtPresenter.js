@@ -201,7 +201,7 @@ export class XRIndexedBoxArtPresenter {
             loadingSourceKey: this.loadingSourceKey || null,
             sourceKind: this.root.userData.jamosXRBoxArtSourceKind ?? null,
             projectPosterFallbackAllowed: false,
-            assetFolder: '/assets/xr/3d box art/',
+            assetFolder: './assets/xr/3d box art/',
             lastSelection: this.lastSelection,
             lastMissingAssetId: this.lastMissingAssetId,
             inputActive: false,

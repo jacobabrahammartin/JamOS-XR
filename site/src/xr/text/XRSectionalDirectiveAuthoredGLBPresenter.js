@@ -40,7 +40,7 @@ const AUTHORED_ROOT_NAME = 'xr-section-title-typing-text-ROOT';
 const POST_BOOT_HOME_BRANCH_NAME = 'Jacob a Martin experience parent';
 const POST_BOOT_HOME_PHRASE_ROOT_NAME = 'Jacob_A_period_Martin_Portfolio_Experience_PARENT';
 const POST_BOOT_HOME_XR_SOURCE_NAME = 'XR_PARENT';
-const DEFAULT_ASSET_URL = '/assets/xr/text/sectional-directive/xr-section-title-typing-text.glb';
+const DEFAULT_ASSET_URL = './assets/xr/text/sectional-directive/xr-section-title-typing-text.glb';
 /** Loads and normalizes the one authored sectional GLB exactly once. */
 export class XRSectionalDirectiveAuthoredGLBPresenter {
     surfaceRoot = new THREE.Group();

@@ -31,7 +31,7 @@ const CONTROL_BUTTON_MATERIAL = new THREE.MeshBasicMaterial({
     depthFunc: THREE.LessEqualDepth,
     toneMapped: false,
 });
-const XR_PROJECTS_VIDEO_CONTROLS_GLB_URL = "/assets/xr/projects/video-controls/video_control_player_root_pass69_205.glb";
+const XR_PROJECTS_VIDEO_CONTROLS_GLB_URL = "./assets/xr/projects/video-controls/video_control_player_root_pass69_205.glb";
 const XR_PROJECTS_VIDEO_CONTROLS_ASSET_WIDTH = 1.342;
 const XR_PROJECTS_VIDEO_CONTROLS_ASSET_HEIGHT = 0.132;
 const XR_PROJECTS_VIDEO_CONTROLS_ASSET_MAX_Y = 0.066;

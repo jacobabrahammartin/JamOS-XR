@@ -13,7 +13,7 @@ import { createGLTFLoader } from './gltf/createGLTFLoader.js';
 import { JAM_OS_XR_ASSETS } from './xr/assets/JamOSXRAssetManifest.js';
 import { applyXRBakedUILuminanceToRoot, unregisterXRBakedUILuminanceRoot, } from './xr/assets/JamOSXRBakedUILuminanceAuthority.js';
 import { attachXRSectionIdentityConstantGlow, } from './xr/text/XRSectionIdentityConstantGlowAuthority.js';
-const DEFAULT_XR_JAMOS_BADGE_GLB_URL = '/xr_ui/badges/jamos_fill_plus_tight_hug_outline_parent_optimized_balanced_outline_smoothed.glb';
+const DEFAULT_XR_JAMOS_BADGE_GLB_URL = './xr_ui/badges/jamos_fill_plus_tight_hug_outline_parent_optimized_balanced_outline_smoothed.glb';
 export class XRJamosBadgePresenter {
     url;
     root = new THREE.Group();

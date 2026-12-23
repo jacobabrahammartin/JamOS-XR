@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { createGLTFLoader } from '../../gltf/createGLTFLoader.js';
 import { defaultXR3DGlowModeAuthority } from '../interaction/XR3DGlowModeAuthority.js';
-const DEFAULT_ROOT_URL = '/assets/xr/typeface/projects-blackbox-ui-sans-600';
+const DEFAULT_ROOT_URL = './assets/xr/typeface/projects-blackbox-ui-sans-600';
 const DEFAULT_SCHEMA = 'jamos-xr-projects-mesh-typeface-v2';
 const PUNCTUATION_PATHS = Object.freeze({
     '&': 'AMPERSAND', "'": 'APOSTROPHE', '\\': 'BACKSLASH', ':': 'COLON', ',': 'COMMA',
