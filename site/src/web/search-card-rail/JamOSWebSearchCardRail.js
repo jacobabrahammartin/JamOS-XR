@@ -743,6 +743,21 @@ export class JamOSWebSearchCardRail {
     fitWelcomeInputAboveKeyboard() {
         const controls = this.welcomeTarget?.closest('.boot-controls-wrap');
         if (!controls || this.root.hidden) return;
+        controls.dataset.welcomeKeyboardFit = this.root.dataset.orientation === 'landscape' ? 'input' : 'controls';
+        switch (controls.dataset.welcomeKeyboardFit) {
+            case 'input': {
+                const field = this.welcomeTarget.closest('.boot-input-wrapper');
+                const viewportBottom = (window.visualViewport?.offsetTop || 0) + (window.visualViewport?.height || window.innerHeight);
+                const panelHeight = (this.inputMode === SEARCH_INPUT_MODE.JAMOS ? this.keyboard.offsetHeight : 0)
+                    + this.welcomeSystemKey.offsetHeight + 14;
+                // Use the field's untransformed layout bottom. Repeated geometry
+                // events during the CSS transition must resolve the same target.
+                const fieldBottom = controls.getBoundingClientRect().top + field.offsetTop + field.offsetHeight;
+                const shift = Math.min(0, viewportBottom - panelHeight - fieldBottom - 6);
+                controls.style.setProperty('--welcome-input-shift', Math.round(shift) + 'px');
+                return;
+            }
+        }
         const bounds = controls.getBoundingClientRect();
         const previous = Number.parseFloat(controls.style.getPropertyValue('--welcome-input-shift')) || 0;
         const viewportBottom = (window.visualViewport?.offsetTop || 0) + (window.visualViewport?.height || window.innerHeight);

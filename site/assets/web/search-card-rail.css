@@ -329,6 +329,18 @@ body.jamos-welcome-keyboard-active .boot-controls-wrap.visible {
   transform: translateY(var(--welcome-input-shift,0px)) scale(1) !important;
   z-index: 8;
 }
+body.jamos-welcome-keyboard-active .boot-controls-wrap.visible[data-welcome-keyboard-fit="input"] {
+  transform: translateY(0px) scale(1) !important;
+}
+.boot-controls-wrap[data-welcome-keyboard-fit="input"] .boot-input-wrapper {
+  transition: transform 280ms cubic-bezier(0.22,1,0.36,1);
+}
+body.jamos-welcome-keyboard-active .boot-controls-wrap[data-welcome-keyboard-fit="input"] .boot-input-wrapper {
+  transform: translateY(var(--welcome-input-shift,0px));
+}
+@media (prefers-reduced-motion: reduce) {
+  .boot-controls-wrap[data-welcome-keyboard-fit="input"] .boot-input-wrapper { transition: none; }
+}
 .jamos-web-search-card-rail[data-context="welcome"][data-lifecycle="closing"] .jamos-welcome-system-key {
   opacity: 0; pointer-events: none;
 }
