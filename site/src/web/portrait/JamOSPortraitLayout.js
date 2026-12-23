@@ -1,5 +1,6 @@
 // #region Handheld viewport profile; never use aspect alone as device authority
 const clamp = (value, lo, hi) => Math.min(hi, Math.max(lo, value));
+import { getPortraitLayoutTuning } from './PortraitLayoutTuning.js';
 
 export function isPortraitWebViewport(snapshot) {
     return snapshot?.policy === "handheld-landscape" && snapshot.allowPortrait === true
@@ -97,11 +98,11 @@ export function resolvePortraitRailY(profile, offset, depth, spacing, relativeSc
 }
 
 export function resolvePortraitRailDepth(depth) {
-    return depth * PORTRAIT_RAIL_DEPTH_SCALE;
+    return depth * getPortraitLayoutTuning().railZ;
 }
 
 export function resolvePortraitRailSpacing(spacing) {
-    return spacing * PORTRAIT_RAIL_Y_SPACING_SCALE;
+    return spacing * getPortraitLayoutTuning().railY;
 }
 
 export function resolvePortraitVisibility(offset, count, route) {
