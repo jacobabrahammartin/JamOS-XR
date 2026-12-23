@@ -29278,7 +29278,7 @@ class BootVisuals {
             // only reserves space for the settled controls and pool.
             const rippleWidth = Math.round(Math.min(width * .88, 850));
             const rippleHeight = Math.round(height * .80);
-            const poolWidth = Math.round(Math.min(width * (mobileLandscape ? .36 : .68), height * .96));
+            const poolWidth = Math.round(Math.min(width * (mobileLandscape ? .27 : .68), height * (mobileLandscape ? .65 : .96)));
             return {
                 mobileLandscape, handheld: true,
                 viewport,
@@ -29294,12 +29294,12 @@ class BootVisuals {
                     // above the ripple, with no shared-margin overlap.
                     jamosHeightPx, jamosOffsetYPx: 0,
                     controlsMaxWidthPx: Math.round(Math.min(width * 0.75, 340)),
-                    controlsOffsetYPx: 0, startButtonOffsetYPx: 0,
+                    controlsOffsetYPx: 12, startButtonOffsetYPx: 0,
                     foregroundOffsetYPx: -Math.round(height * .10),
                     stageWidthCss: stageWidth + "px", stageHeightPx, stageOffsetYPx: 0, jamosScale: 1,
                 },
                 ripple: { ...WELCOME_SCREEN_TUNING.ripple.mobileLandscape,
-                    yOffsetPx: 0, visibleWidth: rippleWidth, visibleHeight: rippleHeight,
+                    yOffsetPx: mobileLandscape ? Math.round(height * .15) : 0, visibleWidth: rippleWidth, visibleHeight: rippleHeight,
                     poolWidthPx: poolWidth, overscanScale: 1, visualScale: 1,
                 },
             };
@@ -29415,7 +29415,7 @@ class BootVisuals {
                 // viewport bottom, not the flex slot's small height.
                 const slotTop = shellCenter - root.offsetHeight / 2 + stageWrap.offsetTop + rippleWrap.offsetTop;
                 ripple.domElement.style.top = handheld
-                    ? `${viewport.bottom - 4 - safeH / 2 - slotTop}px`
+                    ? `${viewport.bottom - 4 - safeH / 2 - slotTop + rippleLayout.yOffsetPx}px`
                     : `calc(50% + ${rippleLayout.yOffsetPx}px)`;
                 ripple.domElement.style.transform = `translate(-50%, -50%) scale(${rippleLayout.visualScale})`;
                 ripple.domElement.style.transformOrigin = "center center";
