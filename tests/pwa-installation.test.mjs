@@ -81,7 +81,7 @@ test("manifest scopes GitHub Pages launch and icons to the project", () => {
     const base = new URL("https://example.github.io/JamOS-XR/manifest.webmanifest");
     assert.equal(new URL(manifest.start_url, base).pathname, "/JamOS-XR/");
     assert.equal(new URL(manifest.scope, base).pathname, "/JamOS-XR/");
-    assert.equal(manifest.display, "standalone");
+    assert.equal(manifest.display, "fullscreen");
     assert.deepEqual(manifest.icons.map(icon => icon.sizes), ["192x192", "512x512"]);
     manifest.icons.forEach(icon => assert(fs.existsSync(new URL("../site/" + icon.src, import.meta.url))));
 });
