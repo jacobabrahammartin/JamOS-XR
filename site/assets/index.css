@@ -216,5 +216,12 @@ html[data-jamos-viewport-rebase] :is(#timeline-ui, #badge-gif, #jamos-search-car
   border-radius: 7px; font: inherit; cursor: pointer;
 }
 .home-card-graphics-preferences :is(select,button):focus-visible { outline: 3px solid #92eaff; outline-offset: 3px; }
+.home-card-graphics-preferences-accordion, .portrait-layout-tuning { margin-top: 18px; border: 1px solid rgba(120,200,255,.35); border-radius: 14px; background: rgba(4,18,32,.52); padding: 0 14px 14px; }
+.home-card-graphics-preferences-accordion > summary, .portrait-layout-tuning > summary { cursor: pointer; padding: 16px 4px; color: #e6f6ff; font-size: 1.12rem; font-weight: 700; }
+.portrait-layout-tuning p { color:#b9d6e8; line-height:1.45; }
+.portrait-tuning-row { display:grid; grid-template-columns:minmax(130px,1fr) minmax(110px,1.5fr) 84px; align-items:center; gap:10px; margin:12px 0; color:#dff5ff; }
+.portrait-tuning-row input[type=range] { accent-color:#48dfff; width:100%; }
+.portrait-tuning-row input[type=number] { width:100%; box-sizing:border-box; background:#0c263b; color:#effbff; border:1px solid #397da3; border-radius:7px; padding:7px; }
+.portrait-layout-tuning button { margin-top:10px; }
 @media (max-width: 420px) { .home-card-graphics-choice { align-items: stretch; flex-direction: column; gap: 5px; } .home-card-graphics-choice select { max-width: 100%; width: 100%; } }
 /* #endregion */

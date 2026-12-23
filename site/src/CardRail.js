@@ -1,6994 +1,2150 @@
-/*ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬
-  CardRail.ts ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ The Core Navigation System
-  
-  PERFORMANCE OPTIMIZED EDITION:
-  - ÃƒÂ¢Ã‹Å“Ã¢â‚¬Â¦ FREEZE FIX: Replaced tight animation loops with safe async polling.
-  - ÃƒÂ¢Ã‹Å“Ã¢â‚¬Â¦ A11Y FIX: Title/Subtitle meshes now correctly redirect to Folder Content when open.
-  - ÃƒÂ¢Ã‹Å“Ã¢â‚¬Â¦ TECH STACK REMOVED: Cleaned up legacy folder paths.
-  
-  STATE:
-  - Preserves LayoutMode, Typewriter, Dock, Folder, Videos.
-  - Auto-closes folders on scroll.
-ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬*/
-// #region Imports
-import * as THREE from "three";
-import { resolvePortraitRailY, resolvePortraitRailDepth, resolvePortraitRailSpacing, resolvePortraitVisibility, resolvePortraitZenithFrame, resolvePortraitInterior, resolvePortraitFrameBands } from "./web/portrait/JamOSPortraitLayout.js?v=portrait-16";
-import { createAndAttachJamosDock } from './JamosDock.js?v=portrait-6';
-import { JamOSFolder } from './JamOSFolder.js?v=portrait-6.1';
-import { resolveProjectOverlayLayout, resolveProjectDockAction, resolveNativeProjectDockDensity, resolveProjectFrontBounds, resolveProjectTechIconOpacity } from './projects/ProjectOverlayLayoutResolver.js?v=portrait-6.1';
-import { HomeCardGraphicSlot } from "./home/HomeCardGraphics.js";
-import { resolveHomeGraphicBounds, smoothUnit } from "./home/HomeCardPreferences.js";
-import { resolveJamOSMediaUrlAsync, resolveJamOSMediaUrlSync } from './JamOSProductionMediaResolver.js';
-import { findWebHostedVideoRoute, bindWebHostedVideo, recoverWebHostedVideo, hasActiveWebHostedVideoBinding, releaseWebHostedVideo } from './JamOSWebMediaAuthority.js';
-import { CardRailGlassWrapper } from "./CardRailGlassWrapper.js";
-import { resolveAboutZenithBounds, fitAboutZenithScale, resolveAboutZenithScale, roundedAboutFrameContour } from "./web/about/JamOSAboutZenith.js?v=about-zenith-14";
-let lastProjectOverlayLayoutSnapshot = null;
-try {
-    if (typeof window !== 'undefined') {
-        window.__JAMOS_PROJECT_OVERLAY_LAYOUT_REPORT__ = () => lastProjectOverlayLayoutSnapshot;
-    }
-}
-catch { }
-// #endregion
-// #region Developer Toggles
-// Quick compile-time defaults. Flip these booleans to enable/disable features globally.
-const CARDRAIL_DEFAULT_SHOW_FRAME_STROKE = true; // Blue outer frame stroke + glow around cards (default OFF) // Blue outer frame stroke + glow around cards
-const CARDRAIL_DEFAULT_ENABLE_DEPTH_OCCLUDER = true; // Depth-only occluder band for spotlight card (prevents bleed) (default ON) // Depth-only occluder band for spotlight card (prevents bleed)
-const CARDRAIL_DEPTH_OCCLUDER_BORDER_ONLY = false; // #endregion
-// #region Texture Cache
-const TEXTURE_CACHE = new Map();
-const _MORE_GLOW_TEX_CACHE = { tex: null };
-function getMoreMenuGlowTexture() {
-    if (_MORE_GLOW_TEX_CACHE.tex)
-        return _MORE_GLOW_TEX_CACHE.tex;
-    const c = document.createElement("canvas");
-    c.width = 256;
-    c.height = 256;
-    const ctx = c.getContext("2d");
-    ctx.clearRect(0, 0, c.width, c.height);
-    const cx = c.width * 0.5;
-    const cy = c.height * 0.5;
-    const r0 = c.width * 0.10;
-    const r1 = c.width * 0.48;
-    const g = ctx.createRadialGradient(cx, cy, r0, cx, cy, r1);
-    g.addColorStop(0.0, "rgba(255,255,255,0.85)");
-    g.addColorStop(0.25, "rgba(255,255,255,0.35)");
-    g.addColorStop(0.55, "rgba(255,255,255,0.12)");
-    g.addColorStop(1.0, "rgba(255,255,255,0.0)");
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.arc(cx, cy, r1, 0, Math.PI * 2);
-    ctx.fill();
-    const tex = new THREE.CanvasTexture(c);
-    tex.minFilter = THREE.LinearFilter;
-    tex.magFilter = THREE.LinearFilter;
-    tex.generateMipmaps = false;
-    tex.needsUpdate = true;
-    _MORE_GLOW_TEX_CACHE.tex = tex;
-    return tex;
-}
-function loadTextureCached(url) {
-    if (TEXTURE_CACHE.has(url))
-        return TEXTURE_CACHE.get(url);
-    const tex = new THREE.TextureLoader().load(url, undefined, undefined, () => { try {
-        console.warn("[CardRail] texture load failed:", url);
-    }
-    catch { } });
-    tex.colorSpace = THREE.SRGBColorSpace ?? THREE.sRGBEncoding;
-    tex.anisotropy = 2;
-    TEXTURE_CACHE.set(url, tex);
-    return tex;
-}
-// #region Projects Proxy Defaults + URL Normalization
-const DEFAULT_PROJECTS_PROXY_VIDEO_URL = "/videos/jamos_proxy_project_video.mp4";
-/**
- * Normalizes a URL-ish string:
- * - empty/whitespace -> fallback
- * - "off"/"none"/"disable(d)" -> "" (explicitly disable)
- * - "http(s)://..." -> as-is
- * - "/path/..." -> as-is
- * - "path/..." -> "/path/..."
- */
-const _URL_PROTO_RE = /^https?:\/\//i;
-function normalizeUrlOrFallback(input, fallback) {
-    const s = String(input ?? "").trim();
-    if (!s)
-        return fallback;
-    const low = s.toLowerCase();
-    if (low === "none" || low === "off" || low === "disable" || low === "disabled")
-        return "";
-    if (_URL_PROTO_RE.test(s))
-        return s;
-    if (s.startsWith("/"))
-        return s;
-    return "/" + s.replace(/^\/+/, "");
-}
-const URL_EXISTS_CACHE = new Map();
-const URL_OK_TTL_MS = 10 * 60 * 1000; // 10 minutes
-const URL_FAIL_TTL_MS = 5 * 1000; // 5 seconds (so dropping new assets can be detected quickly)
-async function probeUrlExists(url, timeoutMs = 1200) {
-    const u = String(url ?? "").trim();
-    if (!u)
-        return false;
-    const now = (typeof performance !== "undefined" ? performance.now() : Date.now());
-    const cached = URL_EXISTS_CACHE.get(u);
-    if (cached) {
-        const ttl = cached.ok ? URL_OK_TTL_MS : URL_FAIL_TTL_MS;
-        if ((now - cached.t) < ttl)
-            return cached.ok;
-    }
-    const ctrl = new AbortController();
-    const to = setTimeout(() => { try {
-        ctrl.abort();
-    }
-    catch { } }, Math.max(250, timeoutMs | 0));
-    let ok = false;
-    try {
-        // Prefer HEAD (fast), fallback to a tiny GET (some servers disallow HEAD).
-        let res = null;
-        try {
-            res = await fetch(u, { method: "HEAD", cache: "no-store", mode: "cors", signal: ctrl.signal });
-        }
-        catch { }
-        if (!res || !res.ok) {
-            try {
-                res = await fetch(u, {
-                    method: "GET",
-                    cache: "no-store",
-                    mode: "cors",
-                    headers: { "Range": "bytes=0-0" },
-                    signal: ctrl.signal
-                });
-            }
-            catch { }
-        }
-        ok = !!(res && (res.ok || res.status === 206));
-    }
-    catch {
-        ok = false;
-    }
-    finally {
-        clearTimeout(to);
-    }
-    URL_EXISTS_CACHE.set(u, { ok, t: now });
-    return ok;
-}
-async function resolveFirstExisting(urls, timeoutMs = 1200) {
-    const list = Array.isArray(urls) ? urls.map((s) => String(s ?? "").trim()).filter(Boolean) : [];
-    if (!list.length)
-        return null;
-    for (const u of list) {
-        // eslint-disable-next-line no-await-in-loop
-        const exists = await probeUrlExists(u, timeoutMs);
-        if (exists)
-            return u;
-    }
-    return null;
-}
-// #endregion
-// #endregion
-// #region Canvas Drawers (Cached)
-function drawRoundedCardTexture(w, h, radius, rounded, fillHex, borderHex, glowHex, borderWidthRel, glowSizeRel, glowGain, fillAlpha, strokeEnabled) {
-    const key = `card_${w.toFixed(2)}_${h.toFixed(2)}_${radius}_${rounded}_${fillHex}_${borderHex}_${glowHex}_${borderWidthRel}_${glowSizeRel}_${glowGain}_${fillAlpha}_stroke_${strokeEnabled ? 1 : 0}`;
-    return getCachedCanvas(key, () => {
-        const ch = 1024; // Reduced from 1536 for performance (visually identical on cards)
-        const safeW = Math.max(0.1, w);
-        const safeH = Math.max(0.1, h);
-        const cw = Math.round(ch * (safeW / safeH));
-        const c = document.createElement("canvas");
-        c.width = Math.max(1, cw);
-        c.height = Math.max(1, ch);
-        const g = c.getContext("2d");
-        g.clearRect(0, 0, cw, ch);
-        const minDim = Math.min(cw, ch);
-        let rr = 4;
-        if (rounded) {
-            if (radius > 10)
-                rr = radius * (ch / 1024);
-            else
-                rr = ((radius * 2.0) / Math.max(safeW, safeH)) * minDim;
-            rr = Math.max(6, Math.min(rr, minDim * 0.5));
-        }
-        const bw = Math.max(2, borderWidthRel * minDim);
-        const glowPx = Math.max(8, glowSizeRel * 0.18 * minDim) * Math.max(0.2, glowGain);
-        const padding = (bw * 0.5) + glowPx + 10;
-        const x = padding, y = padding;
-        const dw = cw - (padding * 2), dh = ch - (padding * 2);
-        if (dw <= 0 || dh <= 0)
-            return c;
-        const path = () => {
-            g.beginPath();
-            g.moveTo(x + rr, y);
-            g.lineTo(x + dw - rr, y);
-            g.quadraticCurveTo(x + dw, y, x + dw, y + rr);
-            g.lineTo(x + dw, y + dh - rr);
-            g.quadraticCurveTo(x + dw, y + dh, x + dw - rr, y + dh);
-            g.lineTo(x + rr, y + dh);
-            g.quadraticCurveTo(x, y + dh, x, y + dh - rr);
-            g.lineTo(x, y + rr);
-            g.quadraticCurveTo(x, y, x + rr, y);
-            g.closePath();
-        };
-        path();
-        g.fillStyle = toRGBA(fillHex, fillAlpha);
-        g.fill();
-        if (strokeEnabled) {
-            g.save();
-            g.strokeStyle = glowHex;
-            g.lineWidth = bw * (1.2 + 0.25 * glowGain);
-            g.shadowColor = glowHex;
-            g.shadowBlur = glowPx;
-            g.lineJoin = "round";
-            g.lineCap = "round";
-            path();
-            g.stroke();
-            g.restore();
-            g.strokeStyle = borderHex;
-            g.lineWidth = bw;
-            g.lineJoin = "round";
-            path();
-            g.stroke();
-        }
-        return c;
-    });
-}
-function clamp01(v) { return v <= 0 ? 0 : v >= 1 ? 1 : v; }
-const _toRGBA_cache = new Map();
-const _toRGBA_tmp = new THREE.Color();
-function toRGBA(hex, a) {
-    let rgb = _toRGBA_cache.get(hex);
-    if (!rgb) {
-        _toRGBA_tmp.set(hex);
-        rgb = [Math.round(_toRGBA_tmp.r * 255), Math.round(_toRGBA_tmp.g * 255), Math.round(_toRGBA_tmp.b * 255)];
-        _toRGBA_cache.set(hex, rgb);
-    }
-    return `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${clamp01(a)})`;
-}
-function damp(current, target, lambda, dt) {
-    return THREE.MathUtils.damp(current, target, lambda, dt);
-}
-const _MOJIBAKE_CTRL_RE = /[\u0000-\u001F\u007F]+/g;
-const _MOJIBAKE_WS_RE = /\s+/g;
-function repairCommonMojibake(input) {
-    let s = String(input ?? "");
-    if (!s)
-        return "";
-    const replacements = [
-        ["â€¦", "â€¦"],
-        ["Ã¢â‚¬Â¦", "â€¦"],
-        ["ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Å“", "â€“"],
-        ["Ã¢â‚¬â€œ", "â€“"],
-        ["ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬ï¿½", "â€”"],
-        ["Ã¢â‚¬â€", "â€”"],
-        ["ÃƒÂ¢Ã¢â€šÂ¬Ã‹Å“", "â€˜"],
-        ["Ã¢â‚¬Ëœ", "â€˜"],
-        ["ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€Â¢", "â€™"],
-        ["Ã¢â‚¬â„¢", "â€™"],
-        ["ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œ", "â€œ"],
-        ["Ã¢â‚¬Å“", "â€œ"],
-        ["ÃƒÂ¢Ã¢â€šÂ¬Â", "â€"],
-        ["Ã¢â‚¬ï¿½", "â€"],
-        ["Ãƒâ€š", ""],
-        ["Ã‚", ""],
-        ["ï¿½", ""],
-    ];
-    for (let _k = 0; _k < replacements.length; _k++) {
-        const pair = replacements[_k];
-        if (s.indexOf(pair[0]) >= 0)
-            s = s.split(pair[0]).join(pair[1]);
-    }
-    return s
-        .replace(_MOJIBAKE_CTRL_RE, " ")
-        .replace(_MOJIBAKE_WS_RE, " ")
-        .trim();
-}
-function normalizeDisplayText(input) {
-    return repairCommonMojibake(String(input ?? ""));
-}
-function sliceToBudget(s, bud) {
-    s = normalizeDisplayText(s);
-    if (s.length <= bud)
-        return s;
-    if (bud <= 0)
-        return "";
-    return s.slice(0, Math.max(0, bud - 1)) + "â€¦";
-}
-function encodePath(base, filename) {
-    const root = new URL("../", import.meta.url);
-    const name = String(filename);
-    if (/^(?:https?:|blob:|data:)/i.test(name))
-        return name;
-    // Proxy entries may already carry a site-relative tech-stack path.
-    if (/^(?:\/|\.\/|tech_stack\/)/.test(name))
-        return new URL(name.replace(/^\/+/, ""), root).href;
-    const directory = new URL(String(base ?? "tech_stack").replace(/^\/+/, "").replace(/\/+$/, "") + "/", root);
-    return new URL(name.split("/").map(encodeURIComponent).join("/"), directory).href;
-}
-// #region Video & Text Helpers
-function drawBackdropTexture(opacity) {
-    const key = `backdrop_${opacity}`;
-    return getCachedCanvas(key, () => {
-        const size = 128;
-        const c = document.createElement("canvas");
-        c.width = size;
-        c.height = size;
-        const g = c.getContext("2d");
-        g.fillStyle = `rgba(0,0,0,${opacity})`;
-        const r = 24;
-        g.beginPath();
-        g.moveTo(r, 0);
-        g.lineTo(size - r, 0);
-        g.quadraticCurveTo(size, 0, size, r);
-        g.lineTo(size, size - r);
-        g.quadraticCurveTo(size, size, size - r, size);
-        g.lineTo(r, size);
-        g.quadraticCurveTo(0, size, 0, size - r);
-        g.lineTo(0, r);
-        g.quadraticCurveTo(0, 0, r, 0);
-        g.fill();
-        return c;
-    });
-}
-function drawTextTextureFit(text, color, glowColor, glow, glowGain, basePx, maxWidthPx, isSub = false, clarity = "legacy") {
-    text = normalizeDisplayText(text);
-    const key = `txt_${text.substring(0, 16)}_${text.length}_${color}_${glowColor}_${glow}_${basePx}_${maxWidthPx}_${isSub}_${clarity}`;
-    return getCachedCanvas(key, () => {
-        const PAD = 140;
-        const W = Math.max(1024, Math.floor(maxWidthPx + PAD * 2));
-        const H = isSub ? 300 : 420;
-        const c = document.createElement("canvas");
-        c.width = W;
-        c.height = H;
-        const g = c.getContext("2d");
-        const weight = isSub ? 600 : 800;
-        let px = basePx;
-        const setFont = () => { g.font = `${weight} ${px}px ui-sans-serif, system-ui, Segoe UI, Roboto, Helvetica, Arial`; };
-        setFont();
-        while (g.measureText(text).width > maxWidthPx && px > 42) {
-            px -= 4;
-            setFont();
-        }
-        let draw = text;
-        while (g.measureText(draw).width > maxWidthPx && draw.length > 4) {
-            draw = draw.slice(0, draw.length - 2) + "â€¦";
-        }
-        const halo = clarity === "home" ? Math.min(5, glow * 4) : (40 + glow * 80) * Math.max(0.2, glowGain);
-        g.textAlign = "center";
-        g.textBaseline = "middle";
-        g.fillStyle = color;
-        g.shadowColor = glowColor;
-        g.shadowBlur = halo;
-        g.fillText(draw, W / 2, H / 2);
-        c.dataset.inkWidth = String(Math.min(W, g.measureText(draw).width + 48));
-        g.shadowBlur = 0;
-        return c;
-    });
-}
-function drawParagraphClamp3Raw(text, color, glowColor, glow, glowGain, widthPx, linePx = 42) {
-    text = normalizeDisplayText(text);
-    const LINES = 4;
-    const PADX = 80;
-    const PADY = 40;
-    const W = Math.max(1024, widthPx + PADX * 2);
-    const H = LINES * (linePx + 12) + PADY * 2;
-    const c = document.createElement("canvas");
-    c.width = W;
-    c.height = H;
-    const g = c.getContext("2d");
-    g.font = `600 ${linePx}px ui-sans-serif, system-ui, Segoe UI, Roboto, Helvetica, Arial`;
-    g.textAlign = "left";
-    g.textBaseline = "middle";
-    g.fillStyle = color;
-    const halo = (28 + glow * 64) * Math.max(0.2, glowGain);
-    g.shadowColor = glowColor;
-    g.shadowBlur = halo;
-    const words = (text || "").split(/\s+/);
-    const lines = [];
-    let cur = "";
-    for (const w of words) {
-        const test = cur ? (cur + " " + w) : w;
-        if (g.measureText(test).width > widthPx && cur) {
-            lines.push(cur);
-            cur = w;
-            if (lines.length === LINES - 1)
-                break;
-        }
-        else {
-            cur = test;
-        }
-    }
-    if (lines.length < LINES && cur)
-        lines.push(cur);
-    if (lines.length > LINES)
-        lines.length = LINES;
-    if (lines.length === LINES) {
-        let last = lines[LINES - 1];
-        while (g.measureText(last + "â€¦").width > widthPx && last.length > 1)
-            last = last.slice(0, -1);
-        if (last !== lines[LINES - 1])
-            lines[LINES - 1] = last.trimEnd() + "â€¦";
-    }
-    const totalTextH = lines.length * (linePx + 8);
-    const startY = (H - totalTextH) / 2 + (linePx * 0.5);
-    for (let i = 0; i < lines.length; i++) {
-        g.fillText(lines[i], PADX, startY + i * (linePx + 8));
-    }
-    g.shadowBlur = 0;
-    c.dataset.lineCount = lines.length.toString();
-    return c;
-}
-function drawParagraphClamp3(text, color, glowColor, glow, glowGain, widthPx, linePx = 42) {
-    text = normalizeDisplayText(text);
-    const key = `para_${text.substring(0, 20)}_${text.length}_${color}_${widthPx}_${linePx}`;
-    return getCachedCanvas(key, () => drawParagraphClamp3Raw(text, color, glowColor, glow, glowGain, widthPx, linePx));
-}
-function drawParagraphClamp3Uncached(text, color, glowColor, glow, glowGain, widthPx, linePx = 42) {
-    return drawParagraphClamp3Raw(text, color, glowColor, glow, glowGain, widthPx, linePx);
-}
-// Portrait description is a native-aspect texture with larger glyphs and stable
-// line wrapping throughout the existing typewriter reveal.
-function drawPortraitDescription(text, visibleChars, color, glowColor, widthPx) {
-    const canvas = document.createElement("canvas");
-    const px = 104, step = 122, padding = 32;
-    canvas.width = Math.max(1024, widthPx + padding * 2);
-    const ctx = canvas.getContext("2d");
-    const font = `600 ${px}px ui-sans-serif, system-ui, Segoe UI, Roboto, Helvetica, Arial`;
-    ctx.font = font;
-    const words = normalizeDisplayText(text).trim().split(/\s+/);
-    const wrapped = words.reduce((lines, word) => {
-        const last = lines.at(-1);
-        const next = last ? last + " " + word : word;
-        ctx.measureText(next).width <= widthPx || !last ? (lines[lines.length - 1] = next) : lines.push(word);
-        return lines;
-    }, [""]);
-    const lines = wrapped.slice(0, 3);
-    wrapped.length > lines.length && (lines[lines.length - 1] = lines.at(-1).slice(0, -1) + "â€¦");
-    canvas.height = Math.max(1, lines.length) * step + padding * 2;
-    ctx.font = font;
-    ctx.fillStyle = color;
-    ctx.textBaseline = "middle";
-    ctx.shadowColor = glowColor;
-    ctx.shadowBlur = 8;
-    let remaining = visibleChars;
-    lines.forEach((line, i) => {
-        ctx.fillText(line.slice(0, Math.max(0, remaining)), padding, padding + step * (i + .5), widthPx);
-        remaining -= line.length + 1;
-    });
-    canvas.dataset.lineCount = String(lines.length);
-    return canvas;
-}
-// #endregion
-// #region Rounded Video Shader
-const RoundedVideoShader = {
-    uniforms: {
-        map: { value: null },
-        opacity: { value: 1.0 },
-        radius: { value: 0.12 },
-    },
-    vertexShader: `
-    varying vec2 vUv;
-    void main() {
-      vUv = uv;
-      gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0);
-    }
-  `,
-    fragmentShader: `
-    #ifdef GL_OES_standard_derivatives
-    #extension GL_OES_standard_derivatives : enable
-    #endif
-    uniform sampler2D map;
-    uniform float opacity;
-    uniform float radius;
-    varying vec2 vUv;
-    float roundedRect(vec2 uv, float r){
-      vec2 p = abs(uv*2.0 - 1.0) - vec2(1.0 - r);
-      float d = length(max(p,0.0)) - r;
-      float aa = fwidth(d) * 1.5;
-      return smoothstep(0.0, aa, -d);
-    }
-    void main(){
-      float m = roundedRect(vUv, clamp(radius, 0.0, 0.48));
-      vec4 col = texture2D(map, vUv);
-      gl_FragColor = vec4(col.rgb, col.a * opacity * m);
-      if (gl_FragColor.a <= 0.001) discard;
-    }
-  `
-};
-// #endregion
-const PROJECT_ICON_BLUR_GLSL = `
-    vec4 sampleBlur9(vec2 uv, float r) {
-      if (r <= 0.00001) return texture2D(map, uv);
+YªçŠx-®éÜj×¢ëiºÚ+Š§j[h‘éÜ¢éí×_6óÔèµ©hºÚn¶X§zÍKÊ°àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«ˆØ\™˜Z[È0àğ¨°è¸ &°«0à°¨ˆHÛÜ™H˜]šYØ][ÛˆŞ\İ[BˆˆT‘“Ô“PSÑHÔSRV‘QQUSÓ‚ˆH0àğ¨°âñdğè¸ «0©ˆ”‘QV‘H’Vˆ™\XÙYYÚ[š[X][ÛˆÛÜÈÚ]ØY™H\Ş[˜ÈÛ[™Ë‚ˆH0àğ¨°âñdğè¸ «0©ˆLLVH’Vˆ]KÔİX]HY\Ú\È›İÈÛÜœ™XİH™Y\™XİÈ›Û\ˆÛÛ[Ú[ˆÜ[‹‚ˆH0àğ¨°âñdğè¸ «0©ˆPÒÕPÒÈ‘SSÕ‘QˆÛX[™Y\YØXŞH›Û\ˆ]Ë‚ˆˆÕUN‚ˆH™\Ù\™\È^[İ][ÙK\]Üš]\‹ØÚË›Û\‹šY[ÜË‚ˆH]]ËXÛÜÙ\È›Û\œÈÛˆØÜ›Û‚°àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«
+‹Â‹ËÈÜ™YÚ[Ûˆ[\ÜÂš[\Ü
+ˆ\È‘QHœ›ÛH™YHÂš[\ÜÈ™\ÛÛ™TÜ˜Z]˜Z[K™\ÛÛ™TÜ˜Z]˜Z[\™\ÛÛ™TÜ˜Z]˜Z[ÜXÚ[™Ë™\ÛÛ™TÜ˜Z]š\ÚXš[]K™\ÛÛ™TÜ˜Z]™[š]œ˜[YK™\ÛÛ™TÜ˜Z][\š[Ü‹™\ÛÛ™TÜ˜Z]œ˜[YP˜[™ÈHœ›ÛH‹‹İÙX‹ÜÜ˜Z]Ò˜[SÔÔÜ˜Z]^[İ]šœÏİ\Ü˜Z]LMˆÂš[\ÜÈÜ™X]P[™]XÚ˜[[ÜÑØÚÈHœ›ÛH	Ë‹Ò˜[[ÜÑØÚËšœÏİ\Ü˜Z]M‰ÎÂš[\ÜÈ˜[SÔÑ›Û\ˆHœ›ÛH	Ë‹Ò˜[SÔÑ›Û\‹šœÏİ\Ü˜Z]M‹ŒIÎÂš[\ÜÈ™\ÛÛ™T›Ú™Xİİ™\›^S^[İ]™\ÛÛ™T›Ú™XİØÚĞXİ[Û‹™\ÛÛ™S˜]]™T›Ú™XİØÚÑ[œÚ]K™\ÛÛ™T›Ú™Xİœ›Û›İ[™Ë™\ÛÛ™T›Ú™XİXÚXÛÛ“ÜXÚ]HHœ›ÛH	Ë‹Ü›Ú™XİËÔ›Ú™Xİİ™\›^S^[İ]™\ÛÛ™\‹šœÏİ\Ü˜Z]M‹ŒIÎÂš[\ÜÈÛYPØ\™Ü˜\XÔÛİHœ›ÛH‹‹ÚÛYKÒÛYPØ\™Ü˜\XÜËšœÈÂš[\ÜÈ™\ÛÛ™RÛYQÜ˜\XĞ›İ[™ËÛ[Ûİ[š]Hœ›ÛH‹‹ÚÛYKÒÛYPØ\™™Y™\™[˜Ù\ËšœÈÂš[\ÜÈ™\ÛÛ™R˜[SÔÓYYXU\›\Ş[˜Ë™\ÛÛ™R˜[SÔÓYYXU\›Ş[˜ÈHœ›ÛH	Ë‹Ò˜[SÔÔ›ÙXİ[Û“YYXT™\ÛÛ™\‹šœÉÎÂš[\ÜÈš[™ÙX’ÜİYšY[Ô›İ]Kš[™ÙX’ÜİYšY[Ë™XÛİ™\•ÙX’ÜİYšY[Ë\ĞXİ]™UÙX’ÜİYšY[Ğš[™[™Ë™[X\ÙUÙX’ÜİYšY[ÈHœ›ÛH	Ë‹Ò˜[SÔÕÙX“YYXP]]Üš]KšœÉÎÂš[\ÜÈØ\™˜Z[Û\ÜÕÜ˜\\ˆHœ›ÛH‹‹ĞØ\™˜Z[Û\ÜÕÜ˜\\‹šœÈÂš[\ÜÈ™\ÛÛ™PX›İ]™[š]›İ[™Ëš]X›İ]™[š]ØØ[K™\ÛÛ™PX›İ]™[š]ØØ[K›İ[™YX›İ]œ˜[YPÛÛİ\ˆHœ›ÛH‹‹İÙX‹ØX›İ]Ò˜[SÔĞX›İ]™[š]šœÏİXX›İ]^™[š]LMÂ›]\İ›Ú™Xİİ™\›^S^[İ]Û˜\ÚİH[ÂHÂˆYˆ
+\[ÙˆÚ[™İÈOOH	İ[™Yš[™Y	ÊHÂˆÚ[™İË—×ÒSSÔ×Ô“Ò‘PÕÓÕ‘T“VWÓVSÕUÔ‘TÔ•×ÈH
 
-      // 9-tap "cheap gaussian" (good enough for small icons)
-      vec2 o = vec2(r, r);
-      vec4 c = vec4(0.0);
-      c += texture2D(map, uv) * 0.36;
-      c += texture2D(map, uv + vec2(o.x, 0.0)) * 0.11;
-      c += texture2D(map, uv - vec2(o.x, 0.0)) * 0.11;
-      c += texture2D(map, uv + vec2(0.0, o.y)) * 0.11;
-      c += texture2D(map, uv - vec2(0.0, o.y)) * 0.11;
-      c += texture2D(map, uv + vec2(o.x, o.y)) * 0.05;
-      c += texture2D(map, uv + vec2(o.x,-o.y)) * 0.05;
-      c += texture2D(map, uv + vec2(-o.x, o.y)) * 0.05;
-      c += texture2D(map, uv + vec2(-o.x,-o.y)) * 0.05;
-      return c;
-    }
-`;
-function installProjectIconBlur(material, uniforms) {
-    material.onBeforeCompile = shader => {
-        shader.uniforms.uFolderIconBlur = uniforms.blur;
-        shader.uniforms.uFolderIconOpacity = uniforms.opacity;
-        shader.fragmentShader = shader.fragmentShader
-            .replace("#include <map_pars_fragment>", `#include <map_pars_fragment>
-#ifdef USE_MAP
-uniform float uFolderIconBlur;
-uniform float uFolderIconOpacity;
-${PROJECT_ICON_BLUR_GLSL}
-#endif`)
-            .replace("#include <map_fragment>", THREE.ShaderChunk.map_fragment.replace(
-                "texture2D( map, vMapUv )", "sampleBlur9(vMapUv, uFolderIconBlur)") +
-                "\n#ifdef USE_MAP\ndiffuseColor.a *= uFolderIconOpacity;\n#endif");
-    };
-    material.customProgramCacheKey = () => "jamos-project-tech-icon-blur-v1";
-    material.needsUpdate = true;
-}
-const RoundedIconShader = {
-    uniforms: {
-        map: { value: null },
-        opacity: { value: 1.0 },
-        cornerRadius: { value: 0.18 }, // 0..0.48 in UV space
-        blurRadius: { value: 0.0 }, // in UV units (e.g., 0.012)
-    },
-    vertexShader: `
-    varying vec2 vUv;
-    void main() {
-      vUv = uv;
-      gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0);
-    }
-  `,
-    fragmentShader: `
-    #ifdef GL_OES_standard_derivatives
-    #extension GL_OES_standard_derivatives : enable
-    #endif
-    uniform sampler2D map;
-    uniform float opacity;
-    uniform float cornerRadius;
-    uniform float blurRadius;
-    varying vec2 vUv;
+HOˆ\İ›Ú™Xİİ™\›^S^[İ]Û˜\ÚİÂˆBŸB˜Ø]ÚÈB‹ËÈÙ[™™YÚ[Û‚‹ËÈÜ™YÚ[Ûˆ]™[Ü\ˆÙÙÛ\Â‹ËÈ]ZXÚÈÛÛ\[K][YHY˜][Ëˆ›\\ÙH›ÛÛX[œÈÈ[˜X›KÙ\ØX›H™X]\™\ÈÛØ˜[K‚˜ÛÛœİĞT‘RSÑQUSÔÒÕ×Ñ”SQWÔÕ“ÒÑHHYNÈËÈ›YHİ]\ˆœ˜[YHİ›ÚÙH
+ÈÛİÈ\›İ[™Ø\™È
+Y˜][Ñ‘ŠHËÈ›YHİ]\ˆœ˜[YHİ›ÚÙH
+ÈÛİÈ\›İ[™Ø\™Â˜ÛÛœİĞT‘RSÑQUSÑSP“WÑTÓĞĞÓQTˆHYNÈËÈ\[Û›HØØÛY\ˆ˜[™›ÜˆÜİYÚØ\™
+™]™[È›YY
+H
+Y˜][ÓŠHËÈ\[Û›HØØÛY\ˆ˜[™›ÜˆÜİYÚØ\™
+™]™[È›YY
+B˜ÛÛœİĞT‘RSÑTÓĞĞÓQT—Ğ“Ô‘T—ÓÓ“HH˜[ÙNÈËÈÙ[™™YÚ[Û‚‹ËÈÜ™YÚ[Ûˆ^\™HØXÚB˜ÛÛœİVT‘WĞĞPÒHH™]ÈX\
 
-    float roundedRectMask(vec2 uv, float r){
-      vec2 p = abs(uv*2.0 - 1.0) - vec2(1.0 - r);
-      float d = length(max(p,0.0)) - r;
-      float aa = fwidth(d) * 1.5;
-      return smoothstep(0.0, aa, -d);
-    }
+NÂ˜ÛÛœİÓSÔ‘WÑÓÕ×ÕVĞĞPÒHHÈ^ˆ[NÂ™[˜İ[ÛˆÙ][Ü™SY[QÛİÕ^\™J
+HÂˆYˆ
+ÓSÔ‘WÑÓÕ×ÕVĞĞPÒK^
+Bˆ™]\›ˆÓSÔ‘WÑÓÕ×ÕVĞĞPÒK^ÂˆÛÛœİÈHØİ[Y[˜Ü™X]Q[[Y[
+˜Ø[˜\ÈŠNÂˆËÚYHMÂˆËšZYÚHMÂˆÛÛœİİHË™Ù]ÛÛ^
+Œ™ŠNÂˆİ˜ÛX\”™Xİ
+ËÚYËšZYÚ
+NÂˆÛÛœİŞHËÚY
+ˆNÂˆÛÛœİŞHHËšZYÚ
+ˆNÂˆÛÛœİŒHËÚY
+ˆŒLÂˆÛÛœİŒHHËÚY
+ˆÂˆÛÛœİÈHİ˜Ü™X]T˜YX[Ü˜YY[
+ŞŞKŒŞŞKŒJNÂˆË˜YÛÛÜ”İÜ
+Œœ™Ø˜JMKMKMKJHŠNÂˆË˜YÛÛÜ”İÜ
+ŒKœ™Ø˜JMKMKMKŒÍJHŠNÂˆË˜YÛÛÜ”İÜ
+MKœ™Ø˜JMKMKMKŒLŠHŠNÂˆË˜YÛÛÜ”İÜ
+KŒœ™Ø˜JMKMKMKŒ
+HŠNÂˆİ™š[İ[HHÎÂˆİ˜™YÚ[”]
 
-${PROJECT_ICON_BLUR_GLSL}
+NÂˆİ˜\˜ÊŞŞKŒKX]”H
+ˆŠNÂˆİ™š[
 
-    void main(){
-      float m = roundedRectMask(vUv, clamp(cornerRadius, 0.0, 0.48));
-      vec4 col = sampleBlur9(vUv, blurRadius);
-      gl_FragColor = vec4(col.rgb, col.a * opacity * m);
-      if (gl_FragColor.a <= 0.001) discard;
-    }
-  `
-};
-function resolveCardVideoRole(item) {
-    if (!item?.video?.src)
-        return null;
-    if (item.video.role === "display-only-preview" || item.video.role === "project-media") {
-        return item.video.role;
-    }
-    // Backward-compatible inference for authored project cards. Non-project
-    // videos default to display-only so merely having a VideoTexture never grants
-    // project-media interaction ownership.
-    const section = String(item.section ?? "").toLowerCase();
-    return section === "projects" && item.video.modal !== false
-        ? "project-media"
-        : "display-only-preview";
-}
-function isProjectMediaCard(item) {
-    return !!item?.video?.src
-        && resolveCardVideoRole(item) === "project-media"
-        && item.video.modal !== false
-        && item.moreMenu !== true;
-}
-const DEFAULTS = {
-    cardWidth: 3.6, cardHeight: 2.0, spacing: 2.2, scale: 0.84, cornerRadius: 0.3, roundedCorners: true, frameScaleX: 1.52, frameScaleY: 1.63,
-    cardColor: "#0b2136", frameColor: "#1e6aa8", textColor: "#e6f2ff", subTextColor: "#9ec8ff", glowColor: "#78c8ff", textGlow: 0.8, glowGain: 1.2, borderWidth: 0.03, cardGlow: 0.8, fillAlpha: 0.18,
-    frameStrokeEnabled: CARDRAIL_DEFAULT_SHOW_FRAME_STROKE,
-    depthStep: 1.2, depthPow: 1.4, yStep: 0.06, tiltDeg: 18, scaleDrop: 0.25, scalePow: 1.0, alphaFalloff: 0.35, occludeBack: CARDRAIL_DEFAULT_ENABLE_DEPTH_OCCLUDER,
-    gridCols: 3, gridGapX: 2.6, gridGapY: 1.9, gridScale: 0.88, gridZStep: 0.0, gridOffsetY: 0.0,
-    videoCornerRadius: 0.12, videoScale: 0.90, spotDim: 0.42,
-    techIconBaseUrl: "/tech_stack", techIconScaleX: 0.26, techIconGap: 0.10,
-    marginTitleToSub: 0.04, marginSubToIcons: 0.06, marginIconsToVideo: 0.08, marginVideoToDesc: 0.08,
-    bottomHeaderFrac: 0.25, bottomHeaderPad: 0.12, iconMaxWidthFrac: 0.86, videoLift: 0.0, liquidMask: true,
-    projectsSubdirAssetBaseUrl: "/projects_subdirs",
-    projectsMoreMenuIconBaseUrl: "/projects_subdirs/_menu_icons",
-    // "More" menu grid tuning (prevents overlap)
-    moreMenuPadXRel: 0.12,
-    moreMenuPadYRel: 0.14,
-    moreMenuGapXRel: 0.22,
-    moreMenuGapYRel: 0.28,
-    moreMenuBaseBlur: 0.010,
-    // Per-slot artist controls (TL, TR, BL, BR)
-    moreMenuIconScaleBySlot: [1, 1, 1, 1],
-    moreMenuIconNudgeBySlot: [[0, 0], [0, 0], [0, 0], [0, 0]],
-    // Per-key scaling (applies on top of slot scaling)
-    moreMenuIconScaleByKey: { unity: 1, ux: 1, "3d": 1, curriculum: 1 },
-    projectsSubdirVideoFilenames: ["video.mp4", "preview.mp4", "demo.mp4"],
-    projectsSubdirDocFilenames: ["folder.txt", "folder.md", "folder.json"],
-    projectsSubdirCardFolderPatterns: ["{n}", "proxy_{n}", "card_{n}"],
-    projectsSubdirMissingRetryMs: 5000,
-    projectsSubdirProxyVideoUrl: DEFAULT_PROJECTS_PROXY_VIDEO_URL,
-    zenithGlassMode: "cssWrapperGlass",
-    zenithCssWrapperBlurPx: 30,
-    zenithCssWrapperBorderRadiusPx: 30,
-    zenithCssWrapperCornerScale: 1.08,
-    zenithCssWrapperCornerBoostPx: 2,
-    zenithCssWrapperZIndex: 12,
-};
-const CANVAS_CACHE = new Map();
-const CANVAS_CACHE_MAX = 256;
-function getCachedCanvas(key, drawFn) {
-    const existing = CANVAS_CACHE.get(key);
-    if (existing) {
-        CANVAS_CACHE.delete(key);
-        CANVAS_CACHE.set(key, existing);
-        return existing;
-    }
-    const canvas = drawFn();
-    CANVAS_CACHE.set(key, canvas);
-    if (CANVAS_CACHE.size > CANVAS_CACHE_MAX) {
-        const oldestKey = CANVAS_CACHE.keys().next().value;
-        if (oldestKey)
-            CANVAS_CACHE.delete(oldestKey);
-    }
-    return canvas;
-}
-// #endregion
-// #region CardRail Classs
-export class CardRail {
-    object3d = new THREE.Group();
-    layout = "rail";
-    index = 0;
-    targetIndex = 0;
-    _gridIndex = 0;
-    _gridTargetIndex = 0;
-    _gridDragVelocity = 0;
-    _gridDragAccum = 0;
-    _railSnapshot = null;
-    _railCenterIndex = 0;
-    // Stored center index for spotlight pose while in grid mode.
-    // Prevents rail spotlight state from bleeding when switching layouts.
-    _gridCenterIndex = 0;
-    _gridFocusRow = 0;
-    _gridFocusCol = 0;
-    #items;
-    _rawSourceItems = [];
-    #opts;
-    #cards = [];
-    _sharedGeo = null;
-    _sharedBgTex = null;
-    _depthOccMat = null;
-    _depthOccSize = new THREE.Vector2();
-    _hitObjects = [];
-    _cardPanelHitObjects = [];
-    _cursorDockHoverOverDock = false;
-    _cursorDockHoverOverIcon = false;
-    _cursorDockHoverKind = 'none';
-    _cursorDockHoverCardIndex = -1;
-    _cursorDockHoverHitObject = null;
-    _dockHitObjects = [];
-    // More-menu hover state (Projects "More" bento icons)
-    _moreMenuHoverKey = null;
-    _moreMenuHoverCardIndex = -1;
-    // Accessibility mode tinting for hover glows/tooltips
-    _a11yModeEnabled = false;
-    _persistentA11yGlassWrapperEnabled = false;
-    _moreMenuCyan = new THREE.Color("#00E6FF");
-    _moreMenuA11y = new THREE.Color("#FF8A00");
-    _lastSpotlightIndex = -1;
-    // Browser About presentation is a transient multiplier, not a persisted card setting.
-    _aboutWebPresentationFactor = 1;
-    // #region About Zenith projection scratch and presentation cache
-    _aboutZenithProfile = null;
-    _aboutZenithViewport = null;
-    _aboutZenithInsets = null;
-    _aboutZenithMaskIndex = -1;
-    _aboutZenithCache = null;
-    _aboutZenithMatrix = new THREE.Matrix4();
-    _aboutZenithInverse = new THREE.Matrix4();
-    _aboutZenithNear = new THREE.Vector3();
-    _aboutZenithFar = new THREE.Vector3();
-    _aboutZenithProjected = new THREE.Vector3();
-    _aboutZenithContourCache = null;
-    // #endregion
-    gridCols;
-    _authoredGridCols;
-    _portraitProfile = null;
-    _portraitZenithCache = null;
-    _portraitRoute = "";
-    gridGapX;
-    gridGapY;
-    gridScale;
-    gridZStep;
-    gridYOffset;
-    dragging = false;
-    dragAccum = 0;
-    dragVelocity = 0;
-    dragFriction = 0.92;
-    isBooting = false;
-    bootTime = 0;
-    bootDuration = 1.4;
-    bootStagger = 0.12;
-    transitionTime = 0;
-    _inputLocked = false;
-    // Zenith maximize state (transform-only; no renderOrder/layering changes)
-    _zenithExpandedIndex = -1;
-    _zenithExpandedTarget = false;
-    _zenithCamera = null;
-    _zenithFitRect = null;
-    _zenithGlassMode;
-    _zenithCssGlass = null;
-    _zenithExclusiveLayerCardIndex = -1;
-    _zenithExclusiveLayerValue = 0;
-    _zenithGridFollowSpotlight = true;
-    _runtimeMode = "web";
-    // Zenith custom resize scale (rail-only drag-to-resize)
-    _zenithCustomScaleMul = 1.0; // 1.0 = default maximized size, >1.0 = custom enlarged
-    _zenithDefaultScaleMul = 1.0; // Computed default maximized scale from fit rect
-    _zenithResizeActive = false; // True while user is actively drag-resizing
-    _zenithConstrainedResizeMode = true; // Default: hard-clamped custom resize, no rubber-band bounce
-    _zenithConstrainedResizeMaxMul = 1.24; // Relative to default maximized size
-    _zenithResizeThresholdActive = false;
-    _zenithResizeThresholdPulse = 0;
-    _zenithResizeThresholdHold = 0;
-    // â”€â”€ Per-frame cached computations â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-    _cachedTouchLike = null;
-    _cachedTouchLikeTs = -1;
-    _cFrameH = -1;
-    _cFrameDims = null;
-    _cBotHeaderH = -1;
-    _cBotHeaderCY = -Infinity;
-    _cLabelTopY = -Infinity;
-    _cA11yFrameUv = null;
-    _cA11yInnerUv = null;
-    // Pre-allocated reusable objects for per-frame hot paths (avoids GC churn)
-    _tmpTarget = { x: 0, y: 0, z: 0, ry: 0, scale: 1, opacity: 1 };
-    _tmpPFC_center = new THREE.Vector3();
-    _tmpPFC_normal = new THREE.Vector3();
-    _tmpPFC_up = new THREE.Vector3();
-    _tmpPFC_right = new THREE.Vector3();
-    _tmpPFC_quat = new THREE.Quaternion();
-    _tmpPFC_scale = new THREE.Vector3();
-    _tmpPFC_camPos = new THREE.Vector3();
-    _tmpUvLocal = new THREE.Vector3();
-    _tmpUvWorld = new THREE.Vector3();
-    _tmpFolderDocked = new THREE.Vector3();
-    _tmpProjectCameraLocal = new THREE.Vector3();
-    _tmpUnderLocal = new THREE.Vector3();
-    _renderSortBuf = [];
-    _railRenderStackStateKey = "";
-    _videoHitObjects = [];
-    _frameTiltRad = 0;
-    // Static frozen a11y slot list (avoid array allocation per call)
-    static _A11Y_SLOTS = Object.freeze([
-        "primary", "card", "doc", "folderWindow", "folderItem",
-        "dockHover", "dockFolder", "playlistHover",
-    ]);
-    /** Invalidate per-frame caches. Called at the top of update(). */
-    #invalidateFrameCaches() {
-        this._cFrameH = -1;
-        this._cFrameDims = null;
-        this._cBotHeaderH = -1;
-        this._cBotHeaderCY = -Infinity;
-        this._cLabelTopY = -Infinity;
-        this._cA11yFrameUv = null;
-        this._cA11yInnerUv = null;
-    }
-    #isXRBrowserWebSurface() {
-        try {
-            if (this._runtimeMode === "xr-browser-web")
-                return true;
-        }
-        catch { }
-        try {
-            if (document?.documentElement?.dataset?.jamosRuntimeSurface === "xr-browser-web")
-                return true;
-        }
-        catch { }
-        try {
-            if (document?.body?.dataset?.jamosRuntimeSurface === "xr-browser-web")
-                return true;
-        }
-        catch { }
-        try {
-            if (document?.body?.classList?.contains("jamos-xr-browser-web-active"))
-                return true;
-        }
-        catch { }
-        return false;
-    }
-    #isTouchLikeDevice() {
-        // Cache 500ms â€” matchMedia/viewport don't change at 60fps.
-        // Quest Browser / xr-browser-web is NOT handheld mobile: it can expose
-        // Android/coarse/touch/narrow-panel evidence, but input is two controller rays.
-        const now = (typeof performance !== "undefined" ? performance.now() : Date.now());
-        if (this.#isXRBrowserWebSurface()) {
-            this._cachedTouchLike = false;
-            this._cachedTouchLikeTs = now;
-            return false;
-        }
-        if (this._cachedTouchLike !== null && (now - this._cachedTouchLikeTs) < 500)
-            return this._cachedTouchLike;
-        let result = false;
-        try {
-            if (typeof window === "undefined") {
-                this._cachedTouchLike = false;
-                this._cachedTouchLikeTs = now;
-                return false;
-            }
-            const docEl = typeof document !== "undefined" ? document.documentElement : null;
-            const viewportW = Math.min(Math.max(0, Number(window.innerWidth || 0)), Math.max(0, Number(docEl?.clientWidth || window.innerWidth || 0)));
-            const mq = typeof window.matchMedia === "function"
-                ? {
-                    coarse: window.matchMedia("(pointer: coarse)").matches,
-                    noHover: window.matchMedia("(hover: none)").matches,
-                }
-                : { coarse: false, noHover: false };
-            const nav = typeof navigator !== "undefined" ? navigator : null;
-            const hasTouchPoints = typeof nav?.maxTouchPoints === "number" && nav.maxTouchPoints > 0;
-            // Treat true mobile viewports (including desktop responsive emulation) as mobile.
-            if (viewportW > 0 && viewportW <= 900)
-                result = true;
-            // Allow slightly wider touch/no-hover layouts, but never let a wide desktop viewport
-            // fall into the mobile projects elevator path just because the device exposes touch.
-            if (!result && viewportW > 0 && viewportW <= 1180 && (mq.coarse || mq.noHover || hasTouchPoints))
-                result = true;
-        }
-        catch { }
-        this._cachedTouchLike = result;
-        this._cachedTouchLikeTs = now;
-        return result;
-    }
-    #isProjectsOverlayCard(item) {
-        return !!item && String(item.section ?? "") === "projects" && !this.#isMoreMenuCard(item);
-    }
-    #mobileProjectsBaseVideoLift(item) {
-        void item;
-        // Post-XR stabilization: mobile Projects open layout is now solved by
-        // ProjectOverlayLayoutResolver. Do not pre-lift the video on mobile; that
-        // old offset made the whole folder/dock/video stack float above the card.
-        return 0.0;
-    }
-    #mobileProjectsOpenElevatorLift(item) {
-        void item;
-        return 0.0;
-    }
-    #mobileProjectsDockElevatorLift(item) {
-        void item;
-        return 0.0;
-    }
-    #mobileProjectsFolderDockGap(item) {
-        return (this.#isTouchLikeDevice() && this.#isProjectsOverlayCard(item)) ? 0.025 : 0.03;
-    }
-    #projectOverlayViewportKind() {
-        // Layout density and input modality are separate contracts. Quest Browser is
-        // controller-driven (not touch-like), but its 2D web surface still needs the
-        // compact Projects composition rather than the desktop spacing profile.
-        if (this.#isXRBrowserWebSurface())
-            return 'xr-browser-web';
-        return this.#isTouchLikeDevice() ? 'mobile' : 'desktop';
-    }
-    #shouldZenithFollowSpotlight() {
-        // During active resize drag, freeze ownership to prevent jitter
-        if (this._zenithResizeActive)
-            return false;
-        // Rail mode: expanded ownership follows the live spotlight (auto-handoff on scroll).
-        // Grid mode can optionally mirror that same behavior so the expanded card tracks
-        // the live spotlight/auto-focus card instead of staying pinned to the original card.
-        return this.layout === "rail" || (this.layout === "grid" && this._zenithGridFollowSpotlight);
-    }
-    #getZenithActiveIndex(centerIndex) {
-        if (!this._zenithExpandedTarget)
-            return -1;
-        const maxIdx = Math.max(0, this.#cards.length - 1);
-        if (this.#shouldZenithFollowSpotlight()) {
-            const fallback = this.getSpotlightIndex();
-            const idx = THREE.MathUtils.clamp(typeof centerIndex === "number" ? Math.round(centerIndex) : fallback, 0, maxIdx);
-            this._zenithExpandedIndex = idx;
-            return idx;
-        }
-        return THREE.MathUtils.clamp(this._zenithExpandedIndex, 0, maxIdx);
-    }
-    // ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ Zenith interaction ownership helpers ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬
-    /** True when zenith is active and all picks should be filtered to the active card. */
-    #isZenithInteractionLockedToCard() {
-        return this._zenithExpandedTarget && this.#getZenithActiveIndex() >= 0;
-    }
-    /** Returns the card index that owns all interaction while zenith is active. */
-    #getZenithInteractionCardIndex() {
-        return this.#getZenithActiveIndex();
-    }
-    /** Find the first ray hit that still belongs to the active card. */
-    #getFirstOwnedHit(hits, cardIndex) {
-        for (let i = 0; i < hits.length; i++) {
-            const hit = hits[i];
-            if (this.#isHitOwnedByCard(hit.object, cardIndex))
-                return hit;
-        }
-        return null;
-    }
-    /** Walk up parent chain to find if an object belongs to a specific card (via _cardIndex). */
-    #isHitOwnedByCard(obj, cardIndex) {
-        let cur = obj;
-        while (cur) {
-            if (cur.userData?._cardIndex === cardIndex)
-                return true;
-            if (cur === this.object3d)
-                break;
-            cur = cur.parent;
-        }
-        // Fallback: check if it's a plane/media belonging to the card
-        const c = this.#cards[cardIndex];
-        if (c && obj) {
-            if (obj === c.plane || obj === c.mediaPlane || obj === c.label || obj === c.sub ||
-                obj === c.descBg || obj === c.descSprite)
-                return true;
-            if (c.jamosDock && (obj === c.jamosDock || c.jamosDock.children?.includes(obj)))
-                return true;
-            if (c.dockIcon && obj === c.dockIcon)
-                return true;
-            if (c.iconSprites) {
-                for (const spr of c.iconSprites) {
-                    if (obj === spr)
-                        return true;
-                }
-            }
-        }
-        return false;
-    }
-    // -------------------------------------------------------------------------
-    // Accessibility: manual hover projection (folder screen regions)
-    // -------------------------------------------------------------------------
-    _a11yLastIdBySlot = Object.create(null);
-    _a11yLastContextBySlot = Object.create(null);
-    _a11yTmpW0 = new THREE.Vector3();
-    _a11yTmpW1 = new THREE.Vector3();
-    _a11yTmpW2 = new THREE.Vector3();
-    _a11yTmpW3 = new THREE.Vector3();
-    _a11yTmpNdc = new THREE.Vector3();
-    _a11yProbeUv0 = new THREE.Vector2(0.50, 0.45);
-    _a11yProbeUv1 = new THREE.Vector2(0.50, 0.35);
-    _a11yProbeUv2 = new THREE.Vector2(0.50, 0.55);
-    _a11yProbeUv3 = new THREE.Vector2(0.60, 0.45);
-    _a11yProbeUv4 = new THREE.Vector2(0.40, 0.45);
-    _a11yWasTitleHit = false;
-    _a11yHoveredCardIndex = -1;
-    _a11yCardSessionToken = 0;
-    // Folder auto-read gating for A11Y (per-card open transition tracking)
-    _a11yFolderWasOpen = Object.create(null);
-    _a11yForceFolderAutoSpeakCardIndex = -1;
-    _a11yForceFolderAutoSpeakAtMs = 0;
-    // Tight title-highlight sizing: compute UV-rect for the *text* inside the label canvas/plane.
-    _a11yTextMeasureCanvas = null;
-    _a11yTextMeasureCtx = null;
-    _a11yTitleUvCache = new Map();
-    // ------------------------------------------------------------------------
-    // Projects "More" Subdirectory routing (event-driven)
-    // ------------------------------------------------------------------------
-    _projectsRootSnapshot = null;
-    _projectsSubdirKey = null;
-    _projectsSubdirActive = false;
-    _onEnterProjectsSubdir = (ev) => {
-        const key = this.#normalizeSubdirKey(String(ev?.detail?.key ?? ""));
-        if (!key)
-            return;
-        this.enterProjectsSubdirectory(key);
-    };
-    _onExitProjectsSubdir = (_ev) => {
-        this.exitProjectsSubdirectory();
-    };
-    constructor(items, options = {}) {
-        this._rawSourceItems = items;
-        this.#items = this.#processItems(items);
-        this.#opts = { ...DEFAULTS, ...options };
-        this._zenithGlassMode = this.#normalizeZenithGlassMode(this.#opts.zenithGlassMode);
-        this.#syncZenithGlassModeLifecycle();
-        this.gridCols = this._authoredGridCols = this.#opts.gridCols;
-        this.gridGapX = this.#opts.gridGapX;
-        this.gridGapY = this.#opts.gridGapY;
-        this.gridScale = this.#opts.gridScale;
-        this.gridZStep = this.#opts.gridZStep;
-        this.gridYOffset = this.#opts.gridOffsetY;
-        this.object3d.name = "CardRail";
-        this.#build();
-        this.setLayout("rail");
-        this.setIndex(0);
-        const generation = this.#contentGeneration;
-        setTimeout(() => this.#contentGeneration === generation && this.forceSpotlightUpdate(), 250);
-        // Global routing hooks for the "More" Projects directory.
-        // The Autonomous Agent emits these so CardRail can swap the active Projects list.
-        try {
-            window.addEventListener("jamos:enter-projects-subdir", this._onEnterProjectsSubdir, { passive: true });
-        }
-        catch { }
-        try {
-            window.addEventListener("jamos:exit-projects-subdir", this._onExitProjectsSubdir, { passive: true });
-        }
-        catch { }
-    }
-    #processItems(rawItems) {
-        return rawItems.filter(it => !it.hidden).map(it => {
-            const normalize = (s) => normalizeDisplayText(s);
-            const strip = (s) => normalize(s)
-                .replace(/playable demos\s*&\s*videos/ig, "")
-                .replace(/playable demos and videos/ig, "")
-                .replace(/\s{2,}/g, " ")
-                .trim();
-            if (/projects/i.test(normalize(it.label)) && (it.sub || it.desc)) {
-                return {
-                    ...it,
-                    label: normalize(it.label),
-                    sub: strip(it.sub),
-                    desc: strip(it.desc),
-                };
-            }
-            return {
-                ...it,
-                label: normalize(it.label),
-                sub: normalize(it.sub),
-                desc: normalize(it.desc),
-            };
-        });
-    }
-    get length() { return this.#cards.length; }
-    getItem(i) { return this.#items[i]; }
-    getFocusedIndex() {
-        if (this.layout === "grid") {
-            const maxIdx = Math.max(0, this.#cards.length - 1);
-            const cols = Math.max(1, this.gridCols || 1);
-            const focusIdx = Number.isFinite(this._gridCenterIndex)
-                ? Math.round(this._gridCenterIndex)
-                : (Math.round(this._gridFocusRow) * cols) + Math.round(this._gridFocusCol);
-            return THREE.MathUtils.clamp(focusIdx, 0, maxIdx);
-        }
-        return Math.round(this.index);
-    }
-    setFocusedIndex(index) {
-        this.selectByIndex(index);
-    }
-    setXRHover(hit) {
-        const idx = typeof hit?.cardIndex === 'number' ? Math.round(hit.cardIndex) : -1;
-        this._xrHoverIndex = idx;
-        if (idx >= 0 && this.layout === 'grid') {
-            this._gridCenterIndex = idx;
-        }
-    }
-    clearXRHover() {
-        this._xrHoverIndex = -1;
-    }
-    getZenithGlassMode() {
-        return this._zenithGlassMode;
-    }
-    setZenithGlassMode(mode) {
-        const nextMode = this.#normalizeZenithGlassMode(mode);
-        if (nextMode === this._zenithGlassMode)
-            return;
-        this._zenithGlassMode = nextMode;
-        this.#opts.zenithGlassMode = nextMode;
-        this.#syncZenithGlassModeLifecycle();
-        this.#build();
-        this.#contentGeneration += 1;
-        this.onPresentationContentChange?.(this.layout, this.getFocusedIndex());
-    }
-    #normalizeZenithGlassMode(mode) {
-        switch (String(mode ?? "").trim()) {
-            case "off":
-                return "off";
-            case "blurGlassCard":
-            case "unityBlurredGlass":
-            case "cssWrapperGlass":
-                return "cssWrapperGlass";
-            default:
-                return "cssWrapperGlass";
-        }
-    }
-    #isZenithCssWrapperMode() {
-        return this._runtimeMode === "web" && this._zenithGlassMode === "cssWrapperGlass";
-    }
-    #syncZenithGlassModeLifecycle() {
-        if (!this.#isZenithCssWrapperMode()) {
-            this.#disposeZenithCssGlass();
-            return;
-        }
-        this.#ensureZenithCssGlass();
-    }
-    #ensureZenithCssGlass() {
-        if (!this.#isZenithCssWrapperMode())
-            return null;
-        if (this._zenithCssGlass)
-            return this._zenithCssGlass;
-        this._zenithCssGlass = new CardRailGlassWrapper({
-            blurPx: Number(this.#opts.zenithCssWrapperBlurPx ?? 30),
-            borderRadiusPx: Number(this.#opts.zenithCssWrapperBorderRadiusPx ?? 30),
-            cornerRadiusScale: Number(this.#opts.zenithCssWrapperCornerScale ?? 1.08),
-            cornerRadiusBoostPx: Number(this.#opts.zenithCssWrapperCornerBoostPx ?? 2),
-            zIndex: Number(this.#opts.zenithCssWrapperZIndex ?? 12),
-        });
-        return this._zenithCssGlass;
-    }
-    #disposeZenithCssGlass() {
-        if (!this._zenithCssGlass)
-            return;
-        this._zenithCssGlass.dispose();
-        this._zenithCssGlass = null;
-    }
-    setPersistentA11yGlassWrapperEnabled(enabled) {
-        const next = !!enabled;
-        if (this._persistentA11yGlassWrapperEnabled === next) {
-            if (!next && !this._zenithExpandedTarget) {
-                try {
-                    this._zenithCssGlass?.hide(true);
-                }
-                catch { }
-            }
-            return;
-        }
-        this._persistentA11yGlassWrapperEnabled = next;
-        if (!next && !this._zenithExpandedTarget) {
-            try {
-                this._zenithCssGlass?.hide(true);
-            }
-            catch { }
-            return;
-        }
-        this.#syncZenithCssGlassForActiveCard();
-    }
-    isPersistentA11yGlassWrapperEnabled() {
-        return !!this._persistentA11yGlassWrapperEnabled;
-    }
-    setRuntimeMode(mode) {
-        const next = mode === 'xr-vr' || mode === 'xr-ar' || mode === 'xr-browser-web' ? mode : 'web';
-        if (this._runtimeMode === next)
-            return;
-        this._runtimeMode = next;
-        ["xr-vr", "xr-ar"].includes(next) && this.pauseAllVideos();
-        if (next !== "web") { this.setAboutWebPresentationFactor(1); this.setPortraitProfile(null); }
-        next !== "web" && this.setAboutZenithProfile(null);
-        this._cachedTouchLike = null;
-        this._cachedTouchLikeTs = -1;
-        this.#cards.forEach(c => this.#retargetProjectTechIcons(c));
-        if (this._runtimeMode === 'xr-vr' || this._runtimeMode === 'xr-ar') {
-            try {
-                this._zenithCssGlass?.hide(true);
-            }
-            catch { }
-            try {
-                this.#disposeZenithCssGlass();
-            }
-            catch { }
-            try {
-                this.#refreshMediaSurfaces();
-            }
-            catch { }
-            return;
-        }
-        try {
-            this.#syncZenithGlassModeLifecycle();
-        }
-        catch { }
-        try {
-            this.#syncZenithCssGlassForActiveCard();
-        }
-        catch { }
-        try {
-            this.#refreshMediaSurfaces();
-        }
-        catch { }
-    }
-    #refreshMediaSurfaces() {
-        for (const c of this.#cards) {
-            try {
-                const videoEl = c?.videoEl;
-                const videoTex = c?.videoTex;
-                if (videoEl) {
-                    videoEl.playsInline = true;
-                    videoEl.muted = !!videoEl.muted;
-                    if (videoTex) {
-                        videoTex.image = videoEl;
-                        videoTex.needsUpdate = true;
-                    }
-                }
-                const mediaMat = c?.mediaPlane?.material;
-                if (mediaMat?.uniforms?.map?.value) {
-                    mediaMat.uniforms.map.value.needsUpdate = true;
-                    mediaMat.needsUpdate = true;
-                }
-                if (c?.plane?.material) {
-                    c.plane.material.needsUpdate = true;
-                }
-                if (c?.cardTex)
-                    c.cardTex.needsUpdate = true;
-                if (c?.labelTex)
-                    c.labelTex.needsUpdate = true;
-                if (c?.subTex)
-                    c.subTex.needsUpdate = true;
-                if (c?.descTex)
-                    c.descTex.needsUpdate = true;
-            }
-            catch { }
-        }
-    }
-    getRuntimeMode() {
-        return this._runtimeMode;
-    }
-    isXRRuntime() {
-        return this._runtimeMode === 'xr-vr' || this._runtimeMode === 'xr-ar';
-    }
-    #syncZenithCssGlassForActiveCard() {
-        if (!this.#isZenithCssWrapperMode()) {
-            this.#disposeZenithCssGlass();
-            return;
-        }
-        const wrapper = this.#ensureZenithCssGlass();
-        if (!wrapper)
-            return;
-        const persistentA11y = !!this._persistentA11yGlassWrapperEnabled;
-        const activeIndex = this._zenithExpandedTarget
-            ? this.#getZenithActiveIndex()
-            : (persistentA11y ? this.getSpotlightIndex() : -1);
-        if (activeIndex < 0) {
-            wrapper.hide(true);
-            return;
-        }
-        const cam = this._zenithCamera || window.__JAMOS_CAMERA__ || null;
-        if (!cam) {
-            wrapper.hide(true);
-            return;
-        }
-        const fillRect = this.getCardInnerFillPageRect(activeIndex, cam) || this.getCardFramePageRect(activeIndex, cam);
-        if (!fillRect?.rect) {
-            wrapper.hide(true);
-            return;
-        }
-        let glassT = 0;
-        if (persistentA11y) {
-            glassT = this._zenithExpandedTarget ? 0.995 : 0.94;
-        }
-        else {
-            const card = this.#cards[activeIndex];
-            const zenithT = THREE.MathUtils.clamp(Number(card?.group?.userData?.__zenithT || 0), 0, 1);
-            if (zenithT <= 0.003) {
-                wrapper.hide(false);
-                return;
-            }
-            glassT = THREE.MathUtils.smoothstep(Math.pow(zenithT, 0.88), 0, 1);
-        }
-        wrapper.syncToViewportRect({
-            x: fillRect.rect.x,
-            y: fillRect.rect.y,
-            width: fillRect.rect.w,
-            height: fillRect.rect.h,
-            radius: Math.max(0, Number(fillRect.cornerRadiusPx || 0)),
-        }, glassT);
-    }
-    // -------------------------------------------------------------------------
-    // Grid focus: keep culling + lazy loading aligned with the active scroll row
-    // (main.ts drives scrollState.targetRow; we just mirror it here).
-    // -------------------------------------------------------------------------
-    setGridFocusIndex(i) {
-        const maxIdx = Math.max(0, this.#cards.length - 1);
-        const idx = THREE.MathUtils.clamp(Math.round(i), 0, maxIdx);
-        this._gridCenterIndex = idx;
-        this._gridFocusRow = Math.floor(idx / Math.max(1, this.gridCols));
-        this._gridFocusCol = idx % Math.max(1, this.gridCols);
-        // Keep internal grid index aligned so any residual grid math never drifts.
-        this._gridIndex = idx;
-        this._gridTargetIndex = idx;
-    }
-    setGridFocusRow(row) {
-        const cols = Math.max(1, this.gridCols);
-        const maxRow = Math.max(0, Math.ceil(this.#cards.length / cols) - 1);
-        const r = THREE.MathUtils.clamp(Math.round(row), 0, maxRow);
-        this._gridFocusRow = r;
-        // Preserve the last known column when possible.
-        const col = THREE.MathUtils.clamp(this._gridFocusCol, 0, cols - 1);
-        const maxIdx = Math.max(0, this.#cards.length - 1);
-        let idx = r * cols + col;
-        if (idx > maxIdx)
-            idx = maxIdx;
-        this._gridCenterIndex = idx;
-        this._gridIndex = idx;
-        this._gridTargetIndex = idx;
-    }
-    // -------------------------------------------------------------------------
-    // Grid stride accessors
-    // main.ts must page rows using the *exact* spacing CardRail uses internally,
-    // otherwise the last partial row (e.g. Projects "More") can end up unreachable.
-    // -------------------------------------------------------------------------
-    getGridStrideX(factor = this.getAboutWebPresentationFactor()) {
-        const o = this.#opts;
-        const sc = this.gridScale * o.scale * factor;
-        const planeWidth = (o.cardWidth * o.frameScaleX) * sc;
-        const legacyStride = planeWidth + 0.12;
-        // Handheld grid: use the visible stroke rather than the transparent glow
-        // padding. Keep a small positive border-to-border gap, preserve the
-        // authored Gap X override, and never widen the original layout.
-        // Quest Browser and immersive XR retain the canonical padded stride.
-        if (this._runtimeMode === "web" && this.#isTouchLikeDevice()) {
-            const { u0, u1 } = this.getCardFrameUvRect();
-            const visibleWidth = planeWidth * Math.abs(u1 - u0);
-            const mobileVisibleGapX = 0.22;
-            return Math.max(this.gridGapX * factor, Math.min(legacyStride, visibleWidth + mobileVisibleGapX * factor));
-        }
-        return Math.max(legacyStride, this.gridGapX * factor);
-    }
-    getGridStrideY() {
-        if (this._portraitProfile) return this._portraitProfile.gridStride;
-        const o = this.#opts;
-        const minStrideY = (o.cardHeight * o.frameScaleY) + 0.55;
-        return Math.max(this.gridGapY, minStrideY);
-    }
-    #positiveMod(v, m) {
-        if (m <= 0)
-            return 0;
-        const r = v % m;
-        return r < 0 ? (r + m) : r;
-    }
-    #wrapIndexValue(v, maxIdx) {
-        const len = maxIdx + 1;
-        if (len <= 0)
-            return 0;
-        return this.#positiveMod(v, len);
-    }
-    #counterPieSignedDelta(cardIndex, centerIndex) {
-        const len = this.#cards.length;
-        if (len <= 1)
-            return 0;
-        let d = cardIndex - centerIndex;
-        const half = len * 0.5;
-        if (d > half)
-            d -= len;
-        else if (d < -half)
-            d += len;
-        return d;
-    }
-    #counterPieFloatDelta(targetValue, currentValue, len) {
-        if (len <= 1)
-            return 0;
-        let d = targetValue - currentValue;
-        const half = len * 0.5;
-        if (d > half)
-            d -= len;
-        else if (d < -half)
-            d += len;
-        return d;
-    }
-    #resolveCounterPiePose(delta) {
-        const mobile = this.#isTouchLikeDevice();
-        const baseScale = this.#opts.scale;
-        const absD = Math.abs(delta);
-        const desktop = {
-            xBias: -1.35,
-            west: { x: -4.95, y: -0.10, z: 0.20, ry: 0.10, scale: 1.08, opacity: 1.00 },
-            nw: { x: -4.05, y: 2.10, z: -0.85, ry: 0.16, scale: 0.93, opacity: 0.90 },
-            north: { x: -0.25, y: 3.45, z: -1.55, ry: 0.00, scale: 0.98, opacity: 0.84 },
-            sw: { x: -3.95, y: -2.55, z: -1.05, ry: 0.18, scale: 0.91, opacity: 0.88 },
-            south: { x: -0.15, y: -4.05, z: -1.75, ry: 0.00, scale: 0.95, opacity: 0.82 },
-            ne: { x: 4.15, y: 2.10, z: -3.60, ry: -0.12, scale: 0.88, opacity: 0.00 },
-            east: { x: 5.10, y: -0.10, z: -3.95, ry: -0.10, scale: 0.86, opacity: 0.00 },
-            se: { x: 4.05, y: -2.55, z: -3.75, ry: -0.12, scale: 0.86, opacity: 0.00 },
-            far: { x: 5.65, y: -0.10, z: -4.60, ry: -0.08, scale: 0.80, opacity: 0.00 },
-        };
-        const portrait = {
-            xBias: -0.80,
-            west: { x: -2.80, y: -0.05, z: 0.10, ry: 0.08, scale: 1.00, opacity: 1.00 },
-            nw: { x: -2.10, y: 1.55, z: -0.75, ry: 0.12, scale: 0.90, opacity: 0.90 },
-            north: { x: 0.10, y: 2.45, z: -1.35, ry: 0.00, scale: 0.95, opacity: 0.84 },
-            sw: { x: -2.00, y: -1.85, z: -0.95, ry: 0.12, scale: 0.88, opacity: 0.88 },
-            south: { x: 0.05, y: -2.90, z: -1.55, ry: 0.00, scale: 0.92, opacity: 0.82 },
-            ne: { x: 2.45, y: 1.55, z: -3.10, ry: -0.10, scale: 0.84, opacity: 0.00 },
-            east: { x: 3.00, y: -0.05, z: -3.45, ry: -0.08, scale: 0.82, opacity: 0.00 },
-            se: { x: 2.35, y: -1.95, z: -3.25, ry: -0.10, scale: 0.82, opacity: 0.00 },
-            far: { x: 3.25, y: -0.05, z: -4.10, ry: -0.06, scale: 0.78, opacity: 0.00 },
-        };
-        const p = mobile ? portrait : desktop;
-        let pose;
-        if (delta === 0)
-            pose = p.west;
-        else if (delta === -1)
-            pose = p.nw;
-        else if (delta === -2)
-            pose = p.north;
-        else if (delta === 1)
-            pose = p.sw;
-        else if (delta === 2)
-            pose = p.south;
-        else if (delta === -3)
-            pose = p.ne;
-        else if (delta === 3)
-            pose = p.se;
-        else
-            pose = p.far;
-        const extra = Math.max(0, absD - 3);
-        const signed = delta < 0 ? -1 : 1;
-        return {
-            x: p.xBias + pose.x + (extra > 0 ? (0.18 * extra) : 0),
-            y: pose.y,
-            z: pose.z - (extra * 0.55),
-            ry: pose.ry * signed,
-            scale: baseScale * Math.max(0.62, pose.scale - (extra * 0.03)),
-            opacity: extra > 0 ? 0.0 : pose.opacity,
-        };
-    }
-    setIndex(i) {
-        const maxIdx = Math.max(0, this.#cards.length - 1);
-        const newTarget = (this.layout === "counterpie")
-            ? this.#wrapIndexValue(i, maxIdx)
-            : THREE.MathUtils.clamp(i, 0, maxIdx);
-        if (newTarget !== this.targetIndex) {
-            for (const c of this.#cards) {
-                if (c.docFolder && c.docFolder.isOpen && !c.docFolder.isClosing) {
-                    // Use safe close to prevent freeze
-                    try {
-                        c.docFolder.close(true);
-                    }
-                    catch { }
-                }
-            }
-        }
-        this.targetIndex = newTarget;
-    }
-    next(step = 1) { this.setIndex(this.targetIndex + step); }
-    prev(step = 1) { this.setIndex(this.targetIndex - step); }
-    selectByIndex(index) {
-        const self = this;
-        self.selectCard?.(index);
-        self.setIndex?.(index);
-        this.index = index;
-    }
-    getCardSummary(index) {
-        const safeIndex = Math.max(0, Math.min(this.#items.length - 1, Math.round(index)));
-        const item = this.#items[safeIndex];
-        if (!item)
-            return null;
-        return {
-            label: String(item.label ?? '').trim(),
-            sub: item.sub ? String(item.sub).trim() : undefined,
-            desc: item.desc ? String(item.desc).trim() : undefined,
-            section: item.section ? String(item.section).trim() : undefined,
-        };
-    }
-    beginDrag() {
-        this.dragging = true;
-        if (this.layout === "grid") {
-            this._gridDragVelocity = 0;
-            this._gridDragAccum = 0;
-        }
-        else {
-            this.dragVelocity = 0;
-            this.dragAccum = 0;
-        }
-    }
-    // PASS69.126 â€” typed motion statement for the XR rail-work predicate:
-    // the rail has active motion while a drag is engaged, momentum is pending,
-    // or the animated index has not settled at its committed target. This is a
-    // read-only work declaration; it performs no stepping and no layout.
-    hasActiveRailMotion() {
-        if (this.dragging)
-            return true;
-        if (this.layout === "grid") {
-            if (Math.abs(this._gridDragVelocity) > 0.0004 || Math.abs(this._gridDragAccum) > 0.0004)
-                return true;
-            return Math.abs(this._gridIndex - this._gridTargetIndex) > 0.0007;
-        }
-        if (Math.abs(this.dragVelocity) > 0.0004 || Math.abs(this.dragAccum) > 0.0004)
-            return true;
-        return Math.abs(this.index - this.targetIndex) > 0.0007;
-    }
-    setDragOffset(dx) {
-        const k = (this.layout === "grid") ? 0.6 : 1.0;
-        if (this.layout === "grid") {
-            this._gridDragAccum += dx * k;
-            this._gridIndex += dx * k;
-        }
-        else {
-            this.dragAccum += dx * k;
-            this.index += dx * k;
-        }
-    }
-    // The exclusive Projects gesture commits one bounded target. No accumulated
-    // displacement is reinterpreted as velocity by either existing inertia path.
-    setHandheldDragOffset(offset) {
-        this.index = THREE.MathUtils.clamp(this.index + offset, 0, Math.max(0, this.#cards.length - 1));
-    }
-    endHandheldDrag(target) {
-        this.dragging = false;
-        this.dragAccum = 0;
-        this.dragVelocity = 0;
-        this.setIndex(THREE.MathUtils.clamp(Math.round(target), 0, Math.max(0, this.#cards.length - 1)));
-    }
-    getContentGeneration() { return this.#contentGeneration; }
-    endDrag() {
-        if (!this.dragging)
-            return;
-        this.dragging = false;
-        if (this.layout === "grid") {
-            this._gridDragVelocity = this._gridDragAccum * 2.2;
-            this._gridDragAccum = 0;
-            const maxIdx = Math.max(0, this.#cards.length - 1);
-            this._gridTargetIndex = THREE.MathUtils.clamp(Math.round(this._gridIndex), 0, maxIdx);
-        }
-        else {
-            this.dragVelocity = this.dragAccum * 2.2;
-            this.dragAccum = 0;
-            this.setIndex(Math.round(this.index));
-        }
-    }
-    #contentGeneration = 0;
-    onPresentationContentChange = null;
+NÂˆÛÛœİ^H™]È‘QKØ[˜\Õ^\™JÊNÂˆ^›Z[‘š[\ˆH‘QK“[™X\‘š[\Âˆ^›XYÑš[\ˆH‘QK“[™X\‘š[\Âˆ^™Ù[™\˜]SZ\X\ÈH˜[ÙNÂˆ^›™YYÕ\]HHYNÂˆÓSÔ‘WÑÓÕ×ÕVĞĞPÒK^H^Âˆ™]\›ˆ^ÂŸB™[˜İ[ÛˆØY^\™PØXÚY
+\›
+HÂˆYˆ
+VT‘WĞĞPÒKš\Ê\›
+JBˆ™]\›ˆVT‘WĞĞPÒK™Ù]
+\›
+NÂˆÛÛœİ^H™]È‘QK•^\™SØY\Š
+K›ØY
+\›[™Yš[™Y[™Yš[™Y
 
-    resetProjectsSubdirectory() {
-        this._projectsSubdirActive = false;
-        this._projectsSubdirKey = null;
-        this._projectsRootSnapshot = null;
-    }
+HOˆÈHÂˆÛÛœÛÛKØ\›Š–ĞØ\™˜Z[H^\™HØY˜Z[Yˆ‹\›
+NÂˆBˆØ]ÚÈHJNÂˆ^˜ÛÛÜ”ÜXÙHH‘QK”Ô‘ĞÛÛÜ”ÜXÙHÏÈ‘QKœÔ‘Ğ‘[˜ÛÙ[™ÎÂˆ^˜[š\Ûİ›ÜHHÂˆVT‘WĞĞPÒKœÙ]
+\›^
+NÂˆ™]\›ˆ^ÂŸB‹ËÈÜ™YÚ[Ûˆ›Ú™XİÈ›ŞHY˜][È
+ÈT“›Ü›X[^˜][Û‚˜ÛÛœİQUSÔ“Ò‘PÕ×Ô“ÖWÕ’QS×ÕT“H‹İšY[ÜËÚ˜[[Ü×Ü›ŞWÜ›Ú™XİİšY[Ë›\Â‹ÊŠ‚ˆ
+ˆ›Ü›X[^™\ÈHT“Z\Úİš[™Î‚ˆ
+ˆH[\KİÚ]\ÜXÙHOˆ˜[˜XÚÂˆ
+ˆH›Ù™ˆ‹È››Û™H‹È™\ØX›J
+HˆOˆˆˆ
+^XÚ]H\ØX›JBˆ
+ˆHš
+ÊN‹ËË‹‹ˆˆOˆ\ËZ\Âˆ
+ˆH‹Ü]Ë‹‹ˆˆOˆ\ËZ\Âˆ
+ˆHœ]Ë‹‹ˆˆOˆ‹Ü]Ë‹‹ˆ‚ˆ
+‹Â˜ÛÛœİÕT“Ô“Õ×Ô‘HH×šÏÎ—×ËÚNÂ™[˜İ[Ûˆ›Ü›X[^™U\›Ü‘˜[˜XÚÊ[œ]˜[˜XÚÊHÂˆÛÛœİÈHİš[™Ê[œ]ÏÈˆŠKš[J
+NÂˆYˆ
+\ÊBˆ™]\›ˆ˜[˜XÚÎÂˆÛÛœİİÈHËÓİÙ\Ø\ÙJ
+NÂˆYˆ
+İÈOOH››Û™HˆİÈOOH›Ù™ˆˆİÈOOH™\ØX›HˆİÈOOH™\ØX›YŠBˆ™]\›ˆˆÂˆYˆ
+ÕT“Ô“Õ×Ô‘K\İ
+ÊJBˆ™]\›ˆÎÂˆYˆ
+Ëœİ\ÕÚ]
+‹ÈŠJBˆ™]\›ˆÎÂˆ™]\›ˆ‹Èˆ
+ÈËœ™\XÙJ×—ÊËËˆŠNÂŸB˜ÛÛœİT“ÑVTÕ×ĞĞPÒHH™]ÈX\
 
-    transitionTo(newItems, mode = "rail", initialFocus = 0) {
-        try {
-            if (window.__JAMOS_BROWSER_ROUTE_PRESENTATION_QUARANTINED__ === true) {
-                window.__JAMOS_PASS68_2_LAST_BLOCKED_CARDRAIL_TRANSITION__ = {
-                    at: performance.now(),
-                    mode,
-                    itemCount: Array.isArray(newItems) ? newItems.length : 0,
-                    firstLabel: Array.isArray(newItems) && newItems[0] ? String(newItems[0].label ?? '') : '',
-                };
-                return;
-            }
-        }
-        catch { }
-        this.dragging = false;
-        this.dragVelocity = 0;
-        this.dragAccum = 0;
-        this._rawSourceItems = newItems;
-        this.#items = this.#processItems(newItems);
-        this.layout = mode;
-        this.#build();
-        this.index = 0;
-        this.targetIndex = 0;
-        this._gridIndex = 0;
-        this._gridTargetIndex = 0;
-        this._gridDragVelocity = 0;
-        this._gridDragAccum = 0;
-        this._railSnapshot = null;
-        this._railCenterIndex = 0;
-        this._gridCenterIndex = 0;
-        this._gridFocusRow = 0;
-        this._gridFocusCol = 0;
-        this._lastSpotlightIndex = -1;
-        this.transitionTime = 0;
-        if (this.#cards && this.#cards.length > 0) {
-            for (const c of this.#cards) {
-                c.group.position.set(0, 0, 0);
-                c.group.rotation.set(0, 0, 0);
-                c.group.scale.setScalar(0.1);
-                if (c.plane.material instanceof THREE.MeshBasicMaterial)
-                    c.plane.material.opacity = 0;
-            }
-        }
-        ({
-            grid: () => this.setGridFocusIndex(initialFocus),
-            rail: () => this.setIndex(initialFocus),
-        })[mode]?.();
-        const generation = ++this.#contentGeneration;
-        setTimeout(() => this.#contentGeneration === generation && this.forceSpotlightUpdate(), 250);
-        this.onPresentationContentChange?.(mode, initialFocus);
-    }
-    revealItemByLabel(label) {
-        const matchIndex = this._rawSourceItems.findIndex(it => it.label === label);
-        if (matchIndex === -1)
-            return;
-        this._rawSourceItems[matchIndex].hidden = false;
-        this.transitionTo(this._rawSourceItems, this.layout);
-        const newIndex = this.#items.findIndex(it => it.label === label);
-        if (newIndex !== -1)
-            this.setIndex(newIndex);
-    }
-    hideItemByLabel(label) {
-        const matchIndex = this._rawSourceItems.findIndex(it => it.label === label);
-        if (matchIndex === -1)
-            return;
-        this._rawSourceItems[matchIndex].hidden = true;
-        this.transitionTo(this._rawSourceItems, this.layout);
-    }
-    forceSpotlightUpdate() { this._lastSpotlightIndex = -1; }
-    setLayout(mode) {
-        if (mode === this.layout)
-            return;
-        const prev = this.layout;
-        const hadZenithExpanded = this._zenithExpandedTarget;
-        const prevZenithActiveIndex = hadZenithExpanded ? this.#getZenithActiveIndex() : -1;
-        // Snapshot rail state before entering grid so we can restore it exactly.
-        if ((prev === "rail" || prev === "counterpie") && mode === "grid") {
-            this._railSnapshot = { index: this.index, targetIndex: this.targetIndex };
-            // Grid gets its own scroll index so grid scrolling never pollutes rail position.
-            this._gridIndex = this.index;
-            this._gridTargetIndex = Math.round(this._gridIndex);
-            this._gridDragVelocity = 0;
-            this._gridDragAccum = 0;
-            // Seed grid spotlight center from the current rail center.
-            // This ensures the first grid frame has a stable spotlight reference
-            // and prevents any rail-derived pose offsets from persisting.
-            const maxIdx = Math.max(0, this.#cards.length - 1);
-            this._gridCenterIndex = THREE.MathUtils.clamp(Math.round(this._gridIndex), 0, maxIdx);
-            this._gridFocusRow = Math.floor(this._gridCenterIndex / Math.max(1, this.gridCols));
-            this._gridFocusCol = this._gridCenterIndex % Math.max(1, this.gridCols);
-            // Stop rail inertial motion so nothing drifts in the background.
-            this.dragging = false;
-            this.dragVelocity = 0;
-            this.dragAccum = 0;
-        }
-        // Restore rail/counterpie state when leaving grid.
-        if (prev === "grid" && (mode === "rail" || mode === "counterpie")) {
-            const maxIdx = Math.max(0, this.#cards.length - 1);
-            if (mode === "rail") {
-                if (this._railSnapshot) {
-                    this.index = this._railSnapshot.index;
-                    this.targetIndex = this._railSnapshot.targetIndex;
-                }
-            }
-            else {
-                const seed = THREE.MathUtils.clamp(this._gridCenterIndex, 0, maxIdx);
-                this.index = seed;
-                this.targetIndex = seed;
-            }
-            this.dragging = false;
-            this.dragVelocity = 0;
-            this.dragAccum = 0;
-            // Force the spotlight to refresh immediately on the next update tick.
-            this._lastSpotlightIndex = -1;
-            // Seed rail center from the restored non-grid index (no grid carry-over).
-            this._railCenterIndex = THREE.MathUtils.clamp(Math.round(this.index), 0, maxIdx);
-        }
-        this.layout = mode;
-        if (hadZenithExpanded) {
-            const maxIdx = Math.max(0, this.#cards.length - 1);
-            if (mode === "grid") {
-                // Grid maximize/minimize is explicit-card owned.
-                // Pin the currently expanded card so grid hover/scroll spotlight changes
-                // do not steal ownership from the clicked card.
-                this._zenithExpandedIndex = THREE.MathUtils.clamp(prevZenithActiveIndex, 0, maxIdx);
-            }
-            else {
-                // Rail maximize/minimize remains spotlight-owned.
-                this._zenithExpandedIndex = THREE.MathUtils.clamp(this.getSpotlightIndex(), 0, maxIdx);
-            }
-        }
-    }
-    setGridOptions(cols, gapX, gapY, scale) {
-        this._authoredGridCols = Math.max(1, Math.floor(cols));
-        this.gridCols = this._portraitProfile ? 1 : this._authoredGridCols;
-        this.gridGapX = gapX; this.gridGapY = gapY; this.gridScale = scale;
-    }
-    // #region Portrait-only target geometry. No persisted authored setting changes.
-    setPortraitProfile(profile, route = "") {
-        const focus = this.getFocusedIndex();
-        const next = this._runtimeMode === "web" ? profile : null;
-        const changed = Boolean(this._portraitProfile) !== Boolean(next);
-        this._portraitProfile = next;
-        changed && this.#cards.forEach(c => this.#retargetProjectTechIcons(c));
-        this._portraitRoute = next ? route : "";
-        this.gridCols = next ? 1 : this._authoredGridCols;
-        changed && this.layout === "grid" && this.setGridFocusIndex(focus);
-        return changed;
-    }
-    getPortraitProfile() { return this._portraitProfile; }
-    // Retarget existing damped card transforms from the actual world position.
-    rebasePresentationRootY(rootY) {
-        const delta = this.object3d.position.y - rootY;
-        this.#cards.forEach(card => { card.group.position.y += delta; });
-        this.object3d.position.y = rootY;
-    }
-    // #endregion
-    setGridZStep(v) { this.gridZStep = v; }
-    setGridOffsetY(v) { this.gridYOffset = v; }
-    setSpacing(v) { this.#opts.spacing = v; }
-    setScale(v) { this.#opts.scale = v; }
-    // #region About web presentation â€” affects only normal flat-web card poses
-    setAboutWebPresentationFactor(factor = 1) {
-        this._aboutWebPresentationFactor = Number.isFinite(factor) ? THREE.MathUtils.clamp(factor, 0.12, 1) : 1;
-    }
-    getAboutWebPresentationFactor() {
-        return this._runtimeMode === "web" ? this._aboutWebPresentationFactor : 1;
-    }
-    // #region About Zenith â€” no authored setting mutations
-    setAboutZenithProfile(profile, insets = null, viewport = null) {
-        const next = this._runtimeMode === "web" ? profile : null;
-        (this._aboutZenithProfile !== next || this._aboutZenithInsets !== insets || this._aboutZenithViewport?.key !== viewport?.key) && (this._aboutZenithCache = null);
-        this._aboutZenithViewport = next === null ? null : viewport;
-        this._aboutZenithInsets = insets;
-        this._aboutZenithProfile = next;
-        next === null && (this._aboutZenithMaskIndex = -1);
-    }
-    getAboutZenithDevice() {
-        return this._aboutZenithProfile?.split("-")[0] ?? null;
-    }
-    getAboutZenithResizeCap() {
-        return this._aboutZenithCache ? 1 / this._aboutZenithCache.fraction : 1.24;
-    }
-    #computeAboutZenithTarget(i, base, cam) {
-        const plane = this.#cards[i]?.plane;
-        const dimensions = plane?.geometry?.parameters;
-        const uv = this.getCardFrameUvRect();
-        const width = this._aboutZenithViewport?.width ?? window.innerWidth;
-        const height = this._aboutZenithViewport?.height ?? window.innerHeight;
-        const zLift = .035;
-        const z = base.z + zLift;
-        this.object3d.updateWorldMatrix(true, false);
-        cam.updateMatrixWorld(true);
-        const matrix = this._aboutZenithMatrix.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)
-            .multiply(this.object3d.matrixWorld);
-        const key = [this._aboutZenithProfile, this.layout, width, height, z,
-            dimensions.width, dimensions.height, uv.u0, uv.v0, uv.u1, uv.v1].join("|");
-        const previous = this._aboutZenithCache;
-        const cached = previous?.key === key && previous.matrix.equals(matrix)
-            ? previous : this.#solveAboutZenithProjection(matrix, key, dimensions, uv, z, width, height);
-        this._aboutZenithCache = cached;
-        this._aboutZenithMaskIndex = i;
-        const authoredScale = Math.max(.0001, base.scale);
-        const defaultScale = cached.maximum * cached.fraction;
-        this._zenithDefaultScaleMul = defaultScale / authoredScale;
-        const custom = this.layout === "rail" ? this._zenithCustomScaleMul : 1;
-        const scale = resolveAboutZenithScale(cached.maximum, cached.fraction, custom);
-        return { pos: cached.pos, scaleMul: scale / authoredScale, zLift };
-    }
-    #solveAboutZenithProjection(matrix, key, dimensions, uv, z, width, height) {
-        const bounds = resolveAboutZenithBounds({
-            profile: this._aboutZenithProfile, layout: this.layout, width, height, insets: this._aboutZenithInsets ?? {},
-        });
-        const inverse = this._aboutZenithInverse.copy(matrix).invert();
-        const nx = bounds.cx * 2 / width - 1, ny = 1 - bounds.cy * 2 / height;
-        const near = this._aboutZenithNear.set(nx, ny, -1).applyMatrix4(inverse);
-        const far = this._aboutZenithFar.set(nx, ny, 1).applyMatrix4(inverse);
-        const t = (z - near.z) / (far.z - near.z);
-        const x = near.x + (far.x - near.x) * t;
-        const y = near.y + (far.y - near.y) * t;
-        const center = new THREE.Vector4(x, y, z, 1).applyMatrix4(matrix);
-        const directions = [uv.u0, uv.u1].flatMap(u => [uv.v0, uv.v1].map(v =>
-            new THREE.Vector4((u - .5) * dimensions.width, (v - .5) * dimensions.height, 0, 0)
-                .applyMatrix4(matrix)));
-        const maximum = fitAboutZenithScale({ center, directions, bounds });
-        return { key, matrix: matrix.clone(), pos: new THREE.Vector3(x, y, z), maximum, fraction: bounds.fraction };
-    }
-    // Actual rendered rounded outline, not the target pose or the padded texture.
-    // The caller uses it only while an existing Zenith transition owns the card.
-    getAboutZenithPoseStamp(camera) {
-        const group = this.#cards[this._aboutZenithMaskIndex]?.group;
-        const snap = n => Math.round(n * 10000);
-        return group?.visible ? [
-            this._aboutZenithMaskIndex, ...group.position.toArray(), group.rotation.y, group.scale.x,
-            ...this.object3d.position.toArray(), ...this.object3d.quaternion.toArray(),
-            ...camera.position.toArray(), ...camera.quaternion.toArray(), camera.aspect,
-            this.#opts.cardWidth, this.#opts.cardHeight, this.#opts.frameScaleX, this.#opts.frameScaleY,
-            this.#opts.cornerRadius, this.#opts.cardGlow, this.#opts.glowGain,
-            Number(this.#opts.roundedCorners), camera.fov, camera.zoom,
-        ].map(snap).join("|") : "";
-    }
-    getAboutZenithTimelineContour(camera, canvas, targetRect, scaleX, scaleY) {
-        const index = this._aboutZenithMaskIndex;
-        const plane = this.#cards[index]?.plane;
-        return this._aboutZenithProfile && plane?.parent?.visible
-            ? this.#projectAboutZenithContour(plane, camera, canvas, targetRect, scaleX, scaleY)
-            : null;
-    }
-    #projectAboutZenithContour(plane, camera, canvas, targetRect, scaleX, scaleY) {
-        const { uvRect: uv, cornerRel } = this._a11yCardFrameUvAndCornerRel();
-        const { width, height } = plane.geometry.parameters;
-        const key = [width, height, uv.u0, uv.v0, uv.u1, uv.v1, cornerRel].join("|");
-        const previous = this._aboutZenithContourCache;
-        const cache = previous?.key === key ? previous : {
-            key, points: roundedAboutFrameContour({ width, height, uv, cornerRel }), output: []
-        };
-        this._aboutZenithContourCache = cache;
-        plane.updateWorldMatrix(true, false);
-        camera.updateMatrixWorld(true);
-        const projected = this._aboutZenithProjected;
-        cache.points.forEach((point, index) => {
-            projected.set(point.x, point.y, 0).applyMatrix4(plane.matrixWorld).project(camera);
-            const local = cache.output[index] ?? (cache.output[index] = { x: 0, y: 0 });
-            local.x = (canvas.left + (projected.x + 1) * canvas.width * .5 - targetRect.left) / scaleX;
-            local.y = (canvas.top + (1 - projected.y) * canvas.height * .5 - targetRect.top) / scaleY;
-        });
-        return cache.output;
-    }
-    getAboutZenithPresentationState() {
-        return this._aboutZenithProfile === null ? "browsing"
-            : this.isZenithExpanded() ? "presenting"
-            : this._aboutZenithMaskIndex >= 0 ? "collapsing" : "browsing";
-    }
-    // #endregion
-    getAuthoredCardScale() { return this.#opts.scale; }
-    // #endregion
-    setCornersRounded(on) { this.#opts.roundedCorners = on; this.#refreshPanels(); }
-    setCornerRadius(v) { this.#opts.cornerRadius = v; this.#refreshPanels(); }
-    setTextGlow(v) { this.#opts.textGlow = v; this.#refreshText(); }
-    setGlowGain(v) { this.#opts.glowGain = v; this.#refreshPanels(); this.#refreshText(); }
-    setCardColor(hex) { this.#opts.cardColor = hex; this.#refreshPanels(); }
-    setFrameColor(hex) { this.#opts.frameColor = hex; this.#refreshPanels(); }
-    setFrameStrokeEnabled(on) { this.#opts.frameStrokeEnabled = !!on; this.#refreshPanels(); }
-    setGlowColor(hex) { this.#opts.glowColor = hex; this.#refreshPanels(); this.#refreshText(); }
-    setTextColor(hex) { this.#opts.textColor = hex; this.#refreshText(); }
-    setSubTextColor(hex) { this.#opts.subTextColor = hex; this.#refreshText(); }
-    setBorderWidth(v) { this.#opts.borderWidth = clamp01(v); this.#refreshPanels(); }
-    setCardGlow(v) { this.#opts.cardGlow = clamp01(v); this.#refreshPanels(); }
-    setFillAlpha(v) { this.#opts.fillAlpha = clamp01(v); this.#refreshPanels(); }
-    setDepthStep(v) { this.#opts.depthStep = Math.max(0, v); }
-    setDepthPow(v) { this.#opts.depthPow = Math.max(0.1, v); }
-    setYStep(v) { this.#opts.yStep = v; }
-    setTiltDeg(v) { this.#opts.tiltDeg = v; }
-    setScaleDrop(v) { this.#opts.scaleDrop = clamp01(v); }
-    setScalePow(v) { this.#opts.scalePow = Math.max(0.1, v); }
-    setAlphaFalloff(v) { this.#opts.alphaFalloff = clamp01(v); }
-    setOccludeBack(v) { this.#opts.occludeBack = v; }
-    getCardWorldPosition(index, target) { if (this.#cards[index])
-        this.#cards[index].group.getWorldPosition(target); }
-    setVideoVisible(index, visible) { const c = this.#cards[index]; if (c && c.mediaPlane)
-        c.mediaPlane.visible = visible; }
-    isProjectVideoControlsEligible(index) {
-        const safeIndex = Math.max(0, Math.round(index));
-        return isProjectMediaCard(this.#items[safeIndex]);
-    }
-    getVideoWorldTransform(index) {
-        if (!this.isProjectVideoControlsEligible(index))
-            return null;
-        const c = this.#cards[index];
-        if (!c || !c.mediaPlane || !c.mediaPlane.material.uniforms.map.value)
-            return null;
-        c.group.updateMatrixWorld(true);
-        c.mediaPlane.updateMatrixWorld(true);
-        const position = new THREE.Vector3();
-        const quaternion = new THREE.Quaternion();
-        const scale = new THREE.Vector3();
-        c.mediaPlane.matrixWorld.decompose(position, quaternion, scale);
-        const geo = c.mediaPlane.geometry;
-        return { position, quaternion, scale, width: geo.parameters.width, height: geo.parameters.height, texture: c.mediaPlane.material.uniforms.map.value, videoEl: c.videoEl, borderRadius: this.#opts.videoCornerRadius };
-    }
-    pickCardPanel(raycaster, opts) {
-        const allowGridZenithHoverHandoff = !!opts?.ignoreZenithOwnershipLock && this.layout === "grid" && this.#shouldZenithFollowSpotlight();
-        const zenithLocked = !allowGridZenithHoverHandoff && this.#isZenithInteractionLockedToCard();
-        const zenithCardIdx = zenithLocked ? this.#getZenithInteractionCardIndex() : -1;
-        if (this._inputLocked && !zenithLocked)
-            return null;
-        if (!this._cardPanelHitObjects.length)
-            return null;
-        const hits = raycaster.intersectObjects(this._cardPanelHitObjects, false);
-        if (!hits.length)
-            return null;
-        const hit = zenithLocked ? this.#getFirstOwnedHit(hits, zenithCardIdx) : hits[0];
-        if (!hit)
-            return null;
-        let obj = hit.object;
-        while (obj) {
-            const ci = obj?.userData?._cardIndex;
-            if (typeof ci === "number" && Number.isFinite(ci))
-                return ci;
-            if (obj === this.object3d)
-                break;
-            obj = obj.parent;
-        }
-        return null;
-    }
-    pick(raycaster, opts) {
-        const allowGridZenithHoverHandoff = !!opts?.ignoreZenithOwnershipLock && this.layout === "grid" && this.#shouldZenithFollowSpotlight();
-        // When zenith is active, bypass inputLocked but normally filter to the active card.
-        // Grid hover-handoff can opt out so spotlight ownership can move to the hovered card.
-        const zenithLocked = !allowGridZenithHoverHandoff && this.#isZenithInteractionLockedToCard();
-        const zenithCardIdx = zenithLocked ? this.#getZenithInteractionCardIndex() : -1;
-        if (this._inputLocked && !zenithLocked)
-            return null;
-        if (!this._hitObjects.length)
-            return null;
-        const hits = raycaster.intersectObjects(this._hitObjects, false);
-        if (!hits.length)
-            return null;
-        const hit = zenithLocked ? this.#getFirstOwnedHit(hits, zenithCardIdx) : hits[0];
-        if (!hit)
-            return null;
-        const hitObj = hit.object;
-        const moreKey = hitObj?.userData?._moreMenuKey;
-        if (moreKey) {
-            try {
-                window.dispatchEvent(new CustomEvent("jamos:more-menu-select", { detail: { key: String(moreKey), label: String(hitObj?.userData?._moreMenuLabel ?? moreKey), cardIndex: Number(hitObj?.userData?._cardIndex ?? -1), source: "rail" } }));
-            }
-            catch { }
-            const ci = hitObj?.userData?._cardIndex;
-            return (typeof ci === "number" && Number.isFinite(ci)) ? ci : null;
-        }
-        let obj = hit.object;
-        while (obj) {
-            const ci = obj?.userData?._cardIndex;
-            if (typeof ci === "number" && Number.isFinite(ci))
-                return ci;
-            if (obj === this.object3d)
-                break;
-            obj = obj.parent;
-        }
-        const plane = hit.object;
-        for (let i = 0; i < this.#cards.length; i++) {
-            const c = this.#cards[i];
-            if (c.plane === plane ||
-                c.label === plane ||
-                c.sub === plane ||
-                c.mediaPlane === plane ||
-                c.descBg === plane ||
-                c.descSprite === plane)
-                return i;
-        }
-        return null;
-    }
-    setA11yModeEnabled(enabled) {
-        this._a11yModeEnabled = !!enabled;
-    }
-    // Hover-only hit test for Projects "More" submenu icons (does not dispatch selection).
-    pickMoreMenuHover(raycaster, opts) {
-        const allowGridZenithHoverHandoff = !!opts?.ignoreZenithOwnershipLock && this.layout === "grid" && this.#shouldZenithFollowSpotlight();
-        const zenithLocked = !allowGridZenithHoverHandoff && this.#isZenithInteractionLockedToCard();
-        const zenithCardIdx = zenithLocked ? this.#getZenithInteractionCardIndex() : -1;
-        if (this._inputLocked && !zenithLocked)
-            return null;
-        if (!this._hitObjects.length)
-            return null;
-        const hits = raycaster.intersectObjects(this._hitObjects, false);
-        if (!hits.length)
-            return null;
-        for (let i = 0; i < hits.length; i++) {
-            const obj = hits[i].object;
-            // Zenith filter
-            if (zenithLocked && !this.#isHitOwnedByCard(hits[i].object, zenithCardIdx))
-                continue;
-            const moreKey = obj?.userData?._moreMenuKey;
-            if (!moreKey)
-                continue;
-            return {
-                key: String(moreKey),
-                label: String(obj?.userData?._moreMenuLabel ?? moreKey),
-                cardIndex: Number.isFinite(Number(obj?.userData?._cardIndex)) ? Number(obj.userData._cardIndex) : -1,
-            };
-        }
-        return null;
-    }
-    // Drive hover visuals (glow + typewriter tooltip) for Projects "More" submenu icons.
-    setMoreMenuHover(key, cardIndex) {
-        this._moreMenuHoverKey = key ? String(key) : null;
-        this._moreMenuHoverCardIndex = Number.isFinite(Number(cardIndex)) ? Number(cardIndex) : -1;
-    }
-    // Retrieve the submenu options for a given "More" card (used by the autonomous chooser preview).
-    getMoreMenuOptionsForCard(cardIndex) {
-        const i = Number.isFinite(Number(cardIndex)) ? (Number(cardIndex) | 0) : -1;
-        if (i < 0 || i >= this.#cards.length)
-            return [];
-        const mm = this.#cards[i]?.moreMenu;
-        if (!mm || !Array.isArray(mm.options))
-            return [];
-        return mm.options.map((o) => ({ key: String(o.key), label: String(o.label || o.key), cardIndex: i }));
-    }
-    clearCursorDockHoverState() {
-        this._cursorDockHoverOverDock = false;
-        this._cursorDockHoverOverIcon = false;
-        this._cursorDockHoverKind = 'none';
-        this._cursorDockHoverCardIndex = -1;
-        this._cursorDockHoverHitObject = null;
-    }
-    isDescendantOfCursorDockTarget(obj, target) {
-        if (!obj || !target)
-            return false;
-        let cur = obj;
-        while (cur) {
-            if (cur === target)
-                return true;
-            if (cur === this.object3d)
-                break;
-            cur = cur.parent;
-        }
-        return false;
-    }
-    isCursorDockRaycastVisible(obj) {
-        if (!obj)
-            return false;
-        let cur = obj;
-        while (cur) {
-            if (cur.visible === false)
-                return false;
-            if (cur === this.object3d)
-                break;
-            cur = cur.parent;
-        }
-        return true;
-    }
-    getCursorDockHoverState() {
-        return {
-            overDock: this._cursorDockHoverOverDock,
-            overIcon: this._cursorDockHoverOverIcon,
-            hoverKind: this._cursorDockHoverKind,
-            cardIndex: this._cursorDockHoverCardIndex,
-        };
-    }
-    getCursorDockLensSampleRect(camera) {
-        if (!this._cursorDockHoverOverIcon)
-            return null;
-        const idx = this._cursorDockHoverCardIndex;
-        if (!Number.isFinite(idx) || idx < 0 || idx >= this.#cards.length)
-            return null;
-        const cam = camera || window.__JAMOS_CAMERA__ || null;
-        if (!cam)
-            return null;
-        const c = this.#cards[idx];
-        const dockIcon = c?.dockIcon || null;
-        const dockRoot = c?.jamosDock || null;
-        const docFolder = c?.docFolder || null;
-        const hoverHit = this._cursorDockHoverHitObject || null;
-        let targetObj = (hoverHit && (this.isDescendantOfCursorDockTarget(hoverHit, dockIcon) ||
-            this.isDescendantOfCursorDockTarget(hoverHit, docFolder) ||
-            (hoverHit !== dockRoot && this.isDescendantOfCursorDockTarget(hoverHit, dockRoot))))
-            ? hoverHit
-            : null;
-        if (!targetObj)
-            targetObj = dockIcon || docFolder || dockRoot;
-        if (!targetObj)
-            return null;
-        try {
-            targetObj.updateWorldMatrix?.(true, false);
-        }
-        catch { }
-        try {
-            cam.updateMatrixWorld?.(true);
-        }
-        catch { }
-        const canvasRect = this.a11yGetCanvasRect();
-        let targetRect = this._calcScreenRectFromObject(targetObj, cam, canvasRect);
-        if ((!targetRect || targetRect.w <= 0 || targetRect.h <= 0) && hoverHit && hoverHit !== targetObj) {
-            try {
-                hoverHit.updateWorldMatrix?.(true, false);
-            }
-            catch { }
-            targetRect = this._calcScreenRectFromObject(hoverHit, cam, canvasRect);
-        }
-        if (!targetRect || targetRect.w <= 0 || targetRect.h <= 0)
-            return null;
-        const innerFill = this.getCardInnerFillPageRect(idx, cam)?.rect ?? null;
-        const isPreciseHoverTarget = !!hoverHit && (targetObj === hoverHit ||
-            this.isDescendantOfCursorDockTarget(hoverHit, targetObj));
-        const isFolderHover = !!docFolder && (targetObj === docFolder ||
-            this.isDescendantOfCursorDockTarget(targetObj, docFolder) ||
-            (!!hoverHit && this.isDescendantOfCursorDockTarget(hoverHit, docFolder)));
-        const padMul = isPreciseHoverTarget ? 0.65 : 0.90;
-        const padX = Math.max(8, targetRect.w * padMul);
-        const padY = Math.max(8, targetRect.h * padMul);
-        let x = targetRect.x - padX * 0.5;
-        let y = targetRect.y - padY * 0.5;
-        let w = targetRect.w + padX;
-        let h = targetRect.h + padY;
-        if (innerFill) {
-            const minX = innerFill.x;
-            const minY = innerFill.y;
-            const maxX = innerFill.x + innerFill.w;
-            const maxY = innerFill.y + innerFill.h;
-            const right = Math.min(maxX, x + w);
-            const bottom = Math.min(maxY, y + h);
-            x = Math.max(minX, x);
-            y = Math.max(minY, y);
-            w = Math.max(1, right - x);
-            h = Math.max(1, bottom - y);
-        }
-        const shape = isFolderHover || this._cursorDockHoverKind === 'folder' ? 'rounded-rect' : 'circle';
-        const cornerRadiusPx = shape === 'rounded-rect' ? Math.max(10, Math.min(w, h) * 0.28) : undefined;
-        // â”€â”€ Folder capture context â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-        // For folder hover the display rect is the rounded-rect that
-        // becomes the orange outline + magnifier lens shape.  The
-        // *capture* area must be larger so that the magnifier shader
-        // texture has surrounding card content to zoom into â€” exactly
-        // like the circle icon gets natural padding context.
-        //
-        // Without this the capture region matches the display region,
-        // visibleSpan becomes 1.0 on both axes, and the magnifier just
-        // shows 1:1 content (no zoom / empty corners).
-        let captureX;
-        let captureY;
-        let captureW;
-        let captureH;
-        let captureCornerRadiusPx;
-        if (shape === 'rounded-rect') {
-            // Use the card inner fill as the widest useful capture region,
-            // padded slightly so edges don't get clipped by rounding.
-            const captureSrc = innerFill ?? { x, y, w, h };
-            const capturePad = Math.max(12, Math.max(captureSrc.w, captureSrc.h) * 0.06);
-            captureX = captureSrc.x - capturePad;
-            captureY = captureSrc.y - capturePad;
-            captureW = captureSrc.w + capturePad * 2;
-            captureH = captureSrc.h + capturePad * 2;
-            captureCornerRadiusPx = Math.max(14, Math.min(captureSrc.w, captureSrc.h) * 0.18);
-        }
-        return { x, y, w, h, shape, cornerRadiusPx, captureX, captureY, captureW, captureH, captureCornerRadiusPx };
-    }
-    pickDock(raycaster, opts) {
-        const allowGridZenithHoverHandoff = !!opts?.ignoreZenithOwnershipLock && this.layout === "grid" && this.#shouldZenithFollowSpotlight();
-        const zenithLocked = !allowGridZenithHoverHandoff && this.#isZenithInteractionLockedToCard();
-        const zenithCardIdx = zenithLocked ? this.#getZenithInteractionCardIndex() : -1;
-        if (this._inputLocked && !zenithLocked) {
-            this.clearCursorDockHoverState();
-            this.a11yLeaveIfNeeded();
-            return null;
-        }
-        const dockHitTargets = [];
-        for (let i = 0; i < this.#cards.length; i++) {
-            if (zenithLocked && i !== zenithCardIdx)
-                continue;
-            const c = this.#cards[i];
-            if (!c)
-                continue;
-            if (c.jamosDock && this.isCursorDockRaycastVisible(c.jamosDock)) {
-                dockHitTargets.push(c.jamosDock, ...c.jamosDock.getSemanticIconTargets());
-            }
-            if (c.dockIcon && this.isCursorDockRaycastVisible(c.dockIcon)) {
-                dockHitTargets.push(c.dockIcon);
-            }
-            const allowFolderHoverProxy = !opts?.semantic && !!c.docFolder && !this.isFolderHoverSuppressedAt(i);
-            if (c.docFolder && (this.isCursorDockRaycastVisible(c.docFolder) || allowFolderHoverProxy)) {
-                dockHitTargets.push(c.docFolder);
-            }
-        }
-        if (!dockHitTargets.length) {
-            this.clearCursorDockHoverState();
-            this.a11yLeaveIfNeeded();
-            return null;
-        }
-        const hits = raycaster.intersectObjects(dockHitTargets, true).filter(hit =>
-            (!opts?.semantic || this.isCursorDockRaycastVisible(hit.object)) &&
-            (!hit.object.userData.__jamosDockSideIcon || !hit.uv ||
-                (hit.uv.x - .5) ** 2 + (hit.uv.y - .5) ** 2 <= .25));
-        if (!hits.length) {
-            this.clearCursorDockHoverState();
-            this.a11yLeaveIfNeeded();
-            return null;
-        }
-        const foremost = zenithLocked ? this.#getFirstOwnedHit(hits, zenithCardIdx) : hits[0];
-        const hit = opts?.semantic ? this.#preferVisibleProjectDockIcon(foremost, hits) : foremost;
-        if (!hit) {
-            this.clearCursorDockHoverState();
-            this.a11yLeaveIfNeeded();
-            return null;
-        }
-        let obj = hit.object;
-        let dockMesh = null;
-        let tempObj = hit.object;
-        while (tempObj) {
-            if (tempObj.tick && tempObj.interact) {
-                dockMesh = tempObj;
-                break;
-            }
-            if (tempObj === this.object3d)
-                break;
-            tempObj = tempObj.parent;
-        }
-        if (dockMesh)
-            dockMesh.interact(raycaster);
-        while (obj) {
-            if (typeof obj.userData._cardIndex === "number") {
-                const cardIndex = obj.userData._cardIndex;
-                const c = this.#cards[cardIndex];
-                this._cursorDockHoverOverDock = true;
-                this._cursorDockHoverCardIndex = cardIndex;
-                this._cursorDockHoverHitObject = hit.object;
-                const hitIsFolder = this.isDescendantOfCursorDockTarget(hit.object, c?.docFolder ?? null);
-                const hitIsDockIcon = this.isDescendantOfCursorDockTarget(hit.object, c?.dockIcon ?? null) || hitIsFolder;
-                const iconIndex = hit.object.userData.__jamosDockIconIndex;
-                const hitIsStaticIcon = Number.isInteger(iconIndex);
-                hitIsStaticIcon && c?.jamosDock?.interact(raycaster);
-                const hitIsDockChild = hitIsStaticIcon || !!c?.jamosDock && hit.object !== c.jamosDock && this.isDescendantOfCursorDockTarget(hit.object, c.jamosDock);
-                this._cursorDockHoverOverIcon = hitIsDockIcon || hitIsDockChild;
-                this._cursorDockHoverKind = this._cursorDockHoverOverIcon ? (hitIsFolder ? 'folder' : 'icon') : 'none';
-                switch (opts?.semantic) {
-                    case true: {
-                        const folderHit = hitIsFolder && hit.uv
-                            ? this.a11yFindFolderScreenRefFromObject(hit.object)?.getA11yHitFromUV(hit.uv) : null;
-                        const action = resolveProjectDockAction({iconIndex, sideIcon: hit.object.userData.__jamosDockSideIcon,
-                            folderSurface: hitIsFolder, folderControl: folderHit?.id, standaloneCenter: hitIsDockIcon});
-                        return {kind: "dock", cardIndex, action, iconIndex};
-                    }
-                    default: return cardIndex;
-                }
-            }
-            if (obj === this.object3d)
-                break;
-            obj = obj.parent;
-        }
-        this.clearCursorDockHoverState();
-        return null;
-    }
-    #preferVisibleProjectDockIcon(hit, hits) {
-        switch (hit == null) { case true: return hit; }
-        const owner = hit.object;
-        const card = this.#cards.find(c => c.docFolder && this.isDescendantOfCursorDockTarget(owner, c.docFolder));
-        switch (card == null) { case true: return hit; }
-        const control = hit.uv && this.a11yFindFolderScreenRefFromObject(owner)?.getA11yHitFromUV(hit.uv);
-        switch (control?.id === "folder:close") { case true: return hit; }
-        const icons = card.jamosDock?.getSemanticIconTargets() ?? [];
-        return hits.find(candidate => icons.includes(candidate.object) &&
-            Number.isInteger(candidate.object.userData.__jamosDockIconIndex)) ?? hit;
-    }
-    activateDockHit({cardIndex, action, iconIndex}) {
-        const card = this.#cards[cardIndex];
-        switch (action) {
-            case "folder-close":
-                switch (!card?.docFolder?.isOpen) { case true: return false; }
-                // Same action and transition lock as the center folder icon.
-            case "folder-toggle":
-                card?.jamosDock?.clearIconLabel();
-                return this.toggleDocFolder(cardIndex);
-            case "label": return card?.jamosDock?.showIconLabel(iconIndex) ?? false;
-            default: return false;
-        }
-    }
-    /**
-     * Raycast against video media planes on project cards.
-     * Returns the card index if a video surface was hit, null otherwise.
-     * NOT blocked by _inputLocked so video clicks work during zenith expansion.
-     */
-    pickVideoSurface(raycaster) {
-        const zenithLocked = this.#isZenithInteractionLockedToCard();
-        const zenithCardIdx = zenithLocked ? this.#getZenithInteractionCardIndex() : -1;
-        const mediaHitTargets = this._videoHitObjects;
-        mediaHitTargets.length = 0;
-        for (let i = 0; i < this.#cards.length; i++) {
-            const c = this.#cards[i];
-            if (c.mediaPlane && c.mediaPlane.visible && c.videoEl && this.isProjectVideoControlsEligible(i)) {
-                // When zenith is active, only include the active card's media plane
-                if (zenithLocked && i !== zenithCardIdx)
-                    continue;
-                mediaHitTargets.push(c.mediaPlane);
-            }
-        }
-        if (!mediaHitTargets.length)
-            return null;
-        const hits = raycaster.intersectObjects(mediaHitTargets, false);
-        if (!hits.length)
-            return null;
-        const hitObj = hits[0].object;
-        const directIndex = hitObj?.userData?._cardIndex;
-        if (typeof directIndex === "number")
-            return directIndex;
-        let obj = hitObj;
-        while (obj) {
-            const idx = obj?.userData?._cardIndex;
-            if (typeof idx === "number")
-                return idx;
-            if (obj === this.object3d)
-                break;
-            obj = obj.parent;
-        }
-        return null;
-    }
-    setInputLocked(locked) {
-        this._inputLocked = !!locked;
-    }
-    setXRInputLock(locked) {
-        this.setInputLocked(locked);
-    }
-    isInputLocked() {
-        return this._inputLocked;
-    }
-    isXRInputLocked() {
-        return this.isInputLocked();
-    }
-    activateXRHit(hit) {
-        if (!hit)
-            return false;
-        const idx = typeof hit.cardIndex === 'number' ? Math.round(hit.cardIndex) : null;
-        if (idx != null) {
-            this.selectByIndex(idx);
-            return true;
-        }
-        return false;
-    }
-    updateXR(_dt) {
-        // XR updates currently flow through the main scene tick and standard CardRail.update path.
-    }
-    #forEachCardOwnedObject(cardIndex, fn) {
-        const idx = Math.floor(cardIndex);
-        if (!Number.isFinite(idx) || idx < 0 || idx >= this.#cards.length)
-            return;
-        const c = this.#cards[idx];
-        const roots = [];
-        const pushRoot = (obj) => {
-            if (obj && roots.indexOf(obj) < 0)
-                roots.push(obj);
-        };
-        pushRoot(c?.group);
-        pushRoot(c?.plane);
-        pushRoot(c?.mediaPlane);
-        pushRoot(c?.label);
-        pushRoot(c?.sub);
-        pushRoot(c?.descBg);
-        pushRoot(c?.descSprite);
-        pushRoot(c?.jamosDock);
-        pushRoot(c?.dockIcon);
-        pushRoot(c?.docFolder);
-        if (Array.isArray(c?.iconSprites)) {
-            for (const spr of c.iconSprites)
-                pushRoot(spr);
-        }
-        const visited = new Set();
-        const visit = (obj) => {
-            if (!obj || visited.has(obj))
-                return;
-            visited.add(obj);
-            fn(obj);
-            const anyObj = obj;
-            if (typeof anyObj.traverse === "function") {
-                anyObj.traverse((child) => {
-                    if (!child || visited.has(child))
-                        return;
-                    visited.add(child);
-                    fn(child);
-                });
-            }
-        };
-        for (const root of roots)
-            visit(root);
-    }
-    setCardExclusiveLayer(cardIndex, layer) {
-        const idx = Math.floor(cardIndex);
-        const layerIndex = THREE.MathUtils.clamp(Math.floor(layer), 0, 31);
-        if (!Number.isFinite(idx) || idx < 0 || idx >= this.#cards.length)
-            return;
-        if (this._zenithExclusiveLayerCardIndex >= 0 && this._zenithExclusiveLayerCardIndex !== idx) {
-            this.restoreCardDefaultLayer(this._zenithExclusiveLayerCardIndex);
-        }
-        this._zenithExclusiveLayerCardIndex = idx;
-        this._zenithExclusiveLayerValue = layerIndex;
-        this.#forEachCardOwnedObject(idx, (obj) => {
-            const data = obj.userData || (obj.userData = {});
-            if (typeof data.__zenithPrevLayerMask !== "number")
-                data.__zenithPrevLayerMask = obj.layers.mask;
-            obj.layers.set(layerIndex);
-        });
-    }
-    restoreCardDefaultLayer(cardIndex) {
-        const idx = Math.floor(cardIndex);
-        if (!Number.isFinite(idx) || idx < 0 || idx >= this.#cards.length)
-            return;
-        this.#forEachCardOwnedObject(idx, (obj) => {
-            const data = obj.userData || (obj.userData = {});
-            const prevMask = data.__zenithPrevLayerMask;
-            if (typeof prevMask === "number") {
-                obj.layers.mask = prevMask;
-                delete data.__zenithPrevLayerMask;
-            }
-            else {
-                obj.layers.set(0);
-            }
-        });
-        if (this._zenithExclusiveLayerCardIndex === idx) {
-            this._zenithExclusiveLayerCardIndex = -1;
-            this._zenithExclusiveLayerValue = 0;
-        }
-    }
-    #refreshZenithExclusiveLayer() {
-        if (this._zenithExclusiveLayerCardIndex < 0)
-            return;
-        this.setCardExclusiveLayer(this._zenithExclusiveLayerCardIndex, this._zenithExclusiveLayerValue);
-    }
-    getZenithExpandedIndex() {
-        return this.#getZenithActiveIndex();
-    }
-    getForegroundOverlayCardIndex() {
-        if (this._zenithExpandedTarget)
-            return this.#getZenithActiveIndex();
-        if (!this._persistentA11yGlassWrapperEnabled)
-            return -1;
-        if (!this.#isZenithCssWrapperMode())
-            return -1;
-        const maxIdx = Math.max(0, this.#cards.length - 1);
-        if (maxIdx < 0 || this.#cards.length <= 0)
-            return -1;
-        return THREE.MathUtils.clamp(this.getSpotlightIndex(), 0, maxIdx);
-    }
-    isZenithExpanded() {
-        return this._zenithExpandedTarget && this.#getZenithActiveIndex() >= 0;
-    }
-    getGridColumnCount() {
-        return Math.max(1, this.gridCols);
-    }
-    getGridFocusColumn() {
-        return THREE.MathUtils.clamp(this._gridFocusCol, 0, Math.max(1, this.gridCols) - 1);
-    }
-    isSpotlightInCenterGridColumn() {
-        const cols = Math.max(1, this.gridCols);
-        const centerCol = Math.floor((cols - 1) * 0.5);
-        return this.layout === "grid" && this.getGridFocusColumn() === centerCol;
-    }
-    setZenithGridFollowSpotlight(enabled) {
-        this._zenithGridFollowSpotlight = !!enabled;
-    }
-    doesZenithGridFollowSpotlight() {
-        return !!this._zenithGridFollowSpotlight;
-    }
-    setZenithExpanded(cardIndex, expanded, camera, fitRect, _opts) {
-        if (expanded) {
-            const maxIdx = Math.max(0, this.#cards.length - 1);
-            const requestedIndex = Number.isFinite(cardIndex) ? Math.round(cardIndex) : this.getSpotlightIndex();
-            this._zenithExpandedIndex = THREE.MathUtils.clamp(requestedIndex, 0, maxIdx);
-            this._zenithExpandedTarget = true;
-            this._zenithCamera = camera || window.__JAMOS_CAMERA__ || null;
-            if (fitRect) {
-                this._zenithFitRect = {
-                    x: Number(fitRect.x ?? 0),
-                    y: Number(fitRect.y ?? 0),
-                    w: Number(fitRect.w ?? fitRect.width ?? 0),
-                    h: Number(fitRect.h ?? fitRect.height ?? 0),
-                };
-            }
-            if (this.#shouldZenithFollowSpotlight()) {
-                // Rail mode: expanded ownership follows the live spotlight.
-                this._zenithExpandedIndex = this.getSpotlightIndex();
-            }
-            // Rail mode: allow scrolling so spotlight can hand off ownership.
-            // Grid mode: lock input to prevent accidental scroll changing focus.
-            if (this.layout === "rail") {
-                this._inputLocked = false;
-            }
-            else {
-                // Grid: lock input on mobile to prevent accidental changes.
-                this._inputLocked = this.#isTouchLikeDevice();
-            }
-        }
-        else {
-            this._zenithExpandedTarget = false;
-            this._zenithFitRect = null;
-            this._zenithCamera = null;
-            this._inputLocked = false;
-            if (this._zenithExclusiveLayerCardIndex >= 0) {
-                try {
-                    this.restoreCardDefaultLayer(this._zenithExclusiveLayerCardIndex);
-                }
-                catch { }
-            }
-            if (!this._persistentA11yGlassWrapperEnabled) {
-                try {
-                    this._zenithCssGlass?.hide(true);
-                }
-                catch { }
-            }
-        }
-    }
-    // ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ Zenith custom scale (rail-only drag-to-resize) ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬
-    /** Set custom scale multiplier (1.0 = default maximized, >1.0 = enlarged). */
-    setZenithCustomScaleMul(v) {
-        const requested = Math.max(1.0, Number.isFinite(v) ? v : 1.0);
-        if (this._zenithConstrainedResizeMode) {
-            const maxMul = Math.max(1.0, this._zenithConstrainedResizeMaxMul);
-            const clamped = Math.min(requested, maxMul);
-            this._zenithCustomScaleMul = clamped;
-            this.#setZenithResizeThresholdState(requested >= (maxMul - 0.0001));
-            return;
-        }
-        this._zenithCustomScaleMul = requested;
-        this.#setZenithResizeThresholdState(false);
-    }
-    /** Get current custom scale multiplier. */
-    getZenithCustomScaleMul() {
-        return this._zenithCustomScaleMul;
-    }
-    /** Get the computed default (non-custom) maximized scale. */
-    getZenithDefaultScaleMul() {
-        return this._zenithDefaultScaleMul;
-    }
-    /** Enable/disable the hard-clamped no-bounce custom resize mode. */
-    setZenithConstrainedResizeMode(enabled) {
-        this._zenithConstrainedResizeMode = !!enabled;
-        this.setZenithCustomScaleMul(this._zenithCustomScaleMul);
-    }
-    isZenithConstrainedResizeMode() {
-        return this._zenithConstrainedResizeMode;
-    }
-    /** Set the maximum allowed custom enlargement relative to the default maximized size. */
-    setZenithConstrainedResizeMaxMul(v) {
-        this._zenithConstrainedResizeMaxMul = Math.max(1.0, Number.isFinite(v) ? v : 1.0);
-        this.setZenithCustomScaleMul(this._zenithCustomScaleMul);
-    }
-    getZenithConstrainedResizeMaxMul() {
-        return this._zenithConstrainedResizeMaxMul;
-    }
-    /** True while the constrained-resize threshold warning should be visible. */
-    isZenithResizeThresholdWarningActive() {
-        return false;
-    }
-    /** 0..1 pulse value for external UI like the max/min button warning tint. */
-    getZenithResizeThresholdPulse() {
-        return 0;
-    }
-    /** Reset custom scale to default maximized size. */
-    clearZenithCustomScaleMul() {
-        this._zenithCustomScaleMul = 1.0;
-        this.#setZenithResizeThresholdState(false, true);
-    }
-    /** Mark resize as active/inactive (prevents spotlight handoff during drag). */
-    setZenithResizeActive(active) {
-        this._zenithResizeActive = !!active;
-    }
-    isZenithResizeActive() {
-        return this._zenithResizeActive;
-    }
-    #setZenithResizeThresholdState(active, forceDispatch = false) {
-        const next = !!active;
-        const prev = this._zenithResizeThresholdActive;
-        this._zenithResizeThresholdActive = next;
-        this._zenithResizeThresholdHold = next ? 0.16 : Math.max(this._zenithResizeThresholdHold, 0.12);
-        if (!forceDispatch && prev === next)
-            return;
-        try {
-            window.dispatchEvent(new CustomEvent("jamos:zenith-resize-threshold", {
-                detail: {
-                    active: false,
-                    pulse: 0,
-                    color: "#78c8ff",
-                    effectiveMul: this._zenithCustomScaleMul,
-                    maxMul: this._zenithConstrainedResizeMaxMul,
-                    defaultMul: this._zenithDefaultScaleMul,
-                    layout: this.layout,
-                }
-            }));
-        }
-        catch { }
-    }
-    toggleDocFolder(i) {
-        if (!this.#cards.length)
-            return false;
-        const idx = THREE.MathUtils.clamp(i, 0, this.#cards.length - 1);
-        const c = this.#cards[idx];
-        if (!c?.docFolder)
-            return false;
-        const wasOpen = !!(c.docFolder.isOpen || c.docFolder.isClosing);
-        const did = c.docFolder.interact();
-        const nowOpen = !!(c.docFolder.isOpen || c.docFolder.isClosing);
-        // A11Y: do NOT speak the project/folder name here.
-        // Instead, mark this card so updateA11yHover() can auto-read the folder screen typing/body text
-        // as soon as the folder becomes open.
-        if (!wasOpen && nowOpen) {
-            this._a11yForceFolderAutoSpeakCardIndex = idx;
-            this._a11yForceFolderAutoSpeakAtMs =
-                (typeof performance !== "undefined" && typeof performance.now === "function") ? performance.now() : Date.now();
-            // Ensure the next folder-content dispatch is treated as an "enter" even if IDs match.
-            this._a11yLastIdBySlot["folderItem"] = null;
-            this._a11yLastIdBySlot["folderWindow"] = null;
-        }
-        return did;
-    }
-    getCardPlaneFrameForIndex(index, camera) {
-        const c = this.#cards[index];
-        if (!c)
-            return null;
-        // The card plane is the authoritative "surface" for sizing and orientation.
-        // Using the group world-scale here is incorrect because it does not include the plane geometry size.
-        const planeObj = c.plane ?? c.group;
-        if (!planeObj)
-            return null;
-        const center = this._tmpPFC_center;
-        const normal = this._tmpPFC_normal;
-        const up = this._tmpPFC_up;
-        const right = this._tmpPFC_right;
-        const q = this._tmpPFC_quat;
-        planeObj.getWorldPosition(center);
-        planeObj.getWorldQuaternion(q);
-        // Card local axes (JamOS cards face +Z, with +Y = top, +X = right)
-        normal.set(0, 0, 1).applyQuaternion(q).normalize();
-        up.set(0, 1, 0).applyQuaternion(q).normalize();
-        right.set(1, 0, 0).applyQuaternion(q).normalize();
-        // Prefer PlaneGeometry parameters (fast + exact), then fall back to bounding box.
-        let w = 1.0;
-        let h = 1.0;
-        const s = this._tmpPFC_scale;
-        planeObj.getWorldScale(s);
-        const geomAny = c.plane?.geometry;
-        const params = geomAny?.parameters;
-        if (params && Number.isFinite(params.width) && Number.isFinite(params.height)) {
-            w = Math.max(0.0001, Number(params.width) * Math.abs(s.x));
-            h = Math.max(0.0001, Number(params.height) * Math.abs(s.y));
-        }
-        else if (geomAny) {
-            if (!geomAny.boundingBox && typeof geomAny.computeBoundingBox === "function")
-                geomAny.computeBoundingBox();
-            const bb = geomAny.boundingBox;
-            if (bb) {
-                w = Math.max(0.0001, (bb.max.x - bb.min.x) * Math.abs(s.x));
-                h = Math.max(0.0001, (bb.max.y - bb.min.y) * Math.abs(s.y));
-            }
-        }
-        else {
-            w = Math.max(0.0001, Math.abs(s.x));
-            h = Math.max(0.0001, Math.abs(s.y));
-        }
-        // Ensure normal always points toward the camera.
-        const camPos = this._tmpPFC_camPos;
-        camera.getWorldPosition(camPos);
-        const toCam = camPos.sub(center).normalize();
-        if (toCam.dot(normal) < 0)
-            normal.multiplyScalar(-1);
-        return { center, normal, up, right, w, h };
-    }
-    getSpotlightIndex() {
-        const maxIdx = Math.max(0, this.#cards.length - 1);
-        const idx = (this.layout === "grid") ? this._gridCenterIndex : this._railCenterIndex;
-        return THREE.MathUtils.clamp(idx | 0, 0, maxIdx);
-    }
-    getOrbAnchorForIndex(index, camera, out, opts) {
-        const f = this.getCardPlaneFrameForIndex(index, camera);
-        if (!f)
-            return out.set(0, 0, 0);
-        const mode = opts?.mode ?? "auto";
-        const sign = (mode === "over") ? 1 : (mode === "under") ? -1 : ((this.layout === "grid") ? -1 : 1);
-        // Push beyond the card edge using half-height, so the orb can never overlap the surface.
-        const halfH = Math.max(0.0001, f.h * 0.5);
-        // Default padding scales with card height but clamps for consistency across sections.
-        const pad = Number.isFinite(opts?.pad)
-            ? Math.max(0, Number(opts.pad))
-            : THREE.MathUtils.clamp(f.h * 0.05, 0.03, 0.10);
-        // Small forward offset to avoid z-fighting/occlusion (esp. with tilt).
-        const nPad = Number.isFinite(opts?.normalPad)
-            ? Math.max(0, Number(opts.normalPad))
-            : THREE.MathUtils.clamp(f.h * 0.06, 0.02, 0.12);
-        out.copy(f.center)
-            .addScaledVector(f.up, sign * (halfH + pad))
-            .addScaledVector(f.normal, nPad);
-        return out;
-    }
-    getUnderAnchorForIndex(i, out, pad = 0.06) {
-        const c = this.#cards[THREE.MathUtils.clamp(i, 0, this.#cards.length - 1)];
-        if (!c)
-            return out.set(0, 0, 0);
-        const fh = c.plane.geometry.parameters.height ?? (this.#opts.cardHeight * this.#opts.frameScaleY);
-        const effectivePad = (this.layout === 'grid') ? 0.02 : pad;
-        const local = this._tmpUnderLocal.set(0, -fh * 0.5 - effectivePad, 0);
-        c.plane.localToWorld(local);
-        return out.copy(local);
-    }
-    triggerBootAnimation() {
-        this.isBooting = true;
-        this.bootTime = 0;
-        const stackX = (this.#cards.length - 1) * this.#opts.spacing;
-        const stackZ = -4.0;
-        for (let i = 0; i < this.#cards.length; i++) {
-            this.#cards[i].group.position.set(stackX, 0, stackZ);
-            this.#cards[i].group.scale.setScalar(0.6);
-            this.#cards[i].plane.material.opacity = 0;
-        }
-    }
-    // #region Update Loop (Optimized)
-    update(dt, route, hoveredIndex) {
-        // Pass 52: DOM presenter computation pause enforcement.
-        // When Jam OS is in xr-vr/xr-ar, ImmersiveCardRailXR owns the visible
-        // rail and rail.object3d is hidden. Computing layout/index/grid/animation
-        // here would be wasted work and (more importantly) would let DOM rail
-        // state drift away from XR rail state, which the user reported as the
-        // controls bleeding through behavior. The pause flag is set by Pass 51
-        // suspendDOMPresentationOwnership at immersive-entry and cleared by
-        // restoreDOMPresentationOwnership at immersive-exit. We early-return
-        // here with the runtime check; data state already mutated by Pass 45's
-        // setRuntimeMode flip, so no further sync work is needed during the
-        // pause window. The pause check is on a global probe so we don't need
-        // to import main.ts.
-        try {
-            const probe = window.__jamosPass51?.isDOMPresenterPaused;
-            if (typeof probe === 'function' && probe('dom-cardrail'))
-                return;
-        }
-        catch { }
-        this.#stepHomeExitFeedback(dt);
-        this.#invalidateFrameCaches();
-        this._frameTiltRad = THREE.MathUtils.degToRad(this.#opts.tiltDeg);
-        if (this.transitionTime < 2.0)
-            this.transitionTime += dt;
-        if (this._zenithResizeThresholdHold > 0) {
-            this._zenithResizeThresholdHold = Math.max(0, this._zenithResizeThresholdHold - Math.max(0, dt));
-        }
-        const thresholdPulseTarget = 0.0;
-        this._zenithResizeThresholdPulse = damp(this._zenithResizeThresholdPulse, thresholdPulseTarget, thresholdPulseTarget > this._zenithResizeThresholdPulse ? 18.0 : 9.0, dt);
-        if (this.isBooting) {
-            this.bootTime += dt;
-            const totalTime = this.bootDuration + (this.#cards.length * this.bootStagger);
-            if (this.bootTime > totalTime + 0.5)
-                this.isBooting = false;
-        }
-        const maxIdx = Math.max(0, this.#cards.length - 1);
-        // Keep rail scroll state, counterpie scroll state, and grid scroll state fully separate.
-        const _fricExp = Math.pow(this.dragFriction, Math.max(1, dt * 60));
-        if (this.layout === "grid") {
-            // Grid has its own inertial scroll so switching back to non-grid layouts is always stable.
-            if (!this.dragging) {
-                this._gridIndex = damp(this._gridIndex, this._gridTargetIndex, 10, dt);
-                if (Math.abs(this._gridDragVelocity) > 1e-4) {
-                    this._gridIndex += this._gridDragVelocity * dt;
-                    this._gridDragVelocity *= _fricExp;
-                }
-            }
-            this._gridIndex = THREE.MathUtils.clamp(this._gridIndex, 0, maxIdx);
-        }
-        else if (this.layout === "counterpie") {
-            const len = maxIdx + 1;
-            if (!this.dragging) {
-                const deltaToTarget = this.#counterPieFloatDelta(this.targetIndex, this.index, len);
-                this.index = this.#wrapIndexValue(this.index + damp(0, deltaToTarget, 10, dt), maxIdx);
-                if (Math.abs(this.dragVelocity) > 1e-4) {
-                    this.index = this.#wrapIndexValue(this.index + (this.dragVelocity * dt), maxIdx);
-                    this.dragVelocity *= _fricExp;
-                }
-            }
-            this.targetIndex = this.#wrapIndexValue(this.targetIndex, maxIdx);
-            this.index = this.#wrapIndexValue(this.index, maxIdx);
-        }
-        else {
-            if (!this.dragging) {
-                this.index = damp(this.index, this.targetIndex, 10, dt);
-                if (Math.abs(this.dragVelocity) > 1e-4) {
-                    this.index += this.dragVelocity * dt;
-                    this.dragVelocity *= _fricExp;
-                }
-            }
-            this.index = THREE.MathUtils.clamp(this.index, 0, maxIdx);
-        }
-        // ---------------------------------------------------------------------
-        // Spotlight Center Selection (No "Pose Bleed" between Grid <-> Rail)
-        // ---------------------------------------------------------------------
-        // Rail: center tracks the rail index (or the hovered index).
-        // Grid: center tracks the hovered index OR the last known GRID center.
-        // NOTE: We intentionally do NOT fall back to _railCenterIndex in grid.
-        // That fallback is what causes the About grid-only stepped gap to
-        // "carry" into rail when switching back, elevating spotlight/poses.
-        let center = -1;
-        if (this.layout === "grid") {
-            if (typeof hoveredIndex === "number" && hoveredIndex >= 0 && hoveredIndex < this.#cards.length) {
-                center = hoveredIndex;
-                this._gridCenterIndex = hoveredIndex;
-                this._gridFocusRow = Math.floor(center / Math.max(1, this.gridCols));
-            }
-            else {
-                // Stable grid center even when not hovered.
-                // Defaults to 0 until setLayout('grid') seeds it.
-                center = THREE.MathUtils.clamp(this._gridCenterIndex, 0, maxIdx);
-            }
-            // Preserve the live hovered row/column anchor so zenith handoff works across rows too.
-            this._gridFocusCol = center % Math.max(1, this.gridCols);
-        }
-        else if (this.layout === "counterpie") {
-            center = THREE.MathUtils.clamp(Math.round(this.index), 0, maxIdx);
-            this._railCenterIndex = center;
-        }
-        else {
-            const railCenter = (typeof hoveredIndex === "number" && hoveredIndex >= 0 && hoveredIndex < this.#cards.length)
-                ? hoveredIndex
-                : Math.round(this.index);
-            center = railCenter;
-            this._railCenterIndex = railCenter;
-        }
-        if (center !== this._lastSpotlightIndex) {
-            this._lastSpotlightIndex = center;
-            window.dispatchEvent(new CustomEvent("jamos-project-spotlight", {
-                detail: { index: center, label: this.#items[center]?.label || null, mode: this.layout }
-            }));
-        }
-        this.#stepTypewriter(center, dt);
-        this.#decayTypewriterOthers(center, dt);
-        // Resolve the shared grid stride once in the existing host update,
-        // including the responsive profile, instead of once per card.
-        const gridStrideX = this.layout === "grid" ? this.getGridStrideX() : 0;
-        for (let i = 0; i < this.#cards.length; i++)
-            this.#layoutCard(i, dt, center, gridStrideX);
-        this.#refreshZenithExclusiveLayer();
-        this.#syncZenithCssGlassForActiveCard();
-        // Rail mode uses a visual stacking effect (cards share near-identical Z), so we must
-        // explicitly manage renderOrder. Otherwise, a back card's video/title can paint over
-        // the front card's frame when transparency sorting wobbles.
-        if (this.layout === "rail" || this.layout === "counterpie") {
-            this.#applyRailCardRenderStackOrders(center);
-        }
-        this.#maybeAutoplay(center, route);
-    }
-    // -------------------------------------------------------------------------
-    // Rail render-order stabilization
-    // Fixes transparency sorting wobble where back cards can render over the front card.
-    // We force a deterministic renderOrder stack per card, far -> near.
-    // NOTE: When a folder is open/animating, we MUST continue enforcing the base card stack,
-    // otherwise the card's meshes fall back to renderOrder=0 and appear to "change layers".
-    // Folder UI itself is lifted into a dedicated high band so it always stays on top.
-    // -------------------------------------------------------------------------
-    #applyRailCardRenderStackOrders(centerIndex) {
-        const len = this.#cards.length;
-        if (len <= 0)
-            return;
-        const idxF = (Number.isFinite(centerIndex) ? centerIndex : (Number.isFinite(this.index) ? this.index : 0));
-        const focusIdx = Math.round(idxF);
-        const zenithFocusIndex = this._zenithExpandedTarget ? this.#getZenithActiveIndex(idxF) : -1;
-        let folderStateHash = 2166136261 >>> 0;
-        for (let i = 0; i < len; i++) {
-            const c = this.#cards[i];
-            const folderOpen = !!c?.docFolder &&
-                (!!c.docFolder.isOpen ||
-                    !!c.docFolder.isClosing ||
-                    (typeof c.folderOpenFactor === "number" && c.folderOpenFactor > 0.02));
-            folderStateHash ^= (folderOpen ? 1 : 0) + (i * 17);
-            folderStateHash = Math.imul(folderStateHash, 16777619) >>> 0;
-        }
-        const nextStateKey = `${len}|${focusIdx}|${zenithFocusIndex}|${folderStateHash}`;
-        if (this._railRenderStackStateKey === nextStateKey)
-            return;
-        this._railRenderStackStateKey = nextStateKey;
-        if (this._renderSortBuf.length !== len)
-            this._renderSortBuf = new Array(len);
-        const order = this._renderSortBuf;
-        for (let i = 0; i < len; i++)
-            order[i] = i;
-        // Farthest first, closest last. Tie-break by signed offset so left/right is stable.
-        order.sort((a, b) => {
-            const ta = (this.layout === "counterpie") ? this.#counterPieSignedDelta(a, focusIdx) : (a - idxF);
-            const tb = (this.layout === "counterpie") ? this.#counterPieSignedDelta(b, focusIdx) : (b - idxF);
-            const da = Math.abs(ta);
-            const db = Math.abs(tb);
-            if (da !== db)
-                return db - da;
-            return ta - tb;
-        });
-        const base = 1000;
-        const step = 50;
-        // Folder must sit above the entire rail card stack, but BELOW the spotlight depth occluder
-        // (the occluder renders at 9000 so it can't visually "cookie-cut" neighbor cards).
-        const FOLDER_TOP_BASE = 8000;
-        const FOLDER_TOP_STEP = 8;
-        for (let rank = 0; rank < order.length; rank++) {
-            const i = order[rank];
-            const c = this.#cards[i];
-            if (!c)
-                continue;
-            const cardBase = base + rank * step;
-            const folderOpen = !!c.docFolder &&
-                (!!c.docFolder.isOpen ||
-                    !!c.docFolder.isClosing ||
-                    (typeof c.folderOpenFactor === "number" && c.folderOpenFactor > 0.02));
-            // Spotlight depth occluder: enabled only for the focused/spotlit card (rail mode)
-            // and only when the folder is not open.
-            try {
-                if (c.depthOccluder) {
-                    const isFocus = (i === focusIdx);
-                    c.depthOccluder.visible = !!this.#opts.occludeBack && (this.layout === "rail" || this.layout === "counterpie") && isFocus && !folderOpen;
-                    // IMPORTANT ("Invisible occlusion"):
-                    // This depth-only mask must NEVER visually cut out neighbor cards.
-                    // A depthWrite pass rendered *before* transparent cards will clip them.
-                    // So we render the occluder *after all card color* has been drawn.
-                    // It then only affects subsequent overlays / late passes that rely on depth.
-                    // Keep it well above the entire rail stack.
-                    c.depthOccluder.renderOrder = 9000;
-                }
-            }
-            catch { }
-            // More-menu group should sit with "media" depth.
-            try {
-                const mm = c.moreMenu;
-                if (mm?.group) {
-                    mm.group.renderOrder = cardBase + 2;
-                    if (Array.isArray(mm.options)) {
-                        for (const opt of mm.options) {
-                            try {
-                                opt.blurMesh.renderOrder = cardBase + 2;
-                            }
-                            catch { }
-                            try {
-                                opt.sharpMesh.renderOrder = cardBase + 3;
-                            }
-                            catch { }
-                        }
-                    }
-                }
-            }
-            catch { }
-            // Base card stack (lowest -> highest). Keep consistent across all cards.
-            // IMPORTANT: the video must always remain the back-most media layer so the
-            // description backing, text, dock, and folder UI can safely overlay it.
-            // NOTE: We MUST keep enforcing this even while a folder is open/animating, otherwise
-            // the card's meshes fall back to default renderOrder (0) and appear to "change layers".
-            try {
-                c.plane.renderOrder = cardBase + 0;
-                c.homeVisual?.setRenderOrder(cardBase + 2);
-            }
-            catch { }
-            try {
-                if (c.mediaPlane)
-                    c.mediaPlane.renderOrder = cardBase + 1;
-            }
-            catch { }
-            try {
-                if (c.descBg)
-                    c.descBg.renderOrder = cardBase + 3;
-            }
-            catch { }
-            try {
-                if (c.iconSprites) {
-                    for (const spr of c.iconSprites)
-                        spr.renderOrder = cardBase + 4;
-                }
-            }
-            catch { }
-            try {
-                if (c.descSprite)
-                    c.descSprite.renderOrder = cardBase + 5;
-            }
-            catch { }
-            try {
-                if (c.label)
-                    c.label.renderOrder = cardBase + 6;
-            }
-            catch { }
-            try {
-                if (c.sub)
-                    c.sub.renderOrder = cardBase + 6;
-            }
-            catch { }
-            // Dock sits above card contents but (when open) below folder windows.
-            try {
-                if (c.jamosDock)
-                    c.jamosDock.renderOrder = cardBase + 30;
-            }
-            catch { }
-            try {
-                if (c.dockIcon)
-                    c.dockIcon.renderOrder = cardBase + 31;
-            }
-            catch { }
-            // Folder (closed) lives near the dock; when open/animating, it is lifted into a high, dedicated band
-            // so it never reorders the underlying card stack.
-            try {
-                if (c.docFolder)
-                    c.docFolder.renderOrder = cardBase + 40;
-            }
-            catch { }
-            if (folderOpen && c.docFolder) {
-                const folderBase = FOLDER_TOP_BASE + rank * FOLDER_TOP_STEP;
-                // Preserve JamOSFolder internal ordering while lifting it above the rail stack.
-                let minRO = Infinity;
-                const objs = [];
-                try {
-                    c.docFolder.traverse((o) => {
-                        objs.push(o);
-                        const ro = o.renderOrder;
-                        if (typeof ro === "number" && Number.isFinite(ro))
-                            minRO = Math.min(minRO, ro);
-                    });
-                }
-                catch { }
-                if (!Number.isFinite(minRO))
-                    minRO = 0;
-                for (const o of objs) {
-                    const ro = o.renderOrder;
-                    const local = (typeof ro === "number" && Number.isFinite(ro)) ? Math.max(0, ro - minRO) : 0;
-                    o.renderOrder = folderBase + local;
-                }
-            }
-        }
-    }
-    // #endregion
-    setFrameScale(sx, sy) {
-        this.#opts.frameScaleX = Math.max(0.2, sx);
-        this.#opts.frameScaleY = Math.max(0.2, sy);
-        this._sharedGeo?.dispose();
-        this._sharedGeo = null;
-        for (const c of this.#cards) {
-            const { fw, fh } = this.#frameDims();
-            if (!this._sharedGeo)
-                this._sharedGeo = new THREE.PlaneGeometry(fw, fh);
-            c.plane.geometry = this._sharedGeo;
-            // Keep zenith blur glass tied to the exact visible rounded fill, not the
-            // invisible backing extents.
-        }
-        this.#refreshPanels();
-        this.#syncZenithGlassFit();
-    }
-    setVideoLift(v) {
-        this.#opts.videoLift = v;
-        for (let i = 0; i < this.#cards.length; i++) {
-            const c = this.#cards[i];
-            if (!c.mediaPlane)
-                continue;
-            const item = this.#items[i];
-            const mobileBaseLift = this.#mobileProjectsBaseVideoLift(item);
-            const w = this.#opts.cardWidth * this.#opts.videoScale;
-            const h = w * (9 / 16);
-            const fh = this.#frameHeight();
-            const titleY = this.#labelTopY();
-            const videoTopLimit = titleY - 0.12;
-            const videoBotLimit = -fh * 0.5 + 0.02;
-            const yMidBand = (videoTopLimit + videoBotLimit) * 0.5;
-            const yLifted = yMidBand + this.#opts.videoLift + mobileBaseLift;
-            const minC = videoBotLimit + h * 0.5;
-            const maxC = videoTopLimit - h * 0.5;
-            const centerY = THREE.MathUtils.clamp(yLifted, minC, maxC);
-            c.mediaPlane.position.y = centerY;
-            c.mediaPlane._stackCenterY = centerY;
-        }
-    }
-    setVideoScale(v) {
-        this.#opts.videoScale = Math.max(0.05, v);
-        for (let i = 0; i < this.#cards.length; i++) {
-            const c = this.#cards[i];
-            if (!c.mediaPlane)
-                continue;
-            const item = this.#items[i];
-            const mobileBaseLift = this.#mobileProjectsBaseVideoLift(item);
-            const w = this.#opts.cardWidth * this.#opts.videoScale;
-            let h = w * (9 / 16);
-            const fh = this.#frameHeight();
-            const titleY = this.#labelTopY();
-            const videoTopLimit = titleY - 0.12;
-            const videoBotLimit = -fh * 0.5 + 0.02;
-            const wFinal = h * (16 / 9);
-            const yMidBand = (videoTopLimit + videoBotLimit) * 0.5;
-            const yLifted = yMidBand + this.#opts.videoLift + mobileBaseLift;
-            const minC = videoBotLimit + h * 0.5;
-            const maxC = videoTopLimit - h * 0.5;
-            const centerY = this.#clampInsideFrame(THREE.MathUtils.clamp(yLifted, minC, maxC), h);
-            c.mediaPlane.geometry.dispose();
-            c.mediaPlane.geometry = new THREE.PlaneGeometry(wFinal, h);
-            c.mediaPlane._stackH = h;
-            c.mediaPlane.position.y = centerY;
-            c.mediaPlane._stackCenterY = centerY;
-        }
-    }
-    setVideoCornerRadius(v) {
-        this.#opts.videoCornerRadius = clamp01(v);
-        for (const c of this.#cards) {
-            if (c.mediaPlane) {
-                c.mediaPlane.material.uniforms.radius.value = this.#opts.videoCornerRadius;
-                c.mediaPlane.material.uniformsNeedUpdate = true;
-            }
-        }
-    }
-    activateHomeGraphic(index) {
-        const card = this.#cards[index];
-        const slot = card?.homeVisual;
-        slot?.select();
-        // Retain only the selected artwork during the existing route handoff.
-        // CardRail rebuilds immediately, so a cue attached to the old card alone
-        // would be destroyed before a single selection frame could be rendered.
-        (slot?.state === "ready" && slot.id === "settings" && slot.allowsOriginalPlayback()) && (() => {
-            this._homeExitFeedback?.slot.dispose();
-            this._homeExitFeedback?.root.removeFromParent();
-            const root = new THREE.Group();
-            root.position.copy(card.group.position);
-            root.quaternion.copy(card.group.quaternion);
-            root.scale.copy(card.group.scale);
-            const scale = root.scale.clone();
-            root.add(slot.root);
-            this.object3d.add(root);
-            slot.originalMedia = null;
-            slot.originalVideo = null;
-            slot.setRenderOrder(10020);
-            card.homeVisual = null;
-            this._homeExitFeedback = { root, slot, scale, elapsed: 0 };
-        })();
-    }
-    #stepHomeExitFeedback(dt) {
-        const feedback = this._homeExitFeedback;
-        feedback && (() => {
-            feedback.elapsed += Math.max(0,dt);
-            const progress = Math.min(1, feedback.elapsed / .65);
-            feedback.slot.update(dt,1,"visible");
-            feedback.root.scale.copy(feedback.scale).multiplyScalar(1 - smoothUnit(progress));
-            progress === 1 && (() => {
-                feedback.slot.dispose();
-                feedback.root.removeFromParent();
-                this._homeExitFeedback = null;
-            })();
-        })();
-    }
-    getHomeGraphicsReport() { return this.#cards.flatMap(card => card.homeVisual ? [card.homeVisual.report()] : []); }
-    pauseAllVideos() { this.#cards.forEach(card => card.homeVisual?.suspend()); for (const c of this.#cards) {
-        try {
-            c.videoEl?.pause();
-        }
-        catch { }
-    } }
-    dispose() {
-        this._homeExitFeedback?.slot.dispose();
-        this._homeExitFeedback?.root.removeFromParent();
-        this._homeExitFeedback = null;
-        this.#cards.forEach(card => card.homeVisual?.dispose());
-        this.#disposeZenithCssGlass();
-        try {
-            window.removeEventListener("jamos:enter-projects-subdir", this._onEnterProjectsSubdir);
-        }
-        catch { }
-        try {
-            window.removeEventListener("jamos:exit-projects-subdir", this._onExitProjectsSubdir);
-        }
-        catch { }
-    }
-    #labelTopY() { if (this._cLabelTopY !== -Infinity)
-        return this._cLabelTopY; return (this._cLabelTopY = (this.#opts.cardHeight * this.#opts.frameScaleY) * 0.29); }
-    #frameHeight() { if (this._cFrameH >= 0)
-        return this._cFrameH; return (this._cFrameH = this.#opts.cardHeight * this.#opts.frameScaleY); }
-    #bottomHeaderHeight() { if (this._cBotHeaderH >= 0)
-        return this._cBotHeaderH; return (this._cBotHeaderH = this.#frameHeight() * this.#opts.bottomHeaderFrac); }
-    #bottomHeaderCenterY() { if (this._cBotHeaderCY !== -Infinity)
-        return this._cBotHeaderCY; const fh = this.#frameHeight(); const bh = this.#bottomHeaderHeight(); return (this._cBotHeaderCY = (-fh * 0.5) + this.#opts.bottomHeaderPad + (bh * 0.4)); }
-    #clampInsideFrame(centerY, h) { const fh = this.#frameHeight(); const top = 0.65; const bot = -fh * 0.5 + this.#opts.bottomHeaderPad; return THREE.MathUtils.clamp(centerY, bot + h * 0.5, top - h * 0.5); }
-    // #region Build
-    #build() {
-        this._homeExitFeedback?.root.removeFromParent();
-        this._hitObjects = [];
-        this._dockHitObjects = [];
-        this._cardPanelHitObjects = [];
-        if (!this._sharedGeo) {
-            const { fw, fh } = this.#frameDims();
-            this._sharedGeo = new THREE.PlaneGeometry(fw, fh);
-        }
-        if (!this._sharedBgTex)
-            this.#refreshSharedTexture();
-        if (this.#cards && this.#cards.length > 0) {
-            let i = this.#cards.length;
-            while (i--) {
-                const c = this.#cards[i];
-                c.homeVisual?.dispose();
-                try {
-                    c.releaseVideo?.();
-                }
-                catch { }
-                if (c.jamosDock && typeof c.jamosDock.dispose === "function")
-                    c.jamosDock.dispose();
-            }
-        }
-        this.#cards.length = 0;
-        this._aboutZenithMaskIndex = -1;
-        this._aboutZenithCache = null;
-        const disposedMats = new Set();
-        const disposedMaps = new Set();
-        const children = this.object3d.children;
-        while (children.length > 0) {
-            const child = children.pop();
-            child.traverse((node) => {
-                if (node.geometry && node.geometry !== this._sharedGeo)
-                    node.geometry.dispose();
-                const mat = node.material;
-                if (mat) {
-                    if (Array.isArray(mat)) {
-                        const len = mat.length;
-                        for (let k = 0; k < len; k++)
-                            this.#disposeMaterial(mat[k], disposedMats, disposedMaps);
-                    }
-                    else {
-                        this.#disposeMaterial(mat, disposedMats, disposedMaps);
-                    }
-                }
-            });
-        }
-        const len = this.#items.length;
-        for (let i = 0; i < len; i++) {
-            this.#cards.push(this.#buildCard(i, this.#items[i]));
-        }
-        this._homeExitFeedback && this.object3d.add(this._homeExitFeedback.root);
-    }
-    #disposeMaterial(m, disposedMats, disposedMaps) {
-        if (!m || disposedMats.has(m))
-            return;
-        disposedMats.add(m);
-        if (m.map && m.map !== this._sharedBgTex && !disposedMaps.has(m.map)) {
-            disposedMaps.add(m.map);
-            m.map.dispose();
-        }
-        if (typeof m.dispose === "function")
-            m.dispose();
-    }
-    #frameDims() { if (this._cFrameDims)
-        return this._cFrameDims; return (this._cFrameDims = { fw: this.#opts.cardWidth * this.#opts.frameScaleX, fh: this.#frameHeight() }); }
-    #syncZenithGlassFit() {
-        if (!this.#isZenithCssWrapperMode())
-            return;
-        this.#syncZenithCssGlassForActiveCard();
-    }
-    #refreshSharedTexture() {
-        const { fw, fh } = this.#frameDims();
-        const canvas = drawRoundedCardTexture(fw, fh, this.#opts.cornerRadius, this.#opts.roundedCorners, this.#opts.cardColor, this.#opts.frameColor, this.#opts.glowColor, this.#opts.borderWidth, this.#opts.cardGlow, this.#opts.glowGain, this.#opts.fillAlpha, this.#opts.frameStrokeEnabled);
-        if (!this._sharedBgTex) {
-            this._sharedBgTex = new THREE.CanvasTexture(canvas);
-            this._sharedBgTex.colorSpace = THREE.SRGBColorSpace ?? THREE.sRGBEncoding;
-            this._sharedBgTex.anisotropy = 2;
-        }
-        else {
-            if (this._sharedBgTex.image.width !== canvas.width || this._sharedBgTex.image.height !== canvas.height) {
-                this._sharedBgTex.dispose();
-                this._sharedBgTex = new THREE.CanvasTexture(canvas);
-                this._sharedBgTex.colorSpace = THREE.SRGBColorSpace ?? THREE.sRGBEncoding;
-                this._sharedBgTex.anisotropy = 2;
-                for (const c of this.#cards) {
-                    if (c.plane.material instanceof THREE.MeshBasicMaterial) {
-                        c.plane.material.map = this._sharedBgTex;
-                        c.plane.material.needsUpdate = true;
-                    }
-                }
-            }
-            else {
-                this._sharedBgTex.image = canvas;
-                this._sharedBgTex.needsUpdate = true;
-            }
-        }
-    }
-    // ---------------------------------------------------------------------------
-    // "More" Projects Directory (Bento icon chooser)
-    // ---------------------------------------------------------------------------
-    #isMoreMenuCard(item) {
-        if (!item)
-            return false;
-        if (String(item.section ?? "") !== "projects")
-            return false;
-        if (item.moreMenu === true)
-            return true;
-        const label = String(item.label ?? "").trim().toLowerCase();
-        if (!label)
-            return false;
-        // Treat "More" (or variants like "Moreâ€¦", "More..." or "More Projects") as the special chooser card.
-        if (label === "more")
-            return true;
-        if (label.startsWith("more"))
-            return true;
-        if (label.includes("more") && label.includes("project"))
-            return true;
-        return false;
-    }
-    #inferMoreKeyFromSrc(src) {
-        const s = String(src ?? "").toLowerCase();
-        if (s.includes("unity"))
-            return "unity";
-        if (s.includes("ux"))
-            return "ux";
-        if (s.includes("ui"))
-            return "ux";
-        if (s.includes("figma"))
-            return "ux";
-        if (s.includes("3d") || s.includes("model"))
-            return "3d";
-        if (s.includes("blender"))
-            return "3d";
-        if (s.includes("nomad"))
-            return "3d";
-        if (s.includes("curriculum") || s.includes("course") || s.includes("teach"))
-            return "curriculum";
-        if (s.includes("canva"))
-            return "curriculum";
-        return "more";
-    }
-    #labelForMoreKey(key) {
-        switch (String(key ?? "").toLowerCase()) {
-            case "unity": return "Unity";
-            case "ux": return "UX";
-            case "3d": return "3D modeling";
-            case "curriculum": return "Curriculum design";
-            default: return String(key ?? "Project");
-        }
-    }
-    #getMoreMenuOptions(item) {
-        const iconBase = String(this.#opts.projectsMoreMenuIconBaseUrl ?? "/projects_subdirs/_menu_icons")
-            .replace(/\/+$/g, "");
-        const resolveSrc = (src) => {
-            const s = String(src ?? "").trim();
-            if (!s)
-                return "";
-            if (/^https?:\/\//i.test(s))
-                return s;
-            if (s.startsWith("/"))
-                return s;
-            // If it already looks like a path but lacks a leading slash, normalize it.
-            if (s.includes("/"))
-                return "/" + s.replace(/^\/+/, "");
-            // Otherwise treat it as a filename under iconBase.
-            return `${iconBase}/${s}`;
-        };
-        const listRaw = (Array.isArray(item.moreMenuIcons) ? item.moreMenuIcons :
-            (Array.isArray(item.techIcons) ? item.techIcons : []));
-        const chosen = (Array.isArray(listRaw) ? listRaw.map((s) => resolveSrc(String(s))) : []).filter(Boolean);
-        const fallback = [
-            `${iconBase}/unity.png`,
-            `${iconBase}/ux.png`,
-            `${iconBase}/3d.png`,
-            `${iconBase}/curriculum.png`,
-        ];
-        // Ensure we always return up to 4 distinct entries.
-        const finalSrcs = [];
-        for (const s of chosen) {
-            if (!finalSrcs.includes(s))
-                finalSrcs.push(s);
-            if (finalSrcs.length >= 4)
-                break;
-        }
-        if (finalSrcs.length < 4) {
-            for (const s of fallback) {
-                if (!finalSrcs.includes(s))
-                    finalSrcs.push(s);
-                if (finalSrcs.length >= 4)
-                    break;
-            }
-        }
-        const opts = [];
-        for (const src of finalSrcs) {
-            const key = this.#inferMoreKeyFromSrc(src);
-            const label = this.#labelForMoreKey(key);
-            opts.push({ key, label, src });
-        }
-        return opts;
-    }
-    // ------------------------------------------------------------------------
-    // Projects Subdirectory (from "More" menu)
-    // - Default behavior: build 4 proxy cards per subdirectory until real assets are wired.
-    // - Optional override: define `window.JAMOS_PROJECT_SUBDIRECTORIES` with real CardItem arrays.
-    //
-    // Example:
-    // (window as any).JAMOS_PROJECT_SUBDIRECTORIES = {
-    //  ux: [{ label:"UX Project 1", sub:"...", desc:"...", section:"projects", video:{src:"..."} }, ...],
-    //  unity: [...],
-    // };
-    // ------------------------------------------------------------------------
-    #normalizeSubdirKey(key) {
-        const k = String(key ?? "").trim().toLowerCase();
-        if (!k)
-            return "";
-        if (k === "3d" || k === "3d_modeling" || k === "3dmodeling" || k === "modeling3d" || k === "model")
-            return "3d";
-        if (k === "ux" || k === "ui" || k === "uiux")
-            return "ux";
-        if (k === "curriculum" || k === "curriculum_design" || k === "course" || k === "teaching")
-            return "curriculum";
-        if (k === "unity")
-            return "unity";
-        return k;
-    }
-    #labelForSubdirKey(key) {
-        switch (this.#normalizeSubdirKey(key)) {
-            case "unity": return "Unity";
-            case "ux": return "UX";
-            case "3d": return "3D modeling";
-            case "curriculum": return "Curriculum design";
-            default: return String(key ?? "Projects");
-        }
-    }
-    #getRegistrySubdirItems(key) {
-        try {
-            if (typeof window === "undefined")
-                return null;
-            const reg = window.JAMOS_PROJECT_SUBDIRECTORIES;
-            if (!reg || typeof reg !== "object")
-                return null;
-            const arr = reg[this.#normalizeSubdirKey(key)];
-            if (!Array.isArray(arr))
-                return null;
-            const cleaned = [];
-            for (const it of arr) {
-                if (!it || typeof it !== "object")
-                    continue;
-                const label = String(it.label ?? "").trim();
-                if (!label)
-                    continue;
-                cleaned.push({ ...it, section: "projects" });
-            }
-            return cleaned.length ? cleaned : null;
-        }
-        catch {
-            return null;
-        }
-    }
-    #buildProxySubdirItems(key, count = 4) {
-        const k = this.#normalizeSubdirKey(key);
-        const label = this.#labelForSubdirKey(k);
-        // Icon for the left-side (skills) grouping; safe fallback.
-        const baseIcons = String(this.#opts.techIconBaseUrl ?? "/tech_stack").replace(/\/+$/g, "");
-        const iconByKey = {
-            unity: `${baseIcons}/unity.png`,
-            ux: `${baseIcons}/ux.png`,
-            "3d": `${baseIcons}/3d_modeling.png`,
-            curriculum: `${baseIcons}/curriculum_design.png`,
-        };
-        const leadIcon = iconByKey[k] ?? `${baseIcons}/unity.png`;
-        // ÃƒÂ¢Ã‹Å“Ã¢â‚¬Â¦ Asset convention base: /projects_subdirs/<key>/<cardFolder>/<file>
-        const assetBase = String(this.#opts.projectsSubdirAssetBaseUrl ?? "/projects_subdirs").replace(/\/+$/g, "");
-        const dirBase = `${assetBase}/${k}`;
-        // Fallback proxy video (always visible while real per-card videos are missing)
-        const proxyVideoUrl = normalizeUrlOrFallback(this.#opts.projectsSubdirProxyVideoUrl, DEFAULT_PROJECTS_PROXY_VIDEO_URL);
-        const videoNames = Array.isArray(this.#opts.projectsSubdirVideoFilenames)
-            ? this.#opts.projectsSubdirVideoFilenames.map((s) => String(s))
-            : ["video.mp4", "preview.mp4", "demo.mp4"];
-        const docNames = Array.isArray(this.#opts.projectsSubdirDocFilenames)
-            ? this.#opts.projectsSubdirDocFilenames.map((s) => String(s))
-            : ["folder.txt", "folder.md", "folder.json"];
-        const folderPatterns = Array.isArray(this.#opts.projectsSubdirCardFolderPatterns)
-            ? this.#opts.projectsSubdirCardFolderPatterns.map((s) => String(s))
-            : ["{n}", "proxy_{n}", "card_{n}"];
-        const buildFoldersForN = (n) => {
-            const out = [];
-            for (const p of folderPatterns) {
-                const name = p.replace(/\{n\}/g, String(n)).replace(/^\/+|\/+$/g, "");
-                if (name)
-                    out.push(name);
-            }
-            // Always include a simple numeric folder even if patterns were customized.
-            if (!out.includes(String(n)))
-                out.unshift(String(n));
-            return Array.from(new Set(out));
-        };
-        const items = [];
-        const total = Math.max(1, Math.floor(count));
-        for (let n = 1; n <= total; n++) {
-            const folderNames = buildFoldersForN(n);
-            const videoCandidates = [];
-            for (const folder of folderNames) {
-                for (const f of videoNames) {
-                    videoCandidates.push(`${dirBase}/${folder}/${f}`);
-                }
-            }
-            const folderDocCandidates = [];
-            for (const folder of folderNames) {
-                for (const f of docNames) {
-                    folderDocCandidates.push(`${dirBase}/${folder}/${f}`);
-                }
-            }
-            // Default to first candidates; we will auto-correct at runtime if that file is missing.
-            const defaultVideo = videoCandidates[0] ?? "";
-            const defaultDoc = folderDocCandidates[0] ?? "";
-            items.push({
-                label: `${label} proxy ${n}`,
-                sub: `Placeholder project card ${n} of ${total}`,
-                desc: `Proxy placeholder until ${label} project assets are added. This card is a temporary stand-in.`,
-                section: "projects",
-                techIcons: [leadIcon],
-                // Video is always present for proxy cards (global fallback), and can hot-swap to a real per-card video once it exists.
-                video: proxyVideoUrl ? { src: proxyVideoUrl, loop: true, muted: true, autoplay: false } : (defaultVideo ? { src: defaultVideo, loop: true, muted: true, autoplay: false } : undefined),
-                // Proxy metadata + asset candidates (safe to ignore elsewhere).
-                subdirKey: k,
-                proxy: true,
-                proxyIndex: n,
-                videoCandidates,
-                folderDocCandidates,
-                folderDocUrl: defaultDoc || null,
-            });
-        }
-        return items;
-    }
-    enterProjectsSubdirectory(key) {
-        const k = this.#normalizeSubdirKey(key);
-        if (!k)
-            return;
-        // Prevent re-entry.
-        if (this._projectsSubdirActive)
-            return;
-        // Only activate while the Projects rail is active AND we have a More card.
-        const moreIndex = this.#items.findIndex((it) => this.#isMoreMenuCard(it));
-        if (moreIndex < 0)
-            return;
-        // Snapshot current Projects list so we can restore later.
-        this._projectsRootSnapshot = { raw: this._rawSourceItems, layout: this.layout, moreIndex };
-        this._projectsSubdirKey = k;
-        this._projectsSubdirActive = true;
-        const fromRegistry = this.#getRegistrySubdirItems(k);
-        const subItems = (fromRegistry && fromRegistry.length)
-            ? (fromRegistry.length >= 4 ? fromRegistry.slice(0, fromRegistry.length) : fromRegistry.concat(this.#buildProxySubdirItems(k, 4 - fromRegistry.length)))
-            : this.#buildProxySubdirItems(k, 4);
-        // Ensure every subdir card has a visible placeholder video until a real one is provided.
-        // (Registry-defined cards may omit `video` during early authoring; this prevents "blank" media planes.)
-        const proxyVideoUrl = normalizeUrlOrFallback(this.#opts.projectsSubdirProxyVideoUrl, DEFAULT_PROJECTS_PROXY_VIDEO_URL);
-        if (proxyVideoUrl) {
-            for (let i = 0; i < subItems.length; i++) {
-                const it = subItems[i];
-                if (!it)
-                    continue;
-                const src = (it.video && typeof it.video.src === "string") ? it.video.src.trim() : "";
-                if (!src) {
-                    it.video = { src: proxyVideoUrl, loop: true, muted: true, autoplay: false };
-                }
-            }
-        }
-        // Force rail layout for deterministic agent sequencing.
-        this.transitionTo(subItems, "rail");
-        try {
-            window.dispatchEvent(new CustomEvent("jamos:projects-subdir-entered", { detail: { key: k } }));
-        }
-        catch { }
-    }
-    exitProjectsSubdirectory({ restoreMoreIndex = true } = {}) {
-        if (!this._projectsSubdirActive)
-            return;
-        const snap = this._projectsRootSnapshot;
-        if (!snap) {
-            this._projectsSubdirActive = false;
-            this._projectsSubdirKey = null;
-            return;
-        }
-        this.resetProjectsSubdirectory();
-        // The destination collection owns its initial focus. Search can replace
-        // this at route readiness, without a timer restoring the previous intent.
-        this.transitionTo(snap.raw, snap.layout, restoreMoreIndex ? snap.moreIndex : 0);
-        try {
-            window.dispatchEvent(new CustomEvent("jamos:projects-subdir-exited", { detail: {} }));
-        }
-        catch { }
-    }
-    getActiveProjectsSubdirKey() {
-        return this._projectsSubdirKey;
-    }
-    isProjectsSubdirActive() {
-        return this._projectsSubdirActive;
-    }
-    // -------------------------------------------------------------------------
-    // Depth-only occluder (border band)
-    // Writes ONLY to depth (colorWrite=false) to prevent back-card transparency
-    // artifacts without making the spotlight card look "opaque".
-    // Enabled only for the spotlighted card in rail mode.
-    // -------------------------------------------------------------------------
-    #getDepthOccluderMaterial() {
-        if (!this._depthOccMat) {
-            const uniforms = {
-                uSize: { value: new THREE.Vector2(1, 1) },
-                uRadius: { value: 0.0 },
-                uBorder: { value: 0.04 },
-                uMode: { value: 1.0 }, // 0 = full, 1 = border-only
-            };
-            this._depthOccMat = new THREE.ShaderMaterial({
-                uniforms,
-                vertexShader: /* glsl */ `
-          varying vec2 vUv;
-          void main() {
-            vUv = uv;
-            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-          }
-        `,
-                fragmentShader: /* glsl */ `
-          varying vec2 vUv;
-          uniform vec2 uSize;
-          uniform float uRadius;
-          uniform float uBorder;
-          uniform float uMode;
+NÂ˜ÛÛœİT“ÓÒ×ÕÓTÈHL
+ˆŒ
+ˆLÈËÈLZ[]\Â˜ÛÛœİT“ÑRSÕÓTÈHH
+ˆLÈËÈHÙXÛÛ™È
+ÛÈ›Ü[™È™]È\ÜÙ]ÈØ[ˆ™H]XİY]ZXÚÛJB˜\Ş[˜È[˜İ[Ûˆ›Ø™U\›^\İÊ\›[Y[İ]\ÈHLŒ
+HÂˆÛÛœİHHİš[™Ê\›ÏÈˆŠKš[J
+NÂˆYˆ
+]JBˆ™]\›ˆ˜[ÙNÂˆÛÛœİ›İÈH
+\[Ùˆ\™›Ü›X[˜ÙHOOH[™Yš[™YˆÈ\™›Ü›X[˜ÙK››İÊ
+Hˆ]K››İÊ
+JNÂˆÛÛœİØXÚYHT“ÑVTÕ×ĞĞPÒK™Ù]
+JNÂˆYˆ
+ØXÚY
+HÂˆÛÛœİHØXÚY›ÚÈÈT“ÓÒ×ÕÓTÈˆT“ÑRSÕÓTÎÂˆYˆ
 
-          float sdRoundRect(vec2 p, vec2 b, float r) {
-            vec2 q = abs(p) - b;
-            return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
-          }
+›İÈHØXÚY
+H
+Bˆ™]\›ˆØXÚY›ÚÎÂˆBˆÛÛœİİ›H™]ÈX›ÜÛÛ›Û\Š
+NÂˆÛÛœİÈHÙ][Y[İ]
 
-          void main() {
-            vec2 halfSize = uSize * 0.5;
-            float r = clamp(uRadius, 0.0, min(halfSize.x, halfSize.y));
-            vec2 p = (vUv - 0.5) * uSize;
 
-            // Outer rounded-rect test.
-            float dOuter = sdRoundRect(p, halfSize - vec2(r), r);
-            if (dOuter > 0.0) discard;
+HOˆÈHÂˆİ›˜X›Ü
 
-            // Border-only mode: discard the interior so glass can remain translucent.
-            if (uMode > 0.5) {
-              float b = clamp(uBorder, 0.0, min(halfSize.x, halfSize.y));
-              vec2 halfIn = max(halfSize - vec2(b), vec2(0.0001));
-              float rIn = clamp(r - b, 0.0, min(halfIn.x, halfIn.y));
-              float dInner = sdRoundRect(p, halfIn - vec2(rIn), rIn);
-              if (dInner < 0.0) discard;
-            }
+NÂˆBˆØ]ÚÈHKX]›X^
+L[Y[İ]\È
+JNÂˆ]ÚÈH˜[ÙNÂˆHÂˆËÈ™Y™\ˆPQ
+˜\İ
+K˜[˜XÚÈÈH[HÑU
+ÛÛYHÙ\™\œÈ\Ø[İÈPQ
+K‚ˆ]™\ÈH[ÂˆHÂˆ™\ÈH]ØZ]™]Ú
+KÈY]Ùˆ’PQ‹ØXÚNˆ››Ë\İÜ™H‹[ÙNˆ˜ÛÜœÈ‹ÚYÛ˜[ˆİ›œÚYÛ˜[JNÂˆBˆØ]ÚÈBˆYˆ
+\™\È\™\Ë›ÚÊHÂˆHÂˆ™\ÈH]ØZ]™]Ú
+KÂˆY]Ùˆ‘ÑU‹ˆØXÚNˆ››Ë\İÜ™H‹ˆ[ÙNˆ˜ÛÜœÈ‹ˆXY\œÎˆÈ”˜[™ÙHˆ˜]\ÏLLˆKˆÚYÛ˜[ˆİ›œÚYÛ˜[ˆJNÂˆBˆØ]ÚÈBˆBˆÚÈHHJ™\È	‰ˆ
+™\Ë›ÚÈ™\Ëœİ]\ÈOOHŒŠJNÂˆBˆØ]ÚÂˆÚÈH˜[ÙNÂˆBˆš[˜[HÂˆÛX\•[Y[İ]
+ÊNÂˆBˆT“ÑVTÕ×ĞĞPÒKœÙ]
+KÈÚËˆ›İÈJNÂˆ™]\›ˆÚÎÂŸB˜\Ş[˜È[˜İ[Ûˆ™\ÛÛ™Qš\œİ^\İ[™Ê\›Ë[Y[İ]\ÈHLŒ
+HÂˆÛÛœİ\İH\œ˜^Kš\Ğ\œ˜^J\›ÊHÈ\›Ë›X\
 
-            // Force 0 alpha so even if a post-pass ignores colorWrite, this draws nothing.
-            gl_FragColor = vec4(0.0, 0.0, 0.0, 0.0);
-          }
-        `,
-                depthWrite: true,
-                depthTest: true,
-                transparent: true,
-                colorWrite: false,
-                side: THREE.DoubleSide,
-            });
-            this._depthOccMat.toneMapped = false;
-        }
-        const { fw, fh } = this.#frameDims();
-        this._depthOccSize.set(fw, fh);
-        this._depthOccMat.uniforms.uSize.value.copy(this._depthOccSize);
-        const rad = (this.#opts.roundedCorners ? (this.#opts.cornerRadius ?? 0) : 0);
-        this._depthOccMat.uniforms.uRadius.value = Math.max(0, rad);
-        // Use a slightly thicker band than the visible border to catch video/title bleed.
-        const bw = Math.max(0.02, (this.#opts.borderWidth ?? 0.03) * 1.25);
-        this._depthOccMat.uniforms.uBorder.value = bw;
-        // 1 = border-only
-        this._depthOccMat.uniforms.uMode.value = CARDRAIL_DEPTH_OCCLUDER_BORDER_ONLY ? 1.0 : 0.0;
-        return this._depthOccMat;
-    }
-    #buildCard(i, item) {
-        const group = new THREE.Group();
-        group.name = `Card_${i}`;
-        group.userData.label = item.label ?? item.name ?? "";
-        this.object3d.add(group);
-        if (!this._sharedBgTex)
-            this.#refreshSharedTexture();
-        const { fw, fh } = this.#frameDims();
-        if (!this._sharedGeo) {
-            this._sharedGeo = new THREE.PlaneGeometry(fw, fh);
-        }
-        // Depth-only occluder (border band). Invisible (colorWrite=false) but writes depth to
-        // prevent back-card transparent elements (video/title) from painting over the spotlight card.
-        // IMPORTANT: kept in border-only mode so the card can remain visually translucent.
-        const depthOcc = new THREE.Mesh(this._sharedGeo, this.#getDepthOccluderMaterial());
-        depthOcc.position.set(0, 0, -0.001);
-        depthOcc.visible = false; // enabled only for the spotlight card in rail mode
-        group.add(depthOcc);
-        const plane = new THREE.Mesh(this._sharedGeo, new THREE.MeshBasicMaterial({ map: this._sharedBgTex, transparent: true, depthWrite: false, depthTest: true, opacity: 1 }));
-        group.add(plane);
-        plane.renderOrder = 0;
-        this._hitObjects.push(plane);
-        this._cardPanelHitObjects.push(plane);
-        const maxLabelW = this.#opts.cardWidth * 0.86 * 512;
-        const labelCanvas = drawTextTextureFit(item.label || "", this.#opts.textColor, this.#opts.glowColor, this.#opts.textGlow, this.#opts.glowGain, 128, maxLabelW, false, item.homeCardId ? "home" : "legacy");
-        const labelTex = new THREE.CanvasTexture(labelCanvas);
-        labelTex.colorSpace = THREE.SRGBColorSpace ?? THREE.sRGBEncoding;
-        labelTex.anisotropy = 2;
-        labelTex.needsUpdate = true;
-        const labelW = this.#opts.cardWidth * 0.82;
-        const labelH = (labelCanvas.height / labelCanvas.width) * labelW;
-        const labelMat = new THREE.MeshBasicMaterial({ map: labelTex, transparent: true, depthWrite: false });
-        const label = new THREE.Mesh(new THREE.PlaneGeometry(labelW, labelH), labelMat);
-        label.position.set(0, this.#labelTopY(), 0.02);
-        label.renderOrder = 6;
-        group.add(label);
-        let sub;
-        let subTex;
-        let subBottomY = this.#labelTopY() - labelH * 0.5 - this.#opts.marginTitleToSub;
-        if (item.sub) {
-            const subCanvas = drawTextTextureFit(item.sub, this.#opts.subTextColor, this.#opts.glowColor, this.#opts.textGlow * 0.55, this.#opts.glowGain * 0.9, 88, maxLabelW * 0.9, true, item.homeCardId ? "home" : "legacy");
-            subTex = new THREE.CanvasTexture(subCanvas);
-            subTex.colorSpace = THREE.SRGBColorSpace ?? THREE.sRGBEncoding;
-            subTex.anisotropy = 2;
-            subTex.needsUpdate = true;
-            const subW = this.#opts.cardWidth * 0.76;
-            const subH = (subCanvas.height / subCanvas.width) * subW;
-            const subMat = new THREE.MeshBasicMaterial({ map: subTex, transparent: true, depthWrite: false });
-            sub = new THREE.Mesh(new THREE.PlaneGeometry(subW, subH), subMat);
-            const subY = (this.#labelTopY() - labelH * 0.5) - this.#opts.marginTitleToSub - subH * 0.5;
-            sub.position.set(0, subY, 0.02);
-            sub.renderOrder = 6;
-            group.add(sub);
-            subBottomY = subY - subH * 0.5;
-        }
-        let iconSprites;
-        let iconTextures;
-        const hasIcons = Array.isArray(item.techIcons) && item.techIcons.length > 0;
-        let iconRowCenterY = subBottomY - this.#opts.marginSubToIcons;
-        let iconH = this.#opts.techIconScaleX;
-        if (hasIcons) {
-            iconSprites = [];
-            iconTextures = [];
-            const desiredSize = this.#opts.techIconScaleX;
-            const gap = this.#opts.techIconGap;
-            const count = item.techIcons.length;
-            const maxRowWidth = this.#opts.cardWidth * this.#opts.iconMaxWidthFrac;
-            let size = desiredSize;
-            const neededWidth = (count * size) + ((count - 1) * gap);
-            if (neededWidth > maxRowWidth)
-                size = (maxRowWidth - (count - 1) * gap) / count;
-            iconH = size;
-            const totalW = count * size + (count - 1) * gap;
-            const xStart = -totalW * 0.5 + size * 0.5;
-            iconRowCenterY = (subBottomY - this.#opts.marginSubToIcons) - size * 0.5;
-            for (let k = 0; k < count; k++) {
-                const fname = item.techIcons[k];
-                const url = encodePath(this.#opts.techIconBaseUrl, fname);
-                // ÃƒÂ¢Ã‹Å“Ã¢â‚¬Â¦ Safety: Don't let tech icon failures crash the card
-                const tex = new THREE.TextureLoader().load(url, undefined, undefined, () => { });
-                tex.colorSpace = THREE.SRGBColorSpace ?? THREE.sRGBEncoding;
-                tex.anisotropy = 2;
-                const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false });
-                const spr = new THREE.Mesh(new THREE.PlaneGeometry(size, size), mat);
-                const x = xStart + k * (size + gap);
-                spr.position.set(x, iconRowCenterY, 0.018);
-                spr.renderOrder = 4;
-                group.add(spr);
-                iconSprites.push(spr);
-                iconTextures.push(tex);
-            }
-        }
-        const bh = this.#bottomHeaderHeight();
-        const centerZoneBottom = (-this.#frameHeight() * 0.5) + bh + this.#opts.marginVideoToDesc;
-        const centerTop = this.#labelTopY() - 0.12;
-        const hasVideo = !!item.video?.src;
-        const videoRole = resolveCardVideoRole(item);
-        const videoControlsEligible = isProjectMediaCard(item);
-        let mediaPlane;
-        let moreMenu;
-        let videoEl;
-        let videoTex;
-        let releaseVideo;
-        if (hasVideo && (() => { try {
-            return window.__JAMOS_FINALIZATION_SUPPRESS_VIDEO__ !== true;
-        }
-        catch {
-            return true;
-        } })()) {
-            const vid = document.createElement("video");
-            let videoReleased = false;
-            const realDesiredSrc = String(item.video.src ?? "").trim();
-            let desiredSrc = realDesiredSrc;
-            let jamosProxySourceKind = 'real';
-            try {
-                const authority = window.__JAMOS_MEDIA_PROXY_AUTHORITY__;
-                const resolved = authority?.resolveVideoSource?.({
-                    realSrc: realDesiredSrc,
-                    semanticMediaId: `cardrail:${i}:${String(item?.id ?? item.label ?? realDesiredSrc ?? 'video')}`,
-                    context: 'cardrail',
-                    surface: 'web',
-                });
-                if (resolved?.src) {
-                    desiredSrc = String(resolved.src);
-                    jamosProxySourceKind = String(resolved.sourceKind ?? 'real');
-                }
-            }
-            catch { }
-            const fallbackVideo = normalizeUrlOrFallback(this.#opts.projectsSubdirProxyVideoUrl, DEFAULT_PROJECTS_PROXY_VIDEO_URL);
-            const subdirBase = String(this.#opts.projectsSubdirAssetBaseUrl ?? "/projects_subdirs").replace(/\/+$/g, "");
-            const isLikelySubdir = item.proxy === true ||
-                !!item.subdirKey ||
-                (Array.isArray(item.videoCandidates) && item.videoCandidates.length > 0) ||
-                (subdirBase && desiredSrc.includes(subdirBase + "/")) ||
-                desiredSrc.includes("/projects_subdirs/");
-            // For subdirectory placeholder cards, prefer the proxy fallback unless we already know the real asset exists.
-            // MP03: only the browser presenter resolves a registered real asset.
-            // Explicit proxy/no-media authority and unmapped assets retain their existing path.
-            const hostedRoute = jamosProxySourceKind === 'real'
-                ? findWebHostedVideoRoute(desiredSrc, isLikelySubdir ? item.videoCandidates : [])
-                : null;
-            let initialSrc = desiredSrc;
-            if (!hostedRoute && isLikelySubdir && fallbackVideo) {
-                const cached = desiredSrc ? URL_EXISTS_CACHE.get(desiredSrc) : undefined;
-                const knownOk = !!(cached && cached.ok);
-                const looksLikeSubdirPath = (subdirBase && desiredSrc.includes(subdirBase + "/")) || desiredSrc.includes("/projects_subdirs/");
-                if (!desiredSrc || (looksLikeSubdirPath && !knownOk))
-                    initialSrc = fallbackVideo;
-            }
-            // Keep CardItem in sync with what we actually load.
-            try {
-                if (!hostedRoute && item.video && !String(jamosProxySourceKind).startsWith('proxy-'))
-                    item.video.src = initialSrc || desiredSrc;
-            }
-            catch { }
-            if (hostedRoute) {
-                bindWebHostedVideo(vid, hostedRoute);
-            } else {
-                const rootFirstVideo = resolveJamOSMediaUrlSync(initialSrc || desiredSrc, 'video', String(item?.label ?? item?.id ?? 'cardrail-video'));
-                vid.src = rootFirstVideo.url || (initialSrc || desiredSrc);
-                try {
-                    vid.dataset.jamosRootFirstMediaCandidates = String(rootFirstVideo.candidates?.length ?? 0);
-                    vid.dataset.jamosRootFirstInitialSrc = String(vid.src || '');
-                    void resolveJamOSMediaUrlAsync(initialSrc || desiredSrc, 'video', String(item?.label ?? item?.id ?? 'cardrail-video')).then((resolved) => {
-                        if (videoReleased)
-                            return;
-                        if (!resolved.verified || !resolved.url)
-                            return;
-                        if (vid.src === resolved.url || vid.currentSrc === resolved.url)
-                            return;
-                        const wasPaused = vid.paused;
-                        try {
-                            vid.pause();
-                        }
-                        catch { }
-                        try {
-                            vid.src = resolved.url;
-                            vid.dataset.jamosRootFirstVerifiedSrc = resolved.url;
-                            vid.load?.();
-                        }
-                        catch { }
-                        if (!wasPaused) {
-                            try {
-                                void vid.play?.();
-                            }
-                            catch { }
-                        }
-                    });
-                }
-                catch { }
-            }
-            if (item.video.poster) {
-                const rootFirstPoster = resolveJamOSMediaUrlSync(item.video.poster, 'boxart', String(item?.label ?? 'cardrail-poster'));
-                vid.poster = rootFirstPoster.url || item.video.poster;
-            }
-            vid.loop = jamosProxySourceKind === 'proxy-entry' ? false : (item.video.loop ?? true);
-            vid.muted = item.video.muted ?? true;
-            vid.playsInline = true;
-            vid.setAttribute("playsinline", "");
-            vid.setAttribute("webkit-playsinline", "");
-            vid.setAttribute("disablepictureinpicture", "");
-            vid.setAttribute("disableremoteplayback", "");
-            vid.autoplay = item.video.autoplay ?? false;
-            try {
-                vid.dataset.jamosRuntimeSourceKind = jamosProxySourceKind;
-                vid.dataset.jamosRealVideoSrc = realDesiredSrc;
-            }
-            catch { }
-            try {
-                vid.dataset.jamosVideoRole = String(videoRole ?? "display-only-preview");
-                vid.dataset.jamosProjectMediaControlsEligible = videoControlsEligible ? "true" : "false";
-            }
-            catch { }
-            vid.preload = "metadata";
-            vid.crossOrigin = "anonymous";
-            const vtex = new THREE.VideoTexture(vid);
-            vtex.minFilter = THREE.LinearFilter;
-            vtex.magFilter = THREE.LinearFilter;
-            vtex.wrapS = THREE.ClampToEdgeWrapping;
-            vtex.wrapT = THREE.ClampToEdgeWrapping;
-            vtex.generateMipmaps = false;
-            vtex.colorSpace = THREE.SRGBColorSpace ?? THREE.sRGBEncoding;
-            const u = THREE.UniformsUtils.clone(RoundedVideoShader.uniforms);
-            u.map.value = vtex;
-            u.opacity.value = 1.0;
-            u.radius.value = this.#opts.videoCornerRadius;
-            const mat = new THREE.ShaderMaterial({ uniforms: u, vertexShader: RoundedVideoShader.vertexShader, fragmentShader: RoundedVideoShader.fragmentShader, transparent: true, depthWrite: false, });
-            const wDesired = this.#opts.cardWidth * this.#opts.videoScale;
-            let hDesired = wDesired * (9 / 16);
-            const wFinal = hDesired * (16 / 9);
-            const yMidBand = (centerTop + centerZoneBottom) * 0.5;
-            const yLifted = yMidBand + this.#opts.videoLift + this.#mobileProjectsBaseVideoLift(item);
-            const minC = centerZoneBottom + hDesired * 0.5;
-            const maxC = centerTop - hDesired * 0.5;
-            const centerY = this.#clampInsideFrame(THREE.MathUtils.clamp(yLifted, minC, maxC), hDesired);
-            mediaPlane = new THREE.Mesh(new THREE.PlaneGeometry(wFinal, hDesired), mat);
-            mediaPlane.userData.jamosVideoRole = videoRole;
-            mediaPlane.userData.jamosVideoCanMaximize = videoControlsEligible;
-            mediaPlane.userData.jamosVideoControlsEligible = videoControlsEligible;
-            mediaPlane.userData.jamosDisplayOnlyCardArtwork = videoRole === "display-only-preview";
-            mediaPlane.userData.jamosHomeProjectsPreviewNavigationOnly = videoRole === "display-only-preview";
-            mediaPlane.position.set(0, centerY, 0.015);
-            mediaPlane.renderOrder = 1;
-            group.add(mediaPlane);
-            mediaPlane._stackCenterY = centerY;
-            mediaPlane._stackH = hDesired;
-            videoEl = vid;
-            videoTex = vtex;
-            const toAbs = (u0) => {
-                try {
-                    if (typeof window !== "undefined" && window.location)
-                        return new URL(u0, window.location.href).href;
-                }
-                catch { }
-                return String(u0 ?? "");
-            };
-            // If we started on the proxy, silently hot-swap to the real asset once it appears.
-            if (!hostedRoute && isLikelySubdir && fallbackVideo && desiredSrc && (initialSrc === fallbackVideo)) {
-                probeUrlExists(desiredSrc, 1200).then((ok) => {
-                    if (videoReleased)
-                        return;
-                    if (!ok)
-                        return;
-                    const cNow = (this.#cards && this.#cards[i]) ? this.#cards[i] : null;
-                    if (!cNow || cNow.videoEl !== vid)
-                        return;
-                    const curAbs = toAbs(String(vid.src ?? ""));
-                    const fbAbs = toAbs(fallbackVideo);
-                    if (curAbs !== fbAbs)
-                        return;
-                    try {
-                        if (item.video && !String(jamosProxySourceKind).startsWith('proxy-'))
-                            item.video.src = desiredSrc;
-                    }
-                    catch { }
-                    try {
-                        vid.pause();
-                    }
-                    catch { }
-                    try {
-                        vid.src = desiredSrc;
-                    }
-                    catch { }
-                    try {
-                        vid.load();
-                    }
-                    catch { }
-                });
-            }
-            // If a subdirectory video fails to open (common during placeholder authoring), silently fall back to the proxy video.
-            const onVideoError = () => {
-                if (videoReleased)
-                    return;
-                if (recoverWebHostedVideo(vid))
-                    return;
-                const srcNow = String(vid.src || vid.currentSrc || item.video?.src || "").trim();
-                const fallback = normalizeUrlOrFallback(this.#opts.projectsSubdirProxyVideoUrl, DEFAULT_PROJECTS_PROXY_VIDEO_URL);
-                const isSubdir = item.proxy === true ||
-                    String(item.section ?? '').toLowerCase() === 'projects' ||
-                    !!item.subdirKey ||
-                    (Array.isArray(item.videoCandidates) && item.videoCandidates.length > 0) ||
-                    (subdirBase && srcNow.includes(subdirBase + "/")) ||
-                    srcNow.includes("/projects_subdirs/");
-                if (!isSubdir || !fallback) {
-                    try {
-                        console.warn("[CardRail] video error:", i, srcNow, vid.error);
-                    }
-                    catch { }
-                    return;
-                }
-                if (toAbs(srcNow) === toAbs(fallback)) {
-                    try {
-                        console.warn("[CardRail] proxy video error:", i, srcNow, vid.error);
-                    }
-                    catch { }
-                    return;
-                }
-                // Cache the failure to avoid thrashing.
-                try {
-                    const now = (typeof performance !== "undefined" ? performance.now() : Date.now());
-                    URL_EXISTS_CACHE.set(srcNow, { ok: false, t: now });
-                }
-                catch { }
-                // Swap to proxy fallback (silent).
-                try {
-                    if (item.video && !String(jamosProxySourceKind).startsWith('proxy-'))
-                        item.video.src = fallback;
-                }
-                catch { }
-                try {
-                    vid.pause();
-                }
-                catch { }
-                try {
-                    vid.src = fallback;
-                }
-                catch { }
-                try {
-                    vid.load();
-                }
-                catch { }
-                // Ensure media plane isn't hidden by stale opacity.
-                try {
-                    const uu = mediaPlane?.material?.uniforms;
-                    if (uu && uu.opacity)
-                        uu.opacity.value = 1.0;
-                }
-                catch { }
-            };
-            vid.addEventListener("error", onVideoError);
-            releaseVideo = () => {
-                if (videoReleased)
-                    return;
-                videoReleased = true;
-                releaseWebHostedVideo(vid);
-                try {
-                    vid.removeEventListener("error", onVideoError);
-                }
-                catch { }
-                try {
-                    vid.onpause = null;
-                    vid.onplay = null;
-                    vid.onended = null;
-                }
-                catch { }
-                try {
-                    vid.pause();
-                }
-                catch { }
-                try {
-                    vid.muted = true;
-                }
-                catch { }
-                try {
-                    vid.removeAttribute("src");
-                }
-                catch { }
-                try {
-                    vid.load();
-                }
-                catch { }
-            };
-        }
-        // "More" projects directory: 4-icon bento chooser (no video)
-        if (!hasVideo && this.#isMoreMenuCard(item)) {
-            const opts = this.#getMoreMenuOptions(item);
-            const wDesired = this.#opts.cardWidth * this.#opts.videoScale;
-            let hDesired = wDesired; // square bento
-            const yMidBand = (centerTop + centerZoneBottom) * 0.5;
-            const yLifted = yMidBand + this.#opts.videoLift;
-            const minC = centerZoneBottom + hDesired * 0.5;
-            const maxC = centerTop - hDesired * 0.5;
-            const centerY = this.#clampInsideFrame(THREE.MathUtils.clamp(yLifted, minC, maxC), hDesired);
-            const menuGroup = new THREE.Group();
-            menuGroup.name = "MoreMenu";
-            menuGroup.position.set(0, centerY, 0.016);
-            menuGroup.renderOrder = 3;
-            group.add(menuGroup);
-            // Spacing tuned for readability + reliable clicking.
-            // Manual horizontal + vertical controls (so bloom/blur doesn't "feel" like overlap).
-            const padX = wDesired * (this.#opts.moreMenuPadXRel ?? 0.12); // left/right padding
-            const padY = wDesired * (this.#opts.moreMenuPadYRel ?? 0.14); // top/bottom padding
-            const gapX = wDesired * (this.#opts.moreMenuGapXRel ?? 0.22); // horizontal spacing
-            const gapY = wDesired * (this.#opts.moreMenuGapYRel ?? 0.28); // vertical spacing
-            // Compute available cell sizes per axis
-            const cellW = Math.max(0.01, (wDesired - padX * 2 - gapX) * 0.5);
-            const cellH = Math.max(0.01, (wDesired - padY * 2 - gapY) * 0.5);
-            // Use square icons, clamped by the tighter axis
-            const cell = Math.max(0.01, Math.min(cellW, cellH));
-            const halfX = (cell + gapX) * 0.5;
-            const halfY = (cell + gapY) * 0.5;
-            const baseBlur = (this.#opts.moreMenuBaseBlur ?? 0.010);
-            const options = [];
-            const positions = [
-                [-halfX + cell * 0.5, +halfY - cell * 0.5], // TL
-                [+halfX - cell * 0.5, +halfY - cell * 0.5], // TR
-                [-halfX + cell * 0.5, -halfY + cell * 0.5], // BL
-                [+halfX - cell * 0.5, -halfY + cell * 0.5], // BR
-            ];
-            for (let k = 0; k < Math.min(4, opts.length); k++) {
-                const oopt = opts[k];
-                const tex = loadTextureCached(oopt.src);
-                tex.colorSpace = THREE.SRGBColorSpace ?? THREE.sRGBEncoding;
-                tex.minFilter = THREE.LinearFilter;
-                tex.magFilter = THREE.LinearFilter;
-                tex.generateMipmaps = false;
-                const uBlur = THREE.UniformsUtils.clone(RoundedIconShader.uniforms);
-                uBlur.map.value = tex;
-                uBlur.opacity.value = 0.0;
-                uBlur.cornerRadius.value = 0.20;
-                uBlur.blurRadius.value = baseBlur;
-                const uSharp = THREE.UniformsUtils.clone(RoundedIconShader.uniforms);
-                uSharp.map.value = tex;
-                uSharp.opacity.value = 0.0;
-                uSharp.cornerRadius.value = 0.20;
-                uSharp.blurRadius.value = 0.0;
-                const blurMat = new THREE.ShaderMaterial({
-                    uniforms: uBlur,
-                    vertexShader: RoundedIconShader.vertexShader,
-                    fragmentShader: RoundedIconShader.fragmentShader,
-                    transparent: true,
-                    depthWrite: false,
-                });
-                const sharpMat = new THREE.ShaderMaterial({
-                    uniforms: uSharp,
-                    vertexShader: RoundedIconShader.vertexShader,
-                    fragmentShader: RoundedIconShader.fragmentShader,
-                    transparent: true,
-                    depthWrite: false,
-                });
-                const geo = new THREE.PlaneGeometry(cell, cell);
-                const blurMesh = new THREE.Mesh(geo, blurMat);
-                const sharpMesh = new THREE.Mesh(geo.clone(), sharpMat);
-                // Hover glow (behind icon)
-                const glowGeo = new THREE.PlaneGeometry(cell * 1.35, cell * 1.35);
-                const glowMat = new THREE.MeshBasicMaterial({
-                    map: getMoreMenuGlowTexture(),
-                    transparent: true,
-                    opacity: 0.0,
-                    depthWrite: false,
-                    blending: THREE.AdditiveBlending,
-                    color: new THREE.Color("#00E6FF"),
-                });
-                const glowMesh = new THREE.Mesh(glowGeo, glowMat);
-                const [px, py] = positions[k];
-                // Optional per-slot nudges (TL, TR, BL, BR) to artist-tweak individual icons.
-                const nudgeArr = this.#opts.moreMenuIconNudgeBySlot;
-                const nx = (Array.isArray(nudgeArr) && nudgeArr[k] && Array.isArray(nudgeArr[k])) ? (Number(nudgeArr[k][0]) || 0) : 0;
-                const ny = (Array.isArray(nudgeArr) && nudgeArr[k] && Array.isArray(nudgeArr[k])) ? (Number(nudgeArr[k][1]) || 0) : 0;
-                glowMesh.position.set(px + nx, py + ny, -0.001);
-                blurMesh.position.set(px + nx, py + ny, 0.0);
-                sharpMesh.position.set(px + nx, py + ny, 0.001);
-                // Optional per-icon scale controls:
-                // - slot scale: [TL, TR, BL, BR]
-                // - key scale: { unity, ux, "3d", curriculum }
-                const slotScaleArr = this.#opts.moreMenuIconScaleBySlot;
-                const slotScale = Array.isArray(slotScaleArr) ? (Number(slotScaleArr[k]) || 1) : 1;
-                const keyScaleMap = this.#opts.moreMenuIconScaleByKey;
-                const keyScale = (keyScaleMap && typeof keyScaleMap === "object") ? (Number(keyScaleMap[oopt.key]) || 1) : 1;
-                const finalScale = THREE.MathUtils.clamp(slotScale * keyScale, 0.25, 2.5);
-                glowMesh.scale.setScalar(finalScale);
-                blurMesh.scale.setScalar(finalScale);
-                sharpMesh.scale.setScalar(finalScale);
-                glowMesh.renderOrder = 2;
-                blurMesh.renderOrder = 3;
-                sharpMesh.renderOrder = 4;
-                // Hit metadata (both layers)
-                const ud = { _cardIndex: i, _moreMenuKey: oopt.key, _moreMenuLabel: oopt.label };
-                blurMesh.userData = { ...blurMesh.userData, ...ud };
-                sharpMesh.userData = { ...sharpMesh.userData, ...ud };
-                // Allow raycasting selection via CardRail.pick()
-                this._hitObjects.push(blurMesh);
-                this._hitObjects.push(sharpMesh);
-                menuGroup.add(glowMesh);
-                menuGroup.add(blurMesh);
-                menuGroup.add(sharpMesh);
-                options.push({ key: oopt.key, label: oopt.label, src: oopt.src, blurMat, sharpMat, blurMesh, sharpMesh, glowMat, glowMesh, baseScale: finalScale, localX: (px + nx), localY: (py + ny) });
-            }
-            // Shared tooltip (typewriter) shown above hovered submenu icon
-            const tipCanvas = document.createElement("canvas");
-            tipCanvas.width = 768;
-            tipCanvas.height = 192;
-            const tipCtx = tipCanvas.getContext("2d", { alpha: true });
-            const tipTex = new THREE.CanvasTexture(tipCanvas);
-            tipTex.minFilter = THREE.LinearFilter;
-            tipTex.magFilter = THREE.LinearFilter;
-            tipTex.generateMipmaps = false;
-            tipTex.needsUpdate = true;
-            const tipMat = new THREE.MeshBasicMaterial({
-                map: tipTex,
-                transparent: true,
-                opacity: 0.0,
-                depthWrite: false,
-            });
-            // Size relative to icon cell (wide pill)
-            const tipW = cell * 2.45;
-            const tipH = cell * 0.62;
-            const tipMesh = new THREE.Mesh(new THREE.PlaneGeometry(tipW, tipH), tipMat);
-            tipMesh.position.set(0, 0, 0.006);
-            tipMesh.visible = false;
-            tipMesh.renderOrder = 6;
-            menuGroup.add(tipMesh);
-            moreMenu = {
-                group: menuGroup,
-                options,
-                progress: 0.0,
-                baseBlur,
-                hoverKey: null,
-                hoverLabel: null,
-                hoverCardIndex: -1,
-                hoverT: 0.0,
-                tooltipMesh: tipMesh,
-                tooltipTex: tipTex,
-                tooltipCanvas: tipCanvas,
-                tooltipCtx: tipCtx,
-                tooltipLastCount: -1,
-            };
-            // Start hidden; will animate in when focused.
-            menuGroup.visible = false;
-        }
-        const hasDesc = !!item.desc;
-        let descSprite;
-        let descTex;
-        let descBg;
-        // ÃƒÂ¢Ã‹Å“Ã¢â‚¬Â¦ OPTIMIZATION: DOCK & FOLDER ARE NOT CREATED HERE ANYMORE
-        // They are created in #ensureDetailedAssets when needed.
-        if (hasDesc) {
-            const textWidthPx = Math.floor(this.#opts.cardWidth * 0.90 * 512);
-            const linePx = 64;
-            const startCanvas = drawParagraphClamp3("", this.#opts.subTextColor, this.#opts.glowColor, this.#opts.textGlow * 0.45, this.#opts.glowGain * 0.9, textWidthPx, linePx);
-            descTex = new THREE.CanvasTexture(startCanvas);
-            descTex.colorSpace = THREE.SRGBColorSpace ?? THREE.sRGBEncoding;
-            descTex.anisotropy = 2;
-            descTex.needsUpdate = true;
-            const wText = this.#opts.cardWidth * 0.90;
-            let hText = (startCanvas.height / startCanvas.width) * wText;
-            const maxH = Math.max(0.10, this.#bottomHeaderHeight() - this.#opts.bottomHeaderPad * 2);
-            if (hText > maxH)
-                hText = maxH;
-            const mat = new THREE.MeshBasicMaterial({ map: descTex, transparent: true, depthWrite: false });
-            descSprite = new THREE.Mesh(new THREE.PlaneGeometry(wText, hText), mat);
-            descSprite.position.set(0, this.#bottomHeaderCenterY(), 0.02);
-            descSprite.renderOrder = 5;
-            group.add(descSprite);
-            const bgTex = new THREE.CanvasTexture(drawBackdropTexture(0.5));
-            bgTex.colorSpace = THREE.SRGBColorSpace;
-            const bgMat = new THREE.MeshBasicMaterial({ map: bgTex, transparent: true, opacity: 0, depthWrite: false });
-            const lineCount = parseInt(startCanvas.dataset.lineCount || "1", 10);
-            const visibleTextHeight = (lineCount * (linePx + 8)) + 80;
-            const pixelRatio = visibleTextHeight / startCanvas.height;
-            const worldHeight = hText * pixelRatio;
-            const backingWidth = wText + 0.1;
-            const bgHeight = worldHeight + 0.1;
-            descBg = new THREE.Mesh(new THREE.PlaneGeometry(backingWidth, bgHeight), bgMat);
-            descBg.position.set(0, this.#bottomHeaderCenterY(), 0.019);
-            descBg.renderOrder = 3;
-            group.add(descBg);
-            // A11Y: Tag for description region detection
-            descBg.userData = { isDescBg: true, cardIndex: i, _cardIndex: i };
-        }
-        // Tag all interactive meshes with _cardIndex for zenith interaction filtering
-        group.userData = { ...(group.userData || {}), _cardIndex: i };
-        plane.userData = { ...(plane.userData || {}), _cardIndex: i };
-        if (label)
-            label.userData = { ...(label.userData || {}), _cardIndex: i };
-        if (sub)
-            sub.userData = { ...(sub.userData || {}), _cardIndex: i };
-        if (mediaPlane)
-            mediaPlane.userData = { ...(mediaPlane.userData || {}), _cardIndex: i };
-        if (descSprite)
-            descSprite.userData = { ...(descSprite.userData || {}), _cardIndex: i };
-        if (iconSprites) {
-            for (const spr of iconSprites)
-                spr.userData = { ...(spr.userData || {}), _cardIndex: i };
-        }
-        // Allow card picking through the real interactive layers too, not only the base plane.
-        if (label)
-            this._hitObjects.push(label);
-        if (sub)
-            this._hitObjects.push(sub);
-        // Display-only previews are rendered as card artwork. They deliberately do
-        // not enter generic or project-media hit collections; the card panel behind
-        // them remains the sole Home interaction target.
-        if (mediaPlane && videoControlsEligible)
-            this._hitObjects.push(mediaPlane);
-        if (descBg)
-            this._hitObjects.push(descBg);
-        if (descSprite)
-            this._hitObjects.push(descSprite);
-        if (iconSprites) {
-            for (const spr of iconSprites)
-                this._hitObjects.push(spr);
-        }
-        const homeVisual = item.homeCardId ? new HomeCardGraphicSlot(item.homeCardId, group, mediaPlane) : null;
-        homeVisual && (homeVisual.originalVideo = videoEl);
-        return {
-            homeVisual,
-            group, plane, depthOccluder: depthOcc, cardTex: this._sharedBgTex, label, sub, labelTex, subTex,
-            mediaPlane, videoEl, videoTex, releaseVideo, descSprite, descTex, descBg,
-            moreMenu,
-            // JamosDock & JamOSFolder are undefined initially to save load time
-            dockIconSuppressed: false,
-            dockIconSize: 0.12,
-            docFolderOffsetX: 0,
-            docFolderOffsetY: 0.12 * 0.22,
-            docFolderOffsetZ: 0.055,
-            activeDockFactor: 0.0,
-            folderOpenFactor: 0.0,
-            iconSprites, iconTextures, labelH, subH: sub?.geometry.parameters.height, iconH,
-            videoH: (mediaPlane ? mediaPlane.geometry.parameters.height : undefined),
-            typeProg: 0, typeRate: 32, lastTypeRedraw: 0, lastTypeChars: -1, lastDescLayoutSig: null,
-            reverseDockOffsetY: 0,
-            reverseDescScaleY: 1,
-            reverseDescTextScaleY: 1,
-            reverseTypeProgOverride: null,
-        };
-    }
-    // ÃƒÂ¢Ã‹Å“Ã¢â‚¬Â¦ NEW: JUST-IN-TIME ASSET LOADING
-    // Only builds heavy 3D assets when the card is close to view.
-    #ensureDetailedAssets(i) {
-        const c = this.#cards[i];
-        const item = this.#items[i];
-        // If already built or not needed, return
-        if (c.jamosDock || !c.descBg || item.section !== 'projects' || this.#isMoreMenuCard(item))
-            return;
-        // Calculate sizes (logic derived from #buildCard)
-        const wText = this.#opts.cardWidth * 0.90;
-        const backingWidth = wText + 0.1;
-        const dockHeight = 0.08;
-        const hText = (c.descSprite?.geometry.parameters.height || 0.1);
-        const textTopEdge = this.#bottomHeaderCenterY() + (hText / 2);
-        const gapAboveText = 0.02;
-        const dockY = textTopEdge + gapAboveText + (dockHeight / 2);
-        // 1. Create Dock
-        c.jamosDock = createAndAttachJamosDock(c.group, {
-            parentWidth: backingWidth, widthScale: 1.0, collapsedWidthScale: 0.20,
-            dockHeight: dockHeight, positionY: dockY,
-            radius: 0.09, cardIndex: i,
-            leftIcons: Array.isArray(item.leftIcons) ? item.leftIcons : [],
-            rightIcons: Array.isArray(item.rightIcons) ? item.rightIcons : [],
-        });
-        // Apply initial visual state (config type is strict; set material props after creation).
-        try {
-            const mtl = c.jamosDock.material;
-            const applyOne = (mm) => {
-                if (!mm)
-                    return;
-                if (typeof mm.transparent === "boolean")
-                    mm.transparent = true;
-                if ("opacity" in mm)
-                    mm.opacity = 0.0;
-                if (mm.color && typeof mm.color.set === "function")
-                    mm.color.set(0xFFFFFF);
-                if ("depthWrite" in mm)
-                    mm.depthWrite = false;
-            };
-            if (Array.isArray(mtl)) {
-                for (const mm of mtl)
-                    applyOne(mm);
-            }
-            else
-                applyOne(mtl);
-        }
-        catch { }
-        c.jamosDock.renderOrder = 30;
-        c.jamosDock.position.z = 0.05;
-        c.jamosDock.userData._cardIndex = i;
-        this._dockHitObjects.push(c.jamosDock);
-        // 2. Create Icon
-        // ÃƒÂ¢Ã‹Å“Ã¢â‚¬Â¦ Safety: Folder icon is optional, don't crash if missing
-        const folderTex = loadTextureCached(new URL("../doc_icons/folder_icon.png", import.meta.url).href);
-        const iconSize = 0.12;
-        const iconMat = new THREE.MeshBasicMaterial({ map: folderTex, transparent: true, opacity: 0, depthWrite: false, depthTest: false });
-        c.dockIcon = new THREE.Mesh(new THREE.PlaneGeometry(iconSize, iconSize), iconMat);
-        c.dockIcon.renderOrder = 31;
-        c.dockIcon.position.set(0, dockY, 0.03);
-        c.group.add(c.dockIcon);
-        c.dockIcon.userData._cardIndex = i;
-        this._dockHitObjects.push(c.dockIcon);
-        // 3. Create 3D Folder
-        c.docFolder = new JamOSFolder({
-            circuitMapUrl: new URL("../ui_textures/folder_circut_texture.png", import.meta.url).href, blendMode: "glass", opacity: 0.35
-        });
-        c.docFolder.setProjectProfile(item.label);
-        c.__projectTechPhase = "closed";
-        c.docFolder.addEventListener("jamos_folder_state", ({detail}) => {
-            c.__projectTechPhase = detail.state;
-            this.#retargetProjectTechIcons(c);
-        });
-        this.#retargetProjectTechIcons(c);
-        // Ensure folder screens ALWAYS draw above card layers (works with CardRail's renderOrder scheme).
-        try {
-            c.docFolder.userData.__jamosFolderRenderBase = 12000;
-        }
-        catch { }
-        // If this card has a resolved folder doc URL (proxy or real), expose it on the folder instance.
-        try {
-            const url = item.folderDocUrl;
-            if (url)
-                c.docFolder.userData.folderDocUrl = url;
-        }
-        catch { }
-        try {
-            const url = item.folderDocUrl;
-            if (url && typeof c.docFolder.setDocumentUrl === "function")
-                c.docFolder.setDocumentUrl(url);
-        }
-        catch { }
-        c.docFolder.visible = false;
-        c.docFolder.renderOrder = 40;
-        c.docFolder.position.copy(c.dockIcon.position);
-        c.docFolder.position.x += c.docFolderOffsetX || 0;
-        c.docFolder.position.y += c.docFolderOffsetY || 0;
-        c.docFolder.position.z += c.docFolderOffsetZ || 0;
-        const startScale = iconSize / 2;
-        c.docFolder.scale.setScalar(startScale);
-        this.#handheldProjectSurface() === "mobile-landscape" && c.docFolder.setCardPresentationScale(startScale);
-        c.docFolder.onOpenStart = () => {
-            if (this.#cards[i])
-                this.#cards[i].dockIconSuppressed = true;
-            if (c.dockIcon)
-                c.dockIcon.visible = false;
-            if (c.docFolder)
-                c.docFolder.visible = true;
-            // Ensure the 3D folder visually overlays the card's own 3D layers while open.
-            // (This is separate from DOM A11Y overlays; this only affects WebGL render ordering.)
-            try {
-                c.plane.renderOrder = -10;
-                c.label.renderOrder = -9;
-                if (c.sub)
-                    c.sub.renderOrder = -9;
-                if (c.mediaPlane)
-                    c.mediaPlane.renderOrder = -8;
-                if (c.descBg)
-                    c.descBg.renderOrder = -8;
-                if (c.descSprite)
-                    c.descSprite.renderOrder = -8;
-            }
-            catch { }
-        };
-        c.docFolder.onCloseComplete = () => {
-            if (this.#cards[i])
-                this.#cards[i].dockIconSuppressed = false;
-            if (c.dockIcon)
-                c.dockIcon.visible = true;
-            if (c.docFolder)
-                c.docFolder.visible = false;
-            // Restore the deterministic overlay stack when the folder closes.
-            // Never collapse multiple transparent layers onto the same renderOrder.
-            try {
-                c.plane.renderOrder = 0;
-                if (c.mediaPlane)
-                    c.mediaPlane.renderOrder = 1;
-                if (c.descBg)
-                    c.descBg.renderOrder = 3;
-                if (c.iconSprites) {
-                    for (const spr of c.iconSprites)
-                        spr.renderOrder = 4;
-                }
-                if (c.descSprite)
-                    c.descSprite.renderOrder = 5;
-                c.label.renderOrder = 6;
-                if (c.sub)
-                    c.sub.renderOrder = 6;
-                if (c.jamosDock)
-                    c.jamosDock.renderOrder = 30;
-                if (c.dockIcon)
-                    c.dockIcon.renderOrder = 31;
-                if (c.docFolder)
-                    c.docFolder.renderOrder = 40;
-            }
-            catch { }
-        };
-        c.group.add(c.docFolder);
-        c.docFolder.userData._cardIndex = i;
-        this._dockHitObjects.push(c.docFolder);
-    }
-    // #endregion
-    #handheldProjectSurface() {
-        return this._runtimeMode === "web" && this.#projectOverlayViewportKind() === "mobile"
-            ? (this._portraitProfile ? "mobile-portrait" : "mobile-landscape") : "native";
-    }
-    #retargetProjectTechIcons(c) {
-        switch (c.__projectTechPhase == null || !c.iconSprites?.length) { case true: return; }
-        const surface = this.#handheldProjectSurface();
-        switch (surface === "native" && c.__projectTechTransition == null) { case true: return; }
-        const state = c.__projectTechTransition ??= {opacity: {value: 1}, blur: {value: 0}, target: 1};
-        switch (state.target === 1 && state.opacity.value === 1 && surface !== "mobile-landscape") { case true: return; }
-        c.iconSprites.forEach(spr => {
-            switch (spr.userData.projectTechBlur === state) { case true: return; }
-            installProjectIconBlur(spr.material, state);
-            spr.userData.projectTechBlur = state;
-        });
-        state.target = resolveProjectTechIconOpacity(surface, c.__projectTechPhase);
-    }
-    #advanceProjectTechIcons(c, dt) {
-        const state = c.__projectTechTransition;
-        switch (state == null || state.opacity.value === state.target) { case true: return; }
-        const next = damp(state.opacity.value, state.target, 14, dt);
-        state.opacity.value = Math.abs(next - state.target) < .001 ? state.target : next;
-        state.blur.value = (1 - state.opacity.value) * .045;
-    }
-    #projectLandscapeBounds(c, frameY = 1) {
-        const {fw, fh} = this.#frameDims();
-        const uv = this._a11yCardInnerFillUvAndCornerRel().uvRect, outer = this.getCardFrameUvRect();
-        const border = fh * (uv.v0 - outer.v0);
-        const camera = window.__JAMOS_CAMERA__;
-        const local = this._tmpProjectCameraLocal.set(0, 0, 5);
-        camera && c.group.worldToLocal(camera.getWorldPosition(local));
-        // The open folder's closest surface is its .08-local-unit A11Y
-        // outline plus the panel depth. Keep the original .25 envelope
-        // while unfolding, and tighten it smoothly to the measured open
-        // envelope (including a pad) as the existing animation settles.
-        const depthScale = Math.max(this.#opts.cardWidth * .22, c.docFolder?.scale.x ?? 0);
-        const openFrontZ = (c.jamosDock?.position.z ?? .045) + (c.docFolderOffsetZ ?? .055)
-            + .02 + .10 * depthScale + .012;
-        const frontZ = Math.max(openFrontZ, THREE.MathUtils.lerp(.25, .21, c.folderOpenFactor));
-        return resolveProjectFrontBounds({left: fw * (uv.u0 - .5), right: fw * (uv.u1 - .5),
-            top: fh * (outer.v1 - .5) * frameY - border, bottom: fh * (outer.v0 - .5) * frameY + border,
-            cameraX: local.x, cameraY: local.y, cameraZ: local.z, frontZ,
-            margin: THREE.MathUtils.lerp(.04, .025, c.folderOpenFactor)});
-    }
-    #applyLandscapeFolderTypography(c, scale, aspectY = 1) {
-        const camera = window.__JAMOS_CAMERA__;
-        const width = window.__JAMOS_CANVAS__?.clientWidth ?? window.innerWidth;
-        const local = this._tmpProjectCameraLocal.set(0, 0, 5);
-        camera && c.group.worldToLocal(camera.getWorldPosition(local));
-        const pixels = 4.85 * scale * width * (camera?.projectionMatrix.elements[0] ?? 1)
-            / (2 * Math.max(.1, local.z - c.docFolder.position.z));
-        c.docFolder.screen?.setHandheldTypography(pixels, aspectY, "landscape");
-    }
-    #refreshPanels() { this.#invalidateFrameCaches(); this.#refreshSharedTexture(); this.#syncZenithGlassFit(); }
-    #refreshText() {
-        for (let i = 0; i < this.#cards.length; i++) {
-            const item = this.#items[i];
-            const c = this.#cards[i];
-            const maxLabelW = this.#opts.cardWidth * 0.86 * 512;
-            const labelCanvas = drawTextTextureFit(item.label || "", this.#opts.textColor, this.#opts.glowColor, this.#opts.textGlow, this.#opts.glowGain, 128, maxLabelW, false, item.homeCardId ? "home" : "legacy");
-            if (c.labelTex.image.width !== labelCanvas.width || c.labelTex.image.height !== labelCanvas.height) {
-                c.labelTex.dispose();
-                c.labelTex = new THREE.CanvasTexture(labelCanvas);
-                c.labelTex.colorSpace = THREE.SRGBColorSpace ?? THREE.sRGBEncoding;
-                c.labelTex.anisotropy = 2;
-                c.label.material.map = c.labelTex;
-                c.label.material.needsUpdate = true;
-            }
-            else {
-                c.labelTex.image = labelCanvas;
-                c.labelTex.needsUpdate = true;
-            }
-            const lw = this.#opts.cardWidth * 0.82;
-            const lh = (labelCanvas.height / labelCanvas.width) * lw;
-            c.label.scale.set(1, 1, 1);
-            c.label.geometry.dispose();
-            c.label.geometry = new THREE.PlaneGeometry(lw, lh);
-            if (item.sub && c.sub && c.subTex) {
-                const subCanvas = drawTextTextureFit(item.sub, this.#opts.subTextColor, this.#opts.glowColor, this.#opts.textGlow * 0.55, this.#opts.glowGain * 0.9, 88, maxLabelW * 0.9, true, item.homeCardId ? "home" : "legacy");
-                if (c.subTex.image.width !== subCanvas.width || c.subTex.image.height !== subCanvas.height) {
-                    c.subTex.dispose();
-                    c.subTex = new THREE.CanvasTexture(subCanvas);
-                    c.subTex.colorSpace = THREE.SRGBColorSpace ?? THREE.sRGBEncoding;
-                    c.subTex.anisotropy = 2;
-                    c.sub.material.map = c.subTex;
-                    c.sub.material.needsUpdate = true;
-                }
-                else {
-                    c.subTex.image = subCanvas;
-                    c.subTex.needsUpdate = true;
-                }
-                const sw = this.#opts.cardWidth * 0.76;
-                const sh = (subCanvas.height / subCanvas.width) * sw;
-                c.sub.geometry.dispose();
-                c.sub.geometry = new THREE.PlaneGeometry(sw, sh);
-            }
-        }
-    }
-    // ---------------------------------------------------------------------------
-    // Proxy subdirectory asset resolution (Video + Folder Doc)
-    // - Probes for first existing file in the candidate list.
-    // - Updates live video elements when already created.
-    // - Exposes folderDocUrl via CardItem + folder.userData + global event.
-    // ---------------------------------------------------------------------------
-    #resolveProxyAssetsIfNeeded(cardIndex) {
-        const item = this.#items[cardIndex];
-        if (!item || item.proxy !== true)
-            return;
-        const now = (typeof performance !== "undefined" ? performance.now() : Date.now());
-        const nextAt = (typeof item.__proxyNextProbeAt === "number" ? item.__proxyNextProbeAt : 0);
-        if (now < nextAt)
-            return;
-        if (item.__proxyProbeInFlight)
-            return;
-        item.__proxyProbeInFlight = true;
-        const retryMs = Math.max(1000, this.#opts.projectsSubdirMissingRetryMs ?? 5000);
-        (async () => {
-            try {
-                const c = this.#cards[cardIndex];
-                // -----------------------------
-                // 1) Resolve video
-                // -----------------------------
-                const fallbackVideo = normalizeUrlOrFallback(this.#opts.projectsSubdirProxyVideoUrl, DEFAULT_PROJECTS_PROXY_VIDEO_URL);
-                const candidatesV = Array.isArray(item.videoCandidates) ? item.videoCandidates : [];
-                // A healthy hosted/local binding already owns this video. Do not let
-                // the legacy asynchronous proxy probe replace it or mutate its identity.
-                let hasRealVideo = hasActiveWebHostedVideoBinding(c?.videoEl);
-                if (!hasRealVideo && candidatesV.length) {
-                    const found = await resolveFirstExisting(candidatesV, 1200);
-                    if (found) {
-                        hasRealVideo = true;
-                        // Update item + live element if present
-                        if (!item.video)
-                            item.video = { src: found, loop: true, muted: true, autoplay: false };
-                        else
-                            item.video.src = found;
-                        if (c?.videoEl) {
-                            const el = c.videoEl;
-                            if (String(el.src ?? "") !== String(found)) {
-                                try {
-                                    el.pause();
-                                }
-                                catch { }
-                                try {
-                                    el.src = found;
-                                }
-                                catch { }
-                                try {
-                                    el.load();
-                                }
-                                catch { }
-                            }
-                            // Ensure media is visible.
-                            try {
-                                const u = c.mediaPlane?.material?.uniforms;
-                                if (u && u.opacity)
-                                    u.opacity.value = 1.0;
-                            }
-                            catch { }
-                        }
-                    }
-                }
-                // If no real per-card video exists yet, ALWAYS show the proxy fallback.
-                if (!hasRealVideo && fallbackVideo) {
-                    if (!item.video)
-                        item.video = { src: fallbackVideo, loop: true, muted: true, autoplay: false };
-                    else
-                        item.video.src = fallbackVideo;
-                    if (c?.videoEl) {
-                        const el = c.videoEl;
-                        if (String(el.src ?? "") !== String(fallbackVideo)) {
-                            try {
-                                el.pause();
-                            }
-                            catch { }
-                            try {
-                                el.src = fallbackVideo;
-                            }
-                            catch { }
-                            try {
-                                el.load();
-                            }
-                            catch { }
-                        }
-                    }
-                    // Ensure media plane isn't hidden.
-                    try {
-                        const u = c.mediaPlane?.material?.uniforms;
-                        if (u && u.opacity)
-                            u.opacity.value = 1.0;
-                    }
-                    catch { }
-                }
-                // -----------------------------
-                // 2) Resolve folder doc URL
-                // -----------------------------
-                const candidatesD = Array.isArray(item.folderDocCandidates) ? item.folderDocCandidates : [];
-                let hasRealDoc = false;
-                if (candidatesD.length) {
-                    const foundDoc = await resolveFirstExisting(candidatesD, 1200);
-                    if (foundDoc) {
-                        hasRealDoc = true;
-                        item.folderDocUrl = foundDoc;
-                        // Expose on card group and on folder instance if available.
-                        try {
-                            (this.#cards[cardIndex]?.group).userData.folderDocUrl = foundDoc;
-                        }
-                        catch { }
-                        try {
-                            if (c?.docFolder)
-                                c.docFolder.userData.folderDocUrl = foundDoc;
-                        }
-                        catch { }
-                        // If JamOSFolder supports a direct setter, use it.
-                        try {
-                            if (c?.docFolder && typeof c.docFolder.setDocumentUrl === "function")
-                                c.docFolder.setDocumentUrl(foundDoc);
-                        }
-                        catch { }
-                        // Broadcast for external folder-screen consumers.
-                        try {
-                            window.dispatchEvent(new CustomEvent("jamos:proxy-folder-doc", { detail: { cardIndex, url: foundDoc, subdirKey: item.subdirKey, proxyIndex: item.proxyIndex } }));
-                        }
-                        catch { }
-                    }
-                    else {
-                        item.folderDocUrl = item.folderDocUrl ?? null;
-                    }
-                }
-                // Retry probing while any REAL per-card asset is still missing.
-                // Note: the proxy fallback video does not count as "resolved".
-                const needsRetry = ((Array.isArray(item.videoCandidates) && item.videoCandidates.length) && !hasRealVideo) ||
-                    ((Array.isArray(item.folderDocCandidates) && item.folderDocCandidates.length) && !hasRealDoc);
-                if (needsRetry)
-                    item.__proxyNextProbeAt = now + retryMs;
-            }
-            finally {
-                item.__proxyProbeInFlight = false;
-            }
-        })();
-    }
-    // #region Layout per-frame (Highly Optimized)
-    #layoutCard(i, dt, centerIndex, gridStrideX) {
-        const c = this.#cards[i];
-        const g = c.group;
-        const o = this.#opts;
-        const isHovered = (i === centerIndex); // ÃƒÂ¢Ã‹Å“Ã¢â‚¬Â¦ Spotlight Definition
-        // ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬
-        // 1. CULLING: DISTANCE CHECK
-        // ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬
-        // ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬
-        // 1. VISIBILITY / CULLING
-        // ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬
-        // If the card is too far from the active region, stop heavy logic immediately.
-        // Rail uses 1D distance; Grid uses row-based distance (driven by main.ts targetRow).
-        let isVisible = false;
-        let isNear = false;
-        let isVeryNear = false;
-        if (this.layout === "grid") {
-            const cols = Math.max(1, this.gridCols);
-            const row = Math.floor(i / cols);
-            const col = i % cols;
-            const focusRow = THREE.MathUtils.clamp(this._gridFocusRow, 0, Math.max(0, Math.ceil(this.#cards.length / cols) - 1));
-            const focusCol = THREE.MathUtils.clamp(this._gridFocusCol, 0, cols - 1);
-            const rowDist = Math.abs(row - focusRow);
-            const colDist = Math.abs(col - focusCol);
-            // Overscan rows so cards can animate in before they enter the camera.
-            isVisible = rowDist <= 3;
-            // Keep 'near' tightly scoped for lazy-loading and interaction.
-            isNear = (rowDist <= 1 && colDist <= 1);
-            isVeryNear = (rowDist == 0 && colDist == 0);
-            if (isHovered) {
-                isVisible = true;
-                isNear = true;
-                isVeryNear = true;
-            }
-        }
-        else if (this.layout === "counterpie") {
-            const centerIdx = THREE.MathUtils.clamp(Math.round(this.index), 0, Math.max(0, this.#cards.length - 1));
-            const dist = Math.abs(this.#counterPieSignedDelta(i, centerIdx));
-            isVisible = dist <= 4.1;
-            isNear = dist <= 2.2;
-            isVeryNear = dist <= 1.1;
-            if (isHovered) {
-                isVisible = true;
-                isNear = true;
-                isVeryNear = true;
-            }
-        }
-        else {
-            const dist = Math.abs(i - this.index);
-            isVisible = this._portraitProfile ? resolvePortraitVisibility(dist, this.#cards.length, this._portraitRoute) : dist < 4.0;
-            isNear = dist < 2.5;
-            isVeryNear = dist < 1.5;
-            if (isHovered) {
-                isVisible = true;
-                isNear = true;
-                isVeryNear = true;
-            }
-        }
-        // Track visibility transitions (used for entry animation).
-        const ud = g.userData || (g.userData = {});
-        const wasVisible = !!ud.__wasVisible;
-        ud.__wasVisible = isVisible;
-        const justBecameVisible = isVisible && !wasVisible;
-        // If completely off-screen, hide main group and skip everything
-        g.visible = isVisible;
-        c.homeVisual && (() => {
-            const header = c.sub ?? c.label;
-            const headerBottom = header.position.y - header.geometry.parameters.height * header.scale.y * .2;
-            const dims = c.plane.geometry.parameters;
-            const uv = this._a11yCardInnerFillUvAndCornerRel().uvRect;
-            const bottom = dims.height * (uv.v0 - .5) * c.plane.scale.y;
-            const top = dims.height * (uv.v1 - .5) * c.plane.scale.y;
-            const width = dims.width * (uv.u1 - uv.u0);
-            const bounds = resolveHomeGraphicBounds(width, top - bottom, headerBottom, bottom, top, c.homeVisual.bounds);
-            c.homeVisual.setBounds(bounds.width, bounds.height, bounds.centerY);
-            const progress = this.layout === "grid" ? Number(isHovered) : Math.max(0, 1 - Math.abs(i - this.index));
-            c.homeVisual.setOpacity(c.plane.material.opacity);
-            c.homeVisual.update(dt, progress, isVisible ? "visible" : "hidden");
-        })();
-        !isVisible && this._aboutZenithMaskIndex === i && (this._aboutZenithMaskIndex = -1);
-        if (!isVisible)
-            return;
-        // 2. LAZY LOADING
-        // Resolve proxy assets slightly earlier (near) so media is ready before the card is fully focused.
-        if (isNear) {
-            // If this is a proxy subdirectory card, resolve its media/doc assets on-demand.
-            this.#resolveProxyAssetsIfNeeded(i);
-        }
-        // Build heavy 3D assets only when very close to view.
-        if (isVeryNear) {
-            this.#ensureDetailedAssets(i);
-        }
-        // 3. AUTO-CLOSE (Scroll Protection)
-        if (!isHovered && c.docFolder && c.docFolder.isOpen && !c.docFolder.isClosing) {
-            try {
-                c.docFolder.close(true);
-            }
-            catch { }
-        }
-        if (!isHovered) {
-            try {
-                this.#setProjectDockSpotlightState(c, false);
-            }
-            catch { }
-            try {
-                this.#setProjectDockVisualVisible(c, false);
-            }
-            catch { }
-            try {
-                this.#setProjectDockIconVisible(c, false);
-            }
-            catch { }
-            try {
-                this.#setProjectDocFolderVisible(c, false);
-            }
-            catch { }
-        }
-        // ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬
-        // 4. ANIMATION STATE & "SLEEP MODE"
-        // ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬
-        // Determine target state
-        this.#advanceProjectTechIcons(c, dt);
-        const targetFolderT = (c.docFolder && (c.docFolder.isOpen || c.dockIconSuppressed)) ? 1.0 : 0.0;
-        // Check if we are "Settled" (Close enough to target to stop calculating)
-        const delta = Math.abs(c.folderOpenFactor - targetFolderT);
-        const isAnimating = delta > 0.001;
-        // ÃƒÂ¢Ã‹Å“Ã¢â‚¬Â¦ SLEEP CHECK: If not hovered, not animating, and fully closed -> Sleep
-        let isSleeping = !isHovered && !isAnimating && targetFolderT === 0;
-        // Advance Animation Factor
-        if (isAnimating) {
-            c.folderOpenFactor = damp(c.folderOpenFactor, targetFolderT, 8.0, dt);
-        }
-        else {
-            // Snap to target to prevent floating point drift
-            c.folderOpenFactor = targetFolderT;
-        }
-        // ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬
-        // 5. RAIL MOVEMENT (Always Run)
-        // ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬
-        // We must always calculate rail position because 'this.index' changes on scroll
-        const target = this._tmpTarget;
-        target.x = 0;
-        target.y = 0;
-        target.z = 0;
-        target.ry = 0;
-        target.scale = 1;
-        target.opacity = 1;
-        // ... (Standard Rail Math - Keeps scrolling smooth) ...
-        if (this.layout === "rail") {
-            const t = i - this.index;
-            target.z = -o.depthStep * Math.pow(Math.abs(t), o.depthPow);
-            const absT = Math.abs(t);
-            target.y = -absT * o.yStep;
-            target.x = t * o.spacing * this.getAboutWebPresentationFactor();
-            const tilt = this._frameTiltRad * clamp01(Math.min(1, absT));
-            target.ry = -Math.sign(t) * tilt;
-            const sc = o.scale * (1.0 - o.scaleDrop * Math.pow(absT, o.scalePow));
-            target.scale = Math.max(0.45, sc) * this.getAboutWebPresentationFactor();
-            const baseAlpha = 1.0 - clamp01(o.alphaFalloff * absT);
-            const dimK = isHovered ? 1.0 : (1.0 - o.spotDim);
-            target.opacity = clamp01(baseAlpha * dimK);
-            const portrait = this._portraitProfile;
-            if (portrait) {
-                target.x = 0;
-                target.z = resolvePortraitRailDepth(target.z);
-                target.y = resolvePortraitRailY(portrait, t, target.z, resolvePortraitRailSpacing(o.spacing), Math.max(.45, sc) / Math.max(.45, o.scale));
-                target.ry = 0;
-                target.scale = Math.max(.45, sc) * portrait.factor;
-                target.opacity = Math.max(.26, target.opacity);
-            }
-        }
-        else if (this.layout === "counterpie") {
-            const centerIdx = THREE.MathUtils.clamp(Math.round(this.index), 0, Math.max(0, this.#cards.length - 1));
-            const slotDelta = Math.round(this.#counterPieSignedDelta(i, centerIdx));
-            const pose = this.#resolveCounterPiePose(slotDelta);
-            target.x = pose.x;
-            target.y = pose.y;
-            target.z = pose.z;
-            target.ry = pose.ry;
-            target.scale = pose.scale;
-            target.opacity = clamp01(pose.opacity);
-        }
-        else {
-            const col = i % this.gridCols;
-            const row = Math.floor(i / this.gridCols);
-            // The stride is resolved once for this grid update. Y spacing,
-            // row paging, and the authored scale remain unchanged.
-            const sc = this.gridScale * o.scale * (this._portraitProfile?.factor ?? this.getAboutWebPresentationFactor());
-            const strideX = gridStrideX;
-            const strideY = this.getGridStrideY();
-            // Center partial final rows (e.g. a single trailing "More" card) so they don't
-            // hug the left edge or drift out of view.
-            const total = this.#cards.length;
-            const colsInGrid = Math.max(1, this.gridCols);
-            const totalRows = Math.max(1, Math.ceil(total / colsInGrid));
-            const lastRow = totalRows - 1;
-            let colsInThisRow = colsInGrid;
-            if (row === lastRow) {
-                const rem = total - (lastRow * colsInGrid);
-                colsInThisRow = (rem > 0) ? rem : colsInGrid;
-            }
-            target.x = (col - (colsInThisRow - 1) * 0.5) * strideX;
-            target.y = this.gridYOffset - row * strideY;
-            // Previously visited rows slide beyond the header instead of
-            // painting through the fixed utility chrome while paging.
-            this._portraitProfile && row < this._gridFocusRow &&
-                (target.y += this._portraitProfile.top / this._portraitProfile.pixelsPerUnit);
-            target.z = this._portraitProfile ? 0 : -row * this.gridZStep;
-            target.ry = 0;
-            target.scale = sc;
-            const dimK = isHovered ? 1.0 : (1.0 - o.spotDim);
-            target.opacity = clamp01(dimK);
-        }
-        const zenithUd = g.userData || (g.userData = {});
-        const zenithActiveIndex = this.#getZenithActiveIndex(centerIndex);
-        const zenithTarget = (i === zenithActiveIndex && this._zenithExpandedTarget) ? 1.0 : 0.0;
-        zenithUd.__zenithT = damp(Number(zenithUd.__zenithT || 0), zenithTarget, 12.5, dt);
-        const zenithT = THREE.MathUtils.clamp(Number(zenithUd.__zenithT || 0), 0, 1);
-        let presentationFrameY = this._portraitProfile?.frameY ?? 1;
-        if (zenithT > 0.001) {
-            const zt = this.#computeZenithTargetLocal(i, target, gridStrideX);
-            if (zt) {
-                presentationFrameY = THREE.MathUtils.lerp(presentationFrameY, zt.frameY ?? presentationFrameY, zenithT);
-                target.x = THREE.MathUtils.lerp(target.x, zt.pos.x, zenithT);
-                target.y = THREE.MathUtils.lerp(target.y, zt.pos.y, zenithT);
-                target.z = THREE.MathUtils.lerp(target.z, target.z + zt.zLift, zenithT);
-                target.scale = THREE.MathUtils.lerp(target.scale, target.scale * zt.scaleMul, zenithT);
-                target.ry = THREE.MathUtils.lerp(target.ry, 0, zenithT);
-                target.opacity = THREE.MathUtils.lerp(target.opacity, 1.0, zenithT);
-            }
-        }
-        if (zenithT > 0.001)
-            isSleeping = false;
-        // Entry animation for newly-visible cards (works for both rail + grid).
-        // We start slightly off-position + small + transparent, then let the existing damp settle it.
-        if (justBecameVisible) {
-            // Avoid fighting the initial route-transition boot fade (handled elsewhere).
-            if (this.transitionTime >= 0.15) {
-                if (this.layout === "grid") {
-                    g.position.set(target.x, target.y - 0.85, target.z - 2.25);
-                }
-                else {
-                    const sign = (this.layout === "counterpie")
-                        ? (Math.sign(this.#counterPieSignedDelta(i, Math.round(this.index))) || 1)
-                        : ((i >= Math.round(this.index)) ? 1 : -1);
-                    this._portraitProfile
-                        ? g.position.set(target.x, target.y + sign * .40, target.z - 1.25)
-                        : g.position.set(target.x + sign * 1.25, target.y, target.z - 1.25);
-                }
-                g.scale.setScalar(Math.max(0.05, target.scale * 0.18));
-                try {
-                    c.plane.material.opacity = 0;
-                }
-                catch { }
-            }
-        }
-        // Apply Rail Transforms
-        const speed = this._portraitProfile ? 8.0 : (this.layout === "grid") ? 14.0 : (this.layout === "counterpie" ? 6.25 : 3.5);
-        // Note: We use damp for positions to keep scroll buttery smooth
-        g.position.x = damp(g.position.x, target.x, speed, dt);
-        g.position.y = damp(g.position.y, target.y, speed, dt);
-        g.position.z = damp(g.position.z, target.z, speed, dt);
-        g.rotation.set(0, damp(g.rotation.y, target.ry, speed, dt), 0);
-        g.scale.setScalar(damp(g.scale.x, target.scale, speed, dt));
-        // Morph the holographic frame without stretching its authored bezel or media.
-        const frameY = presentationFrameY;
-        if (c.plane.scale.y !== frameY) {
-            const liveFrameY = damp(c.plane.scale.y, frameY, speed, dt);
-            c.plane.scale.y = Math.abs(liveFrameY - frameY) < .0001 ? frameY : liveFrameY;
-            c.depthOccluder && (c.depthOccluder.scale.y = c.plane.scale.y);
-        }
-        this.#syncPortraitFrameBands(c);
-        // The outgoing silhouette remains owned until the live transform has
-        // converged on the browsing pose; no second animation or timer.
-        this._aboutZenithMaskIndex === i && zenithTarget === 0 &&
-            Math.abs(g.scale.x - target.scale) < .003 &&
-            Math.abs(g.position.y - target.y) < .003 &&
-            Math.abs(g.position.x - target.x) < .003 &&
-            (this._aboutZenithMaskIndex = -1);
-        const _planeMat = c.plane.material;
-        _planeMat.opacity = damp(_planeMat.opacity, target.opacity, speed * 1.5, dt);
-        // ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬
-        // 6. HEAVY COMPONENT UPDATES (The Optimization)
-        // ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬
-        // If sleeping, FORCE HIDE everything and RETURN early.
-        // This saves CPU cycles on Video Scaling, Dock Physics, and Folder transforms.
-        if (isSleeping) {
-            try {
-                this.#setProjectDockSpotlightState(c, false);
-            }
-            catch { }
-            this.#setProjectDockVisualVisible(c, false);
-            this.#setProjectDockIconVisible(c, false);
-            this.#setProjectDocFolderVisible(c, false);
-            if (c.descBg)
-                c.descBg.material.opacity = 0; // Ensure text box is invisible
-            // Reset Video to default state once, then ignore
-            if (c.mediaPlane) {
-                const baseY = c.mediaPlane._stackCenterY || 0.0;
-                c.mediaPlane.position.y = baseY;
-                c.mediaPlane.scale.setScalar(1.0);
-            }
-            this.#applyPortraitInterior(c, dt);
-            return; // ÃƒÂ¢Ã‹Å“Ã¢â‚¬Â¦ EXIT EARLY -> SAVES CPU
-        }
-        // --- IF WE ARE HERE, THE CARD IS ACTIVE (Hovered OR Animating) ---
-        // SHARED CONSTANTS
-        const item = this.#items[i];
-        const projectOverlayViewportKind = this.#projectOverlayViewportKind();
-        // Handheld landscape shares readable dock icon sizing with portrait.
-        // Desktop and XR retain their authored density.
-        const nativeDockDensity = resolveNativeProjectDockDensity(projectOverlayViewportKind, this._runtimeMode);
-        c.__legacyDockDensity = nativeDockDensity;
-        // Touch these retired elevator hooks so they remain visible to diagnostics
-        // while no longer owning mobile Y placement.
-        void this.#mobileProjectsOpenElevatorLift(item);
-        void this.#mobileProjectsDockElevatorLift(item);
-        void this.#mobileProjectsFolderDockGap(item);
-        const dockFloatOffset = 0;
-        const ownsProjectOverlay = isHovered;
-        const frameHForProjectLayout = this.#frameHeight();
-        const nativeHandheld = this._runtimeMode === "web" && projectOverlayViewportKind === "mobile";
-        const landscapeBounds = nativeHandheld && !this._portraitProfile && c.docFolder ? this.#projectLandscapeBounds(c) : null;
-        const projectLayoutFrameBottomY = landscapeBounds?.bottom ?? -frameHForProjectLayout * 0.5;
-        const projectLayoutFrameTopY = Math.min(landscapeBounds?.top ?? Infinity, this.#labelTopY() - 0.12);
-        const resolveActiveProjectOverlayLayout = (videoBaseHeight, dockHeight) => {
-            const snapshot = resolveProjectOverlayLayout({
-                viewportKind: landscapeBounds ? "mobile-landscape" : projectOverlayViewportKind,
-                innerWidth: landscapeBounds?.width,
-                cardWidth: this.#opts.cardWidth,
-                cardHeight: this.#opts.cardHeight,
-                frameTopY: projectLayoutFrameTopY,
-                frameBottomY: projectLayoutFrameBottomY,
-                frameCenterY: (projectLayoutFrameTopY + projectLayoutFrameBottomY) * 0.5,
-                folderBaseWidth: 5.0,
-                folderBaseHeight: 0.9,
-                folderOpenVisualHeightMultiplier: 2.0,
-                dockWidth: this.#opts.cardWidth,
-                dockHeight: landscapeBounds ? Math.max(dockHeight, (c.dockIconSize ?? .12) * nativeDockDensity) : dockHeight,
-                videoBaseWidth: this.#opts.cardWidth * this.#opts.videoScale,
-                videoBaseHeight,
-                openProgress: c.folderOpenFactor,
-            });
-            lastProjectOverlayLayoutSnapshot = snapshot;
-            return snapshot;
-        };
-        const sharedProjectLayout = c.jamosDock || c.mediaPlane ? resolveActiveProjectOverlayLayout(
-            c.mediaPlane?._stackH || 1, c.jamosDock ? (c.jamosDock.geometry.parameters?.height || .08) * nativeDockDensity : .08) : null;
-        // A. VIDEO ANIMATION
-        if (c.mediaPlane) {
-            const baseY = c.mediaPlane._stackCenterY || 0.0;
-            const projectLayout = sharedProjectLayout;
-            const shrinkScale = projectLayout.videoOpenScale;
-            const videoStackedY = projectLayout.videoOpenCenterY;
-            const targetScale = THREE.MathUtils.lerp(1.0, shrinkScale, c.folderOpenFactor);
-            const targetY = THREE.MathUtils.lerp(baseY, videoStackedY, c.folderOpenFactor);
-            !this._portraitProfile && (c.mediaPlane.scale.setScalar(targetScale), c.mediaPlane.position.y = targetY);
-        }
-        // B. DOCK & FOLDER ANIMATION
-        if (c.descBg && c.jamosDock) {
-            // Opacity Logic
-            const overlaySpotlightActive = ownsProjectOverlay;
-            const targetOpacity = overlaySpotlightActive ? 1 : 0;
-            c.descBg.material.opacity = damp(c.descBg.material.opacity, targetOpacity, 15, dt);
-            const isBlackBoxActive = this._portraitProfile ? overlaySpotlightActive : c.descBg.material.opacity > 0.05;
-            // Dock Logic
-            this.#setProjectDockSpotlightState(c, overlaySpotlightActive);
-            this.#setProjectDockFolderOpenState(c, c.folderOpenFactor > 0.1);
-            const dockMaxOpacity = 0.6;
-            const currentOp = c.jamosDock.material.opacity;
-            const nextOp = damp(currentOp, targetOpacity * dockMaxOpacity, 15, dt);
-            c.jamosDock.material.opacity = nextOp;
-            // Visibility Logic (Aggressive)
-            // The dock system should only appear on the spotlighted Projects card,
-            // except while that same card's folder transition is actively open/closing.
-            const currentScaleX = c.jamosDock.scale.x;
-            const isDockVisible = ownsProjectOverlay && overlaySpotlightActive && (currentScaleX > 0.30) && isBlackBoxActive;
-            this.#setProjectDockVisualVisible(c, isDockVisible);
-            // Dock Tick & Position
-            const wantsDockExpanded = (c.folderOpenFactor > 0.1);
-            if (c.jamosDock.forceExpanded !== wantsDockExpanded)
-                c.jamosDock.forceExpanded = wantsDockExpanded;
-            const baseDockH = c.jamosDock.geometry.parameters?.height || 0.08;
-            const dockClosedY = (c.dockClosedY ?? (this.#bottomHeaderCenterY() + 0.15)) + baseDockH * (nativeDockDensity - 1) / 2;
-            const activeProjectLayout = sharedProjectLayout;
-            const finalOpenY = activeProjectLayout.dockOpenCenterY + dockFloatOffset;
-            const currentDockY = THREE.MathUtils.lerp(dockClosedY, finalOpenY, c.folderOpenFactor);
-            const reverseDockOffsetY = Number.isFinite(c.reverseDockOffsetY)
-                ? Number(c.reverseDockOffsetY)
-                : 0;
-            c.__legacyDockY = currentDockY + reverseDockOffsetY;
-            !this._portraitProfile && (c.jamosDock.position.y = c.__legacyDockY,
-                c.jamosDock.setCardPresentationDensity(c.__portraitDockPose?.density ?? nativeDockDensity));
-            // Ensure the dock ALWAYS stays in front of the card's video plane (prevents "dock behind video").
-            // Video plane default z is ~0.015; dock must be above that even as animations run.
-            try {
-                const vz = c.mediaPlane ? (c.mediaPlane.position.z || 0) : 0.015;
-                const targetZ = vz + 0.03;
-                if (!Number.isFinite(c.jamosDock.position.z) || c.jamosDock.position.z < targetZ)
-                    c.jamosDock.position.z = targetZ;
-            }
-            catch { }
-            // Icon Sync
-            if (c.dockIcon) {
-                const suppressed = !!c.dockIconSuppressed;
-                const mtlAny = c.dockIcon.material;
-                if (Array.isArray(mtlAny)) {
-                    for (const mm of mtlAny) {
-                        if (mm && ("opacity" in mm))
-                            mm.opacity = (suppressed ? 0 : nextOp);
-                    }
-                }
-                else if (mtlAny && ("opacity" in mtlAny)) {
-                    mtlAny.opacity = (suppressed ? 0 : nextOp);
-                }
-                this.#setProjectDockIconVisible(c, isDockVisible && !suppressed);
-                c.dockIcon.position.copy(c.jamosDock.position);
-                c.dockIcon.position.z += 0.01;
-                !this._portraitProfile && c.dockIcon.scale.setScalar(c.__portraitDockPose?.density ?? nativeDockDensity);
-            }
-            // Folder Sync
-            if (c.docFolder) {
-                const size = c.dockIconSize ?? 0.12;
-                const dockH = c.jamosDock.geometry.parameters?.height || 0.08;
-                const startScale = size / 2 * nativeDockDensity;
-                const folderScaleLayout = activeProjectLayout || resolveActiveProjectOverlayLayout(c.mediaPlane ? (c.mediaPlane._stackH || 1.0) : 1.0, dockH);
-                const endScale = folderScaleLayout.folderOpenScale;
-                const dockedPos = this._tmpFolderDocked.copy(c.jamosDock.position);
-                dockedPos.y = c.__legacyDockY - dockFloatOffset * c.folderOpenFactor;
-                dockedPos.z += (c.docFolderOffsetZ ?? 0.055);
-                dockedPos.y += (c.docFolderOffsetY ?? (size * 0.22));
-                const layoutForFolder = activeProjectLayout || resolveActiveProjectOverlayLayout(c.mediaPlane ? (c.mediaPlane._stackH || 1.0) : 1.0, dockH);
-                const folderTargetY = layoutForFolder.folderOpenRootY;
-                const currentY = THREE.MathUtils.lerp(dockedPos.y, folderTargetY, c.folderOpenFactor);
-                c.docFolder.position.x = 0;
-                c.docFolder.position.z = dockedPos.z + c.folderOpenFactor * .02;
-                const currentScale = THREE.MathUtils.lerp(startScale, endScale, c.folderOpenFactor);
-                c.__legacyFolderPose = {y: currentY, scale: currentScale};
-                !this._portraitProfile && (c.docFolder.position.y = currentY,
-                    nativeHandheld ? c.docFolder.setCardPresentationScale(currentScale) : c.docFolder.scale.setScalar(currentScale));
-                nativeHandheld && !this._portraitProfile && c.__portraitContentPose == null && c.folderOpenFactor > .02
-                    && this.#applyLandscapeFolderTypography(c, endScale);
-                c.docFolder.update(dt);
-                this.#setProjectDocFolderVisible(c, ownsProjectOverlay && isDockVisible && (c.docFolder.isOpen || !!c.dockIconSuppressed));
-            }
-        }
-        !this._portraitProfile && c.jamosDock?.tick(dt);
-        // C. MORE MENU (Bento chooser)
-        if (c.moreMenu) {
-            const mm = c.moreMenu;
-            const target = isHovered ? 1.0 : 0.0;
-            mm.progress = damp(mm.progress, target, 12.0, dt);
-            const p = THREE.MathUtils.clamp(mm.progress, 0, 1);
-            mm.group.visible = p > 0.02;
-            // Slight scale "settle" for cinematic entry
-            const s = THREE.MathUtils.lerp(0.92, 1.0, p);
-            mm.group.scale.setScalar(s);
-            const blurOp = (1.0 - p) * 0.85;
-            const sharpOp = p;
-            for (const opt of mm.options) {
-                const isHover = p > 0.20 &&
-                    this._moreMenuHoverCardIndex === i &&
-                    !!this._moreMenuHoverKey &&
-                    opt.key === this._moreMenuHoverKey;
-                try {
-                    opt.blurMat.uniforms.opacity.value = blurOp;
-                    opt.blurMat.uniforms.blurRadius.value = mm.baseBlur * (1.0 - p);
-                    opt.sharpMat.uniforms.opacity.value = sharpOp;
-                    opt.sharpMat.uniforms.blurRadius.value = 0.0;
-                }
-                catch { }
-                // Hover scale + glow
-                try {
-                    const baseS = opt.baseScale || 1.0;
-                    const tgtS = baseS * (isHover ? 1.085 : 1.0);
-                    const curS = opt.sharpMesh.scale.x;
-                    const nextS = damp(curS, tgtS, 18.0, dt);
-                    opt.glowMesh.scale.setScalar(nextS);
-                    opt.blurMesh.scale.setScalar(nextS);
-                    opt.sharpMesh.scale.setScalar(nextS);
-                    const glowColor = this._a11yModeEnabled ? this._moreMenuA11y : this._moreMenuCyan;
-                    opt.glowMat.color.copy(glowColor);
-                    const curOp = opt.glowMat.opacity;
-                    opt.glowMat.opacity = damp(curOp, isHover ? 0.95 : 0.0, 20.0, dt);
-                    opt.glowMesh.visible = opt.glowMat.opacity > 0.02 && p > 0.25;
-                }
-                catch { }
-            }
-            // Shared tooltip (typewriter), anchored above hovered icon
-            try {
-                const hoveringAny = p > 0.25 &&
-                    this._moreMenuHoverCardIndex === i &&
-                    !!this._moreMenuHoverKey;
-                if (!hoveringAny) {
-                    mm.hoverKey = null;
-                    mm.hoverLabel = null;
-                    mm.hoverCardIndex = -1;
-                    mm.hoverT = 0.0;
-                    mm.tooltipLastCount = -1;
-                    mm.tooltipMesh.visible = false;
-                    mm.tooltipMesh.material.opacity = damp(mm.tooltipMesh.material.opacity, 0.0, 20.0, dt);
-                }
-                else {
-                    const hoverKey = this._moreMenuHoverKey;
-                    const opt = mm.options.find((o) => o.key === hoverKey) ?? null;
-                    const label = opt ? (opt.label || opt.key) : hoverKey;
-                    if (mm.hoverKey !== hoverKey) {
-                        mm.hoverKey = hoverKey;
-                        mm.hoverLabel = label;
-                        mm.hoverCardIndex = i;
-                        mm.hoverT = 0.0;
-                        mm.tooltipLastCount = -1;
-                    }
-                    else {
-                        mm.hoverT += dt;
-                    }
-                    // Anchor above icon
-                    const ox = opt ? opt.localX : 0;
-                    const oy = opt ? opt.localY : 0;
-                    mm.tooltipMesh.position.set(ox, oy + (this.#opts.cardHeight * 0.11), 0.006);
-                    // Typewriter drawing
-                    const text = String(mm.hoverLabel ?? "");
-                    const rate = 26.0; // chars/sec
-                    const count = Math.min(text.length, Math.max(0, Math.floor(mm.hoverT * rate)));
-                    const mat = mm.tooltipMesh.material;
-                    mat.opacity = damp(mat.opacity, 1.0, 14.0, dt);
-                    mm.tooltipMesh.visible = mat.opacity > 0.02;
-                    if (count !== mm.tooltipLastCount) {
-                        mm.tooltipLastCount = count;
-                        const ctx = mm.tooltipCtx;
-                        const cw = mm.tooltipCanvas.width;
-                        const ch = mm.tooltipCanvas.height;
-                        ctx.clearRect(0, 0, cw, ch);
-                        // Pill background (subtle)
-                        ctx.save();
-                        ctx.globalCompositeOperation = "source-over";
-                        const bgA = 0.28;
-                        const pad = 18;
-                        const r = 34;
-                        const x0 = pad;
-                        const y0 = pad;
-                        const w = cw - pad * 2;
-                        const h = ch - pad * 2;
-                        ctx.fillStyle = "rgba(0,0,0," + bgA.toFixed(3) + ")";
-                        ctx.beginPath();
-                        ctx.moveTo(x0 + r, y0);
-                        ctx.arcTo(x0 + w, y0, x0 + w, y0 + h, r);
-                        ctx.arcTo(x0 + w, y0 + h, x0, y0 + h, r);
-                        ctx.arcTo(x0, y0 + h, x0, y0, r);
-                        ctx.arcTo(x0, y0, x0 + w, y0, r);
-                        ctx.closePath();
-                        ctx.fill();
-                        // Accent stroke
-                        const col = this._a11yModeEnabled ? "rgba(255,138,0,0.95)" : "rgba(0,230,255,0.95)";
-                        ctx.strokeStyle = col;
-                        ctx.lineWidth = 6;
-                        ctx.stroke();
-                        // Text
-                        const shown = text.slice(0, count);
-                        ctx.font = "700 64px system-ui, -apple-system, Segoe UI, Roboto, Arial";
-                        ctx.textAlign = "center";
-                        ctx.textBaseline = "middle";
-                        ctx.shadowBlur = 22;
-                        ctx.shadowColor = col;
-                        ctx.fillStyle = "rgba(255,255,255,0.96)";
-                        ctx.fillText(shown, cw * 0.5, ch * 0.52);
-                        ctx.restore();
-                        mm.tooltipTex.needsUpdate = true;
-                    }
-                }
-            }
-            catch { }
-        }
-        // Z-Offsets (Static)
-        if (c.label)
-            c.label.position.z = 0.02;
-        if (c.sub)
-            c.sub.position.z = 0.02;
-        if (c.mediaPlane)
-            c.mediaPlane.position.z = 0.015;
-        if (c.descSprite)
-            c.descSprite.position.z = 0.02;
-        if (c.descBg)
-            c.descBg.position.z = 0.019;
-        if (c.iconSprites)
-            for (const spr of c.iconSprites)
-                spr.position.z = 0.018;
-        const reverseDescScaleY = Number.isFinite(c.reverseDescScaleY)
-            ? Math.max(0.01, Number(c.reverseDescScaleY))
-            : 1.0;
-        const reverseDescTextScaleY = Number.isFinite(c.reverseDescTextScaleY)
-            ? Math.max(0.01, Number(c.reverseDescTextScaleY))
-            : reverseDescScaleY;
-        if (c.descBg)
-            c.descBg.scale.set(1, reverseDescScaleY, 1);
-        if (c.descSprite)
-            c.descSprite.scale.set(1, reverseDescTextScaleY, 1);
-        this.#applyPortraitInterior(c, dt, true);
-    }
-    // #endregion
-    #setProjectDockSpotlightState(c, isActive) {
-        const dock = c?.jamosDock;
-        if (!dock || typeof dock.setSpotlightState !== "function")
-            return;
-        const next = !!isActive;
-        if (c.__dockSpotlightState === next)
-            return;
-        c.__dockSpotlightState = next;
-        dock.setSpotlightState(next);
-    }
-    #setProjectDockFolderOpenState(c, isOpen) {
-        const dock = c?.jamosDock;
-        if (!dock || typeof dock.setFolderOpenState !== "function")
-            return;
-        const next = !!isOpen;
-        if (c.__dockFolderOpenState === next)
-            return;
-        c.__dockFolderOpenState = next;
-        dock.setFolderOpenState(next);
-    }
-    #setProjectDockVisualVisible(c, isVisible) {
-        const dock = c?.jamosDock;
-        if (!dock)
-            return;
-        const next = !!isVisible;
-        if (c.__dockVisualVisible === next)
-            return;
-        c.__dockVisualVisible = next;
-        if (typeof dock.setVisualVisible === "function")
-            dock.setVisualVisible(next);
-        else
-            dock.visible = next;
-    }
-    #setProjectDockIconVisible(c, isVisible) {
-        const icon = c?.dockIcon;
-        if (!icon)
-            return;
-        const next = !!isVisible;
-        if (c.__dockIconVisible === next)
-            return;
-        c.__dockIconVisible = next;
-        icon.visible = next;
-    }
-    #setProjectDocFolderVisible(c, isVisible) {
-        const folder = c?.docFolder;
-        if (!folder)
-            return;
-        const next = !!isVisible;
-        if (c.__dockFolderVisible === next)
-            return;
-        c.__dockFolderVisible = next;
-        folder.visible = next;
-    }
-    #maybeAutoplay(center, route) {
-        // Videos are only intended to auto-run in:
-        // - Projects route (center spotlight card preview)
-        // - Home route ONLY for explicitly "embedded preview" videos (modal:false) or autoplay:true
-        const allowRoute = (route === "projects" || route === "home");
-        if (!allowRoute) {
-            for (const c of this.#cards) {
-                if (c.videoEl && !c.videoEl.paused)
-                    c.videoEl.pause();
-            }
-            return;
-        }
-        for (let i = 0; i < this.#cards.length; i++) {
-            const c = this.#cards[i];
-            if (!c.videoEl || c.homeVisual?.ownsOriginalMedia())
-                continue;
-            const it = this.#items[i];
-            // Home: only allow specifically flagged previews (so home doesn't spin up every video's network/decoder)
-            if (route === "home") {
-                const wantsAuto = !!it?.video?.autoplay || it?.video?.modal === false;
-                if (!wantsAuto) {
-                    if (!c.videoEl.paused)
-                        c.videoEl.pause();
-                    continue;
-                }
-            }
-            // ÃƒÂ¢Ã‹Å“Ã¢â‚¬Â¦ OPTIMIZATION: Only run the nearest card, pause anything else.
-            const dist = Math.abs(i - center);
-            const shouldPlay = dist < 0.35 && (c.homeVisual?.allowsOriginalPlayback() ?? true); // tighter than before to avoid thrash
-            const shouldHardPause = dist > 1.25; // pause far away
-            if (shouldPlay) {
-                if (c.videoEl.paused)
-                    c.videoEl.play().catch(() => { });
-            }
-            else if (shouldHardPause) {
-                if (!c.videoEl.paused)
-                    c.videoEl.pause();
-            }
-            else {
-                // mid band: keep paused to avoid decoder churn
-                if (!c.videoEl.paused)
-                    c.videoEl.pause();
-            }
-        }
-    }
-    #stepTypewriter(iFocus, dt) {
-        const c = this.#cards[iFocus];
-        if (!c)
-            return;
-        const it = this.#items[iFocus];
-        if (!it || !it.desc || !c.descSprite || !c.descTex)
-            return;
-        const now = performance.now();
-        const isFolderOpen = c.docFolder && c.docFolder.isOpen;
-        try {
-            this.#setProjectDockFolderOpenState(c, !!isFolderOpen);
-        }
-        catch { }
-        const externalTypeProgOverride = typeof c.reverseTypeProgOverride === "number"
-            ? clamp01(c.reverseTypeProgOverride)
-            : null;
-        const targetTypeProg = externalTypeProgOverride ?? (isFolderOpen ? 0.0 : 1.0);
-        c.typeProg = damp(c.typeProg, targetTypeProg, 4.0, dt);
-        const maxChars = Math.floor(it.desc.length * c.typeProg);
-        const yCenter = this.#bottomHeaderCenterY();
-        const layoutSig = `${yCenter.toFixed(4)}|${this.#bottomHeaderHeight().toFixed(4)}|${this._portraitProfile ? "portrait" : "native"}`;
-        if (c.lastTypeChars === maxChars && c.lastDescLayoutSig === layoutSig)
-            return;
-        if (c.lastTypeRedraw && now - c.lastTypeRedraw < 33 && maxChars > 0 && c.lastDescLayoutSig === layoutSig)
-            return;
-        const slice = sliceToBudget(it.desc, maxChars);
-        const textWidthPx = Math.floor(this.#opts.cardWidth * 0.90 * 512);
-        const linePx = 64;
-        const cnv = this._portraitProfile ? drawPortraitDescription(it.desc, maxChars, this.#opts.subTextColor, this.#opts.glowColor, textWidthPx)
-                : drawParagraphClamp3Uncached(slice, this.#opts.subTextColor, this.#opts.glowColor, this.#opts.textGlow * 0.45, this.#opts.glowGain * 0.9, textWidthPx, linePx);
-        if (c.descTex.image.width !== cnv.width || c.descTex.image.height !== cnv.height) {
-            c.descTex.dispose();
-            c.descTex = new THREE.CanvasTexture(cnv);
-            c.descTex.colorSpace = THREE.SRGBColorSpace ?? THREE.sRGBEncoding;
-            c.descTex.anisotropy = 2;
-            c.descSprite.material.map = c.descTex;
-            c.descSprite.material.needsUpdate = true;
-        }
-        else {
-            c.descTex.image = cnv;
-            c.descTex.needsUpdate = true;
-        }
-        const wText = this.#opts.cardWidth * 0.90;
-        let hText = (cnv.height / cnv.width) * wText;
-        const maxH = this._portraitProfile ? Infinity : Math.max(0.10, this.#bottomHeaderHeight() - this.#opts.bottomHeaderPad * 2);
-        if (hText > maxH)
-            hText = maxH;
-        if (c.descSprite.geometry.parameters.width !== wText || c.descSprite.geometry.parameters.height !== hText) {
-            c.descSprite.geometry.dispose();
-            c.descSprite.geometry = new THREE.PlaneGeometry(wText, hText);
-        }
-        c.descSprite.position.set(0, yCenter, 0.02);
-        if (c.descBg) {
-            const lineCount = parseInt(cnv.dataset.lineCount || "1", 10);
-            const visibleTextHeight = this._portraitProfile ? cnv.height : (lineCount * (linePx + 8)) + 80;
-            const pixelRatio = visibleTextHeight / cnv.height;
-            const worldHeight = hText * pixelRatio;
-            const bgW = wText + 0.15;
-            const bgH = worldHeight + 0.05;
-            if (Math.abs(c.descBg.geometry.parameters.width - bgW) > 0.01 || Math.abs(c.descBg.geometry.parameters.height - bgH) > 0.01) {
-                c.descBg.geometry.dispose();
-                c.descBg.geometry = new THREE.PlaneGeometry(bgW, bgH);
-            }
-            c.descBg.position.set(0, yCenter, 0.019);
-            // Calculate where dock SHOULD be, even if not created yet
-            const boxTopEdge = yCenter + (bgH / 2);
-            const gapAboveText = 0.005;
-            const dockH = 0.08;
-            c.dockClosedY = boxTopEdge + gapAboveText + (dockH / 2);
-        }
-        c.lastTypeChars = maxChars;
-        c.lastDescLayoutSig = layoutSig;
-        c.lastTypeRedraw = now;
-    }
-    #decayTypewriterOthers(center, dt) {
-        for (let i = 0; i < this.#cards.length; i++) {
-            if (i === center)
-                continue;
-            const c = this.#cards[i];
-            // ÃƒÂ¢Ã‹Å“Ã¢â‚¬Â¦ OPTIMIZATION: Skip decay logic if typeProg is already 0
-            if (c.typeProg <= 0.01)
-                continue;
-            const it = this.#items[i];
-            if (!c || !it || !it.desc || !c.descSprite || !c.descTex)
-                continue;
-            c.typeProg = clamp01(c.typeProg - dt * 0.35);
-            const maxChars = Math.floor(it.desc.length * c.typeProg);
-            const yCenter = this.#bottomHeaderCenterY();
-            const layoutSig = `${yCenter.toFixed(4)}|${this.#bottomHeaderHeight().toFixed(4)}|${this._portraitProfile ? "portrait" : "native"}`;
-            if (c.lastTypeChars === maxChars && c.lastDescLayoutSig === layoutSig)
-                continue;
-            const slice = sliceToBudget(it.desc, maxChars);
-            const textWidthPx = Math.floor(this.#opts.cardWidth * 0.90 * 512);
-            const linePx = 64;
-            const cnv = this._portraitProfile ? drawPortraitDescription(it.desc, maxChars, this.#opts.subTextColor, this.#opts.glowColor, textWidthPx)
-                : drawParagraphClamp3Uncached(slice, this.#opts.subTextColor, this.#opts.glowColor, this.#opts.textGlow * 0.45, this.#opts.glowGain * 0.9, textWidthPx, linePx);
-            if (c.descTex.image.width !== cnv.width || c.descTex.image.height !== cnv.height) {
-                c.descTex.dispose();
-                c.descTex = new THREE.CanvasTexture(cnv);
-                c.descTex.colorSpace = THREE.SRGBColorSpace ?? THREE.sRGBEncoding;
-                c.descTex.anisotropy = 2;
-                c.descSprite.material.map = c.descTex;
-                c.descSprite.material.needsUpdate = true;
-            }
-            else {
-                c.descTex.image = cnv;
-                c.descTex.needsUpdate = true;
-            }
-            const wText = this.#opts.cardWidth * 0.90;
-            let hText = (cnv.height / cnv.width) * wText;
-            const maxH = this._portraitProfile ? Infinity : Math.max(0.10, this.#bottomHeaderHeight() - this.#opts.bottomHeaderPad * 2);
-            if (hText > maxH)
-                hText = maxH;
-            if (c.descSprite.geometry.parameters.width !== wText || c.descSprite.geometry.parameters.height !== hText) {
-                c.descSprite.geometry.dispose();
-                c.descSprite.geometry = new THREE.PlaneGeometry(wText, hText);
-            }
-            c.descSprite.position.set(0, yCenter, 0.02);
-            if (c.descBg) {
-                const lineCount = parseInt(cnv.dataset.lineCount || "1", 10);
-                const visibleTextHeight = this._portraitProfile ? cnv.height : (lineCount * (linePx + 8)) + 80;
-                const pixelRatio = visibleTextHeight / cnv.height;
-                const worldHeight = hText * pixelRatio;
-                const bgW = wText + 0.15;
-                const bgH = worldHeight + 0.05;
-                if (Math.abs(c.descBg.geometry.parameters.width - bgW) > 0.01 || Math.abs(c.descBg.geometry.parameters.height - bgH) > 0.01) {
-                    c.descBg.geometry.dispose();
-                    c.descBg.geometry = new THREE.PlaneGeometry(bgW, bgH);
-                }
-                c.descBg.position.set(0, yCenter, 0.019);
-                const boxTopEdge = yCenter + (bgH / 2);
-                const gapAboveText = 0.005;
-                const dockH = 0.08;
-                c.dockClosedY = boxTopEdge + gapAboveText + (dockH / 2);
-            }
-            c.lastTypeChars = maxChars;
-            c.lastDescLayoutSig = layoutSig;
-        }
-    }
-    // ---------------------------------------------------------------------------
-    // AGENT / CONTROLLER BRIDGE HELPERS (Zenith)
-    // Keeps external systems from poking private fields.
-    // ---------------------------------------------------------------------------
-    getActiveIndex() {
-        return this.index;
-    }
-    isFolderOpenAt(index) {
-        const c = this.#cards[index];
-        return !!c?.docFolder?.isOpen;
-    }
-    isFolderClosingAt(index) {
-        const c = this.#cards[index];
-        if (!c?.docFolder)
-            return false;
-        if (!!c.docFolder.isClosing)
-            return true;
-        const openFactor = typeof c.folderOpenFactor === "number" ? c.folderOpenFactor : 0;
-        return !c.docFolder.isOpen && openFactor > 0.02;
-    }
-    isFolderHoverSuppressedAt(index) {
-        const c = this.#cards[index];
-        if (!c?.docFolder)
-            return false;
-        const openFactor = typeof c.folderOpenFactor === "number" ? c.folderOpenFactor : 0;
-        return !!c.docFolder.isOpen || !!c.docFolder.isClosing || !!c.dockIconSuppressed || openFactor > 0.02;
-    }
-    async openFolderAt(index) {
-        // Ensure dock + folder assets exist even if called before the next render frame.
-        try {
-            this.#ensureDetailedAssets(index);
-        }
-        catch { }
-        const c = this.#cards[index];
-        const folder = c?.docFolder;
-        if (!folder)
-            return;
-        // If the CardItem declares a folder doc URL (proxy convention), attach it so the folder-screen can load it.
-        try {
-            const item = this.#items[index];
-            const url = item?.folderDocUrl;
-            if (url) {
-                folder.userData = folder.userData || {};
-                folder.userData.folderDocUrl = url;
-                if (typeof folder.setDocumentUrl === "function")
-                    folder.setDocumentUrl(url);
-                try {
-                    window.dispatchEvent(new CustomEvent("jamos:folder-doc-url", { detail: { cardIndex: index, url } }));
-                }
-                catch { }
-            }
-        }
-        catch { }
-        // Folder builds asynchronously; wait until it is ready to animate.
-        try {
-            if (folder.ready)
-                await folder.ready;
-        }
-        catch { }
-        if (folder.isOpen)
-            return;
-        // ÃƒÂ¢Ã‹Å“Ã¢â‚¬Â¦ CRITICAL FIX: PREVENT FREEZE
-        // Replaced dangerous while-loop with safe polling or direct await
-        if (typeof folder.openAsync === "function") {
-            try {
-                await folder.openAsync();
-            }
-            catch (e) {
-                console.warn("Folder open failed", e);
-            }
-        }
-        else {
-            try {
-                folder.open?.();
-            }
-            catch { }
-            // Safer poll: check every 50ms, max 3 seconds (60 attempts)
-            // This yields to the main thread properly, unlike the tight rAF loop.
-            let attempts = 0;
-            while (!folder.isOpen && attempts < 60) {
-                await new Promise(r => setTimeout(r, 50));
-                attempts++;
-            }
-        }
-    }
-    async closeFolderAt(index) {
-        try {
-            this.#ensureDetailedAssets(index);
-        }
-        catch { }
-        const c = this.#cards[index];
-        const folder = c?.docFolder;
-        if (!folder)
-            return;
-        try {
-            if (folder.ready)
-                await folder.ready;
-        }
-        catch { }
-        if (!folder.isOpen)
-            return;
-        if (typeof folder.closeAsync === "function") {
-            await Promise.race([
-                folder.closeAsync(false),
-                new Promise((resolve) => setTimeout(resolve, 6000)),
-            ]);
-        }
-        else {
-            try {
-                folder.close?.(false);
-            }
-            catch { }
-            // Safer poll
-            let attempts = 0;
-            while (folder.isOpen && attempts < 60) {
-                await new Promise(r => setTimeout(r, 50));
-                attempts++;
-            }
-        }
-    }
-    /** True when a given index is a Projects card (folder + dock exist there). */
-    hasFolderAt(index) {
-        const it = this.#items[index];
-        return !!it && String(it.section ?? "") === "projects" && !this.#isMoreMenuCard(it);
-    }
-    /** Returns the folder screen object for a given index (Projects only). */
-    getFolderScreenAt(index) {
-        try {
-            this.#ensureDetailedAssets(index);
-        }
-        catch { }
-        const folder = this.#cards[index]?.docFolder;
-        return folder?.screen ?? null;
-    }
-    /** Convenience: folder screen for the currently focused card. */
-    getActiveFolderScreen() {
-        return this.getFolderScreenAt(this.getFocusedIndex());
-    }
-    isTypingAt(index) {
-        const c = this.#cards[index];
-        // JamOSFolder -> screen (JamOSProjectFolderScreen) exposes typing state.
-        return !!(c?.docFolder?.screen?.isTyping ?? c?.docFolder?.screen?.isTypingActive ?? c?.docFolder?.screen?.typingActive);
-    }
-    // ---------------------------------------------------------------------------
-    // Internal helper: returns combined view of the focused item + its rendered pieces.
-    getFocusedCard() {
-        const i = this.getFocusedIndex();
-        const it = this.#items[i];
-        const c = this.#cards[i];
-        // If the agent queries dock/folder helpers immediately after navigation, assets may not exist yet.
-        // Ensure Projects assets are built on-demand for the focused card.
-        if (it && it.section === 'projects' && !this.#isMoreMenuCard(it)) {
-            try {
-                this.#ensureDetailedAssets(i);
-            }
-            catch { }
-        }
-        if (!it || !c)
-            return null;
-        // Provide friendly aliases used by agent-facing helpers.
-        const title = String(it.label ?? "").trim();
-        const desc = String(it.desc ?? "").trim();
-        return { ...it, ...c, title, desc };
-    }
-    // Agent helpers (title/body split + typing visibility)
-    // ---------------------------------------------------------------------------
-    getActiveTitleText() {
-        const c = this.getFocusedCard();
-        return c?.title ?? null;
-    }
-    /** Full (final) black-box body text (not budget-clipped). */
-    getActiveBodyFullText() {
-        const c = this.getFocusedCard();
-        return c?.desc ?? null;
-    }
-    /** Visible (currently typed) portion of the black-box body text. */
-    getActiveBodyVisibleText() {
-        const c = this.getFocusedCard();
-        if (!c)
-            return null;
-        const full = c.desc ?? "";
-        if (!full)
-            return null;
-        // Typewriter progress drives "budget" (visible char count).
-        const prog = Math.max(0, Math.min(1, c.typeProg ?? 1));
-        const budget = Math.floor(full.length * prog);
-        if (budget <= 0)
-            return "";
-        return sliceToBudget(full, budget);
-    }
-    /** Full (final) black-box body text for the focused card. */
-    getActiveRailBodyText() {
-        const c = this.getFocusedCard();
-        const full = c?.desc ?? "";
-        return full ? String(full) : null;
-    }
-    /** Title text for the focused card. */
-    getActiveRailTitleText() {
-        const i = this.getFocusedIndex();
-        const it = this.#items[i];
-        const t = it ? String(it.label ?? "").trim() : "";
-        return t || null;
-    }
-    /**
-     * Agent-visible typed slice for the black-box body text.
-     * IMPORTANT: raw slice only (NO ellipsis), and do NOT trim so trailing spaces
-     * can act as a word-boundary signal.
-     */
-    getActiveRailBodyVisibleText() {
-        const c = this.getFocusedCard();
-        if (!c)
-            return null;
-        const full = String(c.desc ?? "");
-        if (!full)
-            return null;
-        const prog = Math.max(0, Math.min(1, c.typeProg ?? 1));
-        const budget = Math.floor(full.length * prog);
-        if (budget <= 0)
-            return "";
-        return full.slice(0, Math.min(full.length, budget));
-    }
-    /** Whether the focused card's black-box body is currently typing in. */
-    isActiveRailBodyTyping() {
-        return this.isActiveBodyTyping();
-    }
-    /**
-     * Folder typing stream text for TRUE-SYNC or agent-driven narration.
-     * Returns the most appropriate "stream" text from the active folder screen if available.
-     */
-    getActiveFolderTypingStreamText() {
-        const screen = this.getActiveFolderScreen();
-        if (!screen)
-            return null;
-        try {
-            if (typeof screen.getAgentTypingStreamText === "function")
-                return String(screen.getAgentTypingStreamText() ?? "");
-        }
-        catch { }
-        try {
-            if (typeof screen.getActiveBodyVisibleText === "function")
-                return String(screen.getActiveBodyVisibleText() ?? "");
-        }
-        catch { }
-        try {
-            if (typeof screen.getActiveBody === "function")
-                return String(screen.getActiveBody() ?? "");
-        }
-        catch { }
-        return null;
-    }
-    isActiveBodyTyping() {
-        const c = this.getFocusedCard();
-        if (!c)
-            return false;
-        // While folder open, typeProg targets 0 (hides); we only consider typing when revealing.
-        const isFolderOpen = !!(c.docFolder && c.docFolder.isOpen);
-        if (isFolderOpen)
-            return false;
-        return (c.typeProg ?? 1) < 0.999;
-    }
-    // ---------------------------------------------------------------------------
-    // Dock helpers (agent fake-hover)
-    // ---------------------------------------------------------------------------
-    setReverseDockElevatorState(index, state) {
-        const c = this.#cards[index];
-        const it = this.#items[index];
-        if (!c || !it || it.section !== "projects" || this.#isMoreMenuCard(it))
-            return;
-        c.reverseDockOffsetY = Number.isFinite(state?.dockOffsetY) ? Number(state?.dockOffsetY) : 0;
-        c.reverseDescScaleY = Number.isFinite(state?.descScaleY) ? Math.max(0.01, Number(state?.descScaleY)) : 1.0;
-        c.reverseDescTextScaleY = Number.isFinite(state?.descTextScaleY) ? Math.max(0.01, Number(state?.descTextScaleY)) : c.reverseDescScaleY;
-        c.reverseTypeProgOverride = typeof state?.typeProgOverride === "number"
-            ? clamp01(state.typeProgOverride)
-            : null;
-    }
-    clearReverseDockElevatorState(index) {
-        this.setReverseDockElevatorState(index, {
-            dockOffsetY: 0,
-            descScaleY: 1,
-            descTextScaleY: 1,
-            typeProgOverride: null,
-        });
-    }
-    getActiveDockIconCount() {
-        const c = this.getFocusedCard();
-        const dock = c?.jamosDock;
-        try {
-            return dock?.getIconCount?.() ?? 0;
-        }
-        catch {
-            return 0;
-        }
-    }
-    getActiveDockIconLabel(index) {
-        const c = this.getFocusedCard();
-        const dock = c?.jamosDock;
-        try {
-            return dock?.getIconLabelAt?.(index) ?? null;
-        }
-        catch {
-            return null;
-        }
-    }
-    setActiveDockAgentHoverIndex(index) {
-        const c = this.getFocusedCard();
-        const dock = c?.jamosDock;
-        try {
-            dock?.setAgentHoverIndex?.(index);
-        }
-        catch { }
-    }
-    clearActiveDockAgentHover() {
-        const c = this.getFocusedCard();
-        const dock = c?.jamosDock;
-        try {
-            dock?.clearAgentHover?.();
-        }
-        catch { }
-    }
-    getActiveDockFolderIconIndex() {
-        const c = this.getFocusedCard();
-        const dock = c?.jamosDock;
-        try {
-            const v = dock?.getFolderIconIndex?.();
-            return (typeof v === "number" && Number.isFinite(v)) ? v : null;
-        }
-        catch {
-            return null;
-        }
-    }
-    getActiveDockIconXAt(index) {
-        const c = this.getFocusedCard();
-        const dock = c?.jamosDock;
-        try {
-            const v = dock?.getIconXAt?.(index);
-            return (typeof v === "number" && Number.isFinite(v)) ? v : null;
-        }
-        catch {
-            return null;
-        }
-    }
-    getActiveSpeechText() {
-        const i = this.getFocusedIndex();
-        const it = this.#items[i];
-        if (!it)
-            return null;
-        const title = String(it.label ?? "").trim();
-        const body = String(it.desc ?? "").trim();
-        const base = [title, body].filter(Boolean).join(". ");
-        const c = this.#cards[i];
-        const screen = c?.docFolder?.screen;
-        const isFolderOpen = !!c?.docFolder?.isOpen;
-        if (screen && isFolderOpen) {
-            const folderTitle = typeof screen.getActiveTitle === "function" ? String(screen.getActiveTitle() ?? "").trim() : "";
-            const folderBody = typeof screen.getActiveBody === "function"
-                ? String(screen.getActiveBody() ?? "").trim()
-                : typeof screen.getFocusedSpeechText === "function"
-                    ? String(screen.getFocusedSpeechText() ?? "").trim()
-                    : "";
-            const folder = [folderTitle, folderBody].filter(Boolean).join(". ");
-            const combined = [base, folder].filter(Boolean).join(". ");
-            return combined || null;
-        }
-        return base || null;
-    }
-    // -------------------------------------------------------------------------
-    // Accessibility helpers
-    // -------------------------------------------------------------------------
-    a11yIsHoverPipelineActive() {
-        if (window.__AUTO_AGENT_ACTIVE__)
-            return false;
-        return !!window.__A11Y_ENABLED__;
-    }
-    a11yGetCanvasRect() {
-        // IMPORTANT: This MUST be the actual Three.js renderer canvas rect.
-        // Do NOT fall back to '#app' (usually a DIV) because it breaks NDC->screen projection.
-        const w = window;
-        const preferred = w.__JAMOS_CANVAS__;
-        if (preferred && preferred instanceof HTMLCanvasElement) {
-            const r = preferred.getBoundingClientRect();
-            if (r && r.width > 0 && r.height > 0)
-                return r;
-        }
-        const c = document.querySelector("canvas");
-        if (c instanceof HTMLCanvasElement) {
-            const r = c.getBoundingClientRect();
-            if (r && r.width > 0 && r.height > 0)
-                return r;
-        }
-        return new DOMRect(0, 0, window.innerWidth, window.innerHeight);
-    }
-    a11yProjectToPage(camera, world, canvasRect) {
-        this._a11yTmpNdc.copy(world).project(camera);
-        return {
-            x: canvasRect.left + (this._a11yTmpNdc.x * 0.5 + 0.5) * canvasRect.width,
-            y: canvasRect.top + (-this._a11yTmpNdc.y * 0.5 + 0.5) * canvasRect.height
-        };
-    }
-    a11yGetTextMeasureCtx() {
-        if (typeof document === "undefined")
-            return null;
-        if (!this._a11yTextMeasureCanvas) {
-            try {
-                this._a11yTextMeasureCanvas = document.createElement("canvas");
-            }
-            catch {
-                this._a11yTextMeasureCanvas = null;
-            }
-        }
-        if (this._a11yTextMeasureCanvas && !this._a11yTextMeasureCtx) {
-            try {
-                this._a11yTextMeasureCtx = this._a11yTextMeasureCanvas.getContext("2d");
-            }
-            catch {
-                this._a11yTextMeasureCtx = null;
-            }
-        }
-        return this._a11yTextMeasureCtx;
-    }
-    // Computes a tight UV-rect around the *drawn text* inside drawTextTextureFit()'s canvas.
-    // This is used to make the Title highlight match the real text bounds (not the padded texture plane).
-    a11yGetCenteredTextUvRect(text, isSub, basePx, maxWidthPx) {
-        const t = String(text ?? "");
-        const key = `${isSub ? "sub" : "title"}|${basePx}|${Math.round(maxWidthPx)}|${t}`;
-        const cached = this._a11yTitleUvCache.get(key);
-        if (cached)
-            return cached;
-        const ctx = this.a11yGetTextMeasureCtx();
-        if (!ctx) {
-            const full = { u0: 0, v0: 0, u1: 1, v1: 1 };
-            this._a11yTitleUvCache.set(key, full);
-            return full;
-        }
-        // Keep this in sync with drawTextTextureFit()
-        const PAD = 140;
-        const W = Math.max(1024, Math.floor(maxWidthPx + PAD * 2));
-        const H = isSub ? 300 : 420;
-        const weight = isSub ? 600 : 800;
-        let px = basePx;
-        const setFont = () => { ctx.font = `${weight} ${px}px ui-sans-serif, system-ui, Segoe UI, Roboto, Helvetica, Arial`; };
-        setFont();
-        // Fit width
-        while (ctx.measureText(t).width > maxWidthPx && px > 42) {
-            px -= 4;
-            setFont();
-        }
-        // Ellipsis clamp
-        let draw = t;
-        while (ctx.measureText(draw).width > maxWidthPx && draw.length > 4) {
-            draw = draw.slice(0, draw.length - 2) + "â€¦";
-        }
-        const w = Math.max(1, ctx.measureText(draw).width);
-        // Approx text height. We intentionally keep it tight; the DOM highlight adds its own padding.
-        const textH = Math.max(1, px * 1.10);
-        // Small in-text pad (in canvas px) to avoid clipping on very thin glyphs.
-        const padPx = 6;
-        const w2 = w + padPx * 2;
-        const h2 = textH + padPx * 2;
-        let u0 = (W * 0.5 - w2 * 0.5) / W;
-        let u1 = (W * 0.5 + w2 * 0.5) / W;
-        let v0 = (H * 0.5 - h2 * 0.5) / H;
-        let v1 = (H * 0.5 + h2 * 0.5) / H;
-        // Clamp
-        u0 = Math.max(0, Math.min(1, u0));
-        u1 = Math.max(0, Math.min(1, u1));
-        v0 = Math.max(0, Math.min(1, v0));
-        v1 = Math.max(0, Math.min(1, v1));
-        // Ensure ordering
-        const out = { u0: Math.min(u0, u1), v0: Math.min(v0, v1), u1: Math.max(u0, u1), v1: Math.max(v0, v1) };
-        this._a11yTitleUvCache.set(key, out);
-        return out;
-    }
-    a11yGetTitleTextUvRect(title) {
-        const maxLabelW = this.#opts.cardWidth * 0.86 * 512;
-        return this.a11yGetCenteredTextUvRect(title, false, 128, maxLabelW);
-    }
-    a11yDispatchManualHover(action, detail) {
-        try {
-            window.dispatchEvent(new CustomEvent("a11y:manual-hover", { detail: { action, ...detail } }));
-        }
-        catch { }
-    }
-    _dispatchA11yCardSession(detail) {
-        try {
-            window.dispatchEvent(new CustomEvent("jamos:a11y-card-session", { detail }));
-        }
-        catch { }
-    }
-    _dispatchA11yCardSessionCancel() {
-        if (this._a11yHoveredCardIndex < 0)
-            return;
-        try {
-            window.dispatchEvent(new CustomEvent("jamos:a11y-card-session-cancel", { detail: { token: this._a11yCardSessionToken } }));
-        }
-        catch { }
-    }
-    a11ySlots() {
-        return CardRail._A11Y_SLOTS;
-    }
-    a11yLeaveSlot(slot) {
-        const lastId = this._a11yLastIdBySlot[slot] ?? null;
-        if (!lastId)
-            return;
-        const ctx = this._a11yLastContextBySlot[slot] || "ui";
-        this.a11yDispatchManualHover("leave", { id: lastId, context: ctx, slot });
-        this._a11yLastIdBySlot[slot] = null;
-        delete this._a11yLastContextBySlot[slot];
-    }
-    a11yLeaveAll() {
-        this._a11yWasTitleHit = false;
-        for (const s of this.a11ySlots())
-            this.a11yLeaveSlot(s);
-    }
-    a11yFinalizeSlots(active) {
-        for (const s of this.a11ySlots()) {
-            if (!active.has(s))
-                this.a11yLeaveSlot(s);
-        }
-    }
-    // Backwards compatibility for older callers
-    a11yLeaveIfNeeded() {
-        this.a11yLeaveAll();
-    }
-    a11yFindFolderScreenRefFromObject(obj) {
-        let cur = obj;
-        while (cur) {
-            const ud = cur.userData;
-            const ref = ud?.__jamosFolderScreenRef ?? ud?.__folderScreenRef ?? null;
-            if (ref)
-                return ref;
-            if (cur === this.object3d)
-                break;
-            cur = cur.parent;
-        }
-        return null;
-    }
-    // ÃƒÂ¢Ã‹Å“Ã¢â‚¬Â¦ PUBLIC A11Y HOVER ENTRY POINT (Called by Main Loop)
-    // ÃƒÂ¢Ã‹Å“Ã¢â‚¬Â¦ PUBLIC A11Y HOVER ENTRY POINT (Called by Main Loop)
-    updateA11yHover(raycaster) {
-        if (!this.a11yIsHoverPipelineActive()) {
-            this._dispatchA11yCardSessionCancel();
-            this.a11yLeaveAll();
-            this._a11yHoveredCardIndex = -1;
-            return;
-        }
-        const hits = raycaster.intersectObjects(this.object3d.children, true);
-        if (hits.length === 0) {
-            this._dispatchA11yCardSessionCancel();
-            this.a11yLeaveAll();
-            this._a11yHoveredCardIndex = -1;
-            return;
-        }
-        const closest = hits[0];
-        const obj = closest.object;
-        // Identify Card Owner (Traverse up to find which card group we are in)
-        let cardIndex = -1;
-        let curr = obj;
-        while (curr) {
-            const ud = curr.userData;
-            if (typeof ud?._cardIndex === "number") {
-                cardIndex = ud._cardIndex;
-                break;
-            }
-            if (typeof ud?.cardIndex === "number") {
-                cardIndex = ud.cardIndex;
-                break;
-            } // descBg uses this
-            if (curr.parent === this.object3d) {
-                const name = curr.name || "";
-                if (name.startsWith("Card_")) {
-                    const n = parseInt(name.split("_")[1]);
-                    if (Number.isFinite(n))
-                        cardIndex = n;
-                }
-                break;
-            }
-            curr = curr.parent;
-        }
-        if (cardIndex === -1) {
-            // Fallback: folder screen meshes may not carry _cardIndex. If we can find a screenRef,
-            // map it back to the owning card so we don't reset hover sessions.
-            const ref = this.a11yFindFolderScreenRefFromObject(obj);
-            if (ref) {
-                for (let i = 0; i < this.#cards.length; i++) {
-                    const sc = this.getFolderScreenAt(i) || this.#cards[i]?.docFolder?.screen || null;
-                    if (sc === ref) {
-                        cardIndex = i;
-                        break;
-                    }
-                }
-            }
-            if (cardIndex === -1) {
-                this._dispatchA11yCardSessionCancel();
-                this.a11yLeaveAll();
-                this._a11yHoveredCardIndex = -1;
-                return;
-            }
-        }
-        const c = this.#cards[cardIndex];
-        const item = this.#items[cardIndex];
-        const cam = raycaster.camera;
-        const canvasRect = this.a11yGetCanvasRect();
-        // New hover session begins when we enter a card (anywhere on the card frame)
-        const isNewCardSession = (this._a11yHoveredCardIndex !== cardIndex);
-        if (isNewCardSession) {
-            this._dispatchA11yCardSessionCancel();
-            this.a11yLeaveAll();
-            this._a11yHoveredCardIndex = cardIndex;
-            this._a11yCardSessionToken++;
-            // Build rects for the session payload (title + body) even if user is hovering only the frame.
-            let titleRect = { x: 0, y: 0, w: 1, h: 1 };
-            let bodyRect = { x: 0, y: 0, w: 1, h: 1 };
-            const labelObj = c?.label;
-            if (labelObj && item) {
-                const uvRect = this.a11yGetTitleTextUvRect(String(item.label || ""));
-                titleRect = this._calcScreenRectFromObjectUVRect(labelObj, cam, canvasRect, uvRect);
-            }
-            else {
-                const t = c?.plane || obj;
-                titleRect = this._calcScreenRectFromObject(t, cam, canvasRect);
-            }
-            if (c?.descBg) {
-                bodyRect = this._calcScreenRectFromObject(c.descBg, cam, canvasRect);
-            }
-            else {
-                bodyRect = titleRect;
-            }
-            const plane = c?.plane;
-            let frameRect = null;
-            if (plane) {
-                const minSide = Math.max(1e-3, Math.min(this.#opts.cardWidth, this.#opts.cardHeight));
-                const cornerRel = THREE.MathUtils.clamp((this.#opts.cornerRadius / minSide), 0.0, 0.45);
-                const uvRect = { u0: cornerRel, v0: cornerRel, u1: 1 - cornerRel, v1: 1 - cornerRel };
-                frameRect = this._calcScreenRectFromObjectUVRect(plane, cam, canvasRect, uvRect);
-            }
-            this._dispatchA11yCardSession({
-                cardIndex,
-                token: this._a11yCardSessionToken,
-                titleText: String(item?.label ?? ""),
-                bodyText: String(item?.desc ?? ""),
-                titleRect,
-                bodyRect,
-                frameRect: frameRect || undefined,
-            });
-        }
-        const active = new Set();
-        // Helper: is the ray actually over the title mesh?
-        let isTitleHit = false;
-        if (c && c.label) {
-            let t = obj;
-            const labelObj = c.label;
-            while (t) {
-                if (t === labelObj) {
-                    isTitleHit = true;
-                    break;
-                }
-                if (t === this.object3d)
-                    break;
-                t = t.parent;
-            }
-        }
-        // Helper: is the ray actually over the cyan description box mesh?
-        let isDescHit = false;
-        if (c && c.descBg) {
-            let t = obj;
-            const descObj = c.descBg;
-            while (t) {
-                if (t === descObj) {
-                    isDescHit = true;
-                    break;
-                }
-                if (t === this.object3d)
-                    break;
-                t = t.parent;
-            }
-        }
-        // 1) Always show Card Frame (silent, concurrent context)
-        // ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬
-        if (c && c.plane) {
-            const plane = c.plane;
-            const { uvRect, cornerRel } = this._a11yCardFrameUvAndCornerRel();
-            // Compute a tight rect that matches the rendered card border stroke (ignores glow/texture padding).
-            const box = this._calcScreenRectFromObjectUVRect(plane, cam, canvasRect, uvRect);
-            // Provide a screen-space corner radius so the DOM highlight matches the shader-rounded frame.
-            const cornerRadiusPx = Math.max(0, cornerRel * Math.min(box.w, box.h / Math.max(1, plane.scale.y)));
-            this._fireA11yEvent(`card_frame_${cardIndex}`, "", box, "rail", "card", "rect", { cornerRadiusPx });
-            active.add("card");
-        }
-        const docFolder = c?.docFolder ?? null;
-        const isFolderOpen = !!docFolder && (!!docFolder.isOpen || !!docFolder.isClosing || (typeof c.folderOpenFactor === "number" && c.folderOpenFactor > 0.02));
-        // Track per-card folder open transitions (used to auto-read folder content once).
-        const wasFolderOpen = !!this._a11yFolderWasOpen[cardIndex];
-        const becameFolderOpen = isFolderOpen && !wasFolderOpen;
-        this._a11yFolderWasOpen[cardIndex] = !!isFolderOpen;
-        // ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬
-        // 2) Precise Folder Screen Hits (icons/rows inside the folder)
-        // ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬
-        let preciseFolderItemFired = false;
-        const screenRef = this.a11yFindFolderScreenRefFromObject(obj);
-        if (screenRef && typeof screenRef.getA11yHitFromUV === "function" && closest.uv) {
-            const a11yHit = screenRef.getA11yHitFromUV(closest.uv);
-            if (a11yHit && a11yHit.uvRect) {
-                // If this is the folder content region, speak the folder/body typing text (NOT the project title).
-                const hitId = String(a11yHit.id ?? "");
-                if (hitId === "folder:content") {
-                    const screenAny = screenRef;
-                    const body = this._a11yGetFolderContentText(screenAny);
-                    if (body)
-                        a11yHit.label = body;
-                }
-                const fired = this._dispatchFolderScreenHit(screenRef, a11yHit, cam, canvasRect);
-                if (fired) {
-                    active.add("folderItem");
-                    preciseFolderItemFired = true;
-                }
-            }
-        }
-        // ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬
-        // 3) Auto Folder Window Highlight (silent) + Auto Folder Focus Speech
-        // ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬
-        if (isFolderOpen) {
-            const screen = this.getFolderScreenAt(cardIndex) || c?.docFolder?.screen || null;
-            // 3a) Always highlight the folder chrome/window while open (silent).
-            if (screen && typeof screen.getA11yWindowUVRect === "function") {
-                const chrome = screen.getA11yWindowUVRect();
-                const hit = { id: `folder:chrome:auto:${cardIndex}`, label: "", shape: "rect", uvRect: chrome, context: "folder" };
-                const fired = this._dispatchFolderScreenHit(screen, hit, cam, canvasRect, "folderWindow", "");
-                if (fired)
-                    active.add("folderWindow");
-            }
-            else {
-                // Fallback: approximate with the folder mesh bounds.
-                const folderMesh = c.docFolder || c.plane;
-                if (folderMesh) {
-                    const box = this._calcScreenRectFromObject(folderMesh, cam, canvasRect);
-                    this._fireA11yEvent(`folder_auto_${cardIndex}`, "", box, "folder", "folderWindow", "rect");
-                    active.add("folderWindow");
-                }
-            }
-            // 3b) Auto-read folder typing/body text ON OPEN, and re-read on re-enter hover of the content region.
-            // We never speak the project title here.
-            const nowMs = (typeof performance !== "undefined" && typeof performance.now === "function") ? performance.now() : Date.now();
-            const shouldAutoSpeakFolderBody = (becameFolderOpen ||
-                (this._a11yForceFolderAutoSpeakCardIndex === cardIndex && nowMs >= (this._a11yForceFolderAutoSpeakAtMs + 50)));
-            if (shouldAutoSpeakFolderBody && screen) {
-                const body = this._a11yGetFolderContentText(screen);
-                // If we have body text, target the folder content region. Otherwise, fall back to focused item if available.
-                if (body) {
-                    const uvRect = this._a11yProbeFolderContentUVRect(screen) ||
-                        (typeof screen.getA11yWindowUVRect === "function" ? screen.getA11yWindowUVRect() : null) ||
-                        { u0: 0.06, u1: 0.94, v0: 0.10, v1: 0.90 };
-                    // Force an "enter" so AccessibilityManager speaks immediately, even if IDs match.
-                    this._a11yLastIdBySlot["folderItem"] = null;
-                    const hit = { id: `folder:content:auto:${cardIndex}`, label: body, shape: "rect", uvRect, context: "folder" };
-                    const fired = this._dispatchFolderScreenHit(screen, hit, cam, canvasRect, "folderItem");
-                    if (fired)
-                        active.add("folderItem");
-                }
-                else if (!preciseFolderItemFired && typeof screen.getA11yFocusedItem === "function") {
-                    const focus = screen.getA11yFocusedItem();
-                    if (focus && focus.uvRect) {
-                        // Force enter so it speaks once on open.
-                        this._a11yLastIdBySlot["folderItem"] = null;
-                        const fired = this._dispatchFolderScreenHit(screen, focus, cam, canvasRect, "folderItem");
-                        if (fired)
-                            active.add("folderItem");
-                    }
-                }
-                // Clear pending flag after attempting the auto-read.
-                if (this._a11yForceFolderAutoSpeakCardIndex === cardIndex) {
-                    this._a11yForceFolderAutoSpeakCardIndex = -1;
-                    this._a11yForceFolderAutoSpeakAtMs = 0;
-                }
-            }
-        }
-        // ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬
-        // ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬
-        // 4) Cyan Description Box (ONLY when explicitly hovered; suppressed while folder is open)
-        // ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬
-        if (!isFolderOpen && isDescHit && c && c.descBg && item?.desc) {
-            const box = this._calcScreenRectFromObject(c.descBg, cam, canvasRect);
-            this._fireA11yEvent(`desc_${cardIndex}`, String(item.desc), box, "rail", "doc");
-            active.add("doc");
-        }
-        // ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬
-        // ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬
-        // 5) Card Title (ONLY when explicitly hovered; suppressed while folder is open)
-        // ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬
-        if (!isFolderOpen && isTitleHit && c && item) {
-            const titleEdge = !!isTitleHit && !this._a11yWasTitleHit;
-            // When explicitly re-hovering the title mesh, force an "enter" so AccessibilityManager speaks again.
-            if (titleEdge)
-                this._a11yLastIdBySlot["primary"] = null;
-            const labelObj = c.label;
-            let box;
-            if (labelObj) {
-                const uvRect = this.a11yGetTitleTextUvRect(String(item.label || ""));
-                box = this._calcScreenRectFromObjectUVRect(labelObj, cam, canvasRect, uvRect);
-            }
-            else {
-                const titleTarget = c.plane || obj;
-                box = this._calcScreenRectFromObject(titleTarget, cam, canvasRect);
-            }
-            this._fireA11yEvent(`card_title_${cardIndex}`, String(item.label || "Card"), box, "rail", "primary");
-            active.add("primary");
-        }
-        // Track title-hit edge so explicit re-hover can re-speak.
-        this._a11yWasTitleHit = !!isTitleHit;
-        // Clear any slots that were active last frame but not this frame.
-        this.a11yFinalizeSlots(active);
-    }
-    _a11yGetFolderContentText(screen) {
-        if (!screen)
-            return "";
-        // Prefer visible (typing) text when available.
-        const tryCall = (fnName) => {
-            try {
-                const fn = screen[fnName];
-                if (typeof fn === "function") {
-                    const v = fn.call(screen);
-                    if (typeof v === "string")
-                        return v.trim();
-                }
-            }
-            catch { }
-            return "";
-        };
-        // Most important: current visible typewriter/body text.
-        let t = tryCall("getActiveBodyVisibleText");
-        if (t)
-            return t;
-        // Fallbacks used by some builds.
-        t = tryCall("getAgentTypingStreamText");
-        if (t)
-            return t;
-        t = tryCall("getActiveBodyFullText");
-        if (t)
-            return t;
-        t = tryCall("getA11yContentText");
-        if (t)
-            return t;
-        return "";
-    }
-    _a11yProbeFolderContentUVRect(screen) {
-        if (!screen || typeof screen.getA11yHitFromUV !== "function")
-            return null;
-        // Try a few UVs that are very likely to land in the content region (avoids top chrome buttons).
-        const probes = [
-            this._a11yProbeUv0,
-            this._a11yProbeUv1,
-            this._a11yProbeUv2,
-            this._a11yProbeUv3,
-            this._a11yProbeUv4,
-        ];
-        for (let i = 0; i < probes.length; i++) {
-            const hit = screen.getA11yHitFromUV(probes[i]);
-            if (!hit || !hit.uvRect)
-                continue;
-            const id = String(hit.id ?? "");
-            // We only accept the content/chrome/window regions (not buttons, not grid icons).
-            if (id === "folder:content" || id === "folder:chrome" || id === "folder:window") {
-                return hit.uvRect;
-            }
-        }
-        return null;
-    }
-    _dispatchFolderScreenHit(screenRef, a11yHit, cam, canvasRect, slot = "folderItem", overrideText) {
-        const { u0, v0, u1, v1 } = a11yHit.uvRect;
-        const p0 = screenRef.getWorldPointFromFullUV(u0, v0, this._a11yTmpW0);
-        const p1 = screenRef.getWorldPointFromFullUV(u1, v0, this._a11yTmpW1);
-        const p2 = screenRef.getWorldPointFromFullUV(u1, v1, this._a11yTmpW2);
-        const p3 = screenRef.getWorldPointFromFullUV(u0, v1, this._a11yTmpW3);
-        if (p0 && p1 && p2 && p3) {
-            const s0 = this.a11yProjectToPage(cam, p0, canvasRect);
-            const s1 = this.a11yProjectToPage(cam, p1, canvasRect);
-            const s2 = this.a11yProjectToPage(cam, p2, canvasRect);
-            const s3 = this.a11yProjectToPage(cam, p3, canvasRect);
-            const minX = Math.min(s0.x, s1.x, s2.x, s3.x);
-            const maxX = Math.max(s0.x, s1.x, s2.x, s3.x);
-            const minY = Math.min(s0.y, s1.y, s2.y, s3.y);
-            const maxY = Math.max(s0.y, s1.y, s2.y, s3.y);
-            const label = (overrideText !== undefined) ? String(overrideText) : String(a11yHit.label ?? "");
-            const shapeRaw = String(a11yHit.shape ?? "rect").toLowerCase();
-            const shape = (shapeRaw === "circle") ? "circle" : (shapeRaw === "pill") ? "pill" : "rect";
-            this._fireA11yEvent(String(a11yHit.id), label, { x: minX, y: minY, w: maxX - minX, h: maxY - minY }, "folder", slot, shape);
-            return true;
-        }
-        return false;
-    }
-    _calcScreenRectFromObject(obj, cam, canvasRect) {
-        if (!obj.geometry.boundingBox)
-            obj.geometry.computeBoundingBox();
-        const bb = obj.geometry.boundingBox;
-        const corners = [
-            new THREE.Vector3(bb.min.x, bb.min.y, 0).applyMatrix4(obj.matrixWorld),
-            new THREE.Vector3(bb.max.x, bb.min.y, 0).applyMatrix4(obj.matrixWorld),
-            new THREE.Vector3(bb.max.x, bb.max.y, 0).applyMatrix4(obj.matrixWorld),
-            new THREE.Vector3(bb.min.x, bb.max.y, 0).applyMatrix4(obj.matrixWorld)
-        ];
-        let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-        for (const p of corners) {
-            const s = this.a11yProjectToPage(cam, p, canvasRect);
-            minX = Math.min(minX, s.x);
-            maxX = Math.max(maxX, s.x);
-            minY = Math.min(minY, s.y);
-            maxY = Math.max(maxY, s.y);
-        }
-        return { x: minX, y: minY, w: maxX - minX, h: maxY - minY };
-    }
-    _calcScreenRectFromObjectUVRect(obj, cam, canvasRect, uvRect) {
-        const mesh = obj;
-        const geom = mesh.geometry;
-        if (!geom)
-            return this._calcScreenRectFromObject(obj, cam, canvasRect);
-        if (!geom.boundingBox)
-            geom.computeBoundingBox();
-        const bb = geom.boundingBox;
-        if (!bb)
-            return this._calcScreenRectFromObject(obj, cam, canvasRect);
-        const min = bb.min;
-        const max = bb.max;
-        const lerp = (a, b, t) => a + (b - a) * t;
-        const pLocal = this._tmpUvLocal;
-        const pWorld = this._tmpUvWorld;
-        const project = (u, v) => {
-            pLocal.set(lerp(min.x, max.x, u), lerp(min.y, max.y, v), 0);
-            pWorld.copy(pLocal).applyMatrix4(obj.matrixWorld);
-            return this.a11yProjectToPage(cam, pWorld, canvasRect);
-        };
-        const u0 = Math.min(uvRect.u0, uvRect.u1);
-        const u1 = Math.max(uvRect.u0, uvRect.u1);
-        const v0 = Math.min(uvRect.v0, uvRect.v1);
-        const v1 = Math.max(uvRect.v0, uvRect.v1);
-        const pts = [project(u0, v0), project(u1, v0), project(u1, v1), project(u0, v1)];
-        let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-        for (const p of pts) {
-            minX = Math.min(minX, p.x);
-            maxX = Math.max(maxX, p.x);
-            minY = Math.min(minY, p.y);
-            maxY = Math.max(maxY, p.y);
-        }
-        return { x: minX, y: minY, w: maxX - minX, h: maxY - minY };
-    }
-    _a11yCardFrameUvAndCornerRel() {
-        // â”€â”€ CACHED (invalidated per frame) â”€â”€
-        if (this._cA11yFrameUv)
-            return this._cA11yFrameUv;
-        return (this._cA11yFrameUv = this._a11yCardFrameUvAndCornerRelImpl());
-    }
-    _a11yCardFrameUvAndCornerRelImpl() {
-        const { fw, fh } = this.#frameDims();
-        const safeW = Math.max(0.1, fw);
-        const safeH = Math.max(0.1, fh);
-        // Mirror drawRoundedCardTexture() sizing logic.
-        const ch = 1024;
-        const cw = Math.max(64, Math.round(ch * (safeW / safeH)));
-        const minDim = Math.min(cw, ch);
-        const glowPx = Math.max(8, this.#opts.cardGlow * 0.18 * minDim) *
-            Math.max(0.2, this.#opts.glowGain);
-        // drawRoundedCardTexture() renders the visible border stroke at an inset of (glowPx + 10).
-        const insetPx = glowPx + 10;
-        const uPad = Math.min(0.45, Math.max(0, insetPx / cw));
-        const vPad = Math.min(0.45, Math.max(0, insetPx / ch));
-        let rr = 4;
-        if (this.#opts.roundedCorners) {
-            const radius = this.#opts.cornerRadius;
-            if (radius > 10)
-                rr = radius * (ch / 1024);
-            else
-                rr = ((radius * 2.0) / Math.max(safeW, safeH)) * minDim;
-            rr = Math.max(6, Math.min(rr, minDim * 0.5));
-        }
-        const cornerRel = Math.max(0, Math.min(0.5, rr / minDim));
-        return { uvRect: { u0: uPad, v0: vPad, u1: 1 - uPad, v1: 1 - vPad }, cornerRel };
-    }
-    _a11yCardInnerFillUvAndCornerRel() {
-        if (this._cA11yInnerUv)
-            return this._cA11yInnerUv;
-        return (this._cA11yInnerUv = this._a11yCardInnerFillUvAndCornerRelImpl());
-    }
-    _a11yCardInnerFillUvAndCornerRelImpl() {
-        const { fw, fh } = this.#frameDims();
-        const safeW = Math.max(0.1, fw);
-        const safeH = Math.max(0.1, fh);
-        const ch = 1024;
-        const cw = Math.max(64, Math.round(ch * (safeW / safeH)));
-        const minDim = Math.min(cw, ch);
-        const glowPx = Math.max(8, this.#opts.cardGlow * 0.18 * minDim) *
-            Math.max(0.2, this.#opts.glowGain);
-        const bw = Math.max(2, this.#opts.borderWidth * minDim);
-        const outerInsetPx = glowPx + 10;
-        const innerInsetPx = outerInsetPx + bw;
-        const uPad = Math.min(0.48, Math.max(0, innerInsetPx / cw));
-        const vPad = Math.min(0.48, Math.max(0, innerInsetPx / ch));
-        let rr = 4;
-        if (this.#opts.roundedCorners) {
-            const radius = this.#opts.cornerRadius;
-            if (radius > 10)
-                rr = radius * (ch / 1024);
-            else
-                rr = ((radius * 2.0) / Math.max(safeW, safeH)) * minDim;
-            rr = Math.max(6, Math.min(rr, minDim * 0.5));
-        }
-        const innerCornerPx = Math.max(0, rr - bw);
-        const cornerRel = Math.max(0, Math.min(0.5, innerCornerPx / minDim));
-        return { uvRect: { u0: uPad, v0: vPad, u1: 1 - uPad, v1: 1 - vPad }, cornerRel };
-    }
-    a11yPriorityForSlot(slot) {
-        // Must align with AccessibilityManager.getPriorityForSlot()
-        switch (slot) {
-            case "dockFolder": return 420;
-            case "dockHover": return 400;
-            case "doc": return 300;
-            case "folderItem": return 360;
-            case "folderWindow": return 340;
-            case "primary": return 320;
-            case "playlistHover": return 290;
-            case "subsectionIcon": return 210;
-            case "card": return 0;
-            default: return 0;
-        }
-    }
-    _fireA11yEvent(id, text, rect, context, slot = "primary", shape, extra) {
-        const last = this._a11yLastIdBySlot[slot] ?? null;
-        const action = (last === id) ? "move" : "enter";
-        this._a11yLastIdBySlot[slot] = id;
-        this._a11yLastContextBySlot[slot] = context;
-        const priority = this.a11yPriorityForSlot(slot);
-        this.a11yDispatchManualHover(action, { id, text, rect, context, slot, priority, shape, ...(extra ?? {}) });
-    }
-    // Keeping this for backwards compatibility if legacy code calls it directly.
-    // Public so TS doesn't flag it as unused (it may be invoked by older builds / reflection).
-    a11yHandleFolderScreenHit(_raycaster, _hit) {
-        // Legacy no-op: logic moved to updateA11yHover().
-    }
-    // --------------------------------------------------------------------------
-    // Agent / Mutex Support: expose projected rects so the Autonomous Agent can
-    // "borrow" the orange A11Y highlight pipeline with PERFECT sizing.
-    // --------------------------------------------------------------------------
-    /** UV-rect of the *visible* card frame inside the padded card texture. */
-    getCardFrameUvRect() {
-        return this._a11yCardFrameUvAndCornerRel().uvRect;
-    }
-    getWebBrowsingPoseState(index) {
-        const card = this.#cards[index];
-        const group = card?.group;
-        const railMode = this.layout === "rail";
-        const row = Math.floor(index / this.gridCols);
-        const expectedY = railMode ? 0 : this.gridYOffset - row * this.getGridStrideY();
-        const expectedZ = railMode || this._portraitProfile ? 0 : -row * this.gridZStep;
-        const expectedScale = (railMode ? Math.max(0.45, this.#opts.scale) : this.gridScale * this.#opts.scale)
-            * (this._portraitProfile?.factor ?? this.getAboutWebPresentationFactor());
-        const zenith = this.isZenithExpanded() || (group?.userData?.__zenithT ?? 0) > .001;
-        const focusAtRest = !railMode || (Math.abs(this.index - index) < .015 && Math.abs(this.targetIndex - index) < .015);
-        const poseAtRest = group && Math.abs(group.position.y - expectedY) < .015
-            && Math.abs(group.position.z - expectedZ) < .015 && Math.abs(group.scale.x - expectedScale) < .015
-            && Math.abs(card.plane.scale.y - (this._portraitProfile?.frameY ?? 1)) < .003;
-        return zenith ? "zenith" : focusAtRest && poseAtRest ? "settled" : "animating";
-    }
+ÊHOˆİš[™ÊÈÏÈˆŠKš[J
+JK™š[\Š›ÛÛX[ŠHˆ×NÂˆYˆ
+[\İ›[™İ
+Bˆ™]\›ˆ[Âˆ›Üˆ
+ÛÛœİHÙˆ\İ
+HÂˆËÈ\Û[Y\ØX›K[™^[[™H›ËX]ØZ]Z[‹[ÛÜˆÛÛœİ^\İÈH]ØZ]›Ø™U\›^\İÊK[Y[İ]\ÊNÂˆYˆ
+^\İÊBˆ™]\›ˆNÂˆBˆ™]\›ˆ[ÂŸB‹ËÈÙ[™™YÚ[Û‚‹ËÈÙ[™™YÚ[Û‚‹ËÈÜ™YÚ[ÛˆØ[˜\È˜]Ù\œÈ
+ØXÚY
+B™[˜İ[Ûˆ˜]Ô›İ[™YØ\™^\™JË˜Y]\Ë›İ[™Yš[^›Ü™\’^ÛİÒ^›Ü™\•ÚY™[ÛİÔÚ^™T™[ÛİÑØZ[‹š[[Kİ›ÚÙQ[˜X›Y
+HÂˆÛÛœİÙ^HHØ\™ÉİËÑš^Y
+Š_WÉÚÑš^Y
+Š_WÉÜ˜Y]\ßWÉÜ›İ[™YWÉÙš[^WÉØ›Ü™\’^WÉÙÛİÒ^WÉØ›Ü™\•ÚY™[WÉÙÛİÔÚ^™T™[WÉÙÛİÑØZ[ŸWÉÙš[[_WÜİ›ÚÙWÉÜİ›ÚÙQ[˜X›YÈHˆXÂˆ™]\›ˆÙ]ØXÚYØ[˜\ÊÙ^K
 
-    /** Tight page-rect of the visible card frame (matches the rendered border stroke). */
-    getCardFramePageRect(cardIndex, camera, layoutViewport = null) {
-        const idx = Math.floor(cardIndex);
-        if (!Number.isFinite(idx) || idx < 0 || idx >= this.#cards.length)
-            return null;
-        const cam = camera || window.__JAMOS_CAMERA__ || null;
-        if (!cam)
-            return null;
-        const c = this.#cards[idx];
-        const plane = c?.plane;
-        if (!plane)
-            return null;
-        try {
-            plane.updateWorldMatrix?.(true, false);
-        }
-        catch { }
-        try {
-            cam.updateMatrixWorld?.(true);
-        }
-        catch { }
-        const canvasRect = layoutViewport ?? this.a11yGetCanvasRect();
-        const { uvRect, cornerRel } = this._a11yCardFrameUvAndCornerRel();
-        const box = this._calcScreenRectFromObjectUVRect(plane, cam, canvasRect, uvRect);
-        const cornerRadiusPx = Math.max(0, cornerRel * Math.min(box.w, box.h / Math.max(1, plane.scale.y)));
-        return { rect: box, cornerRadiusPx };
-    }
-    /** Tight page-rect of the inner card fill (matches the frosted fill footprint inside the blue stroke). */
-    getCardInnerFillPageRect(cardIndex, camera) {
-        const idx = Math.floor(cardIndex);
-        if (!Number.isFinite(idx) || idx < 0 || idx >= this.#cards.length)
-            return null;
-        const cam = camera || window.__JAMOS_CAMERA__ || null;
-        if (!cam)
-            return null;
-        const c = this.#cards[idx];
-        const plane = c?.plane;
-        if (!plane)
-            return null;
-        try {
-            plane.updateWorldMatrix?.(true, false);
-        }
-        catch { }
-        try {
-            cam.updateMatrixWorld?.(true);
-        }
-        catch { }
-        const canvasRect = this.a11yGetCanvasRect();
-        const { uvRect, cornerRel } = this._a11yCardInnerFillUvAndCornerRel();
-        const outer = this.getCardFrameUvRect();
-        const frameY = Math.max(1, plane.scale.y);
-        const physicalV0 = outer.v0 + (uvRect.v0 - outer.v0) / frameY;
-        const box = this._calcScreenRectFromObjectUVRect(plane, cam, canvasRect,
-            frameY === 1 ? uvRect : { ...uvRect, v0:physicalV0, v1:1-physicalV0 });
-        const cornerRadiusPx = Math.max(0, cornerRel * Math.min(box.w, box.h / Math.max(1, plane.scale.y)));
-        return { rect: box, cornerRadiusPx };
-    }
-    /** Tight page-rect for the Title label text (matches your existing A11Y title highlight sizing). */
-    getCardTitlePageRect(cardIndex, camera) {
-        const idx = Math.floor(cardIndex);
-        if (!Number.isFinite(idx) || idx < 0 || idx >= this.#cards.length)
-            return null;
-        const cam = camera || window.__JAMOS_CAMERA__ || null;
-        if (!cam)
-            return null;
-        const c = this.#cards[idx];
-        const item = this.#items?.[idx];
-        const labelObj = c?.label;
-        if (!labelObj)
-            return null;
-        try {
-            labelObj.updateWorldMatrix?.(true, false);
-        }
-        catch { }
-        try {
-            cam.updateMatrixWorld?.(true);
-        }
-        catch { }
-        const canvasRect = this.a11yGetCanvasRect();
-        const uvRect = this.a11yGetTitleTextUvRect(String(item?.label ?? ""));
-        return this._calcScreenRectFromObjectUVRect(labelObj, cam, canvasRect, uvRect);
-    }
-    /** Page-rect for the Cyan Description box background (matches your existing A11Y cyan highlight). */
-    getCardDescPageRect(cardIndex, camera) {
-        const idx = Math.floor(cardIndex);
-        if (!Number.isFinite(idx) || idx < 0 || idx >= this.#cards.length)
-            return null;
-        const cam = camera || window.__JAMOS_CAMERA__ || null;
-        if (!cam)
-            return null;
-        const c = this.#cards[idx];
-        const bg = c?.descBg;
-        if (!bg)
-            return null;
-        try {
-            bg.updateWorldMatrix?.(true, false);
-        }
-        catch { }
-        try {
-            cam.updateMatrixWorld?.(true);
-        }
-        catch { }
-        const canvasRect = this.a11yGetCanvasRect();
-        return this._calcScreenRectFromObject(bg, cam, canvasRect);
-    }
-    /** AgentScanningShield support: expose the live card plane for attachment. */
-    getCardPlane(cardIndex) {
-        const idx = Math.floor(cardIndex);
-        if (!Number.isFinite(idx) || idx < 0 || idx >= this.#cards.length)
-            return null;
-        return this.#cards[idx]?.plane || null;
-    }
-    /** AgentScanningShield support: expose the live card group for attachment. */
-    getCardGroup(cardIndex) {
-        const idx = Math.floor(cardIndex);
-        if (!Number.isFinite(idx) || idx < 0 || idx >= this.#cards.length)
-            return null;
-        return this.#cards[idx]?.group || null;
-    }
-    // #region Portrait contents. The existing host owns animation and lazy assets.
-    #syncPortraitFrameBands(c) {
-        const frameY = c.plane.scale.y;
-        switch (frameY === 1) {
-            case true:
-                c.__portraitFrameGeometry?.dispose();
-                c.__portraitFrameGeometry && (c.plane.geometry = this._sharedGeo, c.depthOccluder.geometry = this._sharedGeo,
-                    delete c.__portraitFrameGeometry, delete c.__portraitFrameBandKey);
-                return;
-        }
-        const { width, height } = this._sharedGeo.parameters;
-        const { uvRect, cornerRel } = this._a11yCardFrameUvAndCornerRel();
-        const cornerBand = cornerRel * Math.min(width, height) / height;
-        const key = [frameY, width, height, uvRect.v0, cornerBand].join("|");
-        switch (key === c.__portraitFrameBandKey && c.plane.geometry === c.__portraitFrameGeometry) { case true: return; }
-        const old = c.__portraitFrameGeometry;
-        const geo = old?.parameters.width === width && old?.parameters.height === height ? old : new THREE.PlaneGeometry(width, height, 1, 5);
-        old !== geo && old?.dispose();
-        const bands = resolvePortraitFrameBands(uvRect.v0, cornerBand, frameY);
-        const pos = geo.attributes.position, uv = geo.attributes.uv;
-        bands.source.forEach((v, row) => {
-            const y = (bands.target[row] - .5) * height;
-            const a = (5 - row) * 2;
-            pos.setY(a, y); pos.setY(a + 1, y);
-            uv.setY(a, v); uv.setY(a + 1, v);
-        });
-        pos.needsUpdate = true; uv.needsUpdate = true;
-        c.__portraitFrameGeometry = geo;
-        c.__portraitFrameBandKey = key;
-        c.plane.geometry = geo;
-        c.depthOccluder.geometry = geo;
-    }
-    #resolvePortraitInterior(c) {
-        const p = this._portraitProfile;
-        switch (p === null) { case true: return null; }
-        const dims = c.plane.geometry.parameters, outer = this.getCardFrameUvRect();
-        const uv = this._a11yCardInnerFillUvAndCornerRel().uvRect;
-        const width = dims.width * Math.abs(uv.u1 - uv.u0);
-        const border = dims.height * (uv.v0 - outer.v0);
-        const top = dims.height * (outer.v1 - .5) * c.plane.scale.y - border;
-        const bottom = dims.height * (outer.v0 - .5) * c.plane.scale.y + border;
-        return resolvePortraitInterior({width, top, bottom,
-            labelHeight: c.label?.geometry.parameters.height ?? .18,
-            titleSideReserve: width * .12 * (c.group.userData.__zenithT ?? 0),
-            labelInkWidth: (c.label?.geometry.parameters.width ?? 0) * Number(c.labelTex?.image?.dataset?.inkWidth ?? c.labelTex?.image?.width ?? 1) / Math.max(1, c.labelTex?.image?.width ?? 1),
-            subtitleHeight: c.sub?.geometry.parameters.height ?? 0,
-            iconCount: c.iconSprites?.length ?? 0, iconSize: c.iconH ?? .26,
-            mediaWidth: c.mediaPlane?.geometry.parameters.width ?? width,
-            mediaHeight: c.mediaPlane?._stackH ?? 1,
-            contentWidth: this.#opts.cardWidth * .90 + .1,
-            descriptionHeight: Math.max(c.descSprite?.geometry.parameters.height ?? 0, c.descBg?.geometry.parameters.height ?? 0),
-            descriptionWidth: Math.max(c.descSprite?.geometry.parameters.width ?? 0, c.descBg?.geometry.parameters.width ?? 0),
-            dockHeight: c.jamosDock?.geometry.parameters.height ?? 0,
-            folderProgress: c.folderOpenFactor});
-    }
-    #applyPortraitInterior(c, dt, active = false) {
-        switch (this._portraitProfile === null && c.__portraitContentPose == null) { case true: return; }
-        const interior = this.#resolvePortraitInterior(c);
-        // Keep tweened root ownership explicit when a resize retires portrait.
-        const dock = c.jamosDock;
-        const folder = c.docFolder;
-        const density = interior?.dockScale ?? c.__legacyDockDensity ?? 1;
-        const dockPose = dock ? c.__portraitDockPose ??= {y: dock.position.y, density: dock.scale.y} : null;
-        const placeDock = y => {
-            switch (dockPose === null) { case true: return; }
-            dockPose.y = damp(dockPose.y, y, 14, dt);
-            dockPose.density = damp(dockPose.density, density, 14, dt);
-            Math.abs(dockPose.density - density) < .0001 && (dockPose.density = density);
-            dock.position.y = dockPose.y;
-            dock.setCardPresentationDensity(dockPose.density);
-            active && interior && dock.tick(dt);
-            c.dockIcon && (c.dockIcon.position.y = dock.position.y, c.dockIcon.scale.setScalar(dockPose.density));
-        };
-        const folderPose = folder ? c.__portraitFolderPose ??= {y: folder.position.y, scale: folder.scale.y, aspectY: 1} : null;
-        const placeFolder = (y, scale, aspectY = 1) => {
-            switch (folderPose === null) { case true: return; }
-            folderPose.y = damp(folderPose.y, y, 14, dt);
-            folderPose.scale = damp(folderPose.scale, scale, 14, dt);
-            folder.position.y = folderPose.y;
-            folderPose.aspectY = damp(folderPose.aspectY, aspectY, 14, dt);
-            folder.setCardPresentationScale(folderPose.scale, folderPose.aspectY);
-        };
-        const media = c.mediaPlane;
-        const mediaPose = media ? c.__portraitMediaPose ??= {y: media.position.y, scale: media.scale.x} : null;
-        const animateMedia = (y, scale) => {
-            switch (mediaPose === null) { case true: return; }
-            mediaPose.y = damp(mediaPose.y, y, 12, dt);
-            mediaPose.scale = damp(mediaPose.scale, scale, 12, dt);
-            media.position.y = mediaPose.y;
-            media.scale.setScalar(mediaPose.scale);
-        };
-        const authored = c.__portraitContentPose ?? new Map();
-        switch (interior === null && authored.size === 0) { case true: return; }
-        c.__portraitContentPose = authored;
-        const place = (node, y, scale = 1) => {
-            switch (node == null) { case true: return; }
-            const original = authored.get(node) ?? {y: node.position.y, scale: node.scale.x, scaleY: node.scale.y, scaleZ: node.scale.z, liveY: node.position.y, liveX: node.scale.x, liveScaleY: node.scale.y, liveZ: node.scale.z};
-            authored.set(node, original);
-            const description = node === c.descSprite || node === c.descBg;
-            const more = node === c.moreMenu?.group;
-            const legacyY = description ? this.#bottomHeaderCenterY() : original.y;
-            const legacyScale = more ? THREE.MathUtils.lerp(.92, 1, c.moreMenu.progress) : description ? 1 : original.scale;
-            const legacyScaleY = more ? legacyScale : description
-                ? Math.max(.01, Number((node === c.descSprite ? c.reverseDescTextScaleY : c.reverseDescScaleY) ?? 1))
-                : original.scaleY;
-            const legacyScaleZ = more || description ? legacyScale : original.scaleZ;
-            original.targetY = interior ? y : legacyY;
-            const boundedScale = interior && node !== c.label && !description ? Math.min(scale, interior.innerWidth / Math.max(.001, node.geometry?.parameters?.width ?? 0.001)) : scale;
-            original.targetX = interior ? boundedScale : legacyScale;
-            original.targetScaleY = interior ? boundedScale : legacyScaleY;
-            original.targetZ = interior ? boundedScale : legacyScaleZ;
-            const targetY = original.targetY;
-            const targetScale = original.targetX;
-            original.liveY = damp(original.liveY, targetY, 12, dt);
-            original.liveX = damp(original.liveX, targetScale, 12, dt);
-            original.liveScaleY = damp(original.liveScaleY, original.targetScaleY, 12, dt);
-            original.liveZ = damp(original.liveZ, original.targetZ, 12, dt);
-            node.position.y = original.liveY;
-            node.scale.set(original.liveX, original.liveScaleY, original.liveZ);
-        };
-        place(c.label, interior?.titleY, interior?.titleScale);
-        place(c.sub, interior?.subtitleY, interior?.chromeScale);
-        c.iconSprites?.forEach(icon => place(icon, interior?.iconsY, interior?.chromeScale));
-        const descriptionY = interior?.descriptionY;
-        (interior === null || !dock) && (place(c.descSprite, descriptionY, interior?.descriptionScale), place(c.descBg, descriptionY, interior?.descriptionScale));
-        // The More chooser uses the same available content band, preserving its
-        // own child animations and hit objects.
-        place(c.moreMenu?.group, interior ? (interior.mediaTop + interior.mediaBottom) / 2 : 0,
-            interior ? Math.max(.15, Math.min(1.25, (interior.mediaTop - interior.mediaBottom) / Math.max(.01, this.#frameHeight() * .6))) : 1);
-        switch (interior === null) {
-            case true:
-                const legacyDockY = c.__legacyDockY ?? dock?.position.y ?? 0;
-                placeDock(legacyDockY);
-                const legacyFolder = c.__legacyFolderPose;
-                legacyFolder && placeFolder(legacyFolder.y, legacyFolder.scale);
-                const folderSettled = !legacyFolder || (Math.abs(folderPose.y - legacyFolder.y) < .0001 && Math.abs(folderPose.scale - legacyFolder.scale) < .0001 && Math.abs(folderPose.aspectY - 1) < .0001);
-                const handheld = this.#handheldProjectSurface() === "mobile-landscape";
-                switch (handheld && folderPose !== null && c.folderOpenFactor > .02) {
-                    case true: {
-                        const bounds = this.#projectLandscapeBounds(c, c.plane.scale.y);
-                        const visualHeight = 1.8 * folderPose.scale * folderPose.aspectY;
-                        const fitScale = Math.min(folderPose.scale, bounds.width / 5,
-                            Math.max(.001, bounds.top - bounds.bottom) / (1.8 * folderPose.aspectY));
-                        folderPose.scale = fitScale;
-                        folderPose.y = Math.min(bounds.top, Math.max(bounds.bottom + Math.min(visualHeight, 1.8 * fitScale * folderPose.aspectY), folderPose.y));
-                        folder.position.y = folderPose.y;
-                        folder.setCardPresentationScale(fitScale, folderPose.aspectY);
-                        this.#applyLandscapeFolderTypography(c, Math.max(fitScale, legacyFolder?.scale ?? fitScale), folderPose.aspectY);
-                        break;
-                    }
-                    default:
-                        !handheld && folderSettled && folder?.setCardPresentationScale(null);
-                        !handheld && folder?.screen?.setPortraitTypography(null, folderPose?.aspectY ?? 1);
-                }
-                c.descSprite && (c.descSprite.material.opacity = 1);
-                const legacyY = media?.position.y ?? 0, legacyScale = media?.scale.x ?? 1;
-                animateMedia(legacyY, legacyScale);
-                const mediaSettled = mediaPose === null || (Math.abs(mediaPose.y - legacyY) < .0001 && Math.abs(mediaPose.scale - legacyScale) < .0001);
-                mediaSettled && folderSettled && (dockPose === null || dockPose.density === density && Math.abs(dockPose.y - (c.__legacyDockY ?? dockPose.y)) < .001) && [...authored.entries()].every(([node, pose]) =>
-                    Math.abs(node.position.y - pose.targetY) < .0001 && Math.abs(node.scale.x - pose.targetX) < .0001
-                    && Math.abs(node.scale.y - pose.targetScaleY) < .0001 && Math.abs(node.scale.z - pose.targetZ) < .0001)
-                    && (authored.forEach((pose, node) => {node.position.y = pose.targetY;node.scale.set(pose.targetX, pose.targetScaleY, pose.targetZ);}), delete c.__portraitContentPose, delete c.__portraitMediaPose, delete c.__portraitDockPose, delete c.__portraitFolderPose);
-                return;
-        }
-        // Active folder choreography already owns the media and dock at open.
-        // Its closed endpoint is now the portrait interior, so no two owners fight.
-        const progress = c.folderOpenFactor;
-        const frameTop = interior.mediaTop, frameBottom = interior.bottom + interior.gap;
-        const portraitCompactness = 1 - THREE.MathUtils.clamp(c.group.userData.__zenithT ?? 0, 0, 1);
-        const open = c.docFolder && resolveProjectOverlayLayout({viewportKind: "mobile-portrait",
-            portraitCompactness, cardWidth: interior.innerWidth, cardHeight: frameTop - frameBottom,
-            frameTopY: frameTop, frameBottomY: frameBottom,
-            folderBaseWidth: 5, folderBaseHeight: .9, folderOpenVisualHeightMultiplier: 2,
-            dockHeight: interior.dockHeight,
-            videoBaseWidth: c.mediaPlane?.geometry.parameters.width ?? 1,
-            videoBaseHeight: c.mediaPlane?._stackH ?? 1});
-        const mediaScale = THREE.MathUtils.lerp(interior.mediaScale, open?.videoOpenScale ?? interior.mediaScale, progress);
-        animateMedia(THREE.MathUtils.lerp(interior.mediaY, open?.videoOpenCenterY ?? interior.mediaY, progress), mediaScale);
-        const closedDockY = interior.mediaY - (media?._stackH ?? 0) * interior.mediaScale / 2 - interior.gap - interior.dockHeight / 2;
-        placeDock(THREE.MathUtils.lerp(dock ? closedDockY : interior.dockY, open?.dockOpenCenterY ?? interior.dockY, progress));
-        // The description is adjacent to the dock when closed and yields its
-        // band to the document while open. Preserve the existing typing data.
-        c.descSprite && (c.descSprite.material.opacity = 1 - progress);
-        c.descBg && (c.descBg.material.opacity *= 1 - progress);
-        dock && [c.descSprite, c.descBg].forEach(node => {
-            node && place(node, closedDockY - interior.dockHeight / 2 - interior.gap
-                - interior.descriptionHeight / 2, interior.descriptionScale);
-        });
-        switch (folder == null || dock == null) { case true: return; }
-        const start = (c.dockIconSize ?? .12) / 2 * density;
-        const end = open?.folderOpenScale ?? start;
-        const scale = THREE.MathUtils.lerp(start, end, progress);
-        placeFolder(THREE.MathUtils.lerp(dock.position.y + (c.docFolderOffsetY ?? 0), open?.folderOpenRootY ?? dock.position.y, progress), scale, THREE.MathUtils.lerp(1, open?.folderAspectY ?? 1, progress));
-        // Evaluate typography against the intended open width, not the tiny
-        // intermediate hinge pose. A bucket change invalidates only text layout.
-        const profile = this._portraitProfile;
-        const projectedWidth = 4.85 * end * c.group.scale.x * profile.pixelsPerUnit
-            * profile.cameraDistance / Math.max(.1, profile.cameraDistance - c.group.position.z);
-        progress > .02 && folder.screen?.setHandheldTypography(projectedWidth, folderPose.aspectY,
-            portraitCompactness > .5 ? "portrait-compact" : "portrait");
-        lastProjectOverlayLayoutSnapshot = open;
-    }
-    // #endregion
-    // #region Portrait Zenith: absolute projective fit, independent of live group scale
-    #computePortraitZenithTarget(i, base, cam) {
-        const dimensions = this.#cards[i].plane.geometry.parameters;
-        const uv = this.getCardFrameUvRect();
-        const bounds = resolvePortraitZenithFrame(this._portraitProfile,
-            dimensions.width * Math.abs(uv.u1 - uv.u0), dimensions.height * Math.abs(uv.v1 - uv.v0));
-        const zLift = .035, z = base.z + zLift;
-        this.object3d.updateWorldMatrix(true, false);
-        cam.updateMatrixWorld(true);
-        const matrix = this._aboutZenithMatrix.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)
-            .multiply(this.object3d.matrixWorld);
-        const key = [i, this.layout, bounds.width, bounds.height, bounds.top, bounds.bottom,
-            dimensions.width, dimensions.height, bounds.frameY, z].join("|");
-        const previous = this._portraitZenithCache;
-        const solve = () => {
-            const inverse = this._aboutZenithInverse.copy(matrix).invert();
-            const nx = bounds.cx * 2 / bounds.width - 1, ny = 1 - bounds.cy * 2 / bounds.height;
-            const near = this._aboutZenithNear.set(nx, ny, -1).applyMatrix4(inverse);
-            const far = this._aboutZenithFar.set(nx, ny, 1).applyMatrix4(inverse);
-            const t = (z - near.z) / (far.z - near.z);
-            const pos = new THREE.Vector3(near.x + (far.x - near.x) * t, near.y + (far.y - near.y) * t, z);
-            const center = new THREE.Vector4(pos.x, pos.y, z, 1).applyMatrix4(matrix);
-            const directions = [uv.u0, uv.u1].flatMap(u => [uv.v0, uv.v1].map(v =>
-                new THREE.Vector4((u - .5) * dimensions.width,
-                    (v - .5) * dimensions.height * bounds.frameY, 0, 0).applyMatrix4(matrix)));
-            return { key, matrix: matrix.clone(), pos, maximum: fitAboutZenithScale({center, directions, bounds}), bounds };
-        };
-        const cached = previous?.key === key && previous.matrix.equals(matrix) ? previous : solve();
-        this._portraitZenithCache = cached;
-        this._aboutZenithProfile && (this._aboutZenithMaskIndex = i);
-        const authored = Math.max(.0001, base.scale);
-        this._zenithDefaultScaleMul = cached.maximum * bounds.fraction / authored;
-        const custom = this.layout === "rail" ? this._zenithCustomScaleMul : 1;
-        const scale = Math.min(cached.maximum, cached.maximum * bounds.fraction * Math.max(1, custom));
-        return { pos: cached.pos, scaleMul: scale / authored, zLift, frameY: bounds.frameY };
-    }
-    // #endregion
-    #computeZenithTargetLocal(i, baseTarget, gridStrideX) {
-        if (i !== this.#getZenithActiveIndex())
-            return null;
-        const g = this.#cards[i]?.group;
-        if (!g)
-            return null;
-        const fit = this._zenithFitRect;
-        const cam = this._zenithCamera || window.__JAMOS_CAMERA__ || null;
-        if (this._portraitProfile && cam) return this.#computePortraitZenithTarget(i, baseTarget, cam);
-        if (this._aboutZenithProfile && cam)
-            return this.#computeAboutZenithTarget(i, baseTarget, cam);
-        const mobileLike = this.#isTouchLikeDevice();
-        const isRailMode = this.layout === "rail";
-        // Rail mode gets MUCH bigger scaling; grid mode keeps current sizing.
-        const inversePresentation = 1 / (this._portraitProfile?.factor ?? this.getAboutWebPresentationFactor());
-        const maxScaleMul = (isRailMode
-            ? (mobileLike ? 2.10 : 3.60)
-            : (mobileLike ? 1.58 : 2.34)) * inversePresentation;
-        const minScaleMul = (isRailMode
-            ? (mobileLike ? 1.50 : 2.20)
-            : (mobileLike ? 1.18 : 1.76)) * inversePresentation;
-        let scaleMul = (isRailMode
-            ? (mobileLike ? 1.80 : 2.90)
-            : (mobileLike ? 1.34 : 1.94)) * inversePresentation;
-        // Card stays in its natural rail/grid flow position ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â no viewport recentering.
-        let targetX = baseTarget.x;
-        let targetY = baseTarget.y;
-        if (!isRailMode) {
-            const cols = Math.max(1, this.gridCols || 1);
-            const centerCol = Math.floor((cols - 1) * 0.5);
-            const col = i % cols;
-            const inwardDir = Math.sign(centerCol - col);
-            // For left/right grid columns, bias the maximized card inward toward the center column.
-            // This makes the gap tighten during the maximize animation and naturally relax back on minimize.
-            if (inwardDir !== 0) {
-                const visualW = (this.#opts.cardWidth * this.#opts.frameScaleX) * Math.max(0.0001, baseTarget.scale);
-                const minGapX = 0.12;
-                // Use the same natural grid stride for the maximize animation.
-                // Counterpie retains its original spacing calculation.
-                const strideX = this.layout === "grid"
-                    ? gridStrideX
-                    : Math.max(visualW + minGapX, this.gridGapX);
-                const inwardShift = strideX * (mobileLike ? 0.16 : 0.22);
-                targetX += inwardDir * inwardShift;
-            }
-        }
-        if (fit && cam) {
-            const frameInfo = this.getCardFramePageRect(i, cam);
-            if (frameInfo?.rect) {
-                const current = frameInfo.rect;
-                const fitScale = Math.min(fit.w / Math.max(1, current.w), fit.h / Math.max(1, current.h));
-                scaleMul = THREE.MathUtils.clamp(fitScale, minScaleMul, maxScaleMul);
-            }
-        }
-        // Store the computed default maximized scale (before custom resize)
-        const defaultScaleMul = scaleMul;
-        this._zenithDefaultScaleMul = defaultScaleMul;
-        // Apply custom resize scale (rail mode only, from drag-to-resize)
-        if (isRailMode && this._zenithCustomScaleMul > 1.0) {
-            if (this._zenithConstrainedResizeMode) {
-                // Default mode: hard-clamped expansion relative to the fitted maximize size.
-                // No rubber-band overshoot and no viewport push-back jitter.
-                const clampedCustom = Math.min(Math.max(1.0, this._zenithCustomScaleMul), Math.max(1.0, this._zenithConstrainedResizeMaxMul));
-                this._zenithCustomScaleMul = clampedCustom;
-                scaleMul = defaultScaleMul * clampedCustom;
-            }
-            else {
-                // Legacy free-resize mode with large apex cap + bottom-edge containment.
-                const APEX_CAP = 2.5;
-                const clampedCustom = Math.min(this._zenithCustomScaleMul, APEX_CAP);
-                scaleMul = defaultScaleMul * clampedCustom;
-                if (cam) {
-                    try {
-                        const frameInfo = this.getCardFramePageRect(i, cam);
-                        if (frameInfo?.rect) {
-                            const rect = frameInfo.rect;
-                            const currentBottom = rect.y + rect.h;
-                            const bottomMargin = 28;
-                            const maxBottom = window.innerHeight - bottomMargin;
-                            if (currentBottom > maxBottom && rect.h > 10) {
-                                const overflow = currentBottom - maxBottom;
-                                const reductionRatio = Math.max(0.5, 1.0 - (overflow / Math.max(1, rect.h)));
-                                scaleMul = Math.max(defaultScaleMul, scaleMul * reductionRatio);
-                                this._zenithCustomScaleMul = Math.max(1.0, scaleMul / Math.max(0.01, defaultScaleMul));
-                            }
-                        }
-                    }
-                    catch { }
-                }
-            }
-            // Never go below default maximized size
-            scaleMul = Math.max(scaleMul, defaultScaleMul);
-        }
-        // Keep Z emphasis subtle; scale should do the real work.
-        const zLift = THREE.MathUtils.clamp((scaleMul - 1.0) * (mobileLike ? 0.03 : 0.04), 0.01, mobileLike ? 0.06 : 0.08);
-        return { pos: new THREE.Vector3(targetX, targetY, baseTarget.z), scaleMul, zLift };
-    }
-}
+HOˆÂˆÛÛœİÚHLÈËÈ™YXÙYœ›ÛHMLÍˆ›Üˆ\™›Ü›X[˜ÙH
+š\İX[HY[XØ[ÛˆØ\™ÊBˆÛÛœİØY™UÈHX]›X^
+ŒKÊNÂˆÛÛœİØY™RHX]›X^
+ŒK
+NÂˆÛÛœİİÈHX]œ›İ[™
+Ú
+ˆ
+ØY™UÈÈØY™R
+JNÂˆÛÛœİÈHØİ[Y[˜Ü™X]Q[[Y[
+˜Ø[˜\ÈŠNÂˆËÚYHX]›X^
+KİÊNÂˆËšZYÚHX]›X^
+KÚ
+NÂˆÛÛœİÈHË™Ù]ÛÛ^
+Œ™ŠNÂˆË˜ÛX\”™Xİ
+İËÚ
+NÂˆÛÛœİZ[‘[HHX]›Z[ŠİËÚ
+NÂˆ]œˆHÂˆYˆ
+›İ[™Y
+HÂˆYˆ
+˜Y]\ÈˆL
+BˆœˆH˜Y]\È
+ˆ
+ÚÈL
+NÂˆ[ÙBˆœˆH
+
+˜Y]\È
+ˆ‹Œ
+HÈX]›X^
+ØY™UËØY™R
+JH
+ˆZ[‘[NÂˆœˆHX]›X^
+‹X]›Z[Šœ‹Z[‘[H
+ˆJJNÂˆBˆÛÛœİÈHX]›X^
+‹›Ü™\•ÚY™[
+ˆZ[‘[JNÂˆÛÛœİÛİÔHX]›X^
+ÛİÔÚ^™T™[
+ˆŒN
+ˆZ[‘[JH
+ˆX]›X^
+Œ‹ÛİÑØZ[ŠNÂˆÛÛœİY[™ÈH
+È
+ˆJH
+ÈÛİÔ
+ÈLÂˆÛÛœİHY[™ËHHY[™ÎÂˆÛÛœİÈHİÈH
+Y[™È
+ˆŠKHÚH
+Y[™È
+ˆŠNÂˆYˆ
+ÈHH
+Bˆ™]\›ˆÎÂˆÛÛœİ]H
+
+HOˆÂˆË˜™YÚ[”]
+
+NÂˆË›[İ™UÊ
+Èœ‹JNÂˆË›[™UÊ
+ÈÈHœ‹JNÂˆËœ]XY˜]XĞİ\™UÊ
+ÈËK
+ÈËH
+ÈœŠNÂˆË›[™UÊ
+ÈËH
+ÈHœŠNÂˆËœ]XY˜]XĞİ\™UÊ
+ÈËH
+È
+ÈÈHœ‹H
+È
+NÂˆË›[™UÊ
+Èœ‹H
+È
+NÂˆËœ]XY˜]XĞİ\™UÊH
+ÈH
+ÈHœŠNÂˆË›[™UÊH
+ÈœŠNÂˆËœ]XY˜]XĞİ\™UÊK
+Èœ‹JNÂˆË˜ÛÜÙT]
+
+NÂˆNÂˆ]
+
+NÂˆË™š[İ[HHÔ‘ĞJš[^š[[JNÂˆË™š[
+
+NÂˆYˆ
+İ›ÚÙQ[˜X›Y
+HÂˆËœØ]™J
+NÂˆËœİ›ÚÙTİ[HHÛİÒ^ÂˆË›[™UÚYHÈ
+ˆ
+KŒˆ
+ÈŒH
+ˆÛİÑØZ[ŠNÂˆËœÚYİĞÛÛÜˆHÛİÒ^ÂˆËœÚYİĞ›\ˆHÛİÔÂˆË›[™R›Ú[ˆHœ›İ[™ÂˆË›[™PØ\Hœ›İ[™Âˆ]
+
+NÂˆËœİ›ÚÙJ
+NÂˆËœ™\İÜ™J
+NÂˆËœİ›ÚÙTİ[HH›Ü™\’^ÂˆË›[™UÚYHÎÂˆË›[™R›Ú[ˆHœ›İ[™Âˆ]
+
+NÂˆËœİ›ÚÙJ
+NÂˆBˆ™]\›ˆÎÂˆJNÂŸB™[˜İ[ÛˆÛ[\JŠHÈ™]\›ˆˆHÈˆˆHHÈHˆÈB˜ÛÛœİİÔ‘ĞWØØXÚHH™]ÈX\
+
+NÂ˜ÛÛœİİÔ‘ĞWİ\H™]È‘QKÛÛÜŠ
+NÂ™[˜İ[ÛˆÔ‘ĞJ^JHÂˆ]™ØˆHİÔ‘ĞWØØXÚK™Ù]
+^
+NÂˆYˆ
+\™ØŠHÂˆİÔ‘ĞWİ\œÙ]
+^
+NÂˆ™ØˆHÓX]œ›İ[™
+İÔ‘ĞWİ\œˆ
+ˆMJKX]œ›İ[™
+İÔ‘ĞWİ\™È
+ˆMJKX]œ›İ[™
+İÔ‘ĞWİ\˜ˆ
+ˆMJWNÂˆİÔ‘ĞWØØXÚKœÙ]
+^™ØŠNÂˆBˆ™]\›ˆ™Ø˜J	Ü™Ø–Ì_K	Ü™Ø–ÌW_K	Ü™Ø–Ì—_K	ØÛ[\JJ_JXÂŸB™[˜İ[Ûˆ[\
+İ\œ™[\™Ù][X™K
+HÂˆ™]\›ˆ‘QK“X]][Ë™[\
+İ\œ™[\™Ù][X™K
+NÂŸB˜ÛÛœİÓSÒ’PRÑWĞÕ“Ô‘HHÖ×LWLQ—LÑ—JËÙÎÂ˜ÛÛœİÓSÒ’PRÑWÕÔ×Ô‘HH×ÊËÙÎÂ™[˜İ[Ûˆ™\Z\ÛÛ[[Û“[ÚšX˜ZÙJ[œ]
+HÂˆ]ÈHİš[™Ê[œ]ÏÈˆŠNÂˆYˆ
+\ÊBˆ™]\›ˆˆÂˆÛÛœİ™\XÙ[Y[ÈHÂˆÈ¸ )ˆ‹¸ )ˆ—KˆÈ°è¸ «0©ˆ‹¸ )ˆ—KˆÈ°àğ¨°è¸ &°«0è¸ «1dÈ‹¸ $È—KˆÈ°è¸ «8 '‹¸ $È—KˆÈ°àğ¨°è¸ &°«0è¸ «;ïïH‹¸ %—KˆÈ°è¸ «8 'H‹¸ %—KˆÈ°àğ¨°è¸ &°«0âñdÈ‹¸ &—KˆÈ°è¸ «2ç‹¸ &—KˆÈ°àğ¨°è¸ &°«0è¸ '°¨ˆ‹¸ &H—KˆÈ°è¸ «8¡(ˆ‹¸ &H—KˆÈ°àğ¨°è¸ &°«0áx '‹¸ '—KˆÈ°è¸ «1dÈ‹¸ '—KˆÈ°àğ¨°è¸ &°«0§H‹¸ 'H—KˆÈ°è¸ «;ïïH‹¸ 'H—KˆÈ°àø &ˆ‹ˆ—KˆÈ°àˆ‹ˆ—KˆÈ»ïïH‹ˆ—KˆNÂˆ›Üˆ
+]ÚÈHÈÚÈ™\XÙ[Y[Ë›[™İÈÚÊÊÊHÂˆÛÛœİZ\ˆH™\XÙ[Y[Ö×Ú×NÂˆYˆ
+Ëš[™^ÙŠZ\–ÌJHH
+BˆÈHËœÜ]
+Z\–ÌJKš›Ú[ŠZ\–ÌWJNÂˆBˆ™]\›ˆÂˆœ™\XÙJÓSÒ’PRÑWĞÕ“Ô‘KˆŠBˆœ™\XÙJÓSÒ’PRÑWÕÔ×Ô‘KˆŠBˆš[J
+NÂŸB™[˜İ[Ûˆ›Ü›X[^™Q\Ü^U^
+[œ]
+HÂˆ™]\›ˆ™\Z\ÛÛ[[Û“[ÚšX˜ZÙJİš[™Ê[œ]ÏÈˆŠJNÂŸB™[˜İ[ÛˆÛXÙUĞYÙ]
+ËY
+HÂˆÈH›Ü›X[^™Q\Ü^U^
+ÊNÂˆYˆ
+Ë›[™İHY
+Bˆ™]\›ˆÎÂˆYˆ
+YH
+Bˆ™]\›ˆˆÂˆ™]\›ˆËœÛXÙJX]›X^
+YHJJH
+È¸ )ˆÂŸB™[˜İ[Ûˆ[˜ÛÙT]
+˜\ÙKš[[˜[YJHÂˆÛÛœİ›ÛİH™]ÈT“
+‹‹‹È‹[\Ü›Y]K\›
+NÂˆÛÛœİ˜[YHHİš[™Êš[[˜[YJNÂˆYˆ
+×ŠÎšÏÎŸ›ØŸ]NŠKÚK\İ
+˜[YJJBˆ™]\›ˆ˜[YNÂˆËÈ›ŞH[šY\ÈX^H[™XYHØ\œHHÚ]K\™[]]™HXÚ\İXÚÈ]‚ˆYˆ
+×ŠÎ—ß—ßXÚÜİXÚ×ÊKË\İ
+˜[YJJBˆ™]\›ˆ™]ÈT“
+˜[YKœ™\XÙJ×—ÊËËˆŠK›Ûİ
+Kš™YÂˆÛÛœİ\™XİÜHH™]ÈT“
+İš[™Ê˜\ÙHÏÈXÚÜİXÚÈŠKœ™\XÙJ×—ÊËËˆŠKœ™\XÙJ×ÊÉËˆŠH
+È‹È‹›Ûİ
+NÂˆ™]\›ˆ™]ÈT“
+˜[YKœÜ]
+‹ÈŠK›X\
+[˜ÛÙUT’PÛÛ\Û™[
+Kš›Ú[Š‹ÈŠK\™XİÜJKš™YÂŸB‹ËÈÜ™YÚ[ÛˆšY[È	ˆ^[\œÂ™[˜İ[Ûˆ˜]Ğ˜XÚÙ›Ü^\™JÜXÚ]JHÂˆÛÛœİÙ^HH˜XÚÙ›ÜÉÛÜXÚ]_XÂˆ™]\›ˆÙ]ØXÚYØ[˜\ÊÙ^K
+
+HOˆÂˆÛÛœİÚ^™HHLÂˆÛÛœİÈHØİ[Y[˜Ü™X]Q[[Y[
+˜Ø[˜\ÈŠNÂˆËÚYHÚ^™NÂˆËšZYÚHÚ^™NÂˆÛÛœİÈHË™Ù]ÛÛ^
+Œ™ŠNÂˆË™š[İ[HH™Ø˜J	ÛÜXÚ]_JXÂˆÛÛœİˆHÂˆË˜™YÚ[”]
+
+NÂˆË›[İ™UÊ‹
+NÂˆË›[™UÊÚ^™HH‹
+NÂˆËœ]XY˜]XĞİ\™UÊÚ^™KÚ^™KŠNÂˆË›[™UÊÚ^™KÚ^™HHŠNÂˆËœ]XY˜]XĞİ\™UÊÚ^™KÚ^™KÚ^™HH‹Ú^™JNÂˆË›[™UÊ‹Ú^™JNÂˆËœ]XY˜]XĞİ\™UÊÚ^™KÚ^™HHŠNÂˆË›[™UÊŠNÂˆËœ]XY˜]XĞİ\™UÊ‹
+NÂˆË™š[
+
+NÂˆ™]\›ˆÎÂˆJNÂŸB™[˜İ[Ûˆ˜]Õ^^\™Qš]
+^ÛÛÜ‹ÛİĞÛÛÜ‹ÛİËÛİÑØZ[‹˜\ÙTX^ÚY\ÔİXˆH˜[ÙKÛ\š]HH›YØXŞHŠHÂˆ^H›Ü›X[^™Q\Ü^U^
+^
+NÂˆÛÛœİÙ^HHÉİ^œİXœİš[™ÊMŠ_WÉİ^›[™İWÉØÛÛÜŸWÉÙÛİĞÛÛÜŸWÉÙÛİßWÉØ˜\ÙTWÉÛX^ÚYWÉÚ\ÔİXŸWÉØÛ\š]_XÂˆ™]\›ˆÙ]ØXÚYØ[˜\ÊÙ^K
+
+HOˆÂˆÛÛœİQHMÂˆÛÛœİÈHX]›X^
+LX]™›ÛÜŠX^ÚY
+ÈQ
+ˆŠJNÂˆÛÛœİH\ÔİXˆÈÌˆŒÂˆÛÛœİÈHØİ[Y[˜Ü™X]Q[[Y[
+˜Ø[˜\ÈŠNÂˆËÚYHÎÂˆËšZYÚHÂˆÛÛœİÈHË™Ù]ÛÛ^
+Œ™ŠNÂˆÛÛœİÙZYÚH\ÔİXˆÈŒˆÂˆ]H˜\ÙTÂˆÛÛœİÙ]›ÛH
+
+HOˆÈË™›ÛH	İÙZYÚH	Ü\ZK\Ø[œË\Ù\šY‹Ş\İ[K]ZKÙYÛÙHRK›Ø›İË[™]XØK\šX[ÈNÂˆÙ]›Û
+
+NÂˆÚ[H
+Ë›YX\İ\™U^
+^
+KÚYˆX^ÚY	‰ˆˆŠHÂˆOHÂˆÙ]›Û
+
+NÂˆBˆ]˜]ÈH^ÂˆÚ[H
+Ë›YX\İ\™U^
+˜]ÊKÚYˆX^ÚY	‰ˆ˜]Ë›[™İˆ
+HÂˆ˜]ÈH˜]ËœÛXÙJ˜]Ë›[™İHŠH
+È¸ )ˆÂˆBˆÛÛœİ[ÈHÛ\š]HOOHšÛYHˆÈX]›Z[ŠKÛİÈ
+ˆ
+Hˆ
+
+ÈÛİÈ
+ˆ
+H
+ˆX]›X^
+Œ‹ÛİÑØZ[ŠNÂˆË^[YÛˆH˜Ù[\ˆÂˆË^˜\Ù[[™HH›ZYHÂˆË™š[İ[HHÛÛÜÂˆËœÚYİĞÛÛÜˆHÛİĞÛÛÜÂˆËœÚYİĞ›\ˆH[ÎÂˆË™š[^
+˜]ËÈÈ‹ÈŠNÂˆË™]\Ù]š[šÕÚYHİš[™ÊX]›Z[ŠËË›YX\İ\™U^
+˜]ÊKÚY
+È
+JNÂˆËœÚYİĞ›\ˆHÂˆ™]\›ˆÎÂˆJNÂŸB™[˜İ[Ûˆ˜]Ô\˜YÜ˜\Û[\Ô˜]Ê^ÛÛÜ‹ÛİĞÛÛÜ‹ÛİËÛİÑØZ[‹ÚY[™THŠHÂˆ^H›Ü›X[^™Q\Ü^U^
+^
+NÂˆÛÛœİS‘TÈHÂˆÛÛœİQHÂˆÛÛœİQHHÂˆÛÛœİÈHX]›X^
+LÚY
+ÈQ
+ˆŠNÂˆÛÛœİHS‘TÈ
+ˆ
+[™T
+ÈLŠH
+ÈQH
+ˆÂˆÛÛœİÈHØİ[Y[˜Ü™X]Q[[Y[
+˜Ø[˜\ÈŠNÂˆËÚYHÎÂˆËšZYÚHÂˆÛÛœİÈHË™Ù]ÛÛ^
+Œ™ŠNÂˆË™›ÛHŒ	Û[™T\ZK\Ø[œË\Ù\šY‹Ş\İ[K]ZKÙYÛÙHRK›Ø›İË[™]XØK\šX[ÂˆË^[YÛˆH›YÂˆË^˜\Ù[[™HH›ZYHÂˆË™š[İ[HHÛÛÜÂˆÛÛœİ[ÈH
+
+ÈÛİÈ
+ˆ
+H
+ˆX]›X^
+Œ‹ÛİÑØZ[ŠNÂˆËœÚYİĞÛÛÜˆHÛİĞÛÛÜÂˆËœÚYİĞ›\ˆH[ÎÂˆÛÛœİÛÜ™ÈH
+^ˆŠKœÜ]
+×ÊËÊNÂˆÛÛœİ[™\ÈH×NÂˆ]İ\ˆHˆÂˆ›Üˆ
+ÛÛœİÈÙˆÛÜ™ÊHÂˆÛÛœİ\İHİ\ˆÈ
+İ\ˆ
+Èˆˆ
+ÈÊHˆÎÂˆYˆ
+Ë›YX\İ\™U^
+\İ
+KÚYˆÚY	‰ˆİ\ŠHÂˆ[™\Ëœ\Ú
+İ\ŠNÂˆİ\ˆHÎÂˆYˆ
+[™\Ë›[™İOOHS‘TÈHJBˆœ™XZÎÂˆBˆ[ÙHÂˆİ\ˆH\İÂˆBˆBˆYˆ
+[™\Ë›[™İS‘TÈ	‰ˆİ\ŠBˆ[™\Ëœ\Ú
+İ\ŠNÂˆYˆ
+[™\Ë›[™İˆS‘TÊBˆ[™\Ë›[™İHS‘TÎÂˆYˆ
+[™\Ë›[™İOOHS‘TÊHÂˆ]\İH[™\ÖÓS‘TÈHWNÂˆÚ[H
+Ë›YX\İ\™U^
+\İ
+È¸ )ˆŠKÚYˆÚY	‰ˆ\İ›[™İˆJBˆ\İH\İœÛXÙJLJNÂˆYˆ
+\İOOH[™\ÖÓS‘TÈHWJBˆ[™\ÖÓS‘TÈHWHH\İš[Q[™
+
+H
+È¸ )ˆÂˆBˆÛÛœİİ[^H[™\Ë›[™İ
+ˆ
+[™T
+È
+NÂˆÛÛœİİ\HH
+Hİ[^
+HÈˆ
+È
+[™T
+ˆJNÂˆ›Üˆ
+]HHÈH[™\Ë›[™İÈJÊÊHÂˆË™š[^
+[™\ÖÚWKQİ\H
+ÈH
+ˆ
+[™T
+È
+JNÂˆBˆËœÚYİĞ›\ˆHÂˆË™]\Ù]›[™PÛİ[H[™\Ë›[™İÔİš[™Ê
+NÂˆ™]\›ˆÎÂŸB™[˜İ[Ûˆ˜]Ô\˜YÜ˜\Û[\Ê^ÛÛÜ‹ÛİĞÛÛÜ‹ÛİËÛİÑØZ[‹ÚY[™THŠHÂˆ^H›Ü›X[^™Q\Ü^U^
+^
+NÂˆÛÛœİÙ^HH\˜WÉİ^œİXœİš[™ÊŒ
+_WÉİ^›[™İWÉØÛÛÜŸWÉİÚYWÉÛ[™TXÂˆ™]\›ˆÙ]ØXÚYØ[˜\ÊÙ^K
+
+HOˆ˜]Ô\˜YÜ˜\Û[\Ô˜]Ê^ÛÛÜ‹ÛİĞÛÛÜ‹ÛİËÛİÑØZ[‹ÚY[™T
+JNÂŸB™[˜İ[Ûˆ˜]Ô\˜YÜ˜\Û[\Õ[˜ØXÚY
+^ÛÛÜ‹ÛİĞÛÛÜ‹ÛİËÛİÑØZ[‹ÚY[™THŠHÂˆ™]\›ˆ˜]Ô\˜YÜ˜\Û[\Ô˜]Ê^ÛÛÜ‹ÛİĞÛÛÜ‹ÛİËÛİÑØZ[‹ÚY[™T
+NÂŸB‹ËÈÜ˜Z]\ØÜš\[Ûˆ\ÈH˜]]™KX\ÜXİ^\™HÚ]\™Ù\ˆÛ\È[™İX›B‹ËÈ[™HÜ˜\[™È›İYÚİ]H^\İ[™È\]Üš]\ˆ™]™X[‚™[˜İ[Ûˆ˜]ÔÜ˜Z]\ØÜš\[ÛŠ^š\ÚX›PÚ\œËÛÛÜ‹ÛİĞÛÛÜ‹ÚY
+HÂˆÛÛœİØ[˜\ÈHØİ[Y[˜Ü™X]Q[[Y[
+˜Ø[˜\ÈŠNÂˆÛÛœİHLİ\HLŒ‹Y[™ÈHÌÂˆØ[˜\ËÚYHX]›X^
+LÚY
+ÈY[™È
+ˆŠNÂˆÛÛœİİHØ[˜\Ë™Ù]ÛÛ^
+Œ™ŠNÂˆÛÛœİ›ÛHŒ	Ü\ZK\Ø[œË\Ù\šY‹Ş\İ[K]ZKÙYÛÙHRK›Ø›İË[™]XØK\šX[Âˆİ™›ÛH›ÛÂˆÛÛœİÛÜ™ÈH›Ü›X[^™Q\Ü^U^
+^
+Kš[J
+KœÜ]
+×ÊËÊNÂˆÛÛœİÜ˜\YHÛÜ™Ëœ™YXÙJ
+[™\ËÛÜ™
+HOˆÂˆÛÛœİ\İH[™\Ë˜]
+LJNÂˆÛÛœİ™^H\İÈ\İ
+Èˆˆ
+ÈÛÜ™ˆÛÜ™Âˆİ›YX\İ\™U^
+™^
+KÚYHÚY[\İÈ
+[™\ÖÛ[™\Ë›[™İHWHH™^
+Hˆ[™\Ëœ\Ú
+ÛÜ™
+NÂˆ™]\›ˆ[™\ÎÂˆKÈˆ—JNÂˆÛÛœİ[™\ÈHÜ˜\YœÛXÙJÊNÂˆÜ˜\Y›[™İˆ[™\Ë›[™İ	‰ˆ
+[™\ÖÛ[™\Ë›[™İHWHH[™\Ë˜]
+LJKœÛXÙJLJH
+È¸ )ˆŠNÂˆØ[˜\ËšZYÚHX]›X^
+K[™\Ë›[™İ
+H
+ˆİ\
+ÈY[™È
+ˆÂˆİ™›ÛH›ÛÂˆİ™š[İ[HHÛÛÜÂˆİ^˜\Ù[[™HH›ZYHÂˆİœÚYİĞÛÛÜˆHÛİĞÛÛÜÂˆİœÚYİĞ›\ˆHÂˆ]™[XZ[š[™ÈHš\ÚX›PÚ\œÎÂˆ[™\Ë™›Ü‘XXÚ
+
+[™KJHOˆÂˆİ™š[^
+[™KœÛXÙJX]›X^
+™[XZ[š[™ÊJKY[™ËY[™È
+Èİ\
+ˆ
+H
+ÈJKÚY
+NÂˆ™[XZ[š[™ÈOH[™K›[™İ
+ÈNÂˆJNÂˆØ[˜\Ë™]\Ù]›[™PÛİ[Hİš[™Ê[™\Ë›[™İ
+NÂˆ™]\›ˆØ[˜\ÎÂŸB‹ËÈÙ[™™YÚ[Û‚‹ËÈÜ™YÚ[Ûˆ›İ[™YšY[ÈÚY\‚˜ÛÛœİ›İ[™YšY[ÔÚY\ˆHÂˆ[šY›Ü›\ÎˆÂˆX\ˆÈ˜[YNˆ[KˆÜXÚ]NˆÈ˜[YNˆKŒKˆ˜Y]\ÎˆÈ˜[YNˆŒLˆKˆKˆ™\^ÚY\ˆˆ˜\Z[™È™XÌˆ•]Âˆ›ÚYXZ[Š
+HÂˆ•]ˆH]ÂˆÛÔÜÚ][ÛˆH›Ú™Xİ[Û“X]š^
+ˆ[Ù[šY]ÓX]š^
+ˆ™XÍ
+ÜÚ][Û‹KŒ
+NÂˆBˆˆœ˜YÛY[ÚY\ˆˆÚY™YˆÓÓÑT×Üİ[™\™Ù\š]˜]]™\ÂˆÙ^[œÚ[ÛˆÓÓÑT×Üİ[™\™Ù\š]˜]]™\Èˆ[˜X›BˆÙ[™Y‚ˆ[šY›Ü›HØ[\\Œ‘X\Âˆ[šY›Ü›H›Ø]ÜXÚ]NÂˆ[šY›Ü›H›Ø]˜Y]\ÎÂˆ˜\Z[™È™XÌˆ•]Âˆ›Ø]›İ[™Y™Xİ
+™XÌˆ]‹›Ø]Š^Âˆ™XÌˆHXœÊ]ŠŒ‹ŒHKŒ
+HH™XÌŠKŒHŠNÂˆ›Ø]H[™İ
+X^
+Œ
+JHHÂˆ›Ø]XHHÚY
+
+H
+ˆKNÂˆ™]\›ˆÛ[Ûİİ\
+ŒXKY
+NÂˆBˆ›ÚYXZ[Š
+^Âˆ›Ø]HH›İ[™Y™Xİ
+•]‹Û[\
+˜Y]\ËŒ
+JNÂˆ™XÍÛÛH^\™L‘
+X\•]ŠNÂˆÛÑœ˜YĞÛÛÜˆH™XÍ
+ÛÛœ™Ø‹ÛÛ˜H
+ˆÜXÚ]H
+ˆJNÂˆYˆ
+ÛÑœ˜YĞÛÛÜ‹˜HHŒJH\ØØ\™ÂˆBˆŸNÂ‹ËÈÙ[™™YÚ[Û‚˜ÛÛœİ“Ò‘PÕÒPÓÓ—Ğ“T—ÑÓÓHˆ™XÍØ[\P›\J™XÌˆ]‹›Ø]ŠHÂˆYˆ
+ˆHŒJH™]\›ˆ^\™L‘
+X\]ŠNÂ‚ˆËÈK]\˜ÚX\Ø]\ÜÚX[ˆˆ
+ÛÛÙ[›İYÚ›ÜˆÛX[XÛÛœÊBˆ™XÌˆÈH™XÌŠ‹ŠNÂˆ™XÍÈH™XÍ
+Œ
+NÂˆÈ
+ÏH^\™L‘
+X\]ŠH
+ˆŒÍÂˆÈ
+ÏH^\™L‘
+X\]ˆ
+È™XÌŠËŒ
+JH
+ˆŒLNÂˆÈ
+ÏH^\™L‘
+X\]ˆH™XÌŠËŒ
+JH
+ˆŒLNÂˆÈ
+ÏH^\™L‘
+X\]ˆ
+È™XÌŠŒËJJH
+ˆŒLNÂˆÈ
+ÏH^\™L‘
+X\]ˆH™XÌŠŒËJJH
+ˆŒLNÂˆÈ
+ÏH^\™L‘
+X\]ˆ
+È™XÌŠËËJJH
+ˆŒNÂˆÈ
+ÏH^\™L‘
+X\]ˆ
+È™XÌŠË[ËJJH
+ˆŒNÂˆÈ
+ÏH^\™L‘
+X\]ˆ
+È™XÌŠ[ËËJJH
+ˆŒNÂˆÈ
+ÏH^\™L‘
+X\]ˆ
+È™XÌŠ[Ë[ËJJH
+ˆŒNÂˆ™]\›ˆÎÂˆB˜Â™[˜İ[Ûˆ[œİ[›Ú™XİXÛÛ›\ŠX]\šX[[šY›Ü›\ÊHÂˆX]\šX[›Û™Y›Ü™PÛÛ\[HHÚY\ˆOˆÂˆÚY\‹[šY›Ü›\ËQ›Û\’XÛÛ›\ˆH[šY›Ü›\Ë˜›\ÂˆÚY\‹[šY›Ü›\ËQ›Û\’XÛÛ“ÜXÚ]HH[šY›Ü›\Ë›ÜXÚ]NÂˆÚY\‹™œ˜YÛY[ÚY\ˆHÚY\‹™œ˜YÛY[ÚY\‚ˆœ™\XÙJˆÚ[˜ÛYHX\Ü\œ×Ùœ˜YÛY[ˆ‹Ú[˜ÛYHX\Ü\œ×Ùœ˜YÛY[‚ˆÚY™YˆTÑWÓPT[šY›Ü›H›Ø]Q›Û\’XÛÛ›\Â[šY›Ü›H›Ø]Q›Û\’XÛÛ“ÜXÚ]NÂ‰Ô“Ò‘PÕÒPÓÓ—Ğ“T—ÑÓÓBˆÙ[™Y˜
+Bˆœ™\XÙJˆÚ[˜ÛYHX\Ùœ˜YÛY[ˆ‹‘QK”ÚY\Ú[šË›X\Ùœ˜YÛY[œ™\XÙJˆ^\™L‘
+X\“X\]ˆ
+H‹œØ[\P›\J“X\]‹Q›Û\’XÛÛ›\ŠHŠH
+Âˆ—ˆÚY™YˆTÑWÓPT™Y™\ÙPÛÛÜ‹˜H
+HQ›Û\’XÛÛ“ÜXÚ]N×ˆÙ[™YˆŠNÂˆNÂˆX]\šX[˜İ\İÛT›ÙÜ˜[PØXÚRÙ^HH
+
+HOˆš˜[[ÜË\›Ú™Xİ]XÚZXÛÛ‹X›\‹]ŒHÂˆX]\šX[›™YYÕ\]HHYNÂŸB˜ÛÛœİ›İ[™YXÛÛ”ÚY\ˆHÂˆ[šY›Ü›\ÎˆÂˆX\ˆÈ˜[YNˆ[KˆÜXÚ]NˆÈ˜[YNˆKŒKˆÛÜ›™\”˜Y]\ÎˆÈ˜[YNˆŒNKËÈ‹Œ[ˆUˆÜXÙBˆ›\”˜Y]\ÎˆÈ˜[YNˆŒKËÈ[ˆUˆ[š]È
+K™Ë‹ŒLŠBˆKˆ™\^ÚY\ˆˆ˜\Z[™È™XÌˆ•]Âˆ›ÚYXZ[Š
+HÂˆ•]ˆH]ÂˆÛÔÜÚ][ÛˆH›Ú™Xİ[Û“X]š^
+ˆ[Ù[šY]ÓX]š^
+ˆ™XÍ
+ÜÚ][Û‹KŒ
+NÂˆBˆˆœ˜YÛY[ÚY\ˆˆÚY™YˆÓÓÑT×Üİ[™\™Ù\š]˜]]™\ÂˆÙ^[œÚ[ÛˆÓÓÑT×Üİ[™\™Ù\š]˜]]™\Èˆ[˜X›BˆÙ[™Y‚ˆ[šY›Ü›HØ[\\Œ‘X\Âˆ[šY›Ü›H›Ø]ÜXÚ]NÂˆ[šY›Ü›H›Ø]ÛÜ›™\”˜Y]\ÎÂˆ[šY›Ü›H›Ø]›\”˜Y]\ÎÂˆ˜\Z[™È™XÌˆ•]Â‚ˆ›Ø]›İ[™Y™XİX\ÚÊ™XÌˆ]‹›Ø]Š^Âˆ™XÌˆHXœÊ]ŠŒ‹ŒHKŒ
+HH™XÌŠKŒHŠNÂˆ›Ø]H[™İ
+X^
+Œ
+JHHÂˆ›Ø]XHHÚY
+
+H
+ˆKNÂˆ™]\›ˆÛ[Ûİİ\
+ŒXKY
+NÂˆB‚‰Ô“Ò‘PÕÒPÓÓ—Ğ“T—ÑÓÓB‚ˆ›ÚYXZ[Š
+^Âˆ›Ø]HH›İ[™Y™XİX\ÚÊ•]‹Û[\
+ÛÜ›™\”˜Y]\ËŒ
+JNÂˆ™XÍÛÛHØ[\P›\J•]‹›\”˜Y]\ÊNÂˆÛÑœ˜YĞÛÛÜˆH™XÍ
+ÛÛœ™Ø‹ÛÛ˜H
+ˆÜXÚ]H
+ˆJNÂˆYˆ
+ÛÑœ˜YĞÛÛÜ‹˜HHŒJH\ØØ\™ÂˆBˆŸNÂ™[˜İ[Ûˆ™\ÛÛ™PØ\™šY[Ô›ÛJ][JHÂˆYˆ
+Z][OËšY[ÏËœÜ˜ÊBˆ™]\›ˆ[ÂˆYˆ
+][KšY[Ëœ›ÛHOOH™\Ü^K[Û›K\™]šY]Èˆ][KšY[Ëœ›ÛHOOHœ›Ú™Xİ[YYXHŠHÂˆ™]\›ˆ][KšY[Ëœ›ÛNÂˆBˆËÈ˜XÚİØ\™XÛÛ\]X›H[™™\™[˜ÙH›Üˆ]]Ü™Y›Ú™XİØ\™Ëˆ›Û‹\›Ú™XİˆËÈšY[ÜÈY˜][È\Ü^K[Û›HÛÈY\™[H]š[™ÈHšY[Õ^\™H™]™\ˆÜ˜[ÂˆËÈ›Ú™Xİ[YYXH[\˜Xİ[ÛˆİÛ™\œÚ\‚ˆÛÛœİÙXİ[ÛˆHİš[™Ê][KœÙXİ[ÛˆÏÈˆŠKÓİÙ\Ø\ÙJ
+NÂˆ™]\›ˆÙXİ[ÛˆOOHœ›Ú™XİÈˆ	‰ˆ][KšY[Ë›[Ù[OOH˜[ÙBˆÈœ›Ú™Xİ[YYXH‚ˆˆ™\Ü^K[Û›K\™]šY]ÈÂŸB™[˜İ[Ûˆ\Ô›Ú™XİYYXPØ\™
+][JHÂˆ™]\›ˆHZ][OËšY[ÏËœÜ˜Âˆ	‰ˆ™\ÛÛ™PØ\™šY[Ô›ÛJ][JHOOHœ›Ú™Xİ[YYXH‚ˆ	‰ˆ][KšY[Ë›[Ù[OOH˜[ÙBˆ	‰ˆ][K›[Ü™SY[HOOHYNÂŸB˜ÛÛœİQUSÈHÂˆØ\™ÚYˆË‹Ø\™ZYÚˆ‹ŒÜXÚ[™Îˆ‹Œ‹ØØ[NˆÛÜ›™\”˜Y]\ÎˆŒË›İ[™YÛÜ›™\œÎˆYKœ˜[YTØØ[VˆKL‹œ˜[YTØØ[VNˆKŒËˆØ\™ÛÛÜˆˆÌŒŒLÍˆ‹œ˜[YPÛÛÜˆˆÌYM˜XN‹^ÛÛÜˆˆÙM™Œ™™ˆ‹İX•^ÛÛÜˆˆÎYXÎ™ˆ‹ÛİĞÛÛÜˆˆÍÎÎ™ˆ‹^ÛİÎˆÛİÑØZ[ˆKŒ‹›Ü™\•ÚYˆŒËØ\™ÛİÎˆš[[NˆŒNˆœ˜[YTİ›ÚÙQ[˜X›YˆĞT‘RSÑQUSÔÒÕ×Ñ”SQWÔÕ“ÒÑKˆ\İ\ˆKŒ‹\İÎˆKTİ\ˆŒ‹[YÎˆNØØ[Q›ÜˆŒKØØ[TİÎˆKŒ[Q˜[Ù™ˆŒÍKØØÛYP˜XÚÎˆĞT‘RSÑQUSÑSP“WÑTÓĞĞÓQT‹ˆÜšYÛÛÎˆËÜšYØ\ˆ‹‹ÜšYØ\NˆKKÜšYØØ[NˆÜšY”İ\ˆŒÜšYÙ™œÙ]NˆŒˆšY[ĞÛÜ›™\”˜Y]\ÎˆŒL‹šY[ÔØØ[NˆLÜİ[Nˆ‹ˆXÚXÛÛ˜\ÙU\›ˆ‹İXÚÜİXÚÈ‹XÚXÛÛ”ØØ[VˆŒ‹XÚXÛÛ‘Ø\ˆŒLˆX\™Ú[•]UÔİXˆŒX\™Ú[”İX•ÒXÛÛœÎˆŒ‹X\™Ú[’XÛÛœÕÕšY[ÎˆŒX\™Ú[•šY[ÕÑ\ØÎˆŒˆ›İÛRXY\‘œ˜XÎˆŒK›İÛRXY\”YˆŒL‹XÛÛ“X^ÚYœ˜XÎˆ‹šY[ÓYˆŒ\]ZYX\ÚÎˆYKˆ›Ú™XİÔİX™\\ÜÙ]˜\ÙU\›ˆ‹Ü›Ú™Xİ×ÜİX™\œÈ‹ˆ›Ú™XİÓ[Ü™SY[RXÛÛ˜\ÙU\›ˆ‹Ü›Ú™Xİ×ÜİX™\œË×ÛY[WÚXÛÛœÈ‹ˆËÈ“[Ü™HˆY[HÜšY[š[™È
+™]™[Èİ™\›\
+Bˆ[Ü™SY[TY™[ˆŒL‹ˆ[Ü™SY[TYT™[ˆŒMˆ[Ü™SY[QØ\™[ˆŒŒ‹ˆ[Ü™SY[QØ\T™[ˆŒˆ[Ü™SY[P˜\ÙP›\ˆŒLˆËÈ\‹\Ûİ\\İÛÛ›ÛÈ
+‹“”ŠBˆ[Ü™SY[RXÛÛ”ØØ[PTÛİˆÌKKKWKˆ[Ü™SY[RXÛÛ“YÙPTÛİˆÖÌKÌKÌKÌWKˆËÈ\‹ZÙ^HØØ[[™È
+\Y\ÈÛˆÜÙˆÛİØØ[[™ÊBˆ[Ü™SY[RXÛÛ”ØØ[PRÙ^NˆÈ[š]NˆK^ˆKŒÙˆKİ\œšXİ[[NˆHKˆ›Ú™XİÔİX™\•šY[Ñš[[˜[Y\ÎˆÈšY[Ë›\‹œ™]šY]Ë›\‹™[[Ë›\—Kˆ›Ú™XİÔİX™\‘ØÑš[[˜[Y\ÎˆÈ™›Û\‹‹™›Û\‹›Y‹™›Û\‹šœÛÛˆ—Kˆ›Ú™XİÔİX™\Ø\™›Û\”]\›œÎˆÈÛŸH‹œ›ŞWŞÛŸH‹˜Ø\™ŞÛŸH—Kˆ›Ú™XİÔİX™\“Z\ÜÚ[™Ô™]S\ÎˆLˆ›Ú™XİÔİX™\”›ŞUšY[Õ\›ˆQUSÔ“Ò‘PÕ×Ô“ÖWÕ’QS×ÕT“ˆ™[š]Û\ÜÓ[ÙNˆ˜ÜÜÕÜ˜\\‘Û\ÜÈ‹ˆ™[š]ÜÜÕÜ˜\\›\”ˆÌˆ™[š]ÜÜÕÜ˜\\›Ü™\”˜Y]\ÔˆÌˆ™[š]ÜÜÕÜ˜\\ÛÜ›™\”ØØ[NˆKŒˆ™[š]ÜÜÕÜ˜\\ÛÜ›™\›ÛÜİˆ‹ˆ™[š]ÜÜÕÜ˜\\–’[™^ˆL‹ŸNÂ˜ÛÛœİĞS•T×ĞĞPÒHH™]ÈX\
+
+NÂ˜ÛÛœİĞS•T×ĞĞPÒWÓPVHMÂ™[˜İ[ÛˆÙ]ØXÚYØ[˜\ÊÙ^K˜]Ñ›ŠHÂˆÛÛœİ^\İ[™ÈHĞS•T×ĞĞPÒK™Ù]
+Ù^JNÂˆYˆ
+^\İ[™ÊHÂˆĞS•T×ĞĞPÒK™[]JÙ^JNÂˆĞS•T×ĞĞPÒKœÙ]
+Ù^K^\İ[™ÊNÂˆ™]\›ˆ^\İ[™ÎÂˆBˆÛÛœİØ[˜\ÈH˜]Ñ›Š
+NÂˆĞS•T×ĞĞPÒKœÙ]
+Ù^KØ[˜\ÊNÂˆYˆ
+ĞS•T×ĞĞPÒKœÚ^™HˆĞS•T×ĞĞPÒWÓPV
+HÂˆÛÛœİÛ\İÙ^HHĞS•T×ĞĞPÒKšÙ^\Ê
+K›™^
+
+K˜[YNÂˆYˆ
+Û\İÙ^JBˆĞS•T×ĞĞPÒK™[]JÛ\İÙ^JNÂˆBˆ™]\›ˆØ[˜\ÎÂŸB‹ËÈÙ[™™YÚ[Û‚‹ËÈÜ™YÚ[ÛˆØ\™˜Z[Û\ÜÜÂ™^ÜÛ\ÜÈØ\™˜Z[ÂˆØš™XİÙH™]È‘QK‘Ü›İ\
+
+NÂˆ^[İ]Hœ˜Z[Âˆ[™^HÂˆ\™Ù][™^HÂˆÙÜšY[™^HÂˆÙÜšY\™Ù][™^HÂˆÙÜšY˜YÕ™[ØÚ]HHÂˆÙÜšY˜YĞXØİ[HHÂˆÜ˜Z[Û˜\ÚİH[ÂˆÜ˜Z[Ù[\’[™^HÂˆËÈİÜ™YÙ[\ˆ[™^›ÜˆÜİYÚÜÙHÚ[H[ˆÜšY[ÙK‚ˆËÈ™]™[È˜Z[ÜİYÚİ]Hœ›ÛH›YY[™ÈÚ[ˆİÚ]Ú[™È^[İ]Ë‚ˆÙÜšYÙ[\’[™^HÂˆÙÜšY›Øİ\Ô›İÈHÂˆÙÜšY›Øİ\ĞÛÛHÂˆÚ][\ÎÂˆÜ˜]ÔÛİ\˜ÙR][\ÈH×NÂˆÛÜÎÂˆØØ\™ÈH×NÂˆÜÚ\™YÙ[ÈH[ÂˆÜÚ\™Y™Õ^H[ÂˆÙ\ØØÓX]H[ÂˆÙ\ØØÔÚ^™HH™]È‘QK•™XİÜŒŠ
+NÂˆÚ]Øš™XİÈH×NÂˆØØ\™[™[]Øš™XİÈH×NÂˆØİ\œÛÜ‘ØÚÒİ™\“İ™\‘ØÚÈH˜[ÙNÂˆØİ\œÛÜ‘ØÚÒİ™\“İ™\’XÛÛˆH˜[ÙNÂˆØİ\œÛÜ‘ØÚÒİ™\’Ú[™H	Û›Û™IÎÂˆØİ\œÛÜ‘ØÚÒİ™\Ø\™[™^HLNÂˆØİ\œÛÜ‘ØÚÒİ™\’]Øš™XİH[ÂˆÙØÚÒ]Øš™XİÈH×NÂˆËÈ[Ü™K[Y[Hİ™\ˆİ]H
+›Ú™XİÈ“[Ü™Hˆ™[ÈXÛÛœÊBˆÛ[Ü™SY[Rİ™\’Ù^HH[ÂˆÛ[Ü™SY[Rİ™\Ø\™[™^HLNÂˆËÈXØÙ\ÜÚXš[]H[ÙH[[™È›Üˆİ™\ˆÛİÜËİÛÛ\ÂˆØLL^S[ÙQ[˜X›YH˜[ÙNÂˆÜ\œÚ\İ[LL^QÛ\ÜÕÜ˜\\‘[˜X›YH˜[ÙNÂˆÛ[Ü™SY[PŞX[ˆH™]È‘QKÛÛÜŠˆÌM‘‘ˆŠNÂˆÛ[Ü™SY[PLL^HH™]È‘QKÛÛÜŠˆÑ‘LŠNÂˆÛ\İÜİYÚ[™^HLNÂˆËÈœ›İÜÙ\ˆX›İ]™\Ù[][Ûˆ\ÈH˜[œÚY[][\Y\‹›İH\œÚ\İYØ\™Ù][™Ë‚ˆØX›İ]ÙX”™\Ù[][Û‘˜XİÜˆHNÂˆËÈÜ™YÚ[ÛˆX›İ]™[š]›Ú™Xİ[ÛˆØÜ˜]Ú[™™\Ù[][ÛˆØXÚBˆØX›İ]™[š]›Ùš[HH[ÂˆØX›İ]™[š]šY]ÜÜH[ÂˆØX›İ]™[š][œÙ]ÈH[ÂˆØX›İ]™[š]X\ÚÒ[™^HLNÂˆØX›İ]™[š]ØXÚHH[ÂˆØX›İ]™[š]X]š^H™]È‘QK“X]š^
+
+NÂˆØX›İ]™[š][™\œÙHH™]È‘QK“X]š^
+
+NÂˆØX›İ]™[š]™X\ˆH™]È‘QK•™XİÜŒÊ
+NÂˆØX›İ]™[š]˜\ˆH™]È‘QK•™XİÜŒÊ
+NÂˆØX›İ]™[š]›Ú™XİYH™]È‘QK•™XİÜŒÊ
+NÂˆØX›İ]™[š]ÛÛİ\ØXÚHH[ÂˆËÈÙ[™™YÚ[Û‚ˆÜšYÛÛÎÂˆØ]]Ü™YÜšYÛÛÎÂˆÜÜ˜Z]›Ùš[HH[ÂˆÜÜ˜Z]™[š]ØXÚHH[ÂˆÜÜ˜Z]›İ]HHˆÂˆÜšYØ\ÂˆÜšYØ\NÂˆÜšYØØ[NÂˆÜšY”İ\ÂˆÜšYSÙ™œÙ]Âˆ˜YÙÚ[™ÈH˜[ÙNÂˆ˜YĞXØİ[HHÂˆ˜YÕ™[ØÚ]HHÂˆ˜YÑœšXİ[ÛˆHLÂˆ\Ğ›Ûİ[™ÈH˜[ÙNÂˆ›Ûİ[YHHÂˆ›Ûİ\˜][ÛˆHKÂˆ›ÛİİYÙÙ\ˆHŒLÂˆ˜[œÚ][Û•[YHHÂˆÚ[œ]ØÚÙYH˜[ÙNÂˆËÈ™[š]X^[Z^™Hİ]H
+˜[œÙ›Ü›K[Û›NÈ›È™[™\“Ü™\‹Û^Y\š[™ÈÚ[™Ù\ÊBˆŞ™[š]^[™Y[™^HLNÂˆŞ™[š]^[™Y\™Ù]H˜[ÙNÂˆŞ™[š]Ø[Y\˜HH[ÂˆŞ™[š]š]™XİH[ÂˆŞ™[š]Û\ÜÓ[ÙNÂˆŞ™[š]ÜÜÑÛ\ÜÈH[ÂˆŞ™[š]^Û\Ú]™S^Y\Ø\™[™^HLNÂˆŞ™[š]^Û\Ú]™S^Y\•˜[YHHÂˆŞ™[š]ÜšY›ÛİÔÜİYÚHYNÂˆÜ[[YS[ÙHHÙXˆÂˆËÈ™[š]İ\İÛH™\Ú^™HØØ[H
+˜Z[[Û›H˜YË]Ë\™\Ú^™JBˆŞ™[š]İ\İÛTØØ[S][HKŒÈËÈKŒHY˜][X^[Z^™YÚ^™KŒKŒHİ\İÛH[›\™ÙYˆŞ™[š]Y˜][ØØ[S][HKŒÈËÈÛÛ\]YY˜][X^[Z^™YØØ[Hœ›ÛHš]™XİˆŞ™[š]™\Ú^™PXİ]™HH˜[ÙNÈËÈYHÚ[H\Ù\ˆ\ÈXİ]™[H˜YË\™\Ú^š[™ÂˆŞ™[š]ÛÛœİ˜Z[™Y™\Ú^™S[ÙHHYNÈËÈY˜][ˆ\™XÛ[\Yİ\İÛH™\Ú^™K›ÈX˜™\‹X˜[™›İ[˜ÙBˆŞ™[š]ÛÛœİ˜Z[™Y™\Ú^™SX^][HKŒÈËÈ™[]]™HÈY˜][X^[Z^™YÚ^™BˆŞ™[š]™\Ú^™U™\ÚÛXİ]™HH˜[ÙNÂˆŞ™[š]™\Ú^™U™\ÚÛ[ÙHHÂˆŞ™[š]™\Ú^™U™\ÚÛÛHÂˆËÈ8¥ 8¥ \‹Yœ˜[YHØXÚYÛÛ\]][ÛœÈ8¥ 8¥ 8¥ 8¥ 8¥ 8¥ 8¥ 8¥ 8¥ 8¥ 8¥ 8¥ 8¥ 8¥ 8¥ 8¥ 8¥ 8¥ 8¥ 8¥ 8¥ 8¥ 8¥ 8¥ 8¥ 8¥ 8¥ 8¥ 8¥ 8¥ 8¥ 8¥ 8¥ 8¥ 8¥ 8¥ 8¥ 8¥ ˆØØXÚYİXÚZÙHH[ÂˆØØXÚYİXÚZÙUÈHLNÂˆØÑœ˜[YRHLNÂˆØÑœ˜[YQ[\ÈH[ÂˆØĞ›İXY\’HLNÂˆØĞ›İXY\ÖHHR[™š[š]NÂˆØÓX™[ÜHHR[™š[š]NÂˆØĞLL^Qœ˜[YU]ˆH[ÂˆØĞLL^R[›™\•]ˆH[ÂˆËÈ™KX[ØØ]Y™]\ØX›HØš™XİÈ›Üˆ\‹Yœ˜[YHİ]È
+]›ÚYÈĞÈÚ\›ŠBˆİ\\™Ù]HÈˆNˆˆNˆØØ[NˆKÜXÚ]NˆHNÂˆİ\×ØÙ[\ˆH™]È‘QK•™XİÜŒÊ
+NÂˆİ\×Û›Ü›X[H™]È‘QK•™XİÜŒÊ
+NÂˆİ\×İ\H™]È‘QK•™XİÜŒÊ
+NÂˆİ\×ÜšYÚH™]È‘QK•™XİÜŒÊ
+NÂˆİ\×Ü]X]H™]È‘QK”]X]\›š[ÛŠ
+NÂˆİ\×ÜØØ[HH™]È‘QK•™XİÜŒÊ
+NÂˆİ\×ØØ[TÜÈH™]È‘QK•™XİÜŒÊ
+NÂˆİ\]“ØØ[H™]È‘QK•™XİÜŒÊ
+NÂˆİ\]•ÛÜ›H™]È‘QK•™XİÜŒÊ
+NÂˆİ\›Û\‘ØÚÙYH™]È‘QK•™XİÜŒÊ
+NÂˆİ\›Ú™XİØ[Y\˜SØØ[H™]È‘QK•™XİÜŒÊ
+NÂˆİ\[™\“ØØ[H™]È‘QK•™XİÜŒÊ
+NÂˆÜ™[™\”ÛÜYˆH×NÂˆÜ˜Z[™[™\”İXÚÔİ]RÙ^HHˆÂˆİšY[Ò]Øš™XİÈH×NÂˆÙœ˜[YU[˜YHÂˆËÈİ]XÈœ›Ş™[ˆLL^HÛİ\İ
+]›ÚY\œ˜^H[ØØ][Ûˆ\ˆØ[
+Bˆİ]XÈĞLLVWÔÓÕÈHØš™Xİ™œ™Y^™JÂˆœš[X\H‹˜Ø\™‹™ØÈ‹™›Û\•Ú[™İÈ‹™›Û\’][H‹ˆ™ØÚÒİ™\ˆ‹™ØÚÑ›Û\ˆ‹œ^[\İİ™\ˆ‹ˆJNÂˆÊŠˆ[˜[Y]H\‹Yœ˜[YHØXÚ\ËˆØ[Y]HÜÙˆ\]J
+Kˆ
+‹ÂˆÚ[˜[Y]Qœ˜[YPØXÚ\Ê
+HÂˆ\Ë—ØÑœ˜[YRHLNÂˆ\Ë—ØÑœ˜[YQ[\ÈH[Âˆ\Ë—ØĞ›İXY\’HLNÂˆ\Ë—ØĞ›İXY\ÖHHR[™š[š]NÂˆ\Ë—ØÓX™[ÜHHR[™š[š]NÂˆ\Ë—ØĞLL^Qœ˜[YU]ˆH[Âˆ\Ë—ØĞLL^R[›™\•]ˆH[ÂˆBˆÚ\Öœ›İÜÙ\•ÙX”İ\™˜XÙJ
+HÂˆHÂˆYˆ
+\Ë—Ü[[YS[ÙHOOH‹Xœ›İÜÙ\‹]ÙXˆŠBˆ™]\›ˆYNÂˆBˆØ]ÚÈBˆHÂˆYˆ
+Øİ[Y[Ë™Øİ[Y[[[Y[Ë™]\Ù]Ëš˜[[ÜÔ[[YTİ\™˜XÙHOOH‹Xœ›İÜÙ\‹]ÙXˆŠBˆ™]\›ˆYNÂˆBˆØ]ÚÈBˆHÂˆYˆ
+Øİ[Y[Ë˜›ÙOË™]\Ù]Ëš˜[[ÜÔ[[YTİ\™˜XÙHOOH‹Xœ›İÜÙ\‹]ÙXˆŠBˆ™]\›ˆYNÂˆBˆØ]ÚÈBˆHÂˆYˆ
+Øİ[Y[Ë˜›ÙOË˜Û\ÜÓ\İË˜ÛÛZ[œÊš˜[[ÜË^‹Xœ›İÜÙ\‹]ÙX‹XXİ]™HŠJBˆ™]\›ˆYNÂˆBˆØ]ÚÈBˆ™]\›ˆ˜[ÙNÂˆBˆÚ\ÕİXÚZÙQ]šXÙJ
+HÂˆËÈØXÚHL\È8 %X]ÚYYXKİšY]ÜÜÛ‰İÚ[™ÙH]ŒœË‚ˆËÈ]Y\İœ›İÜÙ\ˆÈ‹Xœ›İÜÙ\‹]ÙXˆ\È“Õ[™[[Øš[Nˆ]Ø[ˆ^ÜÙBˆËÈ[™›ÚYØÛØ\œÙKİİXÚÛ˜\œ›İË\[™[]šY[˜ÙK][œ]\ÈÛÈÛÛ›Û\ˆ˜^\Ë‚ˆÛÛœİ›İÈH
+\[Ùˆ\™›Ü›X[˜ÙHOOH[™Yš[™YˆÈ\™›Ü›X[˜ÙK››İÊ
+Hˆ]K››İÊ
+JNÂˆYˆ
+\ËˆÚ\Öœ›İÜÙ\•ÙX”İ\™˜XÙJ
+JHÂˆ\Ë—ØØXÚYİXÚZÙHH˜[ÙNÂˆ\Ë—ØØXÚYİXÚZÙUÈH›İÎÂˆ™]\›ˆ˜[ÙNÂˆBˆYˆ
+\Ë—ØØXÚYİXÚZÙHOOH[	‰ˆ
+›İÈH\Ë—ØØXÚYİXÚZÙUÊHL
+Bˆ™]\›ˆ\Ë—ØØXÚYİXÚZÙNÂˆ]™\İ[H˜[ÙNÂˆHÂˆYˆ
+\[ÙˆÚ[™İÈOOH[™Yš[™YŠHÂˆ\Ë—ØØXÚYİXÚZÙHH˜[ÙNÂˆ\Ë—ØØXÚYİXÚZÙUÈH›İÎÂˆ™]\›ˆ˜[ÙNÂˆBˆÛÛœİØÑ[H\[ÙˆØİ[Y[OOH[™Yš[™YˆÈØİ[Y[™Øİ[Y[[[Y[ˆ[ÂˆÛÛœİšY]ÜÜÈHX]›Z[ŠX]›X^
+[X™\ŠÚ[™İËš[›™\•ÚY
+JKX]›X^
+[X™\ŠØÑ[Ë˜ÛY[ÚYÚ[™İËš[›™\•ÚY
+JJNÂˆÛÛœİ\HH\[ÙˆÚ[™İË›X]ÚYYXHOOH™[˜İ[Ûˆ‚ˆÈÂˆÛØ\œÙNˆÚ[™İË›X]ÚYYXJŠÚ[\ˆÛØ\œÙJHŠK›X]Ú\Ëˆ›Òİ™\ˆÚ[™İË›X]ÚYYXJŠİ™\ˆ›Û™JHŠK›X]Ú\ËˆBˆˆÈÛØ\œÙNˆ˜[ÙK›Òİ™\ˆ˜[ÙHNÂˆÛÛœİ˜]ˆH\[Ùˆ˜]šYØ]ÜˆOOH[™Yš[™YˆÈ˜]šYØ]Üˆˆ[ÂˆÛÛœİ\ÕİXÚÚ[ÈH\[Ùˆ˜]Ë›X^İXÚÚ[ÈOOH›[X™\ˆˆ	‰ˆ˜]‹›X^İXÚÚ[ÈˆÂˆËÈ™X]YH[Øš[HšY]ÜÜÈ
+[˜ÛY[™È\ÚİÜ™\ÜÛœÚ]™H[][][ÛŠH\È[Øš[K‚ˆYˆ
+šY]ÜÜÈˆ	‰ˆšY]ÜÜÈHL
+Bˆ™\İ[HYNÂˆËÈ[İÈÛYÚHÚY\ˆİXÚÛ›ËZİ™\ˆ^[İ]Ë]™]™\ˆ]HÚYH\ÚİÜšY]ÜÜˆËÈ˜[[ÈH[Øš[H›Ú™XİÈ[]˜]Üˆ]\İ™XØ]\ÙHH]šXÙH^ÜÙ\ÈİXÚ‚ˆYˆ
+\™\İ[	‰ˆšY]ÜÜÈˆ	‰ˆšY]ÜÜÈHLN	‰ˆ
+\K˜ÛØ\œÙH\K››Òİ™\ˆ\ÕİXÚÚ[ÊJBˆ™\İ[HYNÂˆBˆØ]ÚÈBˆ\Ë—ØØXÚYİXÚZÙHH™\İ[Âˆ\Ë—ØØXÚYİXÚZÙUÈH›İÎÂˆ™]\›ˆ™\İ[ÂˆBˆÚ\Ô›Ú™XİÓİ™\›^PØ\™
+][JHÂˆ™]\›ˆHZ][H	‰ˆİš[™Ê][KœÙXİ[ÛˆÏÈˆŠHOOHœ›Ú™XİÈˆ	‰ˆ]\ËˆÚ\Ó[Ü™SY[PØ\™
+][JNÂˆBˆÛ[Øš[T›Ú™XİĞ˜\ÙUšY[ÓY
+][JHÂˆ›ÚY][NÂˆËÈÜİVˆİXš[^˜][Ûˆ[Øš[H›Ú™XİÈÜ[ˆ^[İ]\È›İÈÛÛ™YBˆËÈ›Ú™Xİİ™\›^S^[İ]™\ÛÛ™\‹ˆÈ›İ™K[YHšY[ÈÛˆ[Øš[NÈ]ˆËÈÛÙ™œÙ]XYHHÚÛH›Û\‹ÙØÚËİšY[ÈİXÚÈ›Ø]X›İ™HHØ\™‚ˆ™]\›ˆŒÂˆBˆÛ[Øš[T›Ú™XİÓÜ[‘[]˜]Ü“Y
+][JHÂˆ›ÚY][NÂˆ™]\›ˆŒÂˆBˆÛ[Øš[T›Ú™XİÑØÚÑ[]˜]Ü“Y
+][JHÂˆ›ÚY][NÂˆ™]\›ˆŒÂˆBˆÛ[Øš[T›Ú™XİÑ›Û\‘ØÚÑØ\
+][JHÂˆ™]\›ˆ
+\ËˆÚ\ÕİXÚZÙQ]šXÙJ
+H	‰ˆ\ËˆÚ\Ô›Ú™XİÓİ™\›^PØ\™
+][JJHÈŒHˆŒÎÂˆBˆÜ›Ú™Xİİ™\›^UšY]ÜÜÚ[™
+
+HÂˆËÈ^[İ][œÚ]H[™[œ][Ù[]H\™HÙ\\˜]HÛÛ˜XİËˆ]Y\İœ›İÜÙ\ˆ\ÂˆËÈÛÛ›Û\‹Yš]™[ˆ
+›İİXÚ[ZÙJK]]È‘ÙXˆİ\™˜XÙHİ[™YYÈBˆËÈÛÛ\Xİ›Ú™XİÈÛÛ\ÜÚ][Ûˆ˜]\ˆ[ˆH\ÚİÜÜXÚ[™È›Ùš[K‚ˆYˆ
+\ËˆÚ\Öœ›İÜÙ\•ÙX”İ\™˜XÙJ
+JBˆ™]\›ˆ	Ş‹Xœ›İÜÙ\‹]ÙX‰ÎÂˆ™]\›ˆ\ËˆÚ\ÕİXÚZÙQ]šXÙJ
+HÈ	Û[Øš[IÈˆ	Ù\ÚİÜ	ÎÂˆBˆÜÚİ[™[š]›ÛİÔÜİYÚ
+
+HÂˆËÈ\š[™ÈXİ]™H™\Ú^™H˜YËœ™Y^™HİÛ™\œÚ\È™]™[š]\‚ˆYˆ
+\Ë—Ş™[š]™\Ú^™PXİ]™JBˆ™]\›ˆ˜[ÙNÂˆËÈ˜Z[[ÙNˆ^[™YİÛ™\œÚ\›ÛİÜÈH]™HÜİYÚ
+]]ËZ[™Ù™ˆÛˆØÜ›Û
+K‚ˆËÈÜšY[ÙHØ[ˆÜ[Û˜[HZ\œ›Üˆ]Ø[YH™Z]š[ÜˆÛÈH^[™YØ\™˜XÚÜÂˆËÈH]™HÜİYÚØ]]ËY›Øİ\ÈØ\™[œİXYÙˆİ^Z[™È[›™YÈHÜšYÚ[˜[Ø\™‚ˆ™]\›ˆ\Ë›^[İ]OOHœ˜Z[ˆ
+\Ë›^[İ]OOH™ÜšYˆ	‰ˆ\Ë—Ş™[š]ÜšY›ÛİÔÜİYÚ
+NÂˆBˆÙÙ]™[š]Xİ]™R[™^
+Ù[\’[™^
+HÂˆYˆ
+]\Ë—Ş™[š]^[™Y\™Ù]
+Bˆ™]\›ˆLNÂˆÛÛœİX^YHX]›X^
+\ËˆØØ\™Ë›[™İHJNÂˆYˆ
+\ËˆÜÚİ[™[š]›ÛİÔÜİYÚ
+
+JHÂˆÛÛœİ˜[˜XÚÈH\Ë™Ù]ÜİYÚ[™^
+
+NÂˆÛÛœİYH‘QK“X]][Ë˜Û[\
+\[ÙˆÙ[\’[™^OOH›[X™\ˆˆÈX]œ›İ[™
+Ù[\’[™^
+Hˆ˜[˜XÚËX^Y
+NÂˆ\Ë—Ş™[š]^[™Y[™^HYÂˆ™]\›ˆYÂˆBˆ™]\›ˆ‘QK“X]][Ë˜Û[\
+\Ë—Ş™[š]^[™Y[™^X^Y
+NÂˆBˆËÈ0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«™[š][\˜Xİ[ÛˆİÛ™\œÚ\[\œÈ0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«ˆÊŠˆYHÚ[ˆ™[š]\ÈXİ]™H[™[XÚÜÈÚİ[™Hš[\™YÈHXİ]™HØ\™ˆ
+‹ÂˆÚ\Ö™[š][\˜Xİ[Û“ØÚÙYĞØ\™
+
+HÂˆ™]\›ˆ\Ë—Ş™[š]^[™Y\™Ù]	‰ˆ\ËˆÙÙ]™[š]Xİ]™R[™^
+
+HHÂˆBˆÊŠˆ™]\›œÈHØ\™[™^]İÛœÈ[[\˜Xİ[ÛˆÚ[H™[š]\ÈXİ]™Kˆ
+‹ÂˆÙÙ]™[š][\˜Xİ[ÛØ\™[™^
+
+HÂˆ™]\›ˆ\ËˆÙÙ]™[š]Xİ]™R[™^
+
+NÂˆBˆÊŠˆš[™Hš\œİ˜^H]]İ[™[Û™ÜÈÈHXİ]™HØ\™ˆ
+‹ÂˆÙÙ]š\œİİÛ™Y]
+]ËØ\™[™^
+HÂˆ›Üˆ
+]HHÈH]Ë›[™İÈJÊÊHÂˆÛÛœİ]H]ÖÚWNÂˆYˆ
+\ËˆÚ\Ò]İÛ™YPØ\™
+]›Øš™XİØ\™[™^
+JBˆ™]\›ˆ]ÂˆBˆ™]\›ˆ[ÂˆBˆÊŠˆØ[È\\™[ÚZ[ˆÈš[™Yˆ[ˆØš™Xİ™[Û™ÜÈÈHÜXÚYšXÈØ\™
+šXHØØ\™[™^
+Kˆ
+‹ÂˆÚ\Ò]İÛ™YPØ\™
+Øš‹Ø\™[™^
+HÂˆ]İ\ˆHØšÂˆÚ[H
+İ\ŠHÂˆYˆ
+İ\‹\Ù\‘]OË—ØØ\™[™^OOHØ\™[™^
+Bˆ™]\›ˆYNÂˆYˆ
+İ\ˆOOH\Ë›Øš™XİÙ
+Bˆœ™XZÎÂˆİ\ˆHİ\‹œ\™[ÂˆBˆËÈ˜[˜XÚÎˆÚXÚÈYˆ]	ÜÈH[™KÛYYXH™[Û™Ú[™ÈÈHØ\™ˆÛÛœİÈH\ËˆØØ\™ÖØØ\™[™^NÂˆYˆ
+È	‰ˆØšŠHÂˆYˆ
+ØšˆOOHËœ[™HØšˆOOHË›YYXT[™HØšˆOOHË›X™[ØšˆOOHËœİXˆˆØšˆOOHË™\ØĞ™ÈØšˆOOHË™\ØÔÜš]JBˆ™]\›ˆYNÂˆYˆ
+Ëš˜[[ÜÑØÚÈ	‰ˆ
+ØšˆOOHËš˜[[ÜÑØÚÈËš˜[[ÜÑØÚË˜Ú[™[Ëš[˜ÛY\ÊØšŠJJBˆ™]\›ˆYNÂˆYˆ
+Ë™ØÚÒXÛÛˆ	‰ˆØšˆOOHË™ØÚÒXÛÛŠBˆ™]\›ˆYNÂˆYˆ
+ËšXÛÛ”Üš]\ÊHÂˆ›Üˆ
+ÛÛœİÜˆÙˆËšXÛÛ”Üš]\ÊHÂˆYˆ
+ØšˆOOHÜŠBˆ™]\›ˆYNÂˆBˆBˆBˆ™]\›ˆ˜[ÙNÂˆBˆËÈKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKBˆËÈXØÙ\ÜÚXš[]NˆX[X[İ™\ˆ›Ú™Xİ[Ûˆ
+›Û\ˆØÜ™Y[ˆ™YÚ[ÛœÊBˆËÈKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKBˆØLL^S\İYTÛİHØš™Xİ˜Ü™X]J[
+NÂˆØLL^S\İÛÛ^TÛİHØš™Xİ˜Ü™X]J[
+NÂˆØLL^U\ÌH™]È‘QK•™XİÜŒÊ
+NÂˆØLL^U\ÌHH™]È‘QK•™XİÜŒÊ
+NÂˆØLL^U\ÌˆH™]È‘QK•™XİÜŒÊ
+NÂˆØLL^U\ÌÈH™]È‘QK•™XİÜŒÊ
+NÂˆØLL^U\™ÈH™]È‘QK•™XİÜŒÊ
+NÂˆØLL^T›Ø™U]ŒH™]È‘QK•™XİÜŒŠLJNÂˆØLL^T›Ø™U]ŒHH™]È‘QK•™XİÜŒŠLŒÍJNÂˆØLL^T›Ø™U]ŒˆH™]È‘QK•™XİÜŒŠLMJNÂˆØLL^T›Ø™U]ŒÈH™]È‘QK•™XİÜŒŠŒJNÂˆØLL^T›Ø™U]H™]È‘QK•™XİÜŒŠJNÂˆØLL^UØ\Õ]R]H˜[ÙNÂˆØLL^Rİ™\™YØ\™[™^HLNÂˆØLL^PØ\™Ù\ÜÚ[Û•ÚÙ[ˆHÂˆËÈ›Û\ˆ]]Ë\™XYØ][™È›ÜˆLLVH
+\‹XØ\™Ü[ˆ˜[œÚ][Ûˆ˜XÚÚ[™ÊBˆØLL^Q›Û\•Ø\ÓÜ[ˆHØš™Xİ˜Ü™X]J[
+NÂˆØLL^Q›Ü˜ÙQ›Û\]]ÔÜXZĞØ\™[™^HLNÂˆØLL^Q›Ü˜ÙQ›Û\]]ÔÜXZĞ]\ÈHÂˆËÈYÚ]KZYÚYÚÚ^š[™ÎˆÛÛ\]HU‹\™Xİ›ÜˆH
+^
+ˆ[œÚYHHX™[Ø[˜\ËÜ[™K‚ˆØLL^U^YX\İ\™PØ[˜\ÈH[ÂˆØLL^U^YX\İ\™PİH[ÂˆØLL^U]U]ØXÚHH™]ÈX\
+
+NÂˆËÈKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKBˆËÈ›Ú™XİÈ“[Ü™HˆİX™\™XİÜH›İ][™È
+]™[Yš]™[ŠBˆËÈKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKBˆÜ›Ú™XİÔ›ÛİÛ˜\ÚİH[ÂˆÜ›Ú™XİÔİX™\’Ù^HH[ÂˆÜ›Ú™XİÔİX™\Xİ]™HH˜[ÙNÂˆÛÛ‘[\”›Ú™XİÔİX™\ˆH
+]ŠHOˆÂˆÛÛœİÙ^HH\ËˆÛ›Ü›X[^™TİX™\’Ù^Jİš[™Ê]Ë™]Z[ËšÙ^HÏÈˆŠJNÂˆYˆ
+ZÙ^JBˆ™]\›Âˆ\Ë™[\”›Ú™XİÔİX™\™XİÜJÙ^JNÂˆNÂˆÛÛ‘^]›Ú™XİÔİX™\ˆH
+Ù]ŠHOˆÂˆ\Ë™^]›Ú™XİÔİX™\™XİÜJ
+NÂˆNÂˆÛÛœİXİÜŠ][\ËÜ[ÛœÈHßJHÂˆ\Ë—Ü˜]ÔÛİ\˜ÙR][\ÈH][\ÎÂˆ\ËˆÚ][\ÈH\ËˆÜ›ØÙ\ÜÒ][\Ê][\ÊNÂˆ\ËˆÛÜÈHÈ‹‹‘QUSË‹‹›Ü[ÛœÈNÂˆ\Ë—Ş™[š]Û\ÜÓ[ÙHH\ËˆÛ›Ü›X[^™V™[š]Û\ÜÓ[ÙJ\ËˆÛÜË™[š]Û\ÜÓ[ÙJNÂˆ\ËˆÜŞ[˜Ö™[š]Û\ÜÓ[ÙSY™XŞXÛJ
+NÂˆ\Ë™ÜšYÛÛÈH\Ë—Ø]]Ü™YÜšYÛÛÈH\ËˆÛÜË™ÜšYÛÛÎÂˆ\Ë™ÜšYØ\H\ËˆÛÜË™ÜšYØ\Âˆ\Ë™ÜšYØ\HH\ËˆÛÜË™ÜšYØ\NÂˆ\Ë™ÜšYØØ[HH\ËˆÛÜË™ÜšYØØ[NÂˆ\Ë™ÜšY”İ\H\ËˆÛÜË™ÜšY”İ\Âˆ\Ë™ÜšYSÙ™œÙ]H\ËˆÛÜË™ÜšYÙ™œÙ]NÂˆ\Ë›Øš™XİÙ›˜[YHHØ\™˜Z[Âˆ\ËˆØZ[
+
+NÂˆ\ËœÙ]^[İ]
+œ˜Z[ŠNÂˆ\ËœÙ][™^
+
+NÂˆÛÛœİÙ[™\˜][ÛˆH\ËˆØÛÛ[Ù[™\˜][ÛÂˆÙ][Y[İ]
+
+
+HOˆ\ËˆØÛÛ[Ù[™\˜][ÛˆOOHÙ[™\˜][Ûˆ	‰ˆ\Ë™›Ü˜ÙTÜİYÚ\]J
+KL
+NÂˆËÈÛØ˜[›İ][™ÈÛÚÜÈ›ÜˆH“[Ü™Hˆ›Ú™XİÈ\™XİÜK‚ˆËÈH]]Û›Û[İ\ÈYÙ[[Z]È\ÙHÛÈØ\™˜Z[Ø[ˆİØ\HXİ]™H›Ú™XİÈ\İ‚ˆHÂˆÚ[™İË˜Y]™[\İ[™\Šš˜[[ÜÎ™[\‹\›Ú™XİË\İX™\ˆ‹\Ë—ÛÛ‘[\”›Ú™XİÔİX™\‹È\ÜÚ]™NˆYHJNÂˆBˆØ]ÚÈBˆHÂˆÚ[™İË˜Y]™[\İ[™\Šš˜[[ÜÎ™^]\›Ú™XİË\İX™\ˆ‹\Ë—ÛÛ‘^]›Ú™XİÔİX™\‹È\ÜÚ]™NˆYHJNÂˆBˆØ]ÚÈBˆ\Ë—ÛÛ”Ü˜Z]^[İ][š[™ÈH
+
+HOˆÂˆ\Ë—Û\İÜİYÚ[™^HLNÂˆ\Ë™›Ü˜ÙTÜİYÚ\]J
+NÂˆ\Ë\]JŒM‹\Ë—ÜÜ˜Z]›İ]HšÛYHŠNÂˆNÂˆÚ[™İË˜Y]™[\İ[™\Šš˜[[ÜÎœÜ˜Z][^[İ]][š[™È‹\Ë—ÛÛ”Ü˜Z]^[İ][š[™ËÈ\ÜÚ]™NˆYHJNÂˆBˆÜ›ØÙ\ÜÒ][\Ê˜]Ò][\ÊHÂˆ™]\›ˆ˜]Ò][\Ë™š[\Š]OˆZ]šY[ŠK›X\
+]OˆÂˆÛÛœİ›Ü›X[^™HH
+ÊHOˆ›Ü›X[^™Q\Ü^U^
+ÊNÂˆÛÛœİİš\H
+ÊHOˆ›Ü›X[^™JÊBˆœ™\XÙJÜ^XX›H[[Ü×Ê‰—ÊšY[ÜËÚYËˆŠBˆœ™\XÙJÜ^XX›H[[ÜÈ[™šY[ÜËÚYËˆŠBˆœ™\XÙJ×ŞÌ‹KÙËˆŠBˆš[J
+NÂˆYˆ
+Ü›Ú™XİËÚK\İ
+›Ü›X[^™J]›X™[
+JH	‰ˆ
+]œİXˆ]™\ØÊJHÂˆ™]\›ˆÂˆ‹‹š]ˆX™[ˆ›Ü›X[^™J]›X™[
+KˆİXˆİš\
+]œİXŠKˆ\ØÎˆİš\
+]™\ØÊKˆNÂˆBˆ™]\›ˆÂˆ‹‹š]ˆX™[ˆ›Ü›X[^™J]›X™[
+KˆİXˆ›Ü›X[^™J]œİXŠKˆ\ØÎˆ›Ü›X[^™J]™\ØÊKˆNÂˆJNÂˆBˆÙ][™İ
+
+HÈ™]\›ˆ\ËˆØØ\™Ë›[™İÈBˆÙ]][JJHÈ™]\›ˆ\ËˆÚ][\ÖÚWNÈBˆÙ]›Øİ\ÙY[™^
+
+HÂˆYˆ
+\Ë›^[İ]OOH™ÜšYŠHÂˆÛÛœİX^YHX]›X^
+\ËˆØØ\™Ë›[™İHJNÂˆÛÛœİÛÛÈHX]›X^
+K\Ë™ÜšYÛÛÈJNÂˆÛÛœİ›Øİ\ÒYH[X™\‹š\Ñš[š]J\Ë—ÙÜšYÙ[\’[™^
+BˆÈX]œ›İ[™
+\Ë—ÙÜšYÙ[\’[™^
+Bˆˆ
+X]œ›İ[™
+\Ë—ÙÜšY›Øİ\Ô›İÊH
+ˆÛÛÊH
+ÈX]œ›İ[™
+\Ë—ÙÜšY›Øİ\ĞÛÛ
+NÂˆ™]\›ˆ‘QK“X]][Ë˜Û[\
+›Øİ\ÒYX^Y
+NÂˆBˆ™]\›ˆX]œ›İ[™
+\Ëš[™^
+NÂˆBˆÙ]›Øİ\ÙY[™^
+[™^
+HÂˆ\ËœÙ[XİR[™^
+[™^
+NÂˆBˆÙ]’İ™\Š]
+HÂˆÛÛœİYH\[Ùˆ]Ë˜Ø\™[™^OOH	Û[X™\‰ÈÈX]œ›İ[™
+]˜Ø\™[™^
+HˆLNÂˆ\Ë—Ş’İ™\’[™^HYÂˆYˆ
+YH	‰ˆ\Ë›^[İ]OOH	ÙÜšY	ÊHÂˆ\Ë—ÙÜšYÙ[\’[™^HYÂˆBˆBˆÛX\–’İ™\Š
+HÂˆ\Ë—Ş’İ™\’[™^HLNÂˆBˆÙ]™[š]Û\ÜÓ[ÙJ
+HÂˆ™]\›ˆ\Ë—Ş™[š]Û\ÜÓ[ÙNÂˆBˆÙ]™[š]Û\ÜÓ[ÙJ[ÙJHÂˆÛÛœİ™^[ÙHH\ËˆÛ›Ü›X[^™V™[š]Û\ÜÓ[ÙJ[ÙJNÂˆYˆ
+™^[ÙHOOH\Ë—Ş™[š]Û\ÜÓ[ÙJBˆ™]\›Âˆ\Ë—Ş™[š]Û\ÜÓ[ÙHH™^[ÙNÂˆ\ËˆÛÜË™[š]Û\ÜÓ[ÙHH™^[ÙNÂˆ\ËˆÜŞ[˜Ö™[š]Û\ÜÓ[ÙSY™XŞXÛJ
+NÂˆ\ËˆØZ[
+
+NÂˆ\ËˆØÛÛ[Ù[™\˜][Ûˆ
+ÏHNÂˆ\Ë›Û”™\Ù[][ÛÛÛ[Ú[™ÙOËŠ\Ë›^[İ]\Ë™Ù]›Øİ\ÙY[™^
+
+JNÂˆBˆÛ›Ü›X[^™V™[š]Û\ÜÓ[ÙJ[ÙJHÂˆİÚ]Ú
+İš[™Ê[ÙHÏÈˆŠKš[J
+JHÂˆØ\ÙH›Ù™ˆ‚ˆ™]\›ˆ›Ù™ˆÂˆØ\ÙH˜›\‘Û\ÜĞØ\™‚ˆØ\ÙH[š]P›\œ™YÛ\ÜÈ‚ˆØ\ÙH˜ÜÜÕÜ˜\\‘Û\ÜÈ‚ˆ™]\›ˆ˜ÜÜÕÜ˜\\‘Û\ÜÈÂˆY˜][‚ˆ™]\›ˆ˜ÜÜÕÜ˜\\‘Û\ÜÈÂˆBˆBˆÚ\Ö™[š]ÜÜÕÜ˜\\“[ÙJ
+HÂˆ™]\›ˆ\Ë—Ü[[YS[ÙHOOHÙXˆˆ	‰ˆ\Ë—Ş™[š]Û\ÜÓ[ÙHOOH˜ÜÜÕÜ˜\\‘Û\ÜÈÂˆBˆÜŞ[˜Ö™[š]Û\ÜÓ[ÙSY™XŞXÛJ
+HÂˆYˆ
+]\ËˆÚ\Ö™[š]ÜÜÕÜ˜\\“[ÙJ
+JHÂˆ\ËˆÙ\ÜÜÙV™[š]ÜÜÑÛ\ÜÊ
+NÂˆ™]\›ÂˆBˆ\ËˆÙ[œİ\™V™[š]ÜÜÑÛ\ÜÊ
+NÂˆBˆÙ[œİ\™V™[š]ÜÜÑÛ\ÜÊ
+HÂˆYˆ
+]\ËˆÚ\Ö™[š]ÜÜÕÜ˜\\“[ÙJ
+JBˆ™]\›ˆ[ÂˆYˆ
+\Ë—Ş™[š]ÜÜÑÛ\ÜÊBˆ™]\›ˆ\Ë—Ş™[š]ÜÜÑÛ\ÜÎÂˆ\Ë—Ş™[š]ÜÜÑÛ\ÜÈH™]ÈØ\™˜Z[Û\ÜÕÜ˜\\ŠÂˆ›\”ˆ[X™\Š\ËˆÛÜË™[š]ÜÜÕÜ˜\\›\”ÏÈÌ
+Kˆ›Ü™\”˜Y]\Ôˆ[X™\Š\ËˆÛÜË™[š]ÜÜÕÜ˜\\›Ü™\”˜Y]\ÔÏÈÌ
+KˆÛÜ›™\”˜Y]\ÔØØ[Nˆ[X™\Š\ËˆÛÜË™[š]ÜÜÕÜ˜\\ÛÜ›™\”ØØ[HÏÈKŒ
+KˆÛÜ›™\”˜Y]\Ğ›ÛÜİˆ[X™\Š\ËˆÛÜË™[š]ÜÜÕÜ˜\\ÛÜ›™\›ÛÜİÏÈŠKˆ’[™^ˆ[X™\Š\ËˆÛÜË™[š]ÜÜÕÜ˜\\–’[™^ÏÈLŠKˆJNÂˆ™]\›ˆ\Ë—Ş™[š]ÜÜÑÛ\ÜÎÂˆBˆÙ\ÜÜÙV™[š]ÜÜÑÛ\ÜÊ
+HÂˆYˆ
+]\Ë—Ş™[š]ÜÜÑÛ\ÜÊBˆ™]\›Âˆ\Ë—Ş™[š]ÜÜÑÛ\ÜË™\ÜÜÙJ
+NÂˆ\Ë—Ş™[š]ÜÜÑÛ\ÜÈH[ÂˆBˆÙ]\œÚ\İ[LL^QÛ\ÜÕÜ˜\\‘[˜X›Y
+[˜X›Y
+HÂˆÛÛœİ™^HHY[˜X›YÂˆYˆ
+\Ë—Ü\œÚ\İ[LL^QÛ\ÜÕÜ˜\\‘[˜X›YOOH™^
+HÂˆYˆ
+[™^	‰ˆ]\Ë—Ş™[š]^[™Y\™Ù]
+HÂˆHÂˆ\Ë—Ş™[š]ÜÜÑÛ\ÜÏËšYJYJNÂˆBˆØ]ÚÈBˆBˆ™]\›ÂˆBˆ\Ë—Ü\œÚ\İ[LL^QÛ\ÜÕÜ˜\\‘[˜X›YH™^ÂˆYˆ
+[™^	‰ˆ]\Ë—Ş™[š]^[™Y\™Ù]
+HÂˆHÂˆ\Ë—Ş™[š]ÜÜÑÛ\ÜÏËšYJYJNÂˆBˆØ]ÚÈBˆ™]\›ÂˆBˆ\ËˆÜŞ[˜Ö™[š]ÜÜÑÛ\ÜÑ›ÜXİ]™PØ\™
+
+NÂˆBˆ\Ô\œÚ\İ[LL^QÛ\ÜÕÜ˜\\‘[˜X›Y
+
+HÂˆ™]\›ˆH]\Ë—Ü\œÚ\İ[LL^QÛ\ÜÕÜ˜\\‘[˜X›YÂˆBˆÙ][[YS[ÙJ[ÙJHÂˆÛÛœİ™^H[ÙHOOH	Ş‹]œ‰È[ÙHOOH	Ş‹X\‰È[ÙHOOH	Ş‹Xœ›İÜÙ\‹]ÙX‰ÈÈ[ÙHˆ	İÙX‰ÎÂˆYˆ
+\Ë—Ü[[YS[ÙHOOH™^
+Bˆ™]\›Âˆ\Ë—Ü[[YS[ÙHH™^ÂˆÈ‹]œˆ‹‹X\ˆ—Kš[˜ÛY\Ê™^
+H	‰ˆ\Ëœ]\ÙP[šY[ÜÊ
+NÂˆYˆ
+™^OOHÙXˆŠHÈ\ËœÙ]X›İ]ÙX”™\Ù[][Û‘˜XİÜŠJNÈ\ËœÙ]Ü˜Z]›Ùš[J[
+NÈBˆ™^OOHÙXˆˆ	‰ˆ\ËœÙ]X›İ]™[š]›Ùš[J[
+NÂˆ\Ë—ØØXÚYİXÚZÙHH[Âˆ\Ë—ØØXÚYİXÚZÙUÈHLNÂˆ\ËˆØØ\™Ë™›Ü‘XXÚ
+ÈOˆ\ËˆÜ™]\™Ù]›Ú™XİXÚXÛÛœÊÊJNÂˆYˆ
+\Ë—Ü[[YS[ÙHOOH	Ş‹]œ‰È\Ë—Ü[[YS[ÙHOOH	Ş‹X\‰ÊHÂˆHÂˆ\Ë—Ş™[š]ÜÜÑÛ\ÜÏËšYJYJNÂˆBˆØ]ÚÈBˆHÂˆ\ËˆÙ\ÜÜÙV™[š]ÜÜÑÛ\ÜÊ
+NÂˆBˆØ]ÚÈBˆHÂˆ\ËˆÜ™Yœ™\ÚYYXTİ\™˜XÙ\Ê
+NÂˆBˆØ]ÚÈBˆ™]\›ÂˆBˆHÂˆ\ËˆÜŞ[˜Ö™[š]Û\ÜÓ[ÙSY™XŞXÛJ
+NÂˆBˆØ]ÚÈBˆHÂˆ\ËˆÜŞ[˜Ö™[š]ÜÜÑÛ\ÜÑ›ÜXİ]™PØ\™
+
+NÂˆBˆØ]ÚÈBˆHÂˆ\ËˆÜ™Yœ™\ÚYYXTİ\™˜XÙ\Ê
+NÂˆBˆØ]ÚÈBˆBˆÜ™Yœ™\ÚYYXTİ\™˜XÙ\Ê
+HÂˆ›Üˆ
+ÛÛœİÈÙˆ\ËˆØØ\™ÊHÂˆHÂˆÛÛœİšY[Ñ[HÏËšY[Ñ[ÂˆÛÛœİšY[Õ^HÏËšY[Õ^ÂˆYˆ
+šY[Ñ[
+HÂˆšY[Ñ[œ^\Ò[›[™HHYNÂˆšY[Ñ[›]]YHH]šY[Ñ[›]]YÂˆYˆ
+šY[Õ^
+HÂˆšY[Õ^š[XYÙHHšY[Ñ[ÂˆšY[Õ^›™YYÕ\]HHYNÂˆBˆBˆÛÛœİYYXSX]HÏË›YYXT[™OË›X]\šX[ÂˆYˆ
+YYXSX]Ë[šY›Ü›\ÏË›X\Ë˜[YJHÂˆYYXSX][šY›Ü›\Ë›X\˜[YK›™YYÕ\]HHYNÂˆYYXSX]›™YYÕ\]HHYNÂˆBˆYˆ
+ÏËœ[™OË›X]\šX[
+HÂˆËœ[™K›X]\šX[›™YYÕ\]HHYNÂˆBˆYˆ
+ÏË˜Ø\™^
+BˆË˜Ø\™^›™YYÕ\]HHYNÂˆYˆ
+ÏË›X™[^
+BˆË›X™[^›™YYÕ\]HHYNÂˆYˆ
+ÏËœİX•^
+BˆËœİX•^›™YYÕ\]HHYNÂˆYˆ
+ÏË™\ØÕ^
+BˆË™\ØÕ^›™YYÕ\]HHYNÂˆBˆØ]ÚÈBˆBˆBˆÙ][[YS[ÙJ
+HÂˆ™]\›ˆ\Ë—Ü[[YS[ÙNÂˆBˆ\Ö”[[YJ
+HÂˆ™]\›ˆ\Ë—Ü[[YS[ÙHOOH	Ş‹]œ‰È\Ë—Ü[[YS[ÙHOOH	Ş‹X\‰ÎÂˆBˆÜŞ[˜Ö™[š]ÜÜÑÛ\ÜÑ›ÜXİ]™PØ\™
+
+HÂˆYˆ
+]\ËˆÚ\Ö™[š]ÜÜÕÜ˜\\“[ÙJ
+JHÂˆ\ËˆÙ\ÜÜÙV™[š]ÜÜÑÛ\ÜÊ
+NÂˆ™]\›ÂˆBˆÛÛœİÜ˜\\ˆH\ËˆÙ[œİ\™V™[š]ÜÜÑÛ\ÜÊ
+NÂˆYˆ
+]Ü˜\\ŠBˆ™]\›ÂˆÛÛœİ\œÚ\İ[LL^HHH]\Ë—Ü\œÚ\İ[LL^QÛ\ÜÕÜ˜\\‘[˜X›YÂˆÛÛœİXİ]™R[™^H\Ë—Ş™[š]^[™Y\™Ù]ˆÈ\ËˆÙÙ]™[š]Xİ]™R[™^
+
+Bˆˆ
+\œÚ\İ[LL^HÈ\Ë™Ù]ÜİYÚ[™^
+
+HˆLJNÂˆYˆ
+Xİ]™R[™^
+HÂˆÜ˜\\‹šYJYJNÂˆ™]\›ÂˆBˆÛÛœİØ[HH\Ë—Ş™[š]Ø[Y\˜HÚ[™İË—×ÒSSÔ×ĞĞSQTW×È[ÂˆYˆ
+XØ[JHÂˆÜ˜\\‹šYJYJNÂˆ™]\›ÂˆBˆÛÛœİš[™XİH\Ë™Ù]Ø\™[›™\‘š[YÙT™Xİ
+Xİ]™R[™^Ø[JH\Ë™Ù]Ø\™œ˜[YTYÙT™Xİ
+Xİ]™R[™^Ø[JNÂˆYˆ
+Yš[™XİËœ™Xİ
+HÂˆÜ˜\\‹šYJYJNÂˆ™]\›ÂˆBˆ]Û\ÜÕHÂˆYˆ
+\œÚ\İ[LL^JHÂˆÛ\ÜÕH\Ë—Ş™[š]^[™Y\™Ù]ÈNMHˆMÂˆBˆ[ÙHÂˆÛÛœİØ\™H\ËˆØØ\™ÖØXİ]™R[™^NÂˆÛÛœİ™[š]H‘QK“X]][Ë˜Û[\
+[X™\ŠØ\™Ë™Ü›İ\Ë\Ù\‘]OË—×Ş™[š]
+KJNÂˆYˆ
+™[š]HŒÊHÂˆÜ˜\\‹šYJ˜[ÙJNÂˆ™]\›ÂˆBˆÛ\ÜÕH‘QK“X]][ËœÛ[Ûİİ\
+X]œİÊ™[š]
+KJNÂˆBˆÜ˜\\‹œŞ[˜ÕÕšY]ÜÜ™Xİ
+Âˆˆš[™Xİœ™XİˆNˆš[™Xİœ™XİKˆÚYˆš[™Xİœ™XİËˆZYÚˆš[™Xİœ™Xİšˆ˜Y]\ÎˆX]›X^
+[X™\Šš[™Xİ˜ÛÜ›™\”˜Y]\Ô
+JKˆKÛ\ÜÕ
+NÂˆBˆËÈKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKBˆËÈÜšY›Øİ\ÎˆÙY\İ[[™È
+È^HØY[™È[YÛ™YÚ]HXİ]™HØÜ›Û›İÂˆËÈ
+XZ[‹Èš]™\ÈØÜ›Ûİ]K\™Ù]›İÎÈÙH\İZ\œ›Üˆ]\™JK‚ˆËÈKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKBˆÙ]ÜšY›Øİ\Ò[™^
+JHÂˆÛÛœİX^YHX]›X^
+\ËˆØØ\™Ë›[™İHJNÂˆÛÛœİYH‘QK“X]][Ë˜Û[\
+X]œ›İ[™
+JKX^Y
+NÂˆ\Ë—ÙÜšYÙ[\’[™^HYÂˆ\Ë—ÙÜšY›Øİ\Ô›İÈHX]™›ÛÜŠYÈX]›X^
+K\Ë™ÜšYÛÛÊJNÂˆ\Ë—ÙÜšY›Øİ\ĞÛÛHY	HX]›X^
+K\Ë™ÜšYÛÛÊNÂˆËÈÙY\[\›˜[ÜšY[™^[YÛ™YÛÈ[H™\ÚYX[ÜšYX]™]™\ˆšYË‚ˆ\Ë—ÙÜšY[™^HYÂˆ\Ë—ÙÜšY\™Ù][™^HYÂˆBˆÙ]ÜšY›Øİ\Ô›İÊ›İÊHÂˆÛÛœİÛÛÈHX]›X^
+K\Ë™ÜšYÛÛÊNÂˆÛÛœİX^›İÈHX]›X^
+X]˜ÙZ[
+\ËˆØØ\™Ë›[™İÈÛÛÊHHJNÂˆÛÛœİˆH‘QK“X]][Ë˜Û[\
+X]œ›İ[™
+›İÊKX^›İÊNÂˆ\Ë—ÙÜšY›Øİ\Ô›İÈHÂˆËÈ™\Ù\™HH\İÛ›İÛˆÛÛ[[ˆÚ[ˆÜÜÚX›K‚ˆÛÛœİÛÛH‘QK“X]][Ë˜Û[\
+\Ë—ÙÜšY›Øİ\ĞÛÛÛÛÈHJNÂˆÛÛœİX^YHX]›X^
+\ËˆØØ\™Ë›[™İHJNÂˆ]YHˆ
+ˆÛÛÈ
+ÈÛÛÂˆYˆ
+YˆX^Y
+BˆYHX^YÂˆ\Ë—ÙÜšYÙ[\’[™^HYÂˆ\Ë—ÙÜšY[™^HYÂˆ\Ë—ÙÜšY\™Ù][™^HYÂˆBˆËÈKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKBˆËÈÜšYİšYHXØÙ\ÜÛÜœÂˆËÈXZ[‹È]\İYÙH›İÜÈ\Ú[™ÈH
+™^Xİ
+ˆÜXÚ[™ÈØ\™˜Z[\Ù\È[\›˜[KˆËÈİ\Ú\ÙHH\İ\X[›İÈ
+K™Ëˆ›Ú™XİÈ“[Ü™HŠHØ[ˆ[™\[œ™XXÚX›K‚ˆËÈKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKBˆÙ]ÜšYİšYV
+˜XİÜˆH\Ë™Ù]X›İ]ÙX”™\Ù[][Û‘˜XİÜŠ
+JHÂˆÛÛœİÈH\ËˆÛÜÎÂˆÛÛœİØÈH\Ë™ÜšYØØ[H
+ˆËœØØ[H
+ˆ˜XİÜÂˆÛÛœİ[™UÚYH
+Ë˜Ø\™ÚY
+ˆË™œ˜[YTØØ[V
+H
+ˆØÎÂˆÛÛœİYØXŞTİšYHH[™UÚY
+ÈŒLÂˆËÈ[™[ÜšYˆ\ÙHHš\ÚX›Hİ›ÚÙH˜]\ˆ[ˆH˜[œÜ\™[ÛİÂˆËÈY[™ËˆÙY\HÛX[ÜÚ]]™H›Ü™\‹]ËX›Ü™\ˆØ\™\Ù\™HBˆËÈ]]Ü™YØ\İ™\œšYK[™™]™\ˆÚY[ˆHÜšYÚ[˜[^[İ]‚ˆËÈ]Y\İœ›İÜÙ\ˆ[™[[Y\œÚ]™Hˆ™]Z[ˆHØ[›ÛšXØ[YYİšYK‚ˆYˆ
+\Ë—Ü[[YS[ÙHOOHÙXˆˆ	‰ˆ\ËˆÚ\ÕİXÚZÙQ]šXÙJ
+JHÂˆÛÛœİÈLLHHH\Ë™Ù]Ø\™œ˜[YU]”™Xİ
+
+NÂˆÛÛœİš\ÚX›UÚYH[™UÚY
+ˆX]˜XœÊLHHL
+NÂˆÛÛœİ[Øš[Uš\ÚX›QØ\HŒŒÂˆ™]\›ˆX]›X^
+\Ë™ÜšYØ\
+ˆ˜XİÜ‹X]›Z[ŠYØXŞTİšYKš\ÚX›UÚY
+È[Øš[Uš\ÚX›QØ\
+ˆ˜XİÜŠJNÂˆBˆ™]\›ˆX]›X^
+YØXŞTİšYK\Ë™ÜšYØ\
+ˆ˜XİÜŠNÂˆBˆÙ]ÜšYİšYVJ
+HÂˆYˆ
+\Ë—ÜÜ˜Z]›Ùš[JH™]\›ˆ\Ë—ÜÜ˜Z]›Ùš[K™ÜšYİšYNÂˆÛÛœİÈH\ËˆÛÜÎÂˆÛÛœİZ[”İšYVHH
+Ë˜Ø\™ZYÚ
+ˆË™œ˜[YTØØ[VJH
+ÈMNÂˆ™]\›ˆX]›X^
+\Ë™ÜšYØ\KZ[”İšYVJNÂˆBˆÜÜÚ]]™S[Ù
+‹JHÂˆYˆ
+HH
+Bˆ™]\›ˆÂˆÛÛœİˆHˆ	HNÂˆ™]\›ˆˆÈ
+ˆ
+ÈJHˆÂˆBˆİÜ˜\[™^˜[YJ‹X^Y
+HÂˆÛÛœİ[ˆHX^Y
+ÈNÂˆYˆ
+[ˆH
+Bˆ™]\›ˆÂˆ™]\›ˆ\ËˆÜÜÚ]]™S[Ù
+‹[ŠNÂˆBˆØÛİ[\”YTÚYÛ™Y[JØ\™[™^Ù[\’[™^
+HÂˆÛÛœİ[ˆH\ËˆØØ\™Ë›[™İÂˆYˆ
+[ˆHJBˆ™]\›ˆÂˆ]HØ\™[™^HÙ[\’[™^ÂˆÛÛœİ[ˆH[ˆ
+ˆNÂˆYˆ
+ˆ[ŠBˆOH[Âˆ[ÙHYˆ
+Z[ŠBˆ
+ÏH[Âˆ™]\›ˆÂˆBˆØÛİ[\”YQ›Ø][J\™Ù]˜[YKİ\œ™[˜[YK[ŠHÂˆYˆ
+[ˆHJBˆ™]\›ˆÂˆ]H\™Ù]˜[YHHİ\œ™[˜[YNÂˆÛÛœİ[ˆH[ˆ
+ˆNÂˆYˆ
+ˆ[ŠBˆOH[Âˆ[ÙHYˆ
+Z[ŠBˆ
+ÏH[Âˆ™]\›ˆÂˆBˆÜ™\ÛÛ™PÛİ[\”YTÜÙJ[JHÂˆÛÛœİ[Øš[HH\ËˆÚ\ÕİXÚZÙQ]šXÙJ
+NÂˆÛÛœİ˜\ÙTØØ[HH\ËˆÛÜËœØØ[NÂˆÛÛœİXœÑHX]˜XœÊ[JNÂˆÛÛœİ\ÚİÜHÂˆšX\ÎˆLKŒÍKˆÙ\İˆÈˆMMKNˆLŒLˆŒŒNˆŒLØØ[NˆKŒÜXÚ]NˆKŒKˆÎˆÈˆMŒKNˆ‹ŒLˆLKNˆŒM‹ØØ[NˆLËÜXÚ]NˆLKˆ›ÜˆÈˆLŒKNˆËKˆLKMKNˆŒØØ[NˆNÜXÚ]NˆKˆİÎˆÈˆLËMKNˆL‹MKˆLKŒKNˆŒNØØ[NˆLKÜXÚ]NˆKˆÛİ]ˆÈˆLŒMKNˆMŒKˆLKÍKNˆŒØØ[NˆMKÜXÚ]NˆˆKˆ™NˆÈˆŒMKNˆ‹ŒLˆLËŒNˆLŒL‹ØØ[NˆÜXÚ]NˆŒKˆX\İˆÈˆKŒLNˆLŒLˆLËMKNˆLŒLØØ[Nˆ‹ÜXÚ]NˆŒKˆÙNˆÈˆŒKNˆL‹MKˆLËÍKNˆLŒL‹ØØ[Nˆ‹ÜXÚ]NˆŒKˆ˜\ˆÈˆKKNˆLŒLˆMŒNˆLŒØØ[NˆÜXÚ]NˆŒKˆNÂˆÛÛœİÜ˜Z]HÂˆšX\ÎˆLˆÙ\İˆÈˆL‹NˆLŒKˆŒLNˆŒØØ[NˆKŒÜXÚ]NˆKŒKˆÎˆÈˆL‹ŒLNˆKMKˆLÍKNˆŒL‹ØØ[NˆLÜXÚ]NˆLKˆ›ÜˆÈˆŒLNˆ‹KˆLKŒÍKNˆŒØØ[NˆMKÜXÚ]NˆKˆİÎˆÈˆL‹ŒNˆLKKˆLMKNˆŒL‹ØØ[NˆÜXÚ]NˆKˆÛİ]ˆÈˆŒKNˆL‹LˆLKMKNˆŒØØ[NˆL‹ÜXÚ]NˆˆKˆ™NˆÈˆ‹KNˆKMKˆLËŒLNˆLŒLØØ[NˆÜXÚ]NˆŒKˆX\İˆÈˆËŒNˆLŒKˆLËKNˆLŒØØ[Nˆ‹ÜXÚ]NˆŒKˆÙNˆÈˆ‹ŒÍKNˆLKMKˆLËŒKNˆLŒLØØ[Nˆ‹ÜXÚ]NˆŒKˆ˜\ˆÈˆËŒKNˆLŒKˆMŒLNˆLŒ‹ØØ[NˆÎÜXÚ]NˆŒKˆNÂˆÛÛœİH[Øš[HÈÜ˜Z]ˆ\ÚİÜÂˆ]ÜÙNÂˆYˆ
+[HOOH
+BˆÜÙHHÙ\İÂˆ[ÙHYˆ
+[HOOHLJBˆÜÙHH›ÎÂˆ[ÙHYˆ
+[HOOHLŠBˆÜÙHH››ÜÂˆ[ÙHYˆ
+[HOOHJBˆÜÙHHœİÎÂˆ[ÙHYˆ
+[HOOHŠBˆÜÙHHœÛİ]Âˆ[ÙHYˆ
+[HOOHLÊBˆÜÙHH›™NÂˆ[ÙHYˆ
+[HOOHÊBˆÜÙHHœÙNÂˆ[ÙBˆÜÙHH™˜\ÂˆÛÛœİ^˜HHX]›X^
+XœÑHÊNÂˆÛÛœİÚYÛ™YH[HÈLHˆNÂˆ™]\›ˆÂˆˆšX\È
+ÈÜÙK
+È
+^˜HˆÈ
+ŒN
+ˆ^˜JHˆ
+KˆNˆÜÙKKˆˆÜÙKˆH
+^˜H
+ˆMJKˆNˆÜÙKœH
+ˆÚYÛ™YˆØØ[Nˆ˜\ÙTØØ[H
+ˆX]›X^
+Œ‹ÜÙKœØØ[HH
+^˜H
+ˆŒÊJKˆÜXÚ]Nˆ^˜HˆÈŒˆÜÙK›ÜXÚ]KˆNÂˆBˆÙ][™^
+JHÂˆÛÛœİX^YHX]›X^
+\ËˆØØ\™Ë›[™İHJNÂˆÛÛœİ™]Õ\™Ù]H
+\Ë›^[İ]OOH˜Ûİ[\œYHŠBˆÈ\ËˆİÜ˜\[™^˜[YJKX^Y
+Bˆˆ‘QK“X]][Ë˜Û[\
+KX^Y
+NÂˆYˆ
+™]Õ\™Ù]OOH\Ë\™Ù][™^
+HÂˆ›Üˆ
+ÛÛœİÈÙˆ\ËˆØØ\™ÊHÂˆYˆ
+Ë™ØÑ›Û\ˆ	‰ˆË™ØÑ›Û\‹š\ÓÜ[ˆ	‰ˆXË™ØÑ›Û\‹š\ĞÛÜÚ[™ÊHÂˆËÈ\ÙHØY™HÛÜÙHÈ™]™[œ™Y^™BˆHÂˆË™ØÑ›Û\‹˜ÛÜÙJYJNÂˆBˆØ]ÚÈBˆBˆBˆBˆ\Ë\™Ù][™^H™]Õ\™Ù]ÂˆBˆ™^
+İ\HJHÈ\ËœÙ][™^
+\Ë\™Ù][™^
+Èİ\
+NÈBˆ™]Šİ\HJHÈ\ËœÙ][™^
+\Ë\™Ù][™^Hİ\
+NÈBˆÙ[XİR[™^
+[™^
+HÂˆÛÛœİÙ[ˆH\ÎÂˆÙ[‹œÙ[XİØ\™ËŠ[™^
+NÂˆÙ[‹œÙ][™^ËŠ[™^
+NÂˆ\Ëš[™^H[™^ÂˆBˆÙ]Ø\™İ[[X\J[™^
+HÂˆÛÛœİØY™R[™^HX]›X^
+X]›Z[Š\ËˆÚ][\Ë›[™İHKX]œ›İ[™
+[™^
+JJNÂˆÛÛœİ][HH\ËˆÚ][\ÖÜØY™R[™^NÂˆYˆ
+Z][JBˆ™]\›ˆ[Âˆ™]\›ˆÂˆX™[ˆİš[™Ê][K›X™[ÏÈ	ÉÊKš[J
+KˆİXˆ][KœİXˆÈİš[™Ê][KœİXŠKš[J
+Hˆ[™Yš[™Yˆ\ØÎˆ][K™\ØÈÈİš[™Ê][K™\ØÊKš[J
+Hˆ[™Yš[™YˆÙXİ[Ûˆ][KœÙXİ[ÛˆÈİš[™Ê][KœÙXİ[ÛŠKš[J
+Hˆ[™Yš[™YˆNÂˆBˆ™YÚ[‘˜YÊ
+HÂˆ\Ë™˜YÙÚ[™ÈHYNÂˆYˆ
+\Ë›^[İ]OOH™ÜšYŠHÂˆ\Ë—ÙÜšY˜YÕ™[ØÚ]HHÂˆ\Ë—ÙÜšY˜YĞXØİ[HHÂˆBˆ[ÙHÂˆ\Ë™˜YÕ™[ØÚ]HHÂˆ\Ë™˜YĞXØİ[HHÂˆBˆBˆËÈTÔÍKŒLˆ8 %\Y[İ[Ûˆİ][Y[›ÜˆHˆ˜Z[]ÛÜšÈ™YXØ]N‚ˆËÈH˜Z[\ÈXİ]™H[İ[ÛˆÚ[HH˜YÈ\È[™ØYÙY[ÛY[[H\È[™[™ËˆËÈÜˆH[š[X]Y[™^\È›İÙ]Y]]ÈÛÛ[Z]Y\™Ù]ˆ\È\ÈBˆËÈ™XY[Û›HÛÜšÈXÛ\˜][ÛÈ]\™›Ü›\È›Èİ\[™È[™›È^[İ]‚ˆ\ĞXİ]™T˜Z[[İ[ÛŠ
+HÂˆYˆ
+\Ë™˜YÙÚ[™ÊBˆ™]\›ˆYNÂˆYˆ
+\Ë›^[İ]OOH™ÜšYŠHÂˆYˆ
+X]˜XœÊ\Ë—ÙÜšY˜YÕ™[ØÚ]JHˆŒX]˜XœÊ\Ë—ÙÜšY˜YĞXØİ[JHˆŒ
+Bˆ™]\›ˆYNÂˆ™]\›ˆX]˜XœÊ\Ë—ÙÜšY[™^H\Ë—ÙÜšY\™Ù][™^
+HˆŒÎÂˆBˆYˆ
+X]˜XœÊ\Ë™˜YÕ™[ØÚ]JHˆŒX]˜XœÊ\Ë™˜YĞXØİ[JHˆŒ
+Bˆ™]\›ˆYNÂˆ™]\›ˆX]˜XœÊ\Ëš[™^H\Ë\™Ù][™^
+HˆŒÎÂˆBˆÙ]˜YÓÙ™œÙ]
+
+HÂˆÛÛœİÈH
+\Ë›^[İ]OOH™ÜšYŠHÈˆˆKŒÂˆYˆ
+\Ë›^[İ]OOH™ÜšYŠHÂˆ\Ë—ÙÜšY˜YĞXØİ[H
+ÏH
+ˆÎÂˆ\Ë—ÙÜšY[™^
+ÏH
+ˆÎÂˆBˆ[ÙHÂˆ\Ë™˜YĞXØİ[H
+ÏH
+ˆÎÂˆ\Ëš[™^
+ÏH
+ˆÎÂˆBˆBˆËÈH^Û\Ú]™H›Ú™XİÈÙ\İ\™HÛÛ[Z]ÈÛ™H›İ[™Y\™Ù]ˆ›ÈXØİ[][]YˆËÈ\ÜXÙ[Y[\È™Z[\œ™]Y\È™[ØÚ]HHZ]\ˆ^\İ[™È[™\XH]‚ˆÙ][™[˜YÓÙ™œÙ]
+Ù™œÙ]
+HÂˆ\Ëš[™^H‘QK“X]][Ë˜Û[\
+\Ëš[™^
+ÈÙ™œÙ]X]›X^
+\ËˆØØ\™Ë›[™İHJJNÂˆBˆ[™[™[˜YÊ\™Ù]
+HÂˆ\Ë™˜YÙÚ[™ÈH˜[ÙNÂˆ\Ë™˜YĞXØİ[HHÂˆ\Ë™˜YÕ™[ØÚ]HHÂˆ\ËœÙ][™^
+‘QK“X]][Ë˜Û[\
+X]œ›İ[™
+\™Ù]
+KX]›X^
+\ËˆØØ\™Ë›[™İHJJJNÂˆBˆÙ]ÛÛ[Ù[™\˜][ÛŠ
+HÈ™]\›ˆ\ËˆØÛÛ[Ù[™\˜][ÛÈBˆ[™˜YÊ
+HÂˆYˆ
+]\Ë™˜YÙÚ[™ÊBˆ™]\›Âˆ\Ë™˜YÙÚ[™ÈH˜[ÙNÂˆYˆ
+\Ë›^[İ]OOH™ÜšYŠHÂˆ\Ë—ÙÜšY˜YÕ™[ØÚ]HH\Ë—ÙÜšY˜YĞXØİ[H
+ˆ‹ŒÂˆ\Ë—ÙÜšY˜YĞXØİ[HHÂˆÛÛœİX^YHX]›X^
+\ËˆØØ\™Ë›[™İHJNÂˆ\Ë—ÙÜšY\™Ù][™^H‘QK“X]][Ë˜Û[\
+X]œ›İ[™
+\Ë—ÙÜšY[™^
+KX^Y
+NÂˆBˆ[ÙHÂˆ\Ë™˜YÕ™[ØÚ]HH\Ë™˜YĞXØİ[H
+ˆ‹ŒÂˆ\Ë™˜YĞXØİ[HHÂˆ\ËœÙ][™^
+X]œ›İ[™
+\Ëš[™^
+JNÂˆBˆBˆØÛÛ[Ù[™\˜][ÛˆHÂˆÛ”™\Ù[][ÛÛÛ[Ú[™ÙHH[Â‚ˆ™\Ù]›Ú™XİÔİX™\™XİÜJ
+HÂˆ\Ë—Ü›Ú™XİÔİX™\Xİ]™HH˜[ÙNÂˆ\Ë—Ü›Ú™XİÔİX™\’Ù^HH[Âˆ\Ë—Ü›Ú™XİÔ›ÛİÛ˜\ÚİH[ÂˆB‚ˆ˜[œÚ][Û•Ê™]Ò][\Ë[ÙHHœ˜Z[‹[š]X[›Øİ\ÈH
+HÂˆHÂˆYˆ
+Ú[™İË—×ÒSSÔ×Ğ”“ÕÔÑT—Ô“ÕUWÔ‘TÑS•USÓ—ÔUPTS•S‘Q×ÈOOHYJHÂˆÚ[™İË—×ÒSSÔ×ÔTÔÍÌ—ÓTÕĞ“ĞÒÑQĞĞT‘RSÕS”ÒUSÓ—×ÈHÂˆ]ˆ\™›Ü›X[˜ÙK››İÊ
+Kˆ[ÙKˆ][PÛİ[ˆ\œ˜^Kš\Ğ\œ˜^J™]Ò][\ÊHÈ™]Ò][\Ë›[™İˆˆš\œİX™[ˆ\œ˜^Kš\Ğ\œ˜^J™]Ò][\ÊH	‰ˆ™]Ò][\ÖÌHÈİš[™Ê™]Ò][\ÖÌK›X™[ÏÈ	ÉÊHˆ	ÉËˆNÂˆ™]\›ÂˆBˆBˆØ]ÚÈBˆ\Ë™˜YÙÚ[™ÈH˜[ÙNÂˆ\Ë™˜YÕ™[ØÚ]HHÂˆ\Ë™˜YĞXØİ[HHÂˆ\Ë—Ü˜]ÔÛİ\˜ÙR][\ÈH™]Ò][\ÎÂˆ\ËˆÚ][\ÈH\ËˆÜ›ØÙ\ÜÒ][\Ê™]Ò][\ÊNÂˆ\Ë›^[İ]H[ÙNÂˆ\ËˆØZ[
+
+NÂˆ\Ëš[™^HÂˆ\Ë\™Ù][™^HÂˆ\Ë—ÙÜšY[™^HÂˆ\Ë—ÙÜšY\™Ù][™^HÂˆ\Ë—ÙÜšY˜YÕ™[ØÚ]HHÂˆ\Ë—ÙÜšY˜YĞXØİ[HHÂˆ\Ë—Ü˜Z[Û˜\ÚİH[Âˆ\Ë—Ü˜Z[Ù[\’[™^HÂˆ\Ë—ÙÜšYÙ[\’[™^HÂˆ\Ë—ÙÜšY›Øİ\Ô›İÈHÂˆ\Ë—ÙÜšY›Øİ\ĞÛÛHÂˆ\Ë—Û\İÜİYÚ[™^HLNÂˆ\Ë˜[œÚ][Û•[YHHÂˆYˆ
+\ËˆØØ\™È	‰ˆ\ËˆØØ\™Ë›[™İˆ
+HÂˆ›Üˆ
+ÛÛœİÈÙˆ\ËˆØØ\™ÊHÂˆË™Ü›İ\œÜÚ][Û‹œÙ]
+
+NÂˆË™Ü›İ\œ›İ][Û‹œÙ]
+
+NÂˆË™Ü›İ\œØØ[KœÙ]ØØ[\ŠŒJNÂˆYˆ
+Ëœ[™K›X]\šX[[œİ[˜Ù[Ùˆ‘QK“Y\Ú˜\ÚXÓX]\šX[
+BˆËœ[™K›X]\šX[›ÜXÚ]HHÂˆBˆBˆ
+ÂˆÜšYˆ
+
+HOˆ\ËœÙ]ÜšY›Øİ\Ò[™^
+[š]X[›Øİ\ÊKˆ˜Z[ˆ
+
+HOˆ\ËœÙ][™^
+[š]X[›Øİ\ÊKˆJVÛ[ÙWOËŠ
+NÂˆÛÛœİÙ[™\˜][ÛˆH
+Êİ\ËˆØÛÛ[Ù[™\˜][ÛÂˆÙ][Y[İ]
+
+
+HOˆ\ËˆØÛÛ[Ù[™\˜][ÛˆOOHÙ[™\˜][Ûˆ	‰ˆ\Ë™›Ü˜ÙTÜİYÚ\]J
+KL
+NÂˆ\Ë›Û”™\Ù[][ÛÛÛ[Ú[™ÙOËŠ[ÙK[š]X[›Øİ\ÊNÂˆBˆ™]™X[][PSX™[
+X™[
+HÂˆÛÛœİX]Ú[™^H\Ë—Ü˜]ÔÛİ\˜ÙR][\Ë™š[™[™^
+]Oˆ]›X™[OOHX™[
+NÂˆYˆ
+X]Ú[™^OOHLJBˆ™]\›Âˆ\Ë—Ü˜]ÔÛİ\˜ÙR][\ÖÛX]Ú[™^KšY[ˆH˜[ÙNÂˆ\Ë˜[œÚ][Û•Ê\Ë—Ü˜]ÔÛİ\˜ÙR][\Ë\Ë›^[İ]
+NÂˆÛÛœİ™]Ò[™^H\ËˆÚ][\Ë™š[™[™^
+]Oˆ]›X™[OOHX™[
+NÂˆYˆ
+™]Ò[™^OOHLJBˆ\ËœÙ][™^
+™]Ò[™^
+NÂˆBˆYR][PSX™[
+X™[
+HÂˆÛÛœİX]Ú[™^H\Ë—Ü˜]ÔÛİ\˜ÙR][\Ë™š[™[™^
+]Oˆ]›X™[OOHX™[
+NÂˆYˆ
+X]Ú[™^OOHLJBˆ™]\›Âˆ\Ë—Ü˜]ÔÛİ\˜ÙR][\ÖÛX]Ú[™^KšY[ˆHYNÂˆ\Ë˜[œÚ][Û•Ê\Ë—Ü˜]ÔÛİ\˜ÙR][\Ë\Ë›^[İ]
+NÂˆBˆ›Ü˜ÙTÜİYÚ\]J
+HÈ\Ë—Û\İÜİYÚ[™^HLNÈBˆÙ]^[İ]
+[ÙJHÂˆYˆ
+[ÙHOOH\Ë›^[İ]
+Bˆ™]\›ÂˆÛÛœİ™]ˆH\Ë›^[İ]ÂˆÛÛœİY™[š]^[™YH\Ë—Ş™[š]^[™Y\™Ù]ÂˆÛÛœİ™]–™[š]Xİ]™R[™^HY™[š]^[™YÈ\ËˆÙÙ]™[š]Xİ]™R[™^
+
+HˆLNÂˆËÈÛ˜\Úİ˜Z[İ]H™Y›Ü™H[\š[™ÈÜšYÛÈÙHØ[ˆ™\İÜ™H]^XİK‚ˆYˆ
+
+™]ˆOOHœ˜Z[ˆ™]ˆOOH˜Ûİ[\œYHŠH	‰ˆ[ÙHOOH™ÜšYŠHÂˆ\Ë—Ü˜Z[Û˜\ÚİHÈ[™^ˆ\Ëš[™^\™Ù][™^ˆ\Ë\™Ù][™^NÂˆËÈÜšYÙ]È]ÈİÛˆØÜ›Û[™^ÛÈÜšYØÜ›Û[™È™]™\ˆÛ]\È˜Z[ÜÚ][Û‹‚ˆ\Ë—ÙÜšY[™^H\Ëš[™^Âˆ\Ë—ÙÜšY\™Ù][™^HX]œ›İ[™
+\Ë—ÙÜšY[™^
+NÂˆ\Ë—ÙÜšY˜YÕ™[ØÚ]HHÂˆ\Ë—ÙÜšY˜YĞXØİ[HHÂˆËÈÙYYÜšYÜİYÚÙ[\ˆœ›ÛHHİ\œ™[˜Z[Ù[\‹‚ˆËÈ\È[œİ\™\ÈHš\œİÜšYœ˜[YH\ÈHİX›HÜİYÚ™Y™\™[˜ÙBˆËÈ[™™]™[È[H˜Z[Y\š]™YÜÙHÙ™œÙ]Èœ›ÛH\œÚ\İ[™Ë‚ˆÛÛœİX^YHX]›X^
+\ËˆØØ\™Ë›[™İHJNÂˆ\Ë—ÙÜšYÙ[\’[™^H‘QK“X]][Ë˜Û[\
+X]œ›İ[™
+\Ë—ÙÜšY[™^
+KX^Y
+NÂˆ\Ë—ÙÜšY›Øİ\Ô›İÈHX]™›ÛÜŠ\Ë—ÙÜšYÙ[\’[™^ÈX]›X^
+K\Ë™ÜšYÛÛÊJNÂˆ\Ë—ÙÜšY›Øİ\ĞÛÛH\Ë—ÙÜšYÙ[\’[™^	HX]›X^
+K\Ë™ÜšYÛÛÊNÂˆËÈİÜ˜Z[[™\X[[İ[ÛˆÛÈ›İ[™ÈšYÈ[ˆH˜XÚÙÜ›İ[™‚ˆ\Ë™˜YÙÚ[™ÈH˜[ÙNÂˆ\Ë™˜YÕ™[ØÚ]HHÂˆ\Ë™˜YĞXØİ[HHÂˆBˆËÈ™\İÜ™H˜Z[ØÛİ[\œYHİ]HÚ[ˆX]š[™ÈÜšY‚ˆYˆ
+™]ˆOOH™ÜšYˆ	‰ˆ
+[ÙHOOHœ˜Z[ˆ[ÙHOOH˜Ûİ[\œYHŠJHÂˆÛÛœİX^YHX]›X^
+\ËˆØØ\™Ë›[™İHJNÂˆYˆ
+[ÙHOOHœ˜Z[ŠHÂˆYˆ
+\Ë—Ü˜Z[Û˜\Úİ
+HÂˆ\Ëš[™^H\Ë—Ü˜Z[Û˜\Úİš[™^Âˆ\Ë\™Ù][™^H\Ë—Ü˜Z[Û˜\Úİ\™Ù][™^ÂˆBˆBˆ[ÙHÂˆÛÛœİÙYYH‘QK“X]][Ë˜Û[\
+\Ë—ÙÜšYÙ[\’[™^X^Y
+NÂˆ\Ëš[™^HÙYYÂˆ\Ë\™Ù][™^HÙYYÂˆBˆ\Ë™˜YÙÚ[™ÈH˜[ÙNÂˆ\Ë™˜YÕ™[ØÚ]HHÂˆ\Ë™˜YĞXØİ[HHÂˆËÈ›Ü˜ÙHHÜİYÚÈ™Yœ™\Ú[[YYX][HÛˆH™^\]HXÚË‚ˆ\Ë—Û\İÜİYÚ[™^HLNÂˆËÈÙYY˜Z[Ù[\ˆœ›ÛHH™\İÜ™Y›Û‹YÜšY[™^
+›ÈÜšYØ\œK[İ™\ŠK‚ˆ\Ë—Ü˜Z[Ù[\’[™^H‘QK“X]][Ë˜Û[\
+X]œ›İ[™
+\Ëš[™^
+KX^Y
+NÂˆBˆ\Ë›^[İ]H[ÙNÂˆYˆ
+Y™[š]^[™Y
+HÂˆÛÛœİX^YHX]›X^
+\ËˆØØ\™Ë›[™İHJNÂˆYˆ
+[ÙHOOH™ÜšYŠHÂˆËÈÜšYX^[Z^™KÛZ[š[Z^™H\È^XÚ]XØ\™İÛ™Y‚ˆËÈ[ˆHİ\œ™[H^[™YØ\™ÛÈÜšYİ™\‹ÜØÜ›ÛÜİYÚÚ[™Ù\ÂˆËÈÈ›İİX[İÛ™\œÚ\œ›ÛHHÛXÚÙYØ\™‚ˆ\Ë—Ş™[š]^[™Y[™^H‘QK“X]][Ë˜Û[\
+™]–™[š]Xİ]™R[™^X^Y
+NÂˆBˆ[ÙHÂˆËÈ˜Z[X^[Z^™KÛZ[š[Z^™H™[XZ[œÈÜİYÚ[İÛ™Y‚ˆ\Ë—Ş™[š]^[™Y[™^H‘QK“X]][Ë˜Û[\
+\Ë™Ù]ÜİYÚ[™^
+
+KX^Y
+NÂˆBˆBˆBˆÙ]ÜšYÜ[ÛœÊÛÛËØ\Ø\KØØ[JHÂˆ\Ë—Ø]]Ü™YÜšYÛÛÈHX]›X^
+KX]™›ÛÜŠÛÛÊJNÂˆ\Ë™ÜšYÛÛÈH\Ë—ÜÜ˜Z]›Ùš[HÈHˆ\Ë—Ø]]Ü™YÜšYÛÛÎÂˆ\Ë™ÜšYØ\HØ\È\Ë™ÜšYØ\HHØ\NÈ\Ë™ÜšYØØ[HHØØ[NÂˆBˆËÈÜ™YÚ[ÛˆÜ˜Z][Û›H\™Ù]Ù[ÛY]Kˆ›È\œÚ\İY]]Ü™YÙ][™ÈÚ[™Ù\Ë‚ˆÙ]Ü˜Z]›Ùš[J›Ùš[K›İ]HHˆŠHÂˆÛÛœİ›Øİ\ÈH\Ë™Ù]›Øİ\ÙY[™^
+
+NÂˆÛÛœİ™^H\Ë—Ü[[YS[ÙHOOHÙXˆˆÈ›Ùš[Hˆ[ÂˆÛÛœİÚ[™ÙYH›ÛÛX[Š\Ë—ÜÜ˜Z]›Ùš[JHOOH›ÛÛX[Š™^
+NÂˆ\Ë—ÜÜ˜Z]›Ùš[HH™^ÂˆÚ[™ÙY	‰ˆ\ËˆØØ\™Ë™›Ü‘XXÚ
+ÈOˆ\ËˆÜ™]\™Ù]›Ú™XİXÚXÛÛœÊÊJNÂˆ\Ë—ÜÜ˜Z]›İ]HH™^È›İ]HˆˆÂˆ\Ë™ÜšYÛÛÈH™^ÈHˆ\Ë—Ø]]Ü™YÜšYÛÛÎÂˆÚ[™ÙY	‰ˆ\Ë›^[İ]OOH™ÜšYˆ	‰ˆ\ËœÙ]ÜšY›Øİ\Ò[™^
+›Øİ\ÊNÂˆ™]\›ˆÚ[™ÙYÂˆBˆÙ]Ü˜Z]›Ùš[J
+HÈ™]\›ˆ\Ë—ÜÜ˜Z]›Ùš[NÈBˆËÈ™]\™Ù]^\İ[™È[\YØ\™˜[œÙ›Ü›\Èœ›ÛHHXİX[ÛÜ›ÜÚ][Û‹‚ˆ™X˜\ÙT™\Ù[][Û”›ÛİJ›ÛİJHÂˆÛÛœİ[HH\Ë›Øš™XİÙœÜÚ][Û‹HH›ÛİNÂˆ\ËˆØØ\™Ë™›Ü‘XXÚ
+Ø\™OˆÈØ\™™Ü›İ\œÜÚ][Û‹H
+ÏH[NÈJNÂˆ\Ë›Øš™XİÙœÜÚ][Û‹HH›ÛİNÂˆBˆËÈÙ[™™YÚ[Û‚ˆÙ]ÜšY”İ\
+ŠHÈ\Ë™ÜšY”İ\HÈBˆÙ]ÜšYÙ™œÙ]JŠHÈ\Ë™ÜšYSÙ™œÙ]HÈBˆÙ]ÜXÚ[™ÊŠHÈ\ËˆÛÜËœÜXÚ[™ÈHÈBˆÙ]ØØ[JŠHÈ\ËˆÛÜËœØØ[HHÈBˆËÈÜ™YÚ[ÛˆX›İ]ÙXˆ™\Ù[][Ûˆ8 %Y™™XİÈÛ›H›Ü›X[›]]ÙXˆØ\™ÜÙ\ÂˆÙ]X›İ]ÙX”™\Ù[][Û‘˜XİÜŠ˜XİÜˆHJHÂˆ\Ë—ØX›İ]ÙX”™\Ù[][Û‘˜XİÜˆH[X™\‹š\Ñš[š]J˜XİÜŠHÈ‘QK“X]][Ë˜Û[\
+˜XİÜ‹ŒL‹JHˆNÂˆBˆÙ]X›İ]ÙX”™\Ù[][Û‘˜XİÜŠ
+HÂˆ™]\›ˆ\Ë—Ü[[YS[ÙHOOHÙXˆˆÈ\Ë—ØX›İ]ÙX”™\Ù[][Û‘˜XİÜˆˆNÂˆBˆËÈÜ™YÚ[ÛˆX›İ]™[š]8 %›È]]Ü™YÙ][™È]]][ÛœÂˆÙ]X›İ]™[š]›Ùš[J›Ùš[K[œÙ]ÈH[šY]ÜÜH[
+HÂˆÛÛœİ™^H\Ë—Ü[[YS[ÙHOOHÙXˆˆÈ›Ùš[Hˆ[Âˆ
+\Ë—ØX›İ]™[š]›Ùš[HOOH™^\Ë—ØX›İ]™[š][œÙ]ÈOOH[œÙ]È\Ë—ØX›İ]™[š]šY]ÜÜËšÙ^HOOHšY]ÜÜËšÙ^JH	‰ˆ
+\Ë—ØX›İ]™[š]ØXÚHH[
+NÂˆ\Ë—ØX›İ]™[š]šY]ÜÜH™^OOH[È[ˆšY]ÜÜÂˆ\Ë—ØX›İ]™[š][œÙ]ÈH[œÙ]ÎÂˆ\Ë—ØX›İ]™[š]›Ùš[HH™^Âˆ™^OOH[	‰ˆ
+\Ë—ØX›İ]™[š]X\ÚÒ[™^HLJNÂˆBˆÙ]X›İ]™[š]]šXÙJ
+HÂˆ™]\›ˆ\Ë—ØX›İ]™[š]›Ùš[OËœÜ]
+‹HŠVÌHÏÈ[ÂˆBˆÙ]X›İ]™[š]™\Ú^™PØ\
+
+HÂˆ™]\›ˆ\Ë—ØX›İ]™[š]ØXÚHÈHÈ\Ë—ØX›İ]™[š]ØXÚK™œ˜Xİ[ÛˆˆKŒÂˆBˆØÛÛ\]PX›İ]™[š]\™Ù]
+K˜\ÙKØ[JHÂˆÛÛœİ[™HH\ËˆØØ\™ÖÚWOËœ[™NÂˆÛÛœİ[Y[œÚ[ÛœÈH[™OË™Ù[ÛY]OËœ\˜[Y]\œÎÂˆÛÛœİ]ˆH\Ë™Ù]Ø\™œ˜[YU]”™Xİ
+
+NÂˆÛÛœİÚYH\Ë—ØX›İ]™[š]šY]ÜÜËÚYÏÈÚ[™İËš[›™\•ÚYÂˆÛÛœİZYÚH\Ë—ØX›İ]™[š]šY]ÜÜËšZYÚÏÈÚ[™İËš[›™\’ZYÚÂˆÛÛœİ“YHŒÍNÂˆÛÛœİˆH˜\ÙKˆ
+È“YÂˆ\Ë›Øš™XİÙ\]UÛÜ›X]š^
+YK˜[ÙJNÂˆØ[K\]SX]š^ÛÜ›
+YJNÂˆÛÛœİX]š^H\Ë—ØX›İ]™[š]X]š^›][\SX]šXÙ\ÊØ[Kœ›Ú™Xİ[Û“X]š^Ø[K›X]š^ÛÜ›[™\œÙJBˆ›][\J\Ë›Øš™XİÙ›X]š^ÛÜ›
+NÂˆÛÛœİÙ^HHİ\Ë—ØX›İ]™[š]›Ùš[K\Ë›^[İ]ÚYZYÚ‹ˆ[Y[œÚ[ÛœËÚY[Y[œÚ[ÛœËšZYÚ]‹L]‹Œ]‹LK]‹ŒWKš›Ú[ŠŸŠNÂˆÛÛœİ™]š[İ\ÈH\Ë—ØX›İ]™[š]ØXÚNÂˆÛÛœİØXÚYH™]š[İ\ÏËšÙ^HOOHÙ^H	‰ˆ™]š[İ\Ë›X]š^™\]X[ÊX]š^
+BˆÈ™]š[İ\Èˆ\ËˆÜÛÛ™PX›İ]™[š]›Ú™Xİ[ÛŠX]š^Ù^K[Y[œÚ[ÛœË]‹‹ÚYZYÚ
+NÂˆ\Ë—ØX›İ]™[š]ØXÚHHØXÚYÂˆ\Ë—ØX›İ]™[š]X\ÚÒ[™^HNÂˆÛÛœİ]zóo=¶‰Ëkºwµç[VJHÈX]›X^
+ŒK[X™\Šİ]OË™\ØÕ^ØØ[VJJHˆËœ™]™\œÙQ\ØÔØØ[VNÂˆËœ™]™\œÙU\T›ÙÓİ™\œšYHH\[Ùˆİ]OË\T›ÙÓİ™\œšYHOOH›[X™\ˆ‚ˆÈÛ[\Jİ]K\T›ÙÓİ™\œšYJBˆˆ[ÂˆBˆÛX\”™]™\œÙQØÚÑ[]˜]Ü”İ]J[™^
+HÂˆ\ËœÙ]™]™\œÙQØÚÑ[]˜]Ü”İ]J[™^ÂˆØÚÓÙ™œÙ]Nˆˆ\ØÔØØ[VNˆKˆ\ØÕ^ØØ[VNˆKˆ\T›ÙÓİ™\œšYNˆ[ˆJNÂˆBˆÙ]Xİ]™QØÚÒXÛÛÛİ[
+
+HÂˆÛÛœİÈH\Ë™Ù]›Øİ\ÙYØ\™
+
+NÂˆÛÛœİØÚÈHÏËš˜[[ÜÑØÚÎÂˆHÂˆ™]\›ˆØÚÏË™Ù]XÛÛÛİ[ËŠ
+HÏÈÂˆBˆØ]ÚÂˆ™]\›ˆÂˆBˆBˆÙ]Xİ]™QØÚÒXÛÛ“X™[
+[™^
+HÂˆÛÛœİÈH\Ë™Ù]›Øİ\ÙYØ\™
+
+NÂˆÛÛœİØÚÈHÏËš˜[[ÜÑØÚÎÂˆHÂˆ™]\›ˆØÚÏË™Ù]XÛÛ“X™[]ËŠ[™^
+HÏÈ[ÂˆBˆØ]ÚÂˆ™]\›ˆ[ÂˆBˆBˆÙ]Xİ]™QØÚĞYÙ[İ™\’[™^
+[™^
+HÂˆÛÛœİÈH\Ë™Ù]›Øİ\ÙYØ\™
+
+NÂˆÛÛœİØÚÈHÏËš˜[[ÜÑØÚÎÂˆHÂˆØÚÏËœÙ]YÙ[İ™\’[™^ËŠ[™^
+NÂˆBˆØ]ÚÈBˆBˆÛX\Xİ]™QØÚĞYÙ[İ™\Š
+HÂˆÛÛœİÈH\Ë™Ù]›Øİ\ÙYØ\™
+
+NÂˆÛÛœİØÚÈHÏËš˜[[ÜÑØÚÎÂˆHÂˆØÚÏË˜ÛX\YÙ[İ™\ËŠ
+NÂˆBˆØ]ÚÈBˆBˆÙ]Xİ]™QØÚÑ›Û\’XÛÛ’[™^
+
+HÂˆÛÛœİÈH\Ë™Ù]›Øİ\ÙYØ\™
+
+NÂˆÛÛœİØÚÈHÏËš˜[[ÜÑØÚÎÂˆHÂˆÛÛœİˆHØÚÏË™Ù]›Û\’XÛÛ’[™^ËŠ
+NÂˆ™]\›ˆ
+\[ÙˆˆOOH›[X™\ˆˆ	‰ˆ[X™\‹š\Ñš[š]JŠJHÈˆˆ[ÂˆBˆØ]ÚÂˆ™]\›ˆ[ÂˆBˆBˆÙ]Xİ]™QØÚÒXÛÛ–]
+[™^
+HÂˆÛÛœİÈH\Ë™Ù]›Øİ\ÙYØ\™
+
+NÂˆÛÛœİØÚÈHÏËš˜[[ÜÑØÚÎÂˆHÂˆÛÛœİˆHØÚÏË™Ù]XÛÛ–]ËŠ[™^
+NÂˆ™]\›ˆ
+\[ÙˆˆOOH›[X™\ˆˆ	‰ˆ[X™\‹š\Ñš[š]JŠJHÈˆˆ[ÂˆBˆØ]ÚÂˆ™]\›ˆ[ÂˆBˆBˆÙ]Xİ]™TÜYXÚ^
+
+HÂˆÛÛœİHH\Ë™Ù]›Øİ\ÙY[™^
+
+NÂˆÛÛœİ]H\ËˆÚ][\ÖÚWNÂˆYˆ
+Z]
+Bˆ™]\›ˆ[ÂˆÛÛœİ]HHİš[™Ê]›X™[ÏÈˆŠKš[J
+NÂˆÛÛœİ›ÙHHİš[™Ê]™\ØÈÏÈˆŠKš[J
+NÂˆÛÛœİ˜\ÙHHİ]K›ÙWK™š[\Š›ÛÛX[ŠKš›Ú[Š‹ˆŠNÂˆÛÛœİÈH\ËˆØØ\™ÖÚWNÂˆÛÛœİØÜ™Y[ˆHÏË™ØÑ›Û\ËœØÜ™Y[ÂˆÛÛœİ\Ñ›Û\“Ü[ˆHHXÏË™ØÑ›Û\Ëš\ÓÜ[ÂˆYˆ
+ØÜ™Y[ˆ	‰ˆ\Ñ›Û\“Ü[ŠHÂˆÛÛœİ›Û\•]HH\[ÙˆØÜ™Y[‹™Ù]Xİ]™U]HOOH™[˜İ[ÛˆˆÈİš[™ÊØÜ™Y[‹™Ù]Xİ]™U]J
+HÏÈˆŠKš[J
+HˆˆÂˆÛÛœİ›Û\›ÙHH\[ÙˆØÜ™Y[‹™Ù]Xİ]™P›ÙHOOH™[˜İ[Ûˆ‚ˆÈİš[™ÊØÜ™Y[‹™Ù]Xİ]™P›ÙJ
+HÏÈˆŠKš[J
+Bˆˆ\[ÙˆØÜ™Y[‹™Ù]›Øİ\ÙYÜYXÚ^OOH™[˜İ[Ûˆ‚ˆÈİš[™ÊØÜ™Y[‹™Ù]›Øİ\ÙYÜYXÚ^
+
+HÏÈˆŠKš[J
+BˆˆˆÂˆÛÛœİ›Û\ˆHÙ›Û\•]K›Û\›ÙWK™š[\Š›ÛÛX[ŠKš›Ú[Š‹ˆŠNÂˆÛÛœİÛÛXš[™YHØ˜\ÙK›Û\—K™š[\Š›ÛÛX[ŠKš›Ú[Š‹ˆŠNÂˆ™]\›ˆÛÛXš[™Y[ÂˆBˆ™]\›ˆ˜\ÙH[ÂˆBˆËÈKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKBˆËÈXØÙ\ÜÚXš[]H[\œÂˆËÈKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKBˆLL^R\Òİ™\”\[[™PXİ]™J
+HÂˆYˆ
+Ú[™İË—×ĞUU×ĞQÑS•ĞPÕU‘W×ÊBˆ™]\›ˆ˜[ÙNÂˆ™]\›ˆH]Ú[™İË—×ĞLLVWÑSP“Q×ÎÂˆBˆLL^QÙ]Ø[˜\Ô™Xİ
+
+HÂˆËÈSTÔ•S•ˆ\ÈUTÕ™HHXİX[™YKšœÈ™[™\™\ˆØ[˜\È™Xİ‚ˆËÈÈ“Õ˜[˜XÚÈÈ	ÈØ\	È
+\İX[HHUŠH™XØ]\ÙH]œ™XZÜÈ‘ËOœØÜ™Y[ˆ›Ú™Xİ[Û‹‚ˆÛÛœİÈHÚ[™İÎÂˆÛÛœİ™Y™\œ™YHË—×ÒSSÔ×ĞĞS•T××ÎÂˆYˆ
+™Y™\œ™Y	‰ˆ™Y™\œ™Y[œİ[˜Ù[ÙˆSØ[˜\Ñ[[Y[
+HÂˆÛÛœİˆH™Y™\œ™Y™Ù]›İ[™[™ĞÛY[™Xİ
+
+NÂˆYˆ
+ˆ	‰ˆ‹ÚYˆ	‰ˆ‹šZYÚˆ
+Bˆ™]\›ˆÂˆBˆÛÛœİÈHØİ[Y[œ]Y\TÙ[XİÜŠ˜Ø[˜\ÈŠNÂˆYˆ
+È[œİ[˜Ù[ÙˆSØ[˜\Ñ[[Y[
+HÂˆÛÛœİˆHË™Ù]›İ[™[™ĞÛY[™Xİ
+
+NÂˆYˆ
+ˆ	‰ˆ‹ÚYˆ	‰ˆ‹šZYÚˆ
+Bˆ™]\›ˆÂˆBˆ™]\›ˆ™]ÈÓT™Xİ
+Ú[™İËš[›™\•ÚYÚ[™İËš[›™\’ZYÚ
+NÂˆBˆLL^T›Ú™XİÔYÙJØ[Y\˜KÛÜ›Ø[˜\Ô™Xİ
+HÂˆ\Ë—ØLL^U\™Ë˜ÛÜJÛÜ›
+Kœ›Ú™Xİ
+Ø[Y\˜JNÂˆ™]\›ˆÂˆˆØ[˜\Ô™Xİ›Y
+È
+\Ë—ØLL^U\™Ë
+ˆH
+ÈJH
+ˆØ[˜\Ô™XİÚYˆNˆØ[˜\Ô™XİÜ
+È
+]\Ë—ØLL^U\™ËH
+ˆH
+ÈJH
+ˆØ[˜\Ô™XİšZYÚˆNÂˆBˆLL^QÙ]^YX\İ\™Pİ
+
+HÂˆYˆ
+\[ÙˆØİ[Y[OOH[™Yš[™YŠBˆ™]\›ˆ[ÂˆYˆ
+]\Ë—ØLL^U^YX\İ\™PØ[˜\ÊHÂˆHÂˆ\Ë—ØLL^U^YX\İ\™PØ[˜\ÈHØİ[Y[˜Ü™X]Q[[Y[
+˜Ø[˜\ÈŠNÂˆBˆØ]ÚÂˆ\Ë—ØLL^U^YX\İ\™PØ[˜\ÈH[ÂˆBˆBˆYˆ
+\Ë—ØLL^U^YX\İ\™PØ[˜\È	‰ˆ]\Ë—ØLL^U^YX\İ\™Pİ
+HÂˆHÂˆ\Ë—ØLL^U^YX\İ\™PİH\Ë—ØLL^U^YX\İ\™PØ[˜\Ë™Ù]ÛÛ^
+Œ™ŠNÂˆBˆØ]ÚÂˆ\Ë—ØLL^U^YX\İ\™PİH[ÂˆBˆBˆ™]\›ˆ\Ë—ØLL^U^YX\İ\™PİÂˆBˆËÈÛÛ\]\ÈHYÚU‹\™Xİ\›İ[™H
+™˜]Ûˆ^
+ˆ[œÚYH˜]Õ^^\™Qš]
+
+IÜÈØ[˜\Ë‚ˆËÈ\È\È\ÙYÈXZÙHH]HYÚYÚX]ÚH™X[^›İ[™È
+›İHYY^\™H[™JK‚ˆLL^QÙ]Ù[\™Y^]”™Xİ
+^\ÔİX‹˜\ÙTX^ÚY
+HÂˆÛÛœİHİš[™Ê^ÏÈˆŠNÂˆÛÛœİÙ^HH	Ú\ÔİXˆÈœİXˆˆˆ]HŸ_	Ø˜\ÙT_	ÓX]œ›İ[™
+X^ÚY
+__	İXÂˆÛÛœİØXÚYH\Ë—ØLL^U]U]ØXÚK™Ù]
+Ù^JNÂˆYˆ
+ØXÚY
+Bˆ™]\›ˆØXÚYÂˆÛÛœİİH\Ë˜LL^QÙ]^YX\İ\™Pİ
+
+NÂˆYˆ
+Xİ
+HÂˆÛÛœİ[HÈLˆŒˆLNˆKŒNˆHNÂˆ\Ë—ØLL^U]U]ØXÚKœÙ]
+Ù^K[
+NÂˆ™]\›ˆ[ÂˆBˆËÈÙY\\È[ˆŞ[˜ÈÚ]˜]Õ^^\™Qš]
+
+BˆÛÛœİQHMÂˆÛÛœİÈHX]›X^
+LX]™›ÛÜŠX^ÚY
+ÈQ
+ˆŠJNÂˆÛÛœİH\ÔİXˆÈÌˆŒÂˆÛÛœİÙZYÚH\ÔİXˆÈŒˆÂˆ]H˜\ÙTÂˆÛÛœİÙ]›ÛH
+
+HOˆÈİ™›ÛH	İÙZYÚH	Ü\ZK\Ø[œË\Ù\šY‹Ş\İ[K]ZKÙYÛÙHRK›Ø›İË[™]XØK\šX[ÈNÂˆÙ]›Û
+
+NÂˆËÈš]ÚYˆÚ[H
+İ›YX\İ\™U^
+
+KÚYˆX^ÚY	‰ˆˆŠHÂˆOHÂˆÙ]›Û
+
+NÂˆBˆËÈ[\Ú\ÈÛ[\ˆ]˜]ÈHÂˆÚ[H
+İ›YX\İ\™U^
+˜]ÊKÚYˆX^ÚY	‰ˆ˜]Ë›[™İˆ
+HÂˆ˜]ÈH˜]ËœÛXÙJ˜]Ë›[™İHŠH
+È¸ )ˆÂˆBˆÛÛœİÈHX]›X^
+Kİ›YX\İ\™U^
+˜]ÊKÚY
+NÂˆËÈ\›Ş^ZYÚˆÙH[[[Û˜[HÙY\]YÚÈHÓHYÚYÚYÈ]ÈİÛˆY[™Ë‚ˆÛÛœİ^HX]›X^
+K
+ˆKŒL
+NÂˆËÈÛX[[‹]^Y
+[ˆØ[˜\È
+HÈ]›ÚYÛ\[™ÈÛˆ™\H[ˆÛ\Ë‚ˆÛÛœİYHÂˆÛÛœİÌˆHÈ
+ÈY
+ˆÂˆÛÛœİˆH^
+ÈY
+ˆÂˆ]LH
+È
+ˆHHÌˆ
+ˆJHÈÎÂˆ]LHH
+È
+ˆH
+ÈÌˆ
+ˆJHÈÎÂˆ]ŒH
+
+ˆHHˆ
+ˆJHÈÂˆ]ŒHH
+
+ˆH
+Èˆ
+ˆJHÈÂˆËÈÛ[\ˆLHX]›X^
+X]›Z[ŠKL
+JNÂˆLHHX]›X^
+X]›Z[ŠKLJJNÂˆŒHX]›X^
+X]›Z[ŠKŒ
+JNÂˆŒHHX]›X^
+X]›Z[ŠKŒJJNÂˆËÈ[œİ\™HÜ™\š[™ÂˆÛÛœİİ]HÈLˆX]›Z[ŠLLJKŒˆX]›Z[ŠŒŒJKLNˆX]›X^
+LLJKŒNˆX]›X^
+ŒŒJHNÂˆ\Ë—ØLL^U]U]ØXÚKœÙ]
+Ù^Kİ]
+NÂˆ™]\›ˆİ]ÂˆBˆLL^QÙ]]U^]”™Xİ
+]JHÂˆÛÛœİX^X™[ÈH\ËˆÛÜË˜Ø\™ÚY
+ˆˆ
+ˆLLÂˆ™]\›ˆ\Ë˜LL^QÙ]Ù[\™Y^]”™Xİ
+]K˜[ÙKLX^X™[ÊNÂˆBˆLL^Q\Ü]ÚX[X[İ™\ŠXİ[Û‹]Z[
+HÂˆHÂˆÚ[™İË™\Ü]Ú]™[
+™]Èİ\İÛQ]™[
+˜LL^N›X[X[Zİ™\ˆ‹È]Z[ˆÈXİ[Û‹‹‹™]Z[HJJNÂˆBˆØ]ÚÈBˆBˆÙ\Ü]ÚLL^PØ\™Ù\ÜÚ[ÛŠ]Z[
+HÂˆHÂˆÚ[™İË™\Ü]Ú]™[
+™]Èİ\İÛQ]™[
+š˜[[ÜÎ˜LL^KXØ\™\Ù\ÜÚ[Ûˆ‹È]Z[JJNÂˆBˆØ]ÚÈBˆBˆÙ\Ü]ÚLL^PØ\™Ù\ÜÚ[ÛØ[˜Ù[
+
+HÂˆYˆ
+\Ë—ØLL^Rİ™\™YØ\™[™^
+Bˆ™]\›ÂˆHÂˆÚ[™İË™\Ü]Ú]™[
+™]Èİ\İÛQ]™[
+š˜[[ÜÎ˜LL^KXØ\™\Ù\ÜÚ[Û‹XØ[˜Ù[‹È]Z[ˆÈÚÙ[ˆ\Ë—ØLL^PØ\™Ù\ÜÚ[Û•ÚÙ[ˆHJJNÂˆBˆØ]ÚÈBˆBˆLL^TÛİÊ
+HÂˆ™]\›ˆØ\™˜Z[—ĞLLVWÔÓÕÎÂˆBˆLL^SX]™TÛİ
+Ûİ
+HÂˆÛÛœİ\İYH\Ë—ØLL^S\İYTÛİÜÛİHÏÈ[ÂˆYˆ
+[\İY
+Bˆ™]\›ÂˆÛÛœİİH\Ë—ØLL^S\İÛÛ^TÛİÜÛİHZHÂˆ\Ë˜LL^Q\Ü]ÚX[X[İ™\Š›X]™H‹ÈYˆ\İYÛÛ^ˆİÛİJNÂˆ\Ë—ØLL^S\İYTÛİÜÛİHH[Âˆ[]H\Ë—ØLL^S\İÛÛ^TÛİÜÛİNÂˆBˆLL^SX]™P[
+
+HÂˆ\Ë—ØLL^UØ\Õ]R]H˜[ÙNÂˆ›Üˆ
+ÛÛœİÈÙˆ\Ë˜LL^TÛİÊ
+JBˆ\Ë˜LL^SX]™TÛİ
+ÊNÂˆBˆLL^Qš[˜[^™TÛİÊXİ]™JHÂˆ›Üˆ
+ÛÛœİÈÙˆ\Ë˜LL^TÛİÊ
+JHÂˆYˆ
+XXİ]™Kš\ÊÊJBˆ\Ë˜LL^SX]™TÛİ
+ÊNÂˆBˆBˆËÈ˜XÚİØ\™ÈÛÛ\]Xš[]H›ÜˆÛ\ˆØ[\œÂˆLL^SX]™RY“™YYY
+
+HÂˆ\Ë˜LL^SX]™P[
+
+NÂˆBˆLL^Qš[™›Û\”ØÜ™Y[”™Y‘œ›ÛSØš™Xİ
+ØšŠHÂˆ]İ\ˆHØšÂˆÚ[H
+İ\ŠHÂˆÛÛœİYHİ\‹\Ù\‘]NÂˆÛÛœİ™YˆHYË—×Ú˜[[ÜÑ›Û\”ØÜ™Y[”™YˆÏÈYË—×Ù›Û\”ØÜ™Y[”™YˆÏÈ[ÂˆYˆ
+™YŠBˆ™]\›ˆ™YÂˆYˆ
+İ\ˆOOH\Ë›Øš™XİÙ
+Bˆœ™XZÎÂˆİ\ˆHİ\‹œ\™[ÂˆBˆ™]\›ˆ[ÂˆBˆËÈ0àğ¨°âñdğè¸ «0©ˆP“PÈLLVHÕ‘TˆS•–HÒS•
+Ø[YHXZ[ˆÛÜ
+BˆËÈ0àğ¨°âñdğè¸ «0©ˆP“PÈLLVHÕ‘TˆS•–HÒS•
+Ø[YHXZ[ˆÛÜ
+Bˆ\]PLL^Rİ™\Š˜^XØ\İ\ŠHÂˆYˆ
+]\Ë˜LL^R\Òİ™\”\[[™PXİ]™J
+JHÂˆ\Ë—Ù\Ü]ÚLL^PØ\™Ù\ÜÚ[ÛØ[˜Ù[
+
+NÂˆ\Ë˜LL^SX]™P[
+
+NÂˆ\Ë—ØLL^Rİ™\™YØ\™[™^HLNÂˆ™]\›ÂˆBˆÛÛœİ]ÈH˜^XØ\İ\‹š[\œÙXİØš™XİÊ\Ë›Øš™XİÙ˜Ú[™[‹YJNÂˆYˆ
+]Ë›[™İOOH
+HÂˆ\Ë—Ù\Ü]ÚLL^PØ\™Ù\ÜÚ[ÛØ[˜Ù[
+
+NÂˆ\Ë˜LL^SX]™P[
+
+NÂˆ\Ë—ØLL^Rİ™\™YØ\™[™^HLNÂˆ™]\›ÂˆBˆÛÛœİÛÜÙ\İH]ÖÌNÂˆÛÛœİØšˆHÛÜÙ\İ›Øš™XİÂˆËÈY[YHØ\™İÛ™\ˆ
+˜]™\œÙH\Èš[™ÚXÚØ\™Ü›İ\ÙH\™H[ŠBˆ]Ø\™[™^HLNÂˆ]İ\œˆHØšÂˆÚ[H
+İ\œŠHÂˆÛÛœİYHİ\œ‹\Ù\‘]NÂˆYˆ
+\[ÙˆYË—ØØ\™[™^OOH›[X™\ˆŠHÂˆØ\™[™^HY—ØØ\™[™^Âˆœ™XZÎÂˆBˆYˆ
+\[ÙˆYË˜Ø\™[™^OOH›[X™\ˆŠHÂˆØ\™[™^HY˜Ø\™[™^Âˆœ™XZÎÂˆHËÈ\ØĞ™È\Ù\È\ÂˆYˆ
+İ\œ‹œ\™[OOH\Ë›Øš™XİÙ
+HÂˆÛÛœİ˜[YHHİ\œ‹›˜[YHˆÂˆYˆ
+˜[YKœİ\ÕÚ]
+Ø\™ÈŠJHÂˆÛÛœİˆH\œÙR[
+˜[YKœÜ]
+—ÈŠVÌWJNÂˆYˆ
+[X™\‹š\Ñš[š]JŠJBˆØ\™[™^HÂˆBˆœ™XZÎÂˆBˆİ\œˆHİ\œ‹œ\™[ÂˆBˆYˆ
+Ø\™[™^OOHLJHÂˆËÈ˜[˜XÚÎˆ›Û\ˆØÜ™Y[ˆY\Ú\ÈX^H›İØ\œHØØ\™[™^ˆYˆÙHØ[ˆš[™HØÜ™Y[”™Y‹ˆËÈX\]˜XÚÈÈHİÛš[™ÈØ\™ÛÈÙHÛ‰İ™\Ù]İ™\ˆÙ\ÜÚ[ÛœË‚ˆÛÛœİ™YˆH\Ë˜LL^Qš[™›Û\”ØÜ™Y[”™Y‘œ›ÛSØš™Xİ
+ØšŠNÂˆYˆ
+™YŠHÂˆ›Üˆ
+]HHÈH\ËˆØØ\™Ë›[™İÈJÊÊHÂˆÛÛœİØÈH\Ë™Ù]›Û\”ØÜ™Y[]
+JH\ËˆØØ\™ÖÚWOË™ØÑ›Û\ËœØÜ™Y[ˆ[ÂˆYˆ
+ØÈOOH™YŠHÂˆØ\™[™^HNÂˆœ™XZÎÂˆBˆBˆBˆYˆ
+Ø\™[™^OOHLJHÂˆ\Ë—Ù\Ü]ÚLL^PØ\™Ù\ÜÚ[ÛØ[˜Ù[
+
+NÂˆ\Ë˜LL^SX]™P[
+
+NÂˆ\Ë—ØLL^Rİ™\™YØ\™[™^HLNÂˆ™]\›ÂˆBˆBˆÛÛœİÈH\ËˆØØ\™ÖØØ\™[™^NÂˆÛÛœİ][HH\ËˆÚ][\ÖØØ\™[™^NÂˆÛÛœİØ[HH˜^XØ\İ\‹˜Ø[Y\˜NÂˆÛÛœİØ[˜\Ô™XİH\Ë˜LL^QÙ]Ø[˜\Ô™Xİ
+
+NÂˆËÈ™]Èİ™\ˆÙ\ÜÚ[Ûˆ™YÚ[œÈÚ[ˆÙH[\ˆHØ\™
+[]Ú\™HÛˆHØ\™œ˜[YJBˆÛÛœİ\Ó™]ĞØ\™Ù\ÜÚ[ÛˆH
+\Ë—ØLL^Rİ™\™YØ\™[™^OOHØ\™[™^
+NÂˆYˆ
+\Ó™]ĞØ\™Ù\ÜÚ[ÛŠHÂˆ\Ë—Ù\Ü]ÚLL^PØ\™Ù\ÜÚ[ÛØ[˜Ù[
+
+NÂˆ\Ë˜LL^SX]™P[
+
+NÂˆ\Ë—ØLL^Rİ™\™YØ\™[™^HØ\™[™^Âˆ\Ë—ØLL^PØ\™Ù\ÜÚ[Û•ÚÙ[ŠÊÎÂˆËÈZ[™XİÈ›ÜˆHÙ\ÜÚ[Ûˆ^[ØY
+]H
+È›ÙJH]™[ˆYˆ\Ù\ˆ\Èİ™\š[™ÈÛ›HHœ˜[YK‚ˆ]]T™XİHÈˆNˆÎˆKˆHNÂˆ]›ÙT™XİHÈˆNˆÎˆKˆHNÂˆÛÛœİX™[ØšˆHÏË›X™[ÂˆYˆ
+X™[Øšˆ	‰ˆ][JHÂˆÛÛœİ]”™XİH\Ë˜LL^QÙ]]U^]”™Xİ
+İš[™Ê][K›X™[ˆŠJNÂˆ]T™XİH\Ë—ØØ[ÔØÜ™Y[”™Xİœ›ÛSØš™XİU”™Xİ
+X™[Øš‹Ø[KØ[˜\Ô™Xİ]”™Xİ
+NÂˆBˆ[ÙHÂˆÛÛœİHÏËœ[™HØšÂˆ]T™XİH\Ë—ØØ[ÔØÜ™Y[”™Xİœ›ÛSØš™Xİ
+Ø[KØ[˜\Ô™Xİ
+NÂˆBˆYˆ
+ÏË™\ØĞ™ÊHÂˆ›ÙT™XİH\Ë—ØØ[ÔØÜ™Y[”™Xİœ›ÛSØš™Xİ
+Ë™\ØĞ™ËØ[KØ[˜\Ô™Xİ
+NÂˆBˆ[ÙHÂˆ›ÙT™XİH]T™XİÂˆBˆÛÛœİ[™HHÏËœ[™NÂˆ]œ˜[YT™XİH[ÂˆYˆ
+[™JHÂˆÛÛœİZ[”ÚYHHX]›X^
+YKLËX]›Z[Š\ËˆÛÜË˜Ø\™ÚY\ËˆÛÜË˜Ø\™ZYÚ
+JNÂˆÛÛœİÛÜ›™\”™[H‘QK“X]][Ë˜Û[\
+
+\ËˆÛÜË˜ÛÜ›™\”˜Y]\ÈÈZ[”ÚYJKŒJNÂˆÛÛœİ]”™XİHÈLˆÛÜ›™\”™[ŒˆÛÜ›™\”™[LNˆHHÛÜ›™\”™[ŒNˆHHÛÜ›™\”™[NÂˆœ˜[YT™XİH\Ë—ØØ[ÔØÜ™Y[”™Xİœ›ÛSØš™XİU”™Xİ
+[™KØ[KØ[˜\Ô™Xİ]”™Xİ
+NÂˆBˆ\Ë—Ù\Ü]ÚLL^PØ\™Ù\ÜÚ[ÛŠÂˆØ\™[™^ˆÚÙ[ˆ\Ë—ØLL^PØ\™Ù\ÜÚ[Û•ÚÙ[‹ˆ]U^ˆİš[™Ê][OË›X™[ÏÈˆŠKˆ›ÙU^ˆİš[™Ê][OË™\ØÈÏÈˆŠKˆ]T™Xİˆ›ÙT™Xİˆœ˜[YT™Xİˆœ˜[YT™Xİ[™Yš[™YˆJNÂˆBˆÛÛœİXİ]™HH™]ÈÙ]
+
+NÂˆËÈ[\ˆ\ÈH˜^HXİX[Hİ™\ˆH]HY\ÚÂˆ]\Õ]R]H˜[ÙNÂˆYˆ
+È	‰ˆË›X™[
+HÂˆ]HØšÂˆÛÛœİX™[ØšˆHË›X™[ÂˆÚ[H
+
+HÂˆYˆ
+OOHX™[ØšŠHÂˆ\Õ]R]HYNÂˆœ™XZÎÂˆBˆYˆ
+OOH\Ë›Øš™XİÙ
+Bˆœ™XZÎÂˆHœ\™[ÂˆBˆBˆËÈ[\ˆ\ÈH˜^HXİX[Hİ™\ˆHŞX[ˆ\ØÜš\[Ûˆ›ŞY\ÚÂˆ]\Ñ\ØÒ]H˜[ÙNÂˆYˆ
+È	‰ˆË™\ØĞ™ÊHÂˆ]HØšÂˆÛÛœİ\ØÓØšˆHË™\ØĞ™ÎÂˆÚ[H
+
+HÂˆYˆ
+OOH\ØÓØšŠHÂˆ\Ñ\ØÒ]HYNÂˆœ™XZÎÂˆBˆYˆ
+OOH\Ë›Øš™XİÙ
+Bˆœ™XZÎÂˆHœ\™[ÂˆBˆBˆËÈJH[Ø^\ÈÚİÈØ\™œ˜[YH
+Ú[[ÛÛ˜İ\œ™[ÛÛ^
+BˆËÈ0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«ˆYˆ
+È	‰ˆËœ[™JHÂˆÛÛœİ[™HHËœ[™NÂˆÛÛœİÈ]”™XİÛÜ›™\”™[HH\Ë—ØLL^PØ\™œ˜[YU][™ÛÜ›™\”™[
+
+NÂˆËÈÛÛ\]HHYÚ™Xİ]X]Ú\ÈH™[™\™YØ\™›Ü™\ˆİ›ÚÙH
+YÛ›Ü™\ÈÛİËİ^\™HY[™ÊK‚ˆÛÛœİ›ŞH\Ë—ØØ[ÔØÜ™Y[”™Xİœ›ÛSØš™XİU”™Xİ
+[™KØ[KØ[˜\Ô™Xİ]”™Xİ
+NÂˆËÈ›İšYHHØÜ™Y[‹\ÜXÙHÛÜ›™\ˆ˜Y]\ÈÛÈHÓHYÚYÚX]Ú\ÈHÚY\‹\›İ[™Yœ˜[YK‚ˆÛÛœİÛÜ›™\”˜Y]\ÔHX]›X^
+ÛÜ›™\”™[
+ˆX]›Z[Š›ŞË›ŞšÈX]›X^
+K[™KœØØ[KJJJNÂˆ\Ë—Ùš\™PLL^Q]™[
+Ø\™Ùœ˜[YWÉØØ\™[™^Xˆ‹›Şœ˜Z[‹˜Ø\™‹œ™Xİ‹ÈÛÜ›™\”˜Y]\ÔJNÂˆXİ]™K˜Y
+˜Ø\™ŠNÂˆBˆÛÛœİØÑ›Û\ˆHÏË™ØÑ›Û\ˆÏÈ[ÂˆÛÛœİ\Ñ›Û\“Ü[ˆHHYØÑ›Û\ˆ	‰ˆ
+HYØÑ›Û\‹š\ÓÜ[ˆHYØÑ›Û\‹š\ĞÛÜÚ[™È
+\[ÙˆË™›Û\“Ü[‘˜XİÜˆOOH›[X™\ˆˆ	‰ˆË™›Û\“Ü[‘˜XİÜˆˆŒŠJNÂˆËÈ˜XÚÈ\‹XØ\™›Û\ˆÜ[ˆ˜[œÚ][ÛœÈ
+\ÙYÈ]]Ë\™XY›Û\ˆÛÛ[Û˜ÙJK‚ˆÛÛœİØ\Ñ›Û\“Ü[ˆHH]\Ë—ØLL^Q›Û\•Ø\ÓÜ[–ØØ\™[™^NÂˆÛÛœİ™XØ[YQ›Û\“Ü[ˆH\Ñ›Û\“Ü[ˆ	‰ˆ]Ø\Ñ›Û\“Ü[Âˆ\Ë—ØLL^Q›Û\•Ø\ÓÜ[–ØØ\™[™^HHHZ\Ñ›Û\“Ü[ÂˆËÈ0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«ˆËÈŠH™XÚ\ÙH›Û\ˆØÜ™Y[ˆ]È
+XÛÛœËÜ›İÜÈ[œÚYHH›Û\ŠBˆËÈ0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«ˆ]™XÚ\ÙQ›Û\’][Qš\™YH˜[ÙNÂˆÛÛœİØÜ™Y[”™YˆH\Ë˜LL^Qš[™›Û\”ØÜ™Y[”™Y‘œ›ÛSØš™Xİ
+ØšŠNÂˆYˆ
+ØÜ™Y[”™Yˆ	‰ˆ\[ÙˆØÜ™Y[”™Y‹™Ù]LL^R]œ›ÛUUˆOOH™[˜İ[Ûˆˆ	‰ˆÛÜÙ\İ]ŠHÂˆÛÛœİLL^R]HØÜ™Y[”™Y‹™Ù]LL^R]œ›ÛUUŠÛÜÙ\İ]ŠNÂˆYˆ
+LL^R]	‰ˆLL^R]]”™Xİ
+HÂˆËÈYˆ\È\ÈH›Û\ˆÛÛ[™YÚ[Û‹ÜXZÈH›Û\‹Ø›ÙH\[™È^
+“ÕH›Ú™Xİ]JK‚ˆÛÛœİ]YHİš[™ÊLL^R]šYÏÈˆŠNÂˆYˆ
+]YOOH™›Û\˜ÛÛ[ŠHÂˆÛÛœİØÜ™Y[[HHØÜ™Y[”™YÂˆÛÛœİ›ÙHH\Ë—ØLL^QÙ]›Û\ÛÛ[^
+ØÜ™Y[[JNÂˆYˆ
+›ÙJBˆLL^R]›X™[H›ÙNÂˆBˆÛÛœİš\™YH\Ë—Ù\Ü]Ú›Û\”ØÜ™Y[’]
+ØÜ™Y[”™Y‹LL^R]Ø[KØ[˜\Ô™Xİ
+NÂˆYˆ
+š\™Y
+HÂˆXİ]™K˜Y
+™›Û\’][HŠNÂˆ™XÚ\ÙQ›Û\’][Qš\™YHYNÂˆBˆBˆBˆËÈ0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«ˆËÈÊH]]È›Û\ˆÚ[™İÈYÚYÚ
+Ú[[
+H
+È]]È›Û\ˆ›Øİ\ÈÜYXÚˆËÈ0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«ˆYˆ
+\Ñ›Û\“Ü[ŠHÂˆÛÛœİØÜ™Y[ˆH\Ë™Ù]›Û\”ØÜ™Y[]
+Ø\™[™^
+HÏË™ØÑ›Û\ËœØÜ™Y[ˆ[ÂˆËÈØJH[Ø^\ÈYÚYÚH›Û\ˆÚ›ÛYKİÚ[™İÈÚ[HÜ[ˆ
+Ú[[
+K‚ˆYˆ
+ØÜ™Y[ˆ	‰ˆ\[ÙˆØÜ™Y[‹™Ù]LL^UÚ[™İÕU”™XİOOH™[˜İ[ÛˆŠHÂˆÛÛœİÚ›ÛYHHØÜ™Y[‹™Ù]LL^UÚ[™İÕU”™Xİ
+
+NÂˆÛÛœİ]HÈYˆ›Û\˜Ú›ÛYN˜]]Î‰ØØ\™[™^XX™[ˆˆ‹Ú\Nˆœ™Xİ‹]”™XİˆÚ›ÛYKÛÛ^ˆ™›Û\ˆˆNÂˆÛÛœİš\™YH\Ë—Ù\Ü]Ú›Û\”ØÜ™Y[’]
+ØÜ™Y[‹]Ø[KØ[˜\Ô™Xİ™›Û\•Ú[™İÈ‹ˆŠNÂˆYˆ
+š\™Y
+BˆXİ]™K˜Y
+™›Û\•Ú[™İÈŠNÂˆBˆ[ÙHÂˆËÈ˜[˜XÚÎˆ\›Ş[X]HÚ]H›Û\ˆY\Ú›İ[™Ë‚ˆÛÛœİ›Û\“Y\ÚHË™ØÑ›Û\ˆËœ[™NÂˆYˆ
+›Û\“Y\Ú
+HÂˆÛÛœİ›ŞH\Ë—ØØ[ÔØÜ™Y[”™Xİœ›ÛSØš™Xİ
+›Û\“Y\ÚØ[KØ[˜\Ô™Xİ
+NÂˆ\Ë—Ùš\™PLL^Q]™[
+›Û\—Ø]]×ÉØØ\™[™^Xˆ‹›Ş™›Û\ˆ‹™›Û\•Ú[™İÈ‹œ™XİŠNÂˆXİ]™K˜Y
+™›Û\•Ú[™İÈŠNÂˆBˆBˆËÈØŠH]]Ë\™XY›Û\ˆ\[™ËØ›ÙH^ÓˆÔS‹[™™K\™XYÛˆ™KY[\ˆİ™\ˆÙˆHÛÛ[™YÚ[Û‹‚ˆËÈÙH™]™\ˆÜXZÈH›Ú™Xİ]H\™K‚ˆÛÛœİ›İÓ\ÈH
+\[Ùˆ\™›Ü›X[˜ÙHOOH[™Yš[™Yˆ	‰ˆ\[Ùˆ\™›Ü›X[˜ÙK››İÈOOH™[˜İ[ÛˆŠHÈ\™›Ü›X[˜ÙK››İÊ
+Hˆ]K››İÊ
+NÂˆÛÛœİÚİ[]]ÔÜXZÑ›Û\›ÙHH
+™XØ[YQ›Û\“Ü[ˆˆ
+\Ë—ØLL^Q›Ü˜ÙQ›Û\]]ÔÜXZĞØ\™[™^OOHØ\™[™^	‰ˆ›İÓ\ÈH
+\Ë—ØLL^Q›Ü˜ÙQ›Û\]]ÔÜXZĞ]\È
+ÈL
+JJNÂˆYˆ
+Úİ[]]ÔÜXZÑ›Û\›ÙH	‰ˆØÜ™Y[ŠHÂˆÛÛœİ›ÙHH\Ë—ØLL^QÙ]›Û\ÛÛ[^
+ØÜ™Y[ŠNÂˆËÈYˆÙH]™H›ÙH^\™Ù]H›Û\ˆÛÛ[™YÚ[Û‹ˆİ\Ú\ÙK˜[˜XÚÈÈ›Øİ\ÙY][HYˆ]˜Z[X›K‚ˆYˆ
+›ÙJHÂˆÛÛœİ]”™XİH\Ë—ØLL^T›Ø™Q›Û\ÛÛ[U”™Xİ
+ØÜ™Y[ŠHˆ
+\[ÙˆØÜ™Y[‹™Ù]LL^UÚ[™İÕU”™XİOOH™[˜İ[ÛˆˆÈØÜ™Y[‹™Ù]LL^UÚ[™İÕU”™Xİ
+
+Hˆ[
+HˆÈLˆŒ‹LNˆMŒˆŒLŒNˆLNÂˆËÈ›Ü˜ÙH[ˆ™[\ˆˆÛÈXØÙ\ÜÚXš[]SX[˜YÙ\ˆÜXZÜÈ[[YYX][K]™[ˆYˆQÈX]Ú‚ˆ\Ë—ØLL^S\İYTÛİÈ™›Û\’][H—HH[ÂˆÛÛœİ]HÈYˆ›Û\˜ÛÛ[˜]]Î‰ØØ\™[™^XX™[ˆ›ÙKÚ\Nˆœ™Xİ‹]”™XİÛÛ^ˆ™›Û\ˆˆNÂˆÛÛœİš\™YH\Ë—Ù\Ü]Ú›Û\”ØÜ™Y[’]
+ØÜ™Y[‹]Ø[KØ[˜\Ô™Xİ™›Û\’][HŠNÂˆYˆ
+š\™Y
+BˆXİ]™K˜Y
+™›Û\’][HŠNÂˆBˆ[ÙHYˆ
+\™XÚ\ÙQ›Û\’][Qš\™Y	‰ˆ\[ÙˆØÜ™Y[‹™Ù]LL^Q›Øİ\ÙY][HOOH™[˜İ[ÛˆŠHÂˆÛÛœİ›Øİ\ÈHØÜ™Y[‹™Ù]LL^Q›Øİ\ÙY][J
+NÂˆYˆ
+›Øİ\È	‰ˆ›Øİ\Ë]”™Xİ
+HÂˆËÈ›Ü˜ÙH[\ˆÛÈ]ÜXZÜÈÛ˜ÙHÛˆÜ[‹‚ˆ\Ë—ØLL^S\İYTÛİÈ™›Û\’][H—HH[ÂˆÛÛœİš\™YH\Ë—Ù\Ü]Ú›Û\”ØÜ™Y[’]
+ØÜ™Y[‹›Øİ\ËØ[KØ[˜\Ô™Xİ™›Û\’][HŠNÂˆYˆ
+š\™Y
+BˆXİ]™K˜Y
+™›Û\’][HŠNÂˆBˆBˆËÈÛX\ˆ[™[™È›YÈY\ˆ][\[™ÈH]]Ë\™XY‚ˆYˆ
+\Ë—ØLL^Q›Ü˜ÙQ›Û\]]ÔÜXZĞØ\™[™^OOHØ\™[™^
+HÂˆ\Ë—ØLL^Q›Ü˜ÙQ›Û\]]ÔÜXZĞØ\™[™^HLNÂˆ\Ë—ØLL^Q›Ü˜ÙQ›Û\]]ÔÜXZĞ]\ÈHÂˆBˆBˆBˆËÈ0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«ˆËÈ0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«ˆËÈ
+HŞX[ˆ\ØÜš\[Ûˆ›Ş
+Ó“HÚ[ˆ^XÚ]Hİ™\™YÈİ\™\ÜÙYÚ[H›Û\ˆ\ÈÜ[ŠBˆËÈ0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«ˆYˆ
+Z\Ñ›Û\“Ü[ˆ	‰ˆ\Ñ\ØÒ]	‰ˆÈ	‰ˆË™\ØĞ™È	‰ˆ][OË™\ØÊHÂˆÛÛœİ›ŞH\Ë—ØØ[ÔØÜ™Y[”™Xİœ›ÛSØš™Xİ
+Ë™\ØĞ™ËØ[KØ[˜\Ô™Xİ
+NÂˆ\Ë—Ùš\™PLL^Q]™[
+\Ø×ÉØØ\™[™^Xİš[™Ê][K™\ØÊK›Şœ˜Z[‹™ØÈŠNÂˆXİ]™K˜Y
+™ØÈŠNÂˆBˆËÈ0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«ˆËÈ0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«ˆËÈJHØ\™]H
+Ó“HÚ[ˆ^XÚ]Hİ™\™YÈİ\™\ÜÙYÚ[H›Û\ˆ\ÈÜ[ŠBˆËÈ0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«0àğ¨°è¸ «0§pè¸ &°«ˆYˆ
+Z\Ñ›Û\“Ü[ˆ	‰ˆ\Õ]R]	‰ˆÈ	‰ˆ][JHÂˆÛÛœİ]QYÙHHHZ\Õ]R]	‰ˆ]\Ë—ØLL^UØ\Õ]R]ÂˆËÈÚ[ˆ^XÚ]H™KZİ™\š[™ÈH]HY\Ú›Ü˜ÙH[ˆ™[\ˆˆÛÈXØÙ\ÜÚXš[]SX[˜YÙ\ˆÜXZÜÈYØZ[‹‚ˆYˆ
+]QYÙJBˆ\Ë—ØLL^S\İYTÛİÈœš[X\H—HH[ÂˆÛÛœİX™[ØšˆHË›X™[Âˆ]›ŞÂˆYˆ
+X™[ØšŠHÂˆÛÛœİ]”™XİH\Ë˜LL^QÙ]]U^]”™Xİ
+İš[™Ê][K›X™[ˆŠJNÂˆ›ŞH\Ë—ØØ[ÔØÜ™Y[”™Xİœ›ÛSØš™XİU”™Xİ
+X™[Øš‹Ø[KØ[˜\Ô™Xİ]”™Xİ
+NÂˆBˆ[ÙHÂˆÛÛœİ]U\™Ù]HËœ[™HØšÂˆ›ŞH\Ë—ØØ[ÔØÜ™Y[”™Xİœ›ÛSØš™Xİ
+]U\™Ù]Ø[KØ[˜\Ô™Xİ
+NÂˆBˆ\Ë—Ùš\™PLL^Q]™[
+Ø\™İ]WÉØØ\™[™^Xİš[™Ê][K›X™[Ø\™ŠK›Şœ˜Z[‹œš[X\HŠNÂˆXİ]™K˜Y
+œš[X\HŠNÂˆBˆËÈ˜XÚÈ]KZ]YÙHÛÈ^XÚ]™KZİ™\ˆØ[ˆ™K\ÜXZË‚ˆ\Ë—ØLL^UØ\Õ]R]HHZ\Õ]R]ÂˆËÈÛX\ˆ[HÛİÈ]Ù\™HXİ]™H\İœ˜[YH]›İ\Èœ˜[YK‚ˆ\Ë˜LL^Qš[˜[^™TÛİÊXİ]™JNÂˆBˆØLL^QÙ]›Û\ÛÛ[^
+ØÜ™Y[ŠHÂˆYˆ
+\ØÜ™Y[ŠBˆ™]\›ˆˆÂˆËÈ™Y™\ˆš\ÚX›H
+\[™ÊH^Ú[ˆ]˜Z[X›K‚ˆÛÛœİPØ[H
+›“˜[YJHOˆÂˆHÂˆÛÛœİ›ˆHØÜ™Y[–Ù›“˜[YWNÂˆYˆ
+\[Ùˆ›ˆOOH™[˜İ[ÛˆŠHÂˆÛÛœİˆH›‹˜Ø[
+ØÜ™Y[ŠNÂˆYˆ
+\[ÙˆˆOOHœİš[™ÈŠBˆ™]\›ˆ‹š[J
+NÂˆBˆBˆØ]ÚÈBˆ™]\›ˆˆÂˆNÂˆËÈ[Üİ[\Ü[ˆİ\œ™[š\ÚX›H\]Üš]\‹Ø›ÙH^‚ˆ]HPØ[
+™Ù]Xİ]™P›ÙUš\ÚX›U^ŠNÂˆYˆ
+
+Bˆ™]\›ˆÂˆËÈ˜[˜XÚÜÈ\ÙYHÛÛYHZ[Ë‚ˆHPØ[
+™Ù]YÙ[\[™Ôİ™X[U^ŠNÂˆYˆ
+
+Bˆ™]\›ˆÂˆHPØ[
+™Ù]Xİ]™P›ÙQ[^ŠNÂˆYˆ
+
+Bˆ™]\›ˆÂˆHPØ[
+™Ù]LL^PÛÛ[^ŠNÂˆYˆ
+
+Bˆ™]\›ˆÂˆ™]\›ˆˆÂˆBˆØLL^T›Ø™Q›Û\ÛÛ[U”™Xİ
+ØÜ™Y[ŠHÂˆYˆ
+\ØÜ™Y[ˆ\[ÙˆØÜ™Y[‹™Ù]LL^R]œ›ÛUUˆOOH™[˜İ[ÛˆŠBˆ™]\›ˆ[ÂˆËÈHH™]ÈUœÈ]\™H™\HZÙ[HÈ[™[ˆHÛÛ[™YÚ[Ûˆ
+]›ÚYÈÜÚ›ÛYH]ÛœÊK‚ˆÛÛœİ›Ø™\ÈHÂˆ\Ë—ØLL^T›Ø™U]Œˆ\Ë—ØLL^T›Ø™U]ŒKˆ\Ë—ØLL^T›Ø™U]Œ‹ˆ\Ë—ØLL^T›Ø™U]ŒËˆ\Ë—ØLL^T›Ø™U]ˆNÂˆ›Üˆ
+]HHÈH›Ø™\Ë›[™İÈJÊÊHÂˆÛÛœİ]HØÜ™Y[‹™Ù]LL^R]œ›ÛUUŠ›Ø™\ÖÚWJNÂˆYˆ
+Z]Z]]”™Xİ
+BˆÛÛ[YNÂˆÛÛœİYHİš[™Ê]šYÏÈˆŠNÂˆËÈÙHÛ›HXØÙ\HÛÛ[ØÚ›ÛYKİÚ[™İÈ™YÚ[ÛœÈ
+›İ]ÛœË›İÜšYXÛÛœÊK‚ˆYˆ
+YOOH™›Û\˜ÛÛ[ˆYOOH™›Û\˜Ú›ÛYHˆYOOH™›Û\Ú[™İÈŠHÂˆ™]\›ˆ]]”™XİÂˆBˆBˆ™]\›ˆ[ÂˆBˆÙ\Ü]Ú›Û\”ØÜ™Y[’]
+ØÜ™Y[”™Y‹LL^R]Ø[KØ[˜\Ô™XİÛİH™›Û\’][H‹İ™\œšYU^
+HÂˆÛÛœİÈLŒLKŒHHHLL^R]]”™XİÂˆÛÛœİHØÜ™Y[”™Y‹™Ù]ÛÜ›Ú[œ›ÛQ[UŠLŒ\Ë—ØLL^U\Ì
+NÂˆÛÛœİHHØÜ™Y[”™Y‹™Ù]ÛÜ›Ú[œ›ÛQ[UŠLKŒ\Ë—ØLL^U\ÌJNÂˆÛÛœİˆHØÜ™Y[”™Y‹™Ù]ÛÜ›Ú[œ›ÛQ[UŠLKŒK\Ë—ØLL^U\ÌŠNÂˆÛÛœİÈHØÜ™Y[”™Y‹™Ù]ÛÜ›Ú[œ›ÛQ[UŠLŒK\Ë—ØLL^U\ÌÊNÂˆYˆ
+	‰ˆH	‰ˆˆ	‰ˆÊHÂˆÛÛœİÌH\Ë˜LL^T›Ú™XİÔYÙJØ[KØ[˜\Ô™Xİ
+NÂˆÛÛœİÌHH\Ë˜LL^T›Ú™XİÔYÙJØ[KKØ[˜\Ô™Xİ
+NÂˆÛÛœİÌˆH\Ë˜LL^T›Ú™XİÔYÙJØ[K‹Ø[˜\Ô™Xİ
+NÂˆÛÛœİÌÈH\Ë˜LL^T›Ú™XİÔYÙJØ[KËØ[˜\Ô™Xİ
+NÂˆÛÛœİZ[–HX]›Z[ŠÌÌKÌ‹ÌË
+NÂˆÛÛœİX^HX]›X^
+ÌÌKÌ‹ÌË
+NÂˆÛÛœİZ[–HHX]›Z[ŠÌKÌKKÌ‹KÌËJNÂˆÛÛœİX^HHX]›X^
+ÌKÌKKÌ‹KÌËJNÂˆÛÛœİX™[H
+İ™\œšYU^OOH[™Yš[™Y
+HÈİš[™Êİ™\œšYU^
+Hˆİš[™ÊLL^R]›X™[ÏÈˆŠNÂˆÛÛœİÚ\T˜]ÈHİš[™ÊLL^R]œÚ\HÏÈœ™XİŠKÓİÙ\Ø\ÙJ
+NÂˆÛÛœİÚ\HH
+Ú\T˜]ÈOOH˜Ú\˜ÛHŠHÈ˜Ú\˜ÛHˆˆ
+Ú\T˜]ÈOOHœ[ŠHÈœ[ˆˆœ™XİÂˆ\Ë—Ùš\™PLL^Q]™[
+İš[™ÊLL^R]šY
+KX™[ÈˆZ[–NˆZ[–KÎˆX^HZ[–ˆX^HHZ[–HK™›Û\ˆ‹ÛİÚ\JNÂˆ™]\›ˆYNÂˆBˆ™]\›ˆ˜[ÙNÂˆBˆØØ[ÔØÜ™Y[”™Xİœ›ÛSØš™Xİ
+Øš‹Ø[KØ[˜\Ô™Xİ
+HÂˆYˆ
+[Øš‹™Ù[ÛY]K˜›İ[™[™Ğ›Ş
+BˆØš‹™Ù[ÛY]K˜ÛÛ\]P›İ[™[™Ğ›Ş
+
+NÂˆÛÛœİ˜ˆHØš‹™Ù[ÛY]K˜›İ[™[™Ğ›ŞÂˆÛÛœİÛÜ›™\œÈHÂˆ™]È‘QK•™XİÜŒÊ˜‹›Z[‹˜‹›Z[‹K
+K˜\SX]š^
+Øš‹›X]š^ÛÜ›
+Kˆ™]È‘QK•™XİÜŒÊ˜‹›X^˜‹›Z[‹K
+K˜\SX]š^
+Øš‹›X]š^ÛÜ›
+Kˆ™]È‘QK•™XİÜŒÊ˜‹›X^˜‹›X^K
+K˜\SX]š^
+Øš‹›X]š^ÛÜ›
+Kˆ™]È‘QK•™XİÜŒÊ˜‹›Z[‹˜‹›X^K
+K˜\SX]š^
+Øš‹›X]š^ÛÜ›
+BˆNÂˆ]Z[–H[™š[š]KZ[–HH[™š[š]KX^HR[™š[š]KX^HHR[™š[š]NÂˆ›Üˆ
+ÛÛœİÙˆÛÜ›™\œÊHÂˆÛÛœİÈH\Ë˜LL^T›Ú™XİÔYÙJØ[KØ[˜\Ô™Xİ
+NÂˆZ[–HX]›Z[ŠZ[–Ë
+NÂˆX^HX]›X^
+X^Ë
+NÂˆZ[–HHX]›Z[ŠZ[–KËJNÂˆX^HHX]›X^
+X^KËJNÂˆBˆ™]\›ˆÈˆZ[–NˆZ[–KÎˆX^HZ[–ˆX^HHZ[–HNÂˆBˆØØ[ÔØÜ™Y[”™Xİœ›ÛSØš™XİU”™Xİ
+Øš‹Ø[KØ[˜\Ô™Xİ]”™Xİ
+HÂˆÛÛœİY\ÚHØšÂˆÛÛœİÙ[ÛHHY\Ú™Ù[ÛY]NÂˆYˆ
+YÙ[ÛJBˆ™]\›ˆ\Ë—ØØ[ÔØÜ™Y[”™Xİœ›ÛSØš™Xİ
+Øš‹Ø[KØ[˜\Ô™Xİ
+NÂˆYˆ
+YÙ[ÛK˜›İ[™[™Ğ›Ş
+BˆÙ[ÛK˜ÛÛ\]P›İ[™[™Ğ›Ş
+
+NÂˆÛÛœİ˜ˆHÙ[ÛK˜›İ[™[™Ğ›ŞÂˆYˆ
+X˜ŠBˆ™]\›ˆ\Ë—ØØ[ÔØÜ™Y[”™Xİœ›ÛSØš™Xİ
+Øš‹Ø[KØ[˜\Ô™Xİ
+NÂˆÛÛœİZ[ˆH˜‹›Z[ÂˆÛÛœİX^H˜‹›X^ÂˆÛÛœİ\œH
+K‹
+HOˆH
+È
+ˆHJH
+ˆÂˆÛÛœİØØ[H\Ë—İ\]“ØØ[ÂˆÛÛœİÛÜ›H\Ë—İ\]•ÛÜ›ÂˆÛÛœİ›Ú™XİH
+KŠHOˆÂˆØØ[œÙ]
+\œ
+Z[‹X^JK\œ
+Z[‹KX^KŠK
+NÂˆÛÜ›˜ÛÜJØØ[
+K˜\SX]š^
+Øš‹›X]š^ÛÜ›
+NÂˆ™]\›ˆ\Ë˜LL^T›Ú™XİÔYÙJØ[KÛÜ›Ø[˜\Ô™Xİ
+NÂˆNÂˆÛÛœİLHX]›Z[Š]”™XİL]”™XİLJNÂˆÛÛœİLHHX]›X^
+]”™XİL]”™XİLJNÂˆÛÛœİŒHX]›Z[Š]”™XİŒ]”™XİŒJNÂˆÛÛœİŒHHX]›X^
+]”™XİŒ]”™XİŒJNÂˆÛÛœİÈHÜ›Ú™Xİ
+LŒ
+K›Ú™Xİ
+LKŒ
+K›Ú™Xİ
+LKŒJK›Ú™Xİ
+LŒJWNÂˆ]Z[–H[™š[š]KZ[–HH[™š[š]KX^HR[™š[š]KX^HHR[™š[š]NÂˆ›Üˆ
+ÛÛœİÙˆÊHÂˆZ[–HX]›Z[ŠZ[–
+NÂˆX^HX]›X^
+X^
+NÂˆZ[–HHX]›Z[ŠZ[–KJNÂˆX^HHX]›X^
+X^KJNÂˆBˆ™]\›ˆÈˆZ[–NˆZ[–KÎˆX^HZ[–ˆX^HHZ[–HNÂˆBˆØLL^PØ\™œ˜[YU][™ÛÜ›™\”™[
+
+HÂˆËÈ8¥ 8¥ ĞPÒQ
+[˜[Y]Y\ˆœ˜[YJH8¥ 8¥ ˆYˆ
+\Ë—ØĞLL^Qœ˜[YU]ŠBˆ™]\›ˆ\Ë—ØĞLL^Qœ˜[YU]Âˆ™]\›ˆ
+\Ë—ØĞLL^Qœ˜[YU]ˆH\Ë—ØLL^PØ\™œ˜[YU][™ÛÜ›™\”™[[\
+
+JNÂˆBˆØLL^PØ\™œ˜[YU][™ÛÜ›™\”™[[\
+
+HÂˆÛÛœİÈËšHH\ËˆÙœ˜[YQ[\Ê
+NÂˆÛÛœİØY™UÈHX]›X^
+ŒKÊNÂˆÛÛœİØY™RHX]›X^
+ŒKš
+NÂˆËÈZ\œ›Üˆ˜]Ô›İ[™YØ\™^\™J
+HÚ^š[™ÈÙÚXË‚ˆÛÛœİÚHLÂˆÛÛœİİÈHX]›X^
+X]œ›İ[™
+Ú
+ˆ
+ØY™UÈÈØY™R
+JJNÂˆÛÛœİZ[‘[HHX]›Z[ŠİËÚ
+NÂˆÛÛœİÛİÔHX]›X^
+\ËˆÛÜË˜Ø\™ÛİÈ
+ˆŒN
+ˆZ[‘[JH
+‚ˆX]›X^
+Œ‹\ËˆÛÜË™ÛİÑØZ[ŠNÂˆËÈ˜]Ô›İ[™YØ\™^\™J
+H™[™\œÈHš\ÚX›H›Ü™\ˆİ›ÚÙH][ˆ[œÙ]Ùˆ
+ÛİÔ
+ÈL
+K‚ˆÛÛœİ[œÙ]HÛİÔ
+ÈLÂˆÛÛœİTYHX]›Z[ŠKX]›X^
+[œÙ]ÈİÊJNÂˆÛÛœİ”YHX]›Z[ŠKX]›X^
+[œÙ]ÈÚ
+JNÂˆ]œˆHÂˆYˆ
+\ËˆÛÜËœ›İ[™YÛÜ›™\œÊHÂˆÛÛœİ˜Y]\ÈH\ËˆÛÜË˜ÛÜ›™\”˜Y]\ÎÂˆYˆ
+˜Y]\ÈˆL
+BˆœˆH˜Y]\È
+ˆ
+ÚÈL
+NÂˆ[ÙBˆœˆH
+
+˜Y]\È
+ˆ‹Œ
+HÈX]›X^
+ØY™UËØY™R
+JH
+ˆZ[‘[NÂˆœˆHX]›X^
+‹X]›Z[Šœ‹Z[‘[H
+ˆJJNÂˆBˆÛÛœİÛÜ›™\”™[HX]›X^
+X]›Z[ŠKœˆÈZ[‘[JJNÂˆ™]\›ˆÈ]”™XİˆÈLˆTYŒˆ”YLNˆHHTYŒNˆHH”YKÛÜ›™\”™[NÂˆBˆØLL^PØ\™[›™\‘š[][™ÛÜ›™\”™[
+
+HÂˆYˆ
+\Ë—ØĞLL^R[›™\•]ŠBˆ™]\›ˆ\Ë—ØĞLL^R[›™\•]Âˆ™]\›ˆ
+\Ë—ØĞLL^R[›™\•]ˆH\Ë—ØLL^PØ\™[›™\‘š[][™ÛÜ›™\”™[[\
+
+JNÂˆBˆØLL^PØ\™[›™\‘š[][™ÛÜ›™\”™[[\
+
+HÂˆÛÛœİÈËšHH\ËˆÙœ˜[YQ[\Ê
+NÂˆÛÛœİØY™UÈHX]›X^
+ŒKÊNÂˆÛÛœİØY™RHX]›X^
+ŒKš
+NÂˆÛÛœİÚHLÂˆÛÛœİİÈHX]›X^
+X]œ›İ[™
+Ú
+ˆ
+ØY™UÈÈØY™R
+JJNÂˆÛÛœİZ[‘[HHX]›Z[ŠİËÚ
+NÂˆÛÛœİÛİÔHX]›X^
+\ËˆÛÜË˜Ø\™ÛİÈ
+ˆŒN
+ˆZ[‘[JH
+‚ˆX]›X^
+Œ‹\ËˆÛÜË™ÛİÑØZ[ŠNÂˆÛÛœİÈHX]›X^
+‹\ËˆÛÜË˜›Ü™\•ÚY
+ˆZ[‘[JNÂˆÛÛœİİ]\’[œÙ]HÛİÔ
+ÈLÂˆÛÛœİ[›™\’[œÙ]Hİ]\’[œÙ]
+ÈÎÂˆÛÛœİTYHX]›Z[ŠX]›X^
+[›™\’[œÙ]ÈİÊJNÂˆÛÛœİ”YHX]›Z[ŠX]›X^
+[›™\’[œÙ]ÈÚ
+JNÂˆ]œˆHÂˆYˆ
+\ËˆÛÜËœ›İ[™YÛÜ›™\œÊHÂˆÛÛœİ˜Y]\ÈH\ËˆÛÜË˜ÛÜ›™\”˜Y]\ÎÂˆYˆ
+˜Y]\ÈˆL
+BˆœˆH˜Y]\È
+ˆ
+ÚÈL
+NÂˆ[ÙBˆœˆH
+
+˜Y]\È
+ˆ‹Œ
+HÈX]›X^
+ØY™UËØY™R
+JH
+ˆZ[‘[NÂˆœˆHX]›X^
+‹X]›Z[Šœ‹Z[‘[H
+ˆJJNÂˆBˆÛÛœİ[›™\ÛÜ›™\”HX]›X^
+œˆHÊNÂˆÛÛœİÛÜ›™\”™[HX]›X^
+X]›Z[ŠK[›™\ÛÜ›™\”ÈZ[‘[JJNÂˆ™]\›ˆÈ]”™XİˆÈLˆTYŒˆ”YLNˆHHTYŒNˆHH”YKÛÜ›™\”™[NÂˆBˆLL^Tš[Üš]Q›Ü”Ûİ
+Ûİ
+HÂˆËÈ]\İ[YÛˆÚ]XØÙ\ÜÚXš[]SX[˜YÙ\‹™Ù]š[Üš]Q›Ü”Ûİ
+
+BˆİÚ]Ú
+Ûİ
+HÂˆØ\ÙH™ØÚÑ›Û\ˆˆ™]\›ˆŒÂˆØ\ÙH™ØÚÒİ™\ˆˆ™]\›ˆÂˆØ\ÙH™ØÈˆ™]\›ˆÌÂˆØ\ÙH™›Û\’][Hˆ™]\›ˆÍŒÂˆØ\ÙH™›Û\•Ú[™İÈˆ™]\›ˆÍÂˆØ\ÙHœš[X\Hˆ™]\›ˆÌŒÂˆØ\ÙHœ^[\İİ™\ˆˆ™]\›ˆLÂˆØ\ÙHœİXœÙXİ[Û’XÛÛˆˆ™]\›ˆŒLÂˆØ\ÙH˜Ø\™ˆ™]\›ˆÂˆY˜][ˆ™]\›ˆÂˆBˆBˆÙš\™PLL^Q]™[
+Y^™XİÛÛ^ÛİHœš[X\H‹Ú\K^˜JHÂˆÛÛœİ\İH\Ë—ØLL^S\İYTÛİÜÛİHÏÈ[ÂˆÛÛœİXİ[ÛˆH
+\İOOHY
+HÈ›[İ™Hˆˆ™[\ˆÂˆ\Ë—ØLL^S\İYTÛİÜÛİHHYÂˆ\Ë—ØLL^S\İÛÛ^TÛİÜÛİHHÛÛ^ÂˆÛÛœİš[Üš]HH\Ë˜LL^Tš[Üš]Q›Ü”Ûİ
+Ûİ
+NÂˆ\Ë˜LL^Q\Ü]ÚX[X[İ™\ŠXİ[Û‹ÈY^™XİÛÛ^Ûİš[Üš]KÚ\K‹‹Š^˜HÏÈßJHJNÂˆBˆËÈÙY\[™È\È›Üˆ˜XÚİØ\™ÈÛÛ\]Xš[]HYˆYØXŞHÛÙHØ[È]\™XİK‚ˆËÈX›XÈÛÈÈÙ\Û‰İ›YÈ]\È[\ÙY
+]X^H™H[›ÚÙYHÛ\ˆZ[ÈÈ™Y›Xİ[ÛŠK‚ˆLL^R[™Q›Û\”ØÜ™Y[’]
+Ü˜^XØ\İ\‹Ú]
+HÂˆËÈYØXŞH›Ë[ÜˆÙÚXÈ[İ™YÈ\]PLL^Rİ™\Š
+K‚ˆBˆËÈKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKBˆËÈYÙ[È]]^İ\Üˆ^ÜÙH›Ú™XİY™XİÈÛÈH]]Û›Û[İ\ÈYÙ[Ø[‚ˆËÈ˜›Üœ›İÈˆHÜ˜[™ÙHLLVHYÚYÚ\[[™HÚ]T‘‘PÕÚ^š[™Ë‚ˆËÈKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKBˆÊŠˆU‹\™XİÙˆH
+š\ÚX›JˆØ\™œ˜[YH[œÚYHHYYØ\™^\™Kˆ
+‹ÂˆÙ]Ø\™œ˜[YU]”™Xİ
+
+HÂˆ™]\›ˆ\Ë—ØLL^PØ\™œ˜[YU][™ÛÜ›™\”™[
+
+K]”™XİÂˆBˆÙ]ÙXœ›İÜÚ[™ÔÜÙTİ]J[™^
+HÂˆÛÛœİØ\™H\ËˆØØ\™ÖÚ[™^NÂˆÛÛœİÜ›İ\HØ\™Ë™Ü›İ\ÂˆÛÛœİ˜Z[[ÙHH\Ë›^[İ]OOHœ˜Z[ÂˆÛÛœİ›İÈHX]™›ÛÜŠ[™^È\Ë™ÜšYÛÛÊNÂˆÛÛœİ^XİYHH˜Z[[ÙHÈˆ\Ë™ÜšYSÙ™œÙ]H›İÈ
+ˆ\Ë™Ù]ÜšYİšYVJ
+NÂˆÛÛœİ^XİYˆH˜Z[[ÙH\Ë—ÜÜ˜Z]›Ùš[HÈˆ\›İÈ
+ˆ\Ë™ÜšY”İ\ÂˆÛÛœİ^XİYØØ[HH
+˜Z[[ÙHÈX]›X^
+K\ËˆÛÜËœØØ[JHˆ\Ë™ÜšYØØ[H
+ˆ\ËˆÛÜËœØØ[JBˆ
+ˆ
+\Ë—ÜÜ˜Z]›Ùš[OË™˜XİÜˆÏÈ\Ë™Ù]X›İ]ÙX”™\Ù[][Û‘˜XİÜŠ
+JNÂˆÛÛœİ™[š]H\Ëš\Ö™[š]^[™Y
+
+H
+Ü›İ\Ë\Ù\‘]OË—×Ş™[š]ÏÈ
+HˆŒNÂˆÛÛœİ›Øİ\Ğ]™\İH\˜Z[[ÙH
+X]˜XœÊ\Ëš[™^H[™^
+HŒMH	‰ˆX]˜XœÊ\Ë\™Ù][™^H[™^
+HŒMJNÂˆÛÛœİÜÙP]™\İHÜ›İ\	‰ˆX]˜XœÊÜ›İ\œÜÚ][Û‹HH^XİYJHŒMBˆ	‰ˆX]˜XœÊÜ›İ\œÜÚ][Û‹ˆH^XİYŠHŒMH	‰ˆX]˜XœÊÜ›İ\œØØ[KH^XİYØØ[JHŒMBˆ	‰ˆX]˜XœÊØ\™œ[™KœØØ[KHH
+\Ë—ÜÜ˜Z]›Ùš[OË™œ˜[YVHÏÈJJHŒÎÂˆ™]\›ˆ™[š]È™[š]ˆˆ›Øİ\Ğ]™\İ	‰ˆÜÙP]™\İÈœÙ]Yˆˆ˜[š[X][™ÈÂˆB‚ˆÊŠˆYÚYÙK\™XİÙˆHš\ÚX›HØ\™œ˜[YH
+X]Ú\ÈH™[™\™Y›Ü™\ˆİ›ÚÙJKˆ
+‹ÂˆÙ]Ø\™œ˜[YTYÙT™Xİ
+Ø\™[™^Ø[Y\˜K^[İ]šY]ÜÜH[
+HÂˆÛÛœİYHX]™›ÛÜŠØ\™[™^
+NÂˆYˆ
+S[X™\‹š\Ñš[š]JY
+HYYH\ËˆØØ\™Ë›[™İ
+Bˆ™]\›ˆ[ÂˆÛÛœİØ[HHØ[Y\˜HÚ[™İË—×ÒSSÔ×ĞĞSQTW×È[ÂˆYˆ
+XØ[JBˆ™]\›ˆ[ÂˆÛÛœİÈH\ËˆØØ\™ÖÚYNÂˆÛÛœİ[™HHÏËœ[™NÂˆYˆ
+\[™JBˆ™]\›ˆ[ÂˆHÂˆ[™K\]UÛÜ›X]š^ËŠYK˜[ÙJNÂˆBˆØ]ÚÈBˆHÂˆØ[K\]SX]š^ÛÜ›ËŠYJNÂˆBˆØ]ÚÈBˆÛÛœİØ[˜\Ô™XİH^[İ]šY]ÜÜÏÈ\Ë˜LL^QÙ]Ø[˜\Ô™Xİ
+
+NÂˆÛÛœİÈ]”™XİÛÜ›™\”™[HH\Ë—ØLL^PØ\™œ˜[YU][™ÛÜ›™\”™[
+
+NÂˆÛÛœİ›ŞH\Ë—ØØ[ÔØÜ™Y[”™Xİœ›ÛSØš™XİU”™Xİ
+[™KØ[KØ[˜\Ô™Xİ]”™Xİ
+NÂˆÛÛœİÛÜ›™\”˜Y]\ÔHX]›X^
+ÛÜ›™\”™[
+ˆX]›Z[Š›ŞË›ŞšÈX]›X^
+K[™KœØØ[KJJJNÂˆ™]\›ˆÈ™Xİˆ›ŞÛÜ›™\”˜Y]\ÔNÂˆBˆÊŠˆYÚYÙK\™XİÙˆH[›™\ˆØ\™š[
+X]Ú\ÈHœ›ÜİYš[›Ûİš[[œÚYHH›YHİ›ÚÙJKˆ
+‹ÂˆÙ]Ø\™[›™\‘š[YÙT™Xİ
+Ø\™[™^Ø[Y\˜JHÂˆÛÛœİYHX]™›ÛÜŠØ\™[™^
+NÂˆYˆ
+S[X™\‹š\Ñš[š]JY
+HYYH\ËˆØØ\™Ë›[™İ
+Bˆ™]\›ˆ[ÂˆÛÛœİØ[HHØ[Y\˜HÚ[™İË—×ÒSSÔ×ĞĞSQTW×È[ÂˆYˆ
+XØ[JBˆ™]\›ˆ[ÂˆÛÛœİÈH\ËˆØØ\™ÖÚYNÂˆÛÛœİ[™HHÏËœ[™NÂˆYˆ
+\[™JBˆ™]\›ˆ[ÂˆHÂˆ[™K\]UÛÜ›X]š^ËŠYK˜[ÙJNÂˆBˆØ]ÚÈBˆHÂˆØ[K\]SX]š^ÛÜ›ËŠYJNÂˆBˆØ]ÚÈBˆÛÛœİØ[˜\Ô™XİH\Ë˜LL^QÙ]Ø[˜\Ô™Xİ
+
+NÂˆÛÛœİÈ]”™XİÛÜ›™\”™[HH\Ë—ØLL^PØ\™[›™\‘š[][™ÛÜ›™\”™[
+
+NÂˆÛÛœİİ]\ˆH\Ë™Ù]Ø\™œ˜[YU]”™Xİ
+
+NÂˆÛÛœİœ˜[YVHHX]›X^
+K[™KœØØ[KJNÂˆÛÛœİ\ÚXØ[ŒHİ]\‹Œ
+È
+]”™XİŒHİ]\‹Œ
+HÈœ˜[YVNÂˆÛÛœİ›ŞH\Ë—ØØ[ÔØÜ™Y[”™Xİœ›ÛSØš™XİU”™Xİ
+[™KØ[KØ[˜\Ô™Xİˆœ˜[YVHOOHHÈ]”™XİˆÈ‹‹]”™XİŒœ\ÚXØ[ŒŒNŒK\\ÚXØ[ŒJNÂˆÛÛœİÛÜ›™\”˜Y]\ÔHX]›X^
+ÛÜ›™\”™[
+ˆX]›Z[Š›ŞË›ŞšÈX]›X^
+K[™KœØØ[KJJJNÂˆ™]\›ˆÈ™Xİˆ›ŞÛÜ›™\”˜Y]\ÔNÂˆBˆÊŠˆYÚYÙK\™Xİ›ÜˆH]HX™[^
+X]Ú\È[İ\ˆ^\İ[™ÈLLVH]HYÚYÚÚ^š[™ÊKˆ
+‹ÂˆÙ]Ø\™]TYÙT™Xİ
+Ø\™[™^Ø[Y\˜JHÂˆÛÛœİYHX]™›ÛÜŠØ\™[™^
+NÂˆYˆ
+S[X™\‹š\Ñš[š]JY
+HYYH\ËˆØØ\™Ë›[™İ
+Bˆ™]\›ˆ[ÂˆÛÛœİØ[HHØ[Y\˜HÚ[™İË—×ÒSSÔ×ĞĞSQTW×È[ÂˆYˆ
+XØ[JBˆ™]\›ˆ[ÂˆÛÛœİÈH\ËˆØØ\™ÖÚYNÂˆÛÛœİ][HH\ËˆÚ][\ÏË–ÚYNÂˆÛÛœİX™[ØšˆHÏË›X™[ÂˆYˆ
+[X™[ØšŠBˆ™]\›ˆ[ÂˆHÂˆX™[Øš‹\]UÛÜ›X]š^ËŠYK˜[ÙJNÂˆBˆØ]ÚÈBˆHÂˆØ[K\]SX]š^ÛÜ›ËŠYJNÂˆBˆØ]ÚÈBˆÛÛœİØ[˜\Ô™XİH\Ë˜LL^QÙ]Ø[˜\Ô™Xİ
+
+NÂˆÛÛœİ]”™XİH\Ë˜LL^QÙ]]U^]”™Xİ
+İš[™Ê][OË›X™[ÏÈˆŠJNÂˆ™]\›ˆ\Ë—ØØ[ÔØÜ™Y[”™Xİœ›ÛSØš™XİU”™Xİ
+X™[Øš‹Ø[KØ[˜\Ô™Xİ]”™Xİ
+NÂˆBˆÊŠˆYÙK\™Xİ›ÜˆHŞX[ˆ\ØÜš\[Ûˆ›Ş˜XÚÙÜ›İ[™
+X]Ú\È[İ\ˆ^\İ[™ÈLLVHŞX[ˆYÚYÚ
+Kˆ
+‹ÂˆÙ]Ø\™\ØÔYÙT™Xİ
+Ø\™[™^Ø[Y\˜JHÂˆÛÛœİYHX]™›ÛÜŠØ\™[™^
+NÂˆYˆ
+S[X™\‹š\Ñš[š]JY
+HYYH\ËˆØØ\™Ë›[™İ
+Bˆ™]\›ˆ[ÂˆÛÛœİØ[HHØ[Y\˜HÚ[™İË—×ÒSSÔ×ĞĞSQTW×È[ÂˆYˆ
+XØ[JBˆ™]\›ˆ[ÂˆÛÛœİÈH\ËˆØØ\™ÖÚYNÂˆÛÛœİ™ÈHÏË™\ØĞ™ÎÂˆYˆ
+X™ÊBˆ™]\›ˆ[ÂˆHÂˆ™Ë\]UÛÜ›X]š^ËŠYK˜[ÙJNÂˆBˆØ]ÚÈBˆHÂˆØ[K\]SX]š^ÛÜ›ËŠYJNÂˆBˆØ]ÚÈBˆÛÛœİØ[˜\Ô™XİH\Ë˜LL^QÙ]Ø[˜\Ô™Xİ
+
+NÂˆ™]\›ˆ\Ë—ØØ[ÔØÜ™Y[”™Xİœ›ÛSØš™Xİ
+™ËØ[KØ[˜\Ô™Xİ
+NÂˆBˆÊŠˆYÙ[ØØ[›š[™ÔÚY[İ\Üˆ^ÜÙHH]™HØ\™[™H›Üˆ]XÚY[ˆ
+‹ÂˆÙ]Ø\™[™JØ\™[™^
+HÂˆÛÛœİYHX]™›ÛÜŠØ\™[™^
+NÂˆYˆ
+S[X™\‹š\Ñš[š]JY
+HYYH\ËˆØØ\™Ë›[™İ
+Bˆ™]\›ˆ[Âˆ™]\›ˆ\ËˆØØ\™ÖÚYOËœ[™H[ÂˆBˆÊŠˆYÙ[ØØ[›š[™ÔÚY[İ\Üˆ^ÜÙHH]™HØ\™Ü›İ\›Üˆ]XÚY[ˆ
+‹ÂˆÙ]Ø\™Ü›İ\
+Ø\™[™^
+HÂˆÛÛœİYHX]™›ÛÜŠØ\™[™^
+NÂˆYˆ
+S[X™\‹š\Ñš[š]JY
+HYYH\ËˆØØ\™Ë›[™İ
+Bˆ™]\›ˆ[Âˆ™]\›ˆ\ËˆØØ\™ÖÚYOË™Ü›İ\[ÂˆBˆËÈÜ™YÚ[ÛˆÜ˜Z]ÛÛ[ËˆH^\İ[™ÈÜİİÛœÈ[š[X][Ûˆ[™^H\ÜÙ]Ë‚ˆÜŞ[˜ÔÜ˜Z]œ˜[YP˜[™ÊÊHÂˆÛÛœİœ˜[YVHHËœ[™KœØØ[KNÂˆİÚ]Ú
+œ˜[YVHOOHJHÂˆØ\ÙHYN‚ˆË—×ÜÜ˜Z]œ˜[YQÙ[ÛY]OË™\ÜÜÙJ
+NÂˆË—×ÜÜ˜Z]œ˜[YQÙ[ÛY]H	‰ˆ
+Ëœ[™K™Ù[ÛY]HH\Ë—ÜÚ\™YÙ[ËË™\ØØÛY\‹™Ù[ÛY]HH\Ë—ÜÚ\™YÙ[Ëˆ[]HË—×ÜÜ˜Z]œ˜[YQÙ[ÛY]K[]HË—×ÜÜ˜Z]œ˜[YP˜[™Ù^JNÂˆ™]\›ÂˆBˆÛÛœİÈÚYZYÚHH\Ë—ÜÚ\™YÙ[Ëœ\˜[Y]\œÎÂˆÛÛœİÈ]”™XİÛÜ›™\”™[HH\Ë—ØLL^PØ\™œ˜[YU][™ÛÜ›™\”™[
+
+NÂˆÛÛœİÛÜ›™\˜[™HÛÜ›™\”™[
+ˆX]›Z[ŠÚYZYÚ
+HÈZYÚÂˆÛÛœİÙ^HHÙœ˜[YVKÚYZYÚ]”™XİŒÛÜ›™\˜[™Kš›Ú[ŠŸŠNÂˆİÚ]Ú
+Ù^HOOHË—×ÜÜ˜Z]œ˜[YP˜[™Ù^H	‰ˆËœ[™K™Ù[ÛY]HOOHË—×ÜÜ˜Z]œ˜[YQÙ[ÛY]JHÈØ\ÙHYNˆ™]\›ÈBˆÛÛœİÛHË—×ÜÜ˜Z]œ˜[YQÙ[ÛY]NÂˆÛÛœİÙ[ÈHÛËœ\˜[Y]\œËÚYOOHÚY	‰ˆÛËœ\˜[Y]\œËšZYÚOOHZYÚÈÛˆ™]È‘QK”[™QÙ[ÛY]JÚYZYÚKJNÂˆÛOOHÙ[È	‰ˆÛË™\ÜÜÙJ
+NÂˆÛÛœİ˜[™ÈH™\ÛÛ™TÜ˜Z]œ˜[YP˜[™Ê]”™XİŒÛÜ›™\˜[™œ˜[YVJNÂˆÛÛœİÜÈHÙ[Ë˜]šX]\ËœÜÚ][Û‹]ˆHÙ[Ë˜]šX]\Ë]Âˆ˜[™ËœÛİ\˜ÙK™›Ü‘XXÚ
+
+‹›İÊHOˆÂˆÛÛœİHH
+˜[™Ë\™Ù]Ü›İ×HHJH
+ˆZYÚÂˆÛÛœİHH
+HH›İÊH
+ˆÂˆÜËœÙ]JKJNÈÜËœÙ]JH
+ÈKJNÂˆ]‹œÙ]JKŠNÈ]‹œÙ]JH
+ÈKŠNÂˆJNÂˆÜË›™YYÕ\]HHYNÈ]‹›™YYÕ\]HHYNÂˆË—×ÜÜ˜Z]œ˜[YQÙ[ÛY]HHÙ[ÎÂˆË—×ÜÜ˜Z]œ˜[YP˜[™Ù^HHÙ^NÂˆËœ[™K™Ù[ÛY]HHÙ[ÎÂˆË™\ØØÛY\‹™Ù[ÛY]HHÙ[ÎÂˆBˆÜ™\ÛÛ™TÜ˜Z][\š[ÜŠÊHÂˆÛÛœİH\Ë—ÜÜ˜Z]›Ùš[NÂˆİÚ]Ú
+OOH[
+HÈØ\ÙHYNˆ™]\›ˆ[ÈBˆÛÛœİ[\ÈHËœ[™K™Ù[ÛY]Kœ\˜[Y]\œËİ]\ˆH\Ë™Ù]Ø\™œ˜[YU]”™Xİ
+
+NÂˆÛÛœİ]ˆH\Ë—ØLL^PØ\™[›™\‘š[][™ÛÜ›™\”™[
+
+K]”™XİÂˆÛÛœİÚYH[\ËÚY
+ˆX]˜XœÊ]‹LHH]‹L
+NÂˆÛÛœİ›Ü™\ˆH[\ËšZYÚ
+ˆ
+]‹ŒHİ]\‹Œ
+NÂˆÛÛœİÜH[\ËšZYÚ
+ˆ
+İ]\‹ŒHHJH
+ˆËœ[™KœØØ[KHH›Ü™\ÂˆÛÛœİ›İÛHH[\ËšZYÚ
+ˆ
+İ]\‹ŒHJH
+ˆËœ[™KœØØ[KH
+È›Ü™\Âˆ™]\›ˆ™\ÛÛ™TÜ˜Z][\š[ÜŠİÚYÜ›İÛKˆX™[ZYÚˆË›X™[Ë™Ù[ÛY]Kœ\˜[Y]\œËšZYÚÏÈŒNˆ]TÚYT™\Ù\™NˆÚY
+ˆŒLˆ
+ˆ
+Ë™Ü›İ\\Ù\‘]K—×Ş™[š]ÏÈ
+KˆX™[[šÕÚYˆ
+Ë›X™[Ë™Ù[ÛY]Kœ\˜[Y]\œËÚYÏÈ
+H
+ˆ[X™\ŠË›X™[^Ëš[XYÙOË™]\Ù]Ëš[šÕÚYÏÈË›X™[^Ëš[XYÙOËÚYÏÈJHÈX]›X^
+KË›X™[^Ëš[XYÙOËÚYÏÈJKˆİX]RZYÚˆËœİXË™Ù[ÛY]Kœ\˜[Y]\œËšZYÚÏÈˆXÛÛÛİ[ˆËšXÛÛ”Üš]\ÏË›[™İÏÈXÛÛ”Ú^™NˆËšXÛÛ’ÏÈŒ‹ˆYYXUÚYˆË›YYXT[™OË™Ù[ÛY]Kœ\˜[Y]\œËÚYÏÈÚYˆYYXRZYÚˆË›YYXT[™OË—ÜİXÚÒÏÈKˆÛÛ[ÚYˆ\ËˆÛÜË˜Ø\™ÚY
+ˆL
+ÈŒKˆ\ØÜš\[Û’ZYÚˆX]›X^
+Ë™\ØÔÜš]OË™Ù[ÛY]Kœ\˜[Y]\œËšZYÚÏÈË™\ØĞ™ÏË™Ù[ÛY]Kœ\˜[Y]\œËšZYÚÏÈ
+Kˆ\ØÜš\[Û•ÚYˆX]›X^
+Ë™\ØÔÜš]OË™Ù[ÛY]Kœ\˜[Y]\œËÚYÏÈË™\ØĞ™ÏË™Ù[ÛY]Kœ\˜[Y]\œËÚYÏÈ
+KˆØÚÒZYÚˆËš˜[[ÜÑØÚÏË™Ù[ÛY]Kœ\˜[Y]\œËšZYÚÏÈˆ›Û\”›ÙÜ™\ÜÎˆË™›Û\“Ü[‘˜XİÜŸJNÂˆBˆØ\TÜ˜Z][\š[ÜŠËXİ]™HH˜[ÙJHÂˆİÚ]Ú
+\Ë—ÜÜ˜Z]›Ùš[HOOH[	‰ˆË—×ÜÜ˜Z]ÛÛ[ÜÙHOH[
+HÈØ\ÙHYNˆ™]\›ÈBˆÛÛœİ[\š[ÜˆH\ËˆÜ™\ÛÛ™TÜ˜Z][\š[ÜŠÊNÂˆËÈÙY\ÙY[™Y›ÛİİÛ™\œÚ\^XÚ]Ú[ˆH™\Ú^™H™]\™\ÈÜ˜Z]‚ˆÛÛœİØÚÈHËš˜[[ÜÑØÚÎÂˆÛÛœİ›Û\ˆHË™ØÑ›Û\ÂˆÛÛœİ[œÚ]HH[\š[ÜË™ØÚÔØØ[HÏÈË—×ÛYØXŞQØÚÑ[œÚ]HÏÈNÂˆÛÛœİØÚÔÜÙHHØÚÈÈË—×ÜÜ˜Z]ØÚÔÜÙHÏÏHŞNˆØÚËœÜÚ][Û‹K[œÚ]NˆØÚËœØØ[K_Hˆ[ÂˆÛÛœİXÙQØÚÈHHOˆÂˆİÚ]Ú
+ØÚÔÜÙHOOH[
+HÈØ\ÙHYNˆ™]\›ÈBˆØÚÔÜÙKHH[\
+ØÚÔÜÙKKKM
+NÂˆØÚÔÜÙK™[œÚ]HH[\
+ØÚÔÜÙK™[œÚ]K[œÚ]KM
+NÂˆX]˜XœÊØÚÔÜÙK™[œÚ]HH[œÚ]JHŒH	‰ˆ
+ØÚÔÜÙK™[œÚ]HH[œÚ]JNÂˆØÚËœÜÚ][Û‹HHØÚÔÜÙKNÂˆØÚËœÙ]Ø\™™\Ù[][Û‘[œÚ]JØÚÔÜÙK™[œÚ]JNÂˆXİ]™H	‰ˆ[\š[Üˆ	‰ˆØÚËXÚÊ
+NÂˆË™ØÚÒXÛÛˆ	‰ˆ
+Ë™ØÚÒXÛÛ‹œÜÚ][Û‹HHØÚËœÜÚ][Û‹KË™ØÚÒXÛÛ‹œØØ[KœÙ]ØØ[\ŠØÚÔÜÙK™[œÚ]JJNÂˆNÂˆÛÛœİ›Û\”ÜÙHH›Û\ˆÈË—×ÜÜ˜Z]›Û\”ÜÙHÏÏHŞNˆ›Û\‹œÜÚ][Û‹KØØ[Nˆ›Û\‹œØØ[KK\ÜXİNˆ_Hˆ[ÂˆÛÛœİXÙQ›Û\ˆH
+KØØ[K\ÜXİHHJHOˆÂˆİÚ]Ú
+›Û\”ÜÙHOOH[
+HÈØ\ÙHYNˆ™]\›ÈBˆ›Û\”ÜÙKHH[\
+›Û\”ÜÙKKKM
+NÂˆ›Û\”ÜÙKœØØ[HH[\
+›Û\”ÜÙKœØØ[KØØ[KM
+NÂˆ›Û\‹œÜÚ][Û‹HH›Û\”ÜÙKNÂˆ›Û\”ÜÙK˜\ÜXİHH[\
+›Û\”ÜÙK˜\ÜXİK\ÜXİKM
+NÂˆ›Û\‹œÙ]Ø\™™\Ù[][Û”ØØ[J›Û\”ÜÙKœØØ[K›Û\”ÜÙK˜\ÜXİJNÂˆNÂˆÛÛœİYYXHHË›YYXT[™NÂˆÛÛœİYYXTÜÙHHYYXHÈË—×ÜÜ˜Z]YYXTÜÙHÏÏHŞNˆYYXKœÜÚ][Û‹KØØ[NˆYYXKœØØ[KHˆ[ÂˆÛÛœİ[š[X]SYYXHH
+KØØ[JHOˆÂˆİÚ]Ú
+YYXTÜÙHOOH[
+HÈØ\ÙHYNˆ™]\›ÈBˆYYXTÜÙKHH[\
+YYXTÜÙKKKL‹
+NÂˆYYXTÜÙKœØØ[HH[\
+YYXTÜÙKœØØ[KØØ[KL‹
+NÂˆYYXKœÜÚ][Û‹HHYYXTÜÙKNÂˆYYXKœØØ[KœÙ]ØØ[\ŠYYXTÜÙKœØØ[JNÂˆNÂˆÛÛœİ]]Ü™YHË—×ÜÜ˜Z]ÛÛ[ÜÙHÏÈ™]ÈX\
+
+NÂˆİÚ]Ú
+[\š[ÜˆOOH[	‰ˆ]]Ü™YœÚ^™HOOH
+HÈØ\ÙHYNˆ™]\›ÈBˆË—×ÜÜ˜Z]ÛÛ[ÜÙHH]]Ü™YÂˆÛÛœİXÙHH
+›ÙKKØØ[HHJHOˆÂˆİÚ]Ú
+›ÙHOH[
+HÈØ\ÙHYNˆ™]\›ÈBˆÛÛœİÜšYÚ[˜[H]]Ü™Y™Ù]
+›ÙJHÏÈŞNˆ›ÙKœÜÚ][Û‹KØØ[Nˆ›ÙKœØØ[KØØ[VNˆ›ÙKœØØ[KKØØ[Vˆ›ÙKœØØ[K‹]™VNˆ›ÙKœÜÚ][Û‹K]™Vˆ›ÙKœØØ[K]™TØØ[VNˆ›ÙKœØØ[KK]™Vˆ›ÙKœØØ[KŸNÂˆ]]Ü™YœÙ]
+›ÙKÜšYÚ[˜[
+NÂˆÛÛœİ\ØÜš\[ÛˆH›ÙHOOHË™\ØÔÜš]H›ÙHOOHË™\ØĞ™ÎÂˆÛÛœİ[Ü™HH›ÙHOOHË›[Ü™SY[OË™Ü›İ\ÂˆÛÛœİYØXŞVHH\ØÜš\[ÛˆÈ\ËˆØ›İÛRXY\Ù[\–J
+HˆÜšYÚ[˜[NÂˆÛÛœİYØXŞTØØ[HH[Ü™HÈ‘QK“X]][Ë›\œ
+L‹KË›[Ü™SY[Kœ›ÙÜ™\ÜÊHˆ\ØÜš\[ÛˆÈHˆÜšYÚ[˜[œØØ[NÂˆÛÛœİYØXŞTØØ[VHH[Ü™HÈYØXŞTØØ[Hˆ\ØÜš\[Û‚ˆÈX]›X^
+ŒK[X™\Š
+›ÙHOOHË™\ØÔÜš]HÈËœ™]™\œÙQ\ØÕ^ØØ[VHˆËœ™]™\œÙQ\ØÔØØ[VJHÏÈJJBˆˆÜšYÚ[˜[œØØ[VNÂˆÛÛœİYØXŞTØØ[VˆH[Ü™H\ØÜš\[ÛˆÈYØXŞTØØ[HˆÜšYÚ[˜[œØØ[VÂˆÜšYÚ[˜[\™Ù]HH[\š[ÜˆÈHˆYØXŞVNÂˆÛÛœİ›İ[™YØØ[HH[\š[Üˆ	‰ˆ›ÙHOOHË›X™[	‰ˆY\ØÜš\[ÛˆÈX]›Z[ŠØØ[K[\š[Ü‹š[›™\•ÚYÈX]›X^
+ŒK›ÙK™Ù[ÛY]OËœ\˜[Y]\œÏËÚYÏÈŒJJHˆØØ[NÂˆÜšYÚ[˜[\™Ù]H[\š[ÜˆÈ›İ[™YØØ[HˆYØXŞTØØ[NÂˆÜšYÚ[˜[\™Ù]ØØ[VHH[\š[ÜˆÈ›İ[™YØØ[HˆYØXŞTØØ[VNÂˆÜšYÚ[˜[\™Ù]ˆH[\š[ÜˆÈ›İ[™YØØ[HˆYØXŞTØØ[VÂˆÛÛœİ\™Ù]HHÜšYÚ[˜[\™Ù]NÂˆÛÛœİ\™Ù]ØØ[HHÜšYÚ[˜[\™Ù]ÂˆÜšYÚ[˜[›]™VHH[\
+ÜšYÚ[˜[›]™VK\™Ù]KL‹
+NÂˆÜšYÚ[˜[›]™VH[\
+ÜšYÚ[˜[›]™V\™Ù]ØØ[KL‹
+NÂˆÜšYÚ[˜[›]™TØØ[VHH[\
+ÜšYÚ[˜[›]™TØØ[VKÜšYÚ[˜[\™Ù]ØØ[VKL‹
+NÂˆÜšYÚ[˜[›]™VˆH[\
+ÜšYÚ[˜[›]™V‹ÜšYÚ[˜[\™Ù]‹L‹
+NÂˆ›ÙKœÜÚ][Û‹HHÜšYÚ[˜[›]™VNÂˆ›ÙKœØØ[KœÙ]
+ÜšYÚ[˜[›]™VÜšYÚ[˜[›]™TØØ[VKÜšYÚ[˜[›]™VŠNÂˆNÂˆXÙJË›X™[[\š[ÜË]VK[\š[ÜË]TØØ[JNÂˆXÙJËœİX‹[\š[ÜËœİX]VK[\š[ÜË˜Ú›ÛYTØØ[JNÂˆËšXÛÛ”Üš]\ÏË™›Ü‘XXÚ
+XÛÛˆOˆXÙJXÛÛ‹[\š[ÜËšXÛÛœÖK[\š[ÜË˜Ú›ÛYTØØ[JJNÂˆÛÛœİ\ØÜš\[Û–HH[\š[ÜË™\ØÜš\[Û–NÂˆ
+[\š[ÜˆOOH[YØÚÊH	‰ˆ
+XÙJË™\ØÔÜš]K\ØÜš\[Û–K[\š[ÜË™\ØÜš\[Û”ØØ[JKXÙJË™\ØĞ™Ë\ØÜš\[Û–K[\š[ÜË™\ØÜš\[Û”ØØ[JJNÂˆËÈH[Ü™HÚÛÜÙ\ˆ\Ù\ÈHØ[YH]˜Z[X›HÛÛ[˜[™™\Ù\š[™È]ÂˆËÈİÛˆÚ[[š[X][ÛœÈ[™]Øš™XİË‚ˆXÙJË›[Ü™SY[OË™Ü›İ\[\š[ÜˆÈ
+[\š[Ü‹›YYXUÜ
+È[\š[Ü‹›YYXP›İÛJHÈˆˆˆ[\š[ÜˆÈX]›X^
+ŒMKX]›Z[ŠKŒK
+[\š[Ü‹›YYXUÜH[\š[Ü‹›YYXP›İÛJHÈX]›X^
+ŒK\ËˆÙœ˜[YRZYÚ
+
+H
+ˆŠJJHˆJNÂˆİÚ]Ú
+[\š[ÜˆOOH[
+HÂˆØ\ÙHYN‚ˆÛÛœİYØXŞQØÚÖHHË—×ÛYØXŞQØÚÖHÏÈØÚÏËœÜÚ][Û‹HÏÈÂˆXÙQØÚÊYØXŞQØÚÖJNÂˆÛÛœİYØXŞQ›Û\ˆHË—×ÛYØXŞQ›Û\”ÜÙNÂˆYØXŞQ›Û\ˆ	‰ˆXÙQ›Û\ŠYØXŞQ›Û\‹KYØXŞQ›Û\‹œØØ[JNÂˆÛÛœİ›Û\”Ù]YH[YØXŞQ›Û\ˆ
+X]˜XœÊ›Û\”ÜÙKHHYØXŞQ›Û\‹JHŒH	‰ˆX]˜XœÊ›Û\”ÜÙKœØØ[HHYØXŞQ›Û\‹œØØ[JHŒH	‰ˆX]˜XœÊ›Û\”ÜÙK˜\ÜXİHHJHŒJNÂˆÛÛœİ[™[H\ËˆÚ[™[›Ú™Xİİ\™˜XÙJ
+HOOH›[Øš[K[[™ØØ\HÂˆİÚ]Ú
+[™[	‰ˆ›Û\”ÜÙHOOH[	‰ˆË™›Û\“Ü[‘˜XİÜˆˆŒŠHÂˆØ\ÙHYNˆÂˆÛÛœİ›İ[™ÈH\ËˆÜ›Ú™Xİ[™ØØ\P›İ[™ÊËËœ[™KœØØ[KJNÂˆÛÛœİš\İX[ZYÚHK
+ˆ›Û\”ÜÙKœØØ[H
+ˆ›Û\”ÜÙK˜\ÜXİNÂˆÛÛœİš]ØØ[HHX]›Z[Š›Û\”ÜÙKœØØ[K›İ[™ËÚYÈKˆX]›X^
+ŒK›İ[™ËÜH›İ[™Ë˜›İÛJHÈ
+K
+ˆ›Û\”ÜÙK˜\ÜXİJJNÂˆ›Û\”ÜÙKœØØ[HHš]ØØ[NÂˆ›Û\”ÜÙKHHX]›Z[Š›İ[™ËÜX]›X^
+›İ[™Ë˜›İÛH
+ÈX]›Z[Šš\İX[ZYÚK
+ˆš]ØØ[H
+ˆ›Û\”ÜÙK˜\ÜXİJK›Û\”ÜÙKJJNÂˆ›Û\‹œÜÚ][Û‹HH›Û\”ÜÙKNÂˆ›Û\‹œÙ]Ø\™™\Ù[][Û”ØØ[Jš]ØØ[K›Û\”ÜÙK˜\ÜXİJNÂˆ\ËˆØ\S[™ØØ\Q›Û\•\ÙÜ˜\JËX]›X^
+š]ØØ[KYØXŞQ›Û\ËœØØ[HÏÈš]ØØ[JK›Û\”ÜÙK˜\ÜXİJNÂˆœ™XZÎÂˆBˆY˜][‚ˆZ[™[	‰ˆ›Û\”Ù]Y	‰ˆ›Û\ËœÙ]Ø\™™\Ù[][Û”ØØ[J[
+NÂˆZ[™[	‰ˆ›Û\ËœØÜ™Y[ËœÙ]Ü˜Z]\ÙÜ˜\J[›Û\”ÜÙOË˜\ÜXİHÏÈJNÂˆBˆË™\ØÔÜš]H	‰ˆ
+Ë™\ØÔÜš]K›X]\šX[›ÜXÚ]HHJNÂˆÛÛœİYØXŞVHHYYXOËœÜÚ][Û‹HÏÈYØXŞTØØ[HHYYXOËœØØ[KÏÈNÂˆ[š[X]SYYXJYØXŞVKYØXŞTØØ[JNÂˆÛÛœİYYXTÙ]YHYYXTÜÙHOOH[
+X]˜XœÊYYXTÜÙKHHYØXŞVJHŒH	‰ˆX]˜XœÊYYXTÜÙKœØØ[HHYØXŞTØØ[JHŒJNÂˆYYXTÙ]Y	‰ˆ›Û\”Ù]Y	‰ˆ
+ØÚÔÜÙHOOH[ØÚÔÜÙK™[œÚ]HOOH[œÚ]H	‰ˆX]˜XœÊØÚÔÜÙKHH
+Ë—×ÛYØXŞQØÚÖHÏÈØÚÔÜÙKJJHŒJH	‰ˆË‹‹˜]]Ü™Y™[šY\Ê
+WK™]™\J
+Û›ÙKÜÙWJHO‚ˆX]˜XœÊ›ÙKœÜÚ][Û‹HHÜÙK\™Ù]JHŒH	‰ˆX]˜XœÊ›ÙKœØØ[KHÜÙK\™Ù]
+HŒBˆ	‰ˆX]˜XœÊ›ÙKœØØ[KHHÜÙK\™Ù]ØØ[VJHŒH	‰ˆX]˜XœÊ›ÙKœØØ[KˆHÜÙK\™Ù]ŠHŒJBˆ	‰ˆ
+]]Ü™Y™›Ü‘XXÚ
+
+ÜÙK›ÙJHOˆÛ›ÙKœÜÚ][Û‹HHÜÙK\™Ù]NÛ›ÙKœØØ[KœÙ]
+ÜÙK\™Ù]ÜÙK\™Ù]ØØ[VKÜÙK\™Ù]ŠNßJK[]HË—×ÜÜ˜Z]ÛÛ[ÜÙK[]HË—×ÜÜ˜Z]YYXTÜÙK[]HË—×ÜÜ˜Z]ØÚÔÜÙK[]HË—×ÜÜ˜Z]›Û\”ÜÙJNÂˆ™]\›ÂˆBˆËÈXİ]™H›Û\ˆÚÜ™[ÙÜ˜\H[™XYHİÛœÈHYYXH[™ØÚÈ]Ü[‹‚ˆËÈ]ÈÛÜÙY[™Ú[\È›İÈHÜ˜Z][\š[Ü‹ÛÈ›ÈÛÈİÛ™\œÈšYÚ‚ˆÛÛœİ›ÙÜ™\ÜÈHË™›Û\“Ü[‘˜XİÜÂˆÛÛœİœ˜[YUÜH[\š[Ü‹›YYXUÜœ˜[YP›İÛHH[\š[Ü‹˜›İÛH
+È[\š[Ü‹™Ø\ÂˆÛÛœİÜ˜Z]ÛÛ\Xİ™\ÜÈHHH‘QK“X]][Ë˜Û[\
+Ë™Ü›İ\\Ù\‘]K—×Ş™[š]ÏÈJNÂˆÛÛœİÜ[ˆHË™ØÑ›Û\ˆ	‰ˆ™\ÛÛ™T›Ú™Xİİ™\›^S^[İ]
+İšY]ÜÜÚ[™ˆ›[Øš[K\Ü˜Z]‹ˆÜ˜Z]ÛÛ\Xİ™\ÜËØ\™ÚYˆ[\š[Ü‹š[›™\•ÚYØ\™ZYÚˆœ˜[YUÜHœ˜[YP›İÛKˆœ˜[YUÜNˆœ˜[YUÜœ˜[YP›İÛVNˆœ˜[YP›İÛKˆ›Û\˜\ÙUÚYˆK›Û\˜\ÙRZYÚˆK›Û\“Ü[•š\İX[ZYÚ][\Y\ˆ‹ˆØÚÒZYÚˆ[\š[Ü‹™ØÚÒZYÚˆšY[Ğ˜\ÙUÚYˆË›YYXT[™OË™Ù[ÛY]Kœ\˜[Y]\œËÚYÏÈKˆšY[Ğ˜\ÙRZYÚˆË›YYXT[™OË—ÜİXÚÒÏÈ_JNÂˆÛÛœİYYXTØØ[HH‘QK“X]][Ë›\œ
+[\š[Ü‹›YYXTØØ[KÜ[ËšY[ÓÜ[”ØØ[HÏÈ[\š[Ü‹›YYXTØØ[K›ÙÜ™\ÜÊNÂˆ[š[X]SYYXJ‘QK“X]][Ë›\œ
+[\š[Ü‹›YYXVKÜ[ËšY[ÓÜ[Ù[\–HÏÈ[\š[Ü‹›YYXVK›ÙÜ™\ÜÊKYYXTØØ[JNÂˆÛÛœİÛÜÙYØÚÖHH[\š[Ü‹›YYXVHH
+YYXOË—ÜİXÚÒÏÈ
+H
+ˆ[\š[Ü‹›YYXTØØ[HÈˆH[\š[Ü‹™Ø\H[\š[Ü‹™ØÚÒZYÚÈÂˆXÙQØÚÊ‘QK“X]][Ë›\œ
+ØÚÈÈÛÜÙYØÚÖHˆ[\š[Ü‹™ØÚÖKÜ[Ë™ØÚÓÜ[Ù[\–HÏÈ[\š[Ü‹™ØÚÖK›ÙÜ™\ÜÊJNÂˆËÈH\ØÜš\[Ûˆ\ÈY˜XÙ[ÈHØÚÈÚ[ˆÛÜÙY[™ZY[È]ÂˆËÈ˜[™ÈHØİ[Y[Ú[HÜ[‹ˆ™\Ù\™HH^\İ[™È\[™È]K‚ˆË™\ØÔÜš]H	‰ˆ
+Ë™\ØÔÜš]K›X]\šX[›ÜXÚ]HHHH›ÙÜ™\ÜÊNÂˆË™\ØĞ™È	‰ˆ
+Ë™\ØĞ™Ë›X]\šX[›ÜXÚ]H
+HHH›ÙÜ™\ÜÊNÂˆØÚÈ	‰ˆØË™\ØÔÜš]KË™\ØĞ™×K™›Ü‘XXÚ
+›ÙHOˆÂˆ›ÙH	‰ˆXÙJ›ÙKÛÜÙYØÚÖHH[\š[Ü‹™ØÚÒZYÚÈˆH[\š[Ü‹™Ø\ˆH[\š[Ü‹™\ØÜš\[Û’ZYÚÈ‹[\š[Ü‹™\ØÜš\[Û”ØØ[JNÂˆJNÂˆİÚ]Ú
+›Û\ˆOH[ØÚÈOH[
+HÈØ\ÙHYNˆ™]\›ÈBˆÛÛœİİ\H
+Ë™ØÚÒXÛÛ”Ú^™HÏÈŒLŠHÈˆ
+ˆ[œÚ]NÂˆÛÛœİ[™HÜ[Ë™›Û\“Ü[”ØØ[HÏÈİ\ÂˆÛÛœİØØ[HH‘QK“X]][Ë›\œ
+İ\[™›ÙÜ™\ÜÊNÂˆXÙQ›Û\Š‘QK“X]][Ë›\œ
+ØÚËœÜÚ][Û‹H
+È
+Ë™ØÑ›Û\“Ù™œÙ]HÏÈ
+KÜ[Ë™›Û\“Ü[”›ÛİHÏÈØÚËœÜÚ][Û‹K›ÙÜ™\ÜÊKØØ[K‘QK“X]][Ë›\œ
+KÜ[Ë™›Û\\ÜXİHÏÈK›ÙÜ™\ÜÊJNÂˆËÈ]˜[X]H\ÙÜ˜\HYØZ[œİH[[™YÜ[ˆÚY›İH[BˆËÈ[\›YYX]H[™ÙHÜÙKˆHXÚÙ]Ú[™ÙH[˜[Y]\ÈÛ›H^^[İ]‚ˆÛÛœİ›Ùš[HH\Ë—ÜÜ˜Z]›Ùš[NÂˆÛÛœİ›Ú™XİYÚYHH
+ˆ[™
+ˆË™Ü›İ\œØØ[K
+ˆ›Ùš[Kœ^[Ô\•[š]ˆ
+ˆ›Ùš[K˜Ø[Y\˜Q\İ[˜ÙHÈX]›X^
+ŒK›Ùš[K˜Ø[Y\˜Q\İ[˜ÙHHË™Ü›İ\œÜÚ][Û‹ŠNÂˆ›ÙÜ™\ÜÈˆŒˆ	‰ˆ›Û\‹œØÜ™Y[ËœÙ][™[\ÙÜ˜\J›Ú™XİYÚY›Û\”ÜÙK˜\ÜXİKˆÜ˜Z]ÛÛ\Xİ™\ÜÈˆHÈœÜ˜Z]XÛÛ\XİˆˆœÜ˜Z]ŠNÂˆ\İ›Ú™Xİİ™\›^S^[İ]Û˜\ÚİHÜ[ÂˆBˆËÈÙ[™™YÚ[Û‚ˆËÈÜ™YÚ[ÛˆÜ˜Z]™[š]ˆXœÛÛ]H›Ú™Xİ]™Hš][™\[™[Ùˆ]™HÜ›İ\ØØ[BˆØÛÛ\]TÜ˜Z]™[š]\™Ù]
+K˜\ÙKØ[JHÂˆÛÛœİ[Y[œÚ[ÛœÈH\ËˆØØ\™ÖÚWKœ[™K™Ù[ÛY]Kœ\˜[Y]\œÎÂˆÛÛœİ]ˆH\Ë™Ù]Ø\™œ˜[YU]”™Xİ
+
+NÂˆÛÛœİ›İ[™ÈH™\ÛÛ™TÜ˜Z]™[š]œ˜[YJ\Ë—ÜÜ˜Z]›Ùš[Kˆ[Y[œÚ[ÛœËÚY
+ˆX]˜XœÊ]‹LHH]‹L
+K[Y[œÚ[ÛœËšZYÚ
+ˆX]˜XœÊ]‹ŒHH]‹Œ
+JNÂˆÛÛœİ“YHŒÍKˆH˜\ÙKˆ
+È“YÂˆ\Ë›Øš™XİÙ\]UÛÜ›X]š^
+YK˜[ÙJNÂˆØ[K\]SX]š^ÛÜ›
+YJNÂˆÛÛœİX]š^H\Ë—ØX›İ]™[š]X]š^›][\SX]šXÙ\ÊØ[Kœ›Ú™Xİ[Û“X]š^Ø[K›X]š^ÛÜ›[™\œÙJBˆ›][\J\Ë›Øš™XİÙ›X]š^ÛÜ›
+NÂˆÛÛœİÙ^HHÚK\Ë›^[İ]›İ[™ËÚY›İ[™ËšZYÚ›İ[™ËÜ›İ[™Ë˜›İÛKˆ[Y[œÚ[ÛœËÚY[Y[œÚ[ÛœËšZYÚ›İ[™Ë™œ˜[YVK—Kš›Ú[ŠŸŠNÂˆÛÛœİ™]š[İ\ÈH\Ë—ÜÜ˜Z]™[š]ØXÚNÂˆÛÛœİÛÛ™HH
+
+HOˆÂˆÛÛœİ[™\œÙHH\Ë—ØX›İ]™[š][™\œÙK˜ÛÜJX]š^
+Kš[™\
+
+NÂˆÛÛœİH›İ[™Ë˜Ş
+ˆˆÈ›İ[™ËÚYHKHHHH›İ[™Ë˜ŞH
+ˆˆÈ›İ[™ËšZYÚÂˆÛÛœİ™X\ˆH\Ë—ØX›İ]™[š]™X\‹œÙ]
+KLJK˜\SX]š^
+[™\œÙJNÂˆÛÛœİ˜\ˆH\Ë—ØX›İ]™[š]˜\‹œÙ]
+KJK˜\SX]š^
+[™\œÙJNÂˆÛÛœİH
+ˆH™X\‹ŠHÈ
+˜\‹ˆH™X\‹ŠNÂˆÛÛœİÜÈH™]È‘QK•™XİÜŒÊ™X\‹
+È
+˜\‹H™X\‹
+H
+ˆ™X\‹H
+È
+˜\‹HH™X\‹JH
+ˆŠNÂˆÛÛœİÙ[\ˆH™]È‘QK•™XİÜ
+ÜËÜËK‹JK˜\SX]š^
+X]š^
+NÂˆÛÛœİ\™Xİ[ÛœÈHİ]‹L]‹LWK™›]X\
+HOˆİ]‹Œ]‹ŒWK›X\
+ˆO‚ˆ™]È‘QK•™XİÜ
+
+HHJH
+ˆ[Y[œÚ[ÛœËÚYˆ
+ˆHJH
+ˆ[Y[œÚ[ÛœËšZYÚ
+ˆ›İ[™Ë™œ˜[YVK
+K˜\SX]š^
+X]š^
+JJNÂˆ™]\›ˆÈÙ^KX]š^ˆX]š^˜ÛÛ™J
+KÜËX^[][Nˆš]X›İ]™[š]ØØ[JØÙ[\‹\™Xİ[ÛœË›İ[™ßJK›İ[™ÈNÂˆNÂˆÛÛœİØXÚYH™]š[İ\ÏËšÙ^HOOHÙ^H	‰ˆ™]š[İ\Ë›X]š^™\]X[ÊX]š^
+HÈ™]š[İ\ÈˆÛÛ™J
+NÂˆ\Ë—ÜÜ˜Z]™[š]ØXÚHHØXÚYÂˆ\Ë—ØX›İ]™[š]›Ùš[H	‰ˆ
+\Ë—ØX›İ]™[š]X\ÚÒ[™^HJNÂˆÛÛœİ]]Ü™YHX]›X^
+ŒK˜\ÙKœØØ[JNÂˆ\Ë—Ş™[š]Y˜][ØØ[S][HØXÚY›X^[][H
+ˆ›İ[™Ë™œ˜Xİ[ÛˆÈ]]Ü™YÂˆÛÛœİİ\İÛHH\Ë›^[İ]OOHœ˜Z[ˆÈ\Ë—Ş™[š]İ\İÛTØØ[S][ˆNÂˆÛÛœİØØ[HHX]›Z[ŠØXÚY›X^[][KØXÚY›X^[][H
+ˆ›İ[™Ë™œ˜Xİ[Ûˆ
+ˆX]›X^
+Kİ\İÛJJNÂˆ™]\›ˆÈÜÎˆØXÚYœÜËØØ[S][ˆØØ[HÈ]]Ü™Y“Yœ˜[YVNˆ›İ[™Ë™œ˜[YVHNÂˆBˆËÈÙ[™™YÚ[Û‚ˆØÛÛ\]V™[š]\™Ù]ØØ[
+K˜\ÙU\™Ù]ÜšYİšYV
+HÂˆYˆ
+HOOH\ËˆÙÙ]™[š]Xİ]™R[™^
+
+JBˆ™]\›ˆ[ÂˆÛÛœİÈH\ËˆØØ\™ÖÚWOË™Ü›İ\ÂˆYˆ
+YÊBˆ™]\›ˆ[ÂˆÛÛœİš]H\Ë—Ş™[š]š]™XİÂˆÛÛœİØ[HH\Ë—Ş™[š]Ø[Y\˜HÚ[™İË—×ÒSSÔ×ĞĞSQTW×È[ÂˆYˆ
+\Ë—ÜÜ˜Z]›Ùš[H	‰ˆØ[JH™]\›ˆ\ËˆØÛÛ\]TÜ˜Z]™[š]\™Ù]
+K˜\ÙU\™Ù]Ø[JNÂˆYˆ
+\Ë—ØX›İ]™[š]›Ùš[H	‰ˆØ[JBˆ™]\›ˆ\ËˆØÛÛ\]PX›İ]™[š]\™Ù]
+K˜\ÙU\™Ù]Ø[JNÂˆÛÛœİ[Øš[SZÙHH\ËˆÚ\ÕİXÚZÙQ]šXÙJ
+NÂˆÛÛœİ\Ô˜Z[[ÙHH\Ë›^[İ]OOHœ˜Z[ÂˆËÈ˜Z[[ÙHÙ]ÈUPÒšYÙÙ\ˆØØ[[™ÎÈÜšY[ÙHÙY\Èİ\œ™[Ú^š[™Ë‚ˆÛÛœİ[™\œÙT™\Ù[][ÛˆHHÈ
+\Ë—ÜÜ˜Z]›Ùš[OË™˜XİÜˆÏÈ\Ë™Ù]X›İ]ÙX”™\Ù[][Û‘˜XİÜŠ
+JNÂˆÛÛœİX^ØØ[S][H
+\Ô˜Z[[ÙBˆÈ
+[Øš[SZÙHÈ‹ŒLˆËŒ
+Bˆˆ
+[Øš[SZÙHÈKNˆ‹ŒÍ
+JH
+ˆ[™\œÙT™\Ù[][ÛÂˆÛÛœİZ[”ØØ[S][H
+\Ô˜Z[[ÙBˆÈ
+[Øš[SZÙHÈKLˆ‹ŒŒ
+Bˆˆ
+[Øš[SZÙHÈKŒNˆKÍŠJH
+ˆ[™\œÙT™\Ù[][ÛÂˆ]ØØ[S][H
+\Ô˜Z[[ÙBˆÈ
+[Øš[SZÙHÈKˆ‹L
+Bˆˆ
+[Øš[SZÙHÈKŒÍˆKM
+JH
+ˆ[™\œÙT™\Ù[][ÛÂˆËÈØ\™İ^\È[ˆ]È˜]\˜[˜Z[ÙÜšY›İÈÜÚ][Ûˆ0àğ¨°è¸ &°«0è¸ «0§H›ÈšY]ÜÜ™XÙ[\š[™Ë‚ˆ]\™Ù]H˜\ÙU\™Ù]Âˆ]\™Ù]HH˜\ÙU\™Ù]NÂˆYˆ
+Z\Ô˜Z[[ÙJHÂˆÛÛœİÛÛÈHX]›X^
+K\Ë™ÜšYÛÛÈJNÂˆÛÛœİÙ[\ÛÛHX]™›ÛÜŠ
+ÛÛÈHJH
+ˆJNÂˆÛÛœİÛÛHH	HÛÛÎÂˆÛÛœİ[Ø\™\ˆHX]œÚYÛŠÙ[\ÛÛHÛÛ
+NÂˆËÈ›ÜˆYÜšYÚÜšYÛÛ[[œËšX\ÈHX^[Z^™YØ\™[Ø\™İØ\™HÙ[\ˆÛÛ[[‹‚ˆËÈ\ÈXZÙ\ÈHØ\YÚ[ˆ\š[™ÈHX^[Z^™H[š[X][Ûˆ[™˜]\˜[H™[^˜XÚÈÛˆZ[š[Z^™K‚ˆYˆ
+[Ø\™\ˆOOH
+HÂˆÛÛœİš\İX[ÈH
+\ËˆÛÜË˜Ø\™ÚY
+ˆ\ËˆÛÜË™œ˜[YTØØ[V
+H
+ˆX]›X^
+ŒK˜\ÙU\™Ù]œØØ[JNÂˆÛÛœİZ[‘Ø\HŒLÂˆËÈ\ÙHHØ[YH˜]\˜[ÜšYİšYH›ÜˆHX^[Z^™H[š[X][Û‹‚ˆËÈÛİ[\œYH™]Z[œÈ]ÈÜšYÚ[˜[ÜXÚ[™ÈØ[İ[][Û‹‚ˆÛÛœİİšYVH\Ë›^[İ]OOH™ÜšY‚ˆÈÜšYİšYVˆˆX]›X^
+š\İX[È
+ÈZ[‘Ø\\Ë™ÜšYØ\
+NÂˆÛÛœİ[Ø\™ÚYHİšYV
+ˆ
+[Øš[SZÙHÈŒMˆˆŒŒŠNÂˆ\™Ù]
+ÏH[Ø\™\ˆ
+ˆ[Ø\™ÚYÂˆBˆBˆYˆ
+š]	‰ˆØ[JHÂˆÛÛœİœ˜[YR[™›ÈH\Ë™Ù]Ø\™œ˜[YTYÙT™Xİ
+KØ[JNÂˆYˆ
+œ˜[YR[™›ÏËœ™Xİ
+HÂˆÛÛœİİ\œ™[Hœ˜[YR[™›Ëœ™XİÂˆÛÛœİš]ØØ[HHX]›Z[Šš]ÈÈX]›X^
+Kİ\œ™[ÊKš]šÈX]›X^
+Kİ\œ™[š
+JNÂˆØØ[S][H‘QK“X]][Ë˜Û[\
+š]ØØ[KZ[”ØØ[S][X^ØØ[S][
+NÂˆBˆBˆËÈİÜ™HHÛÛ\]YY˜][X^[Z^™YØØ[H
+™Y›Ü™Hİ\İÛH™\Ú^™JBˆÛÛœİY˜][ØØ[S][HØØ[S][Âˆ\Ë—Ş™[š]Y˜][ØØ[S][HY˜][ØØ[S][ÂˆËÈ\Hİ\İÛH™\Ú^™HØØ[H
+˜Z[[ÙHÛ›Kœ›ÛH˜YË]Ë\™\Ú^™JBˆYˆ
+\Ô˜Z[[ÙH	‰ˆ\Ë—Ş™[š]İ\İÛTØØ[S][ˆKŒ
+HÂˆYˆ
+\Ë—Ş™[š]ÛÛœİ˜Z[™Y™\Ú^™S[ÙJHÂˆËÈY˜][[ÙNˆ\™XÛ[\Y^[œÚ[Ûˆ™[]]™HÈHš]YX^[Z^™HÚ^™K‚ˆËÈ›ÈX˜™\‹X˜[™İ™\œÚÛİ[™›ÈšY]ÜÜ\ÚX˜XÚÈš]\‹‚ˆÛÛœİÛ[\Yİ\İÛHHX]›Z[ŠX]›X^
+KŒ\Ë—Ş™[š]İ\İÛTØØ[S][
+KX]›X^
+KŒ\Ë—Ş™[š]ÛÛœİ˜Z[™Y™\Ú^™SX^][
+JNÂˆ\Ë—Ş™[š]İ\İÛTØØ[S][HÛ[\Yİ\İÛNÂˆØØ[S][HY˜][ØØ[S][
+ˆÛ[\Yİ\İÛNÂˆBˆ[ÙHÂˆËÈYØXŞHœ™YK\™\Ú^™H[ÙHÚ]\™ÙH\^Ø\
+È›İÛKYYÙHÛÛZ[›Y[‚ˆÛÛœİTVĞĞTH‹NÂˆÛÛœİÛ[\Yİ\İÛHHX]›Z[Š\Ë—Ş™[š]İ\İÛTØØ[S][TVĞĞT
+NÂˆØØ[S][HY˜][ØØ[S][
+ˆÛ[\Yİ\İÛNÂˆYˆ
+Ø[JHÂˆHÂˆÛÛœİœ˜[YR[™›ÈH\Ë™Ù]Ø\™œ˜[YTYÙT™Xİ
+KØ[JNÂˆYˆ
+œ˜[YR[™›ÏËœ™Xİ
+HÂˆÛÛœİ™XİHœ˜[YR[™›Ëœ™XİÂˆÛÛœİİ\œ™[›İÛHH™XİH
+È™XİšÂˆÛÛœİ›İÛSX\™Ú[ˆHÂˆÛÛœİX^›İÛHHÚ[™İËš[›™\’ZYÚH›İÛSX\™Ú[ÂˆYˆ
+İ\œ™[›İÛHˆX^›İÛH	‰ˆ™XİšˆL
+HÂˆÛÛœİİ™\™›İÈHİ\œ™[›İÛHHX^›İÛNÂˆÛÛœİ™YXİ[Û”˜][ÈHX]›X^
+KKŒH
+İ™\™›İÈÈX]›X^
+K™Xİš
+JJNÂˆØØ[S][HX]›X^
+Y˜][ØØ[S][ØØ[S][
+ˆ™YXİ[Û”˜][ÊNÂˆ\Ë—Ş™[š]İ\İÛTØØ[S][HX]›X^
+KŒØØ[S][ÈX]›X^
+ŒKY˜][ØØ[S][
+JNÂˆBˆBˆBˆØ]ÚÈBˆBˆBˆËÈ™]™\ˆÛÈ™[İÈY˜][X^[Z^™YÚ^™BˆØØ[S][HX]›X^
+ØØ[S][Y˜][ØØ[S][
+NÂˆBˆËÈÙY\ˆ[\\Ú\ÈİXNÈØØ[HÚİ[ÈH™X[ÛÜšË‚ˆÛÛœİ“YH‘QK“X]][Ë˜Û[\
+
+ØØ[S][HKŒ
+H
+ˆ
+[Øš[SZÙHÈŒÈˆŒ
+KŒK[Øš[SZÙHÈŒˆˆŒ
+NÂˆ™]\›ˆÈÜÎˆ™]È‘QK•™XİÜŒÊ\™Ù]\™Ù]K˜\ÙU\™Ù]ŠKØØ[S][“YNÂˆBŸB

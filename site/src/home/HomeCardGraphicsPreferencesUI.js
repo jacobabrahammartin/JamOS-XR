@@ -2,10 +2,15 @@ import { HOME_CARD_IDS, HOME_CARD_LABELS, homeCardPreferences, homeCardPreset } 
 
 // #region Native controls within the existing System Config panel
 export function mountHomeCardGraphicsPreferences(container, store = homeCardPreferences) {
+    const accordion = document.createElement('details');
+    accordion.className = 'home-card-graphics-preferences-accordion';
+    const summary = document.createElement('summary');
+    summary.textContent = 'Home Card Graphics';
+    accordion.append(summary);
     const section = document.createElement('fieldset');
     section.className = 'home-card-graphics-preferences';
     const legend = document.createElement('legend');
-    legend.textContent = 'Home Card Graphics';
+    legend.textContent = 'Home Card Graphics Settings';
     section.append(legend);
     const hint = document.createElement('p');
     hint.textContent = 'Choose the original cards or the new artwork. Your More card keeps its existing icons.';
@@ -47,7 +52,8 @@ export function mountHomeCardGraphicsPreferences(container, store = homeCardPref
     };
     sync(store.getSnapshot());
     const unsubscribe = store.subscribe(sync);
-    container.append(section);
-    return () => { unsubscribe(); section.remove(); };
+    accordion.append(section);
+    container.append(accordion);
+    return () => { unsubscribe(); accordion.remove(); };
 }
 // #endregion
