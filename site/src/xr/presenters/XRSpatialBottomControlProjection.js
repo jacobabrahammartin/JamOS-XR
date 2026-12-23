@@ -43,10 +43,10 @@ const TRANSITIONS = Object.freeze({
 });
 
 const ASSETS = Object.freeze({
-    switchGrid: Object.freeze({ url: '/assets/xr/primitives/bottom-navigation/switch_to_grid_button_proxy_visible_alpha_crop.png', aspect: 998 / 223 }),
-    switchRail: Object.freeze({ url: '/assets/xr/primitives/bottom-navigation/switch_to_rail_button_proxy_visible_alpha_crop.png', aspect: 971 / 243 }),
-    immersiveRail: Object.freeze({ url: '/assets/xr/primitives/bottom-navigation/immersive_rail_proxy_visible_alpha_crop.png', aspect: 769 / 757 }),
-    spatialRail: Object.freeze({ url: '/assets/xr/primitives/bottom-navigation/xr_spatial_rail_proxy_visible_alpha_crop.png', aspect: 1791 / 1670 }),
+    switchGrid: Object.freeze({ url: './assets/xr/primitives/bottom-navigation/switch_to_grid_button_proxy_visible_alpha_crop.png', aspect: 998 / 223 }),
+    switchRail: Object.freeze({ url: './assets/xr/primitives/bottom-navigation/switch_to_rail_button_proxy_visible_alpha_crop.png', aspect: 971 / 243 }),
+    immersiveRail: Object.freeze({ url: './assets/xr/primitives/bottom-navigation/immersive_rail_proxy_visible_alpha_crop.png', aspect: 769 / 757 }),
+    spatialRail: Object.freeze({ url: './assets/xr/primitives/bottom-navigation/xr_spatial_rail_proxy_visible_alpha_crop.png', aspect: 1791 / 1670 }),
 });
 
 const LAYOUT = Object.freeze({

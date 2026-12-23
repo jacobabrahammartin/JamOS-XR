@@ -2,10 +2,10 @@ import * as THREE from "three";
 import { createGLTFLoader } from "./gltf/createGLTFLoader.js";
 import { registerAuthoredXRUIRoot, setXRBakedUIRootOpacity, unregisterXRBakedUILuminanceRoot } from "./xr/assets/JamOSXRBakedUILuminanceAuthority.js";
 export const XR_CARD_PANEL_SHELL_URLS = {
-    rounded: "/xr_ui/layout_and_cards/card_shells/assembled_panel_window_rounded_baked_3d.glb",
-    rect: "/xr_ui/layout_and_cards/card_shells/assembled_panel_window_rect_baked_3d.glb",
-    "portrait-border": "/xr_ui/layout_and_cards/card_shells/portrait_card_border_frame_baked_3d.glb",
-    "pill-border": "/xr_ui/layout_and_cards/card_shells/pill_button_border_frame_baked_3d.glb",
+    rounded: "./xr_ui/layout_and_cards/card_shells/assembled_panel_window_rounded_baked_3d.glb",
+    rect: "./xr_ui/layout_and_cards/card_shells/assembled_panel_window_rect_baked_3d.glb",
+    "portrait-border": "./xr_ui/layout_and_cards/card_shells/portrait_card_border_frame_baked_3d.glb",
+    "pill-border": "./xr_ui/layout_and_cards/card_shells/pill_button_border_frame_baked_3d.glb",
 };
 const warnedMissing = new Set();
 function warnOnce(key, ...args) {

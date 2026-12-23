@@ -9,7 +9,7 @@ const SOURCE_PAGE_HEIGHT = 2000;
 
 function localPages(id) {
     return Object.freeze([1, 2, 3].map((pageNumber) => Object.freeze({
-        url: `/assets/xr/contact/snapshots/${id}-page-${pageNumber}.png?v=${encodeURIComponent(SNAPSHOT_REVISION)}`,
+        url: `./assets/xr/contact/snapshots/${id}-page-${pageNumber}.png?v=${encodeURIComponent(SNAPSHOT_REVISION)}`,
         width: SOURCE_PAGE_WIDTH,
         height: SOURCE_PAGE_HEIGHT,
     })));

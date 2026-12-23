@@ -7,10 +7,10 @@ const DEFAULT_CARD_LOCAL_HIT_DIAMETER = 0.082;
 const XR_WINDOW_CONTROL_RENDER_ORDER = 260;
 const XR_WINDOW_CONTROL_AUTHORED_MODEL_RENDER_ORDER = XR_WINDOW_CONTROL_RENDER_ORDER + 4;
 const XR_WINDOW_CONTROL_PROXY_GROUP_ID = 'xr-spotlight-window-control-proxies';
-const MAXIMIZE_PROXY_URL = '/assets/xr/primitives/spotlight-window-control/maximize_button_proxy.png';
-const DEFAULT_PROXY_URL = '/assets/xr/primitives/spotlight-window-control/default_button_proxy.png';
-const MAXIMIZE_MODEL_URL = '/assets/xr/buttons/spotlight-window-control/maximize_3d_scale_button.glb';
-const DEFAULT_MODEL_URL = '/assets/xr/buttons/spotlight-window-control/default_3d_scale_button.glb';
+const MAXIMIZE_PROXY_URL = './assets/xr/primitives/spotlight-window-control/maximize_button_proxy.png';
+const DEFAULT_PROXY_URL = './assets/xr/primitives/spotlight-window-control/default_button_proxy.png';
+const MAXIMIZE_MODEL_URL = './assets/xr/buttons/spotlight-window-control/maximize_3d_scale_button.glb';
+const DEFAULT_MODEL_URL = './assets/xr/buttons/spotlight-window-control/default_3d_scale_button.glb';
 // PASS69.292: one deterministic card-local mounting surface. The owning card
 // anchor already sits on the live front face; these immutable local offsets
 // establish proxy -> PNG -> authored 3D visual ordering once at construction.

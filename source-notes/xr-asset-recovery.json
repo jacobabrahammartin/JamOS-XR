@@ -1,0 +1,85 @@
+{
+  "restored": [
+    {
+      "path": "assets/xr/floor/flat_blue_grid_floor_baked_mesh.glb",
+      "bytes": 690324,
+      "sha256": "fb5a149edc975d2a94dc17b55da3980bd258bf836bb5840ac8f7a780843af272",
+      "meshes": 1
+    },
+    {
+      "path": "assets/xr/badge/jamos_fill_plus_tight_hug_outline_parent_optimized_balanced_outline_smoothed.glb",
+      "bytes": 281400,
+      "sha256": "598b9ef8015a8650affcd39bbafc22e6fefb4ce2becd1aca77434118724bb565",
+      "meshes": 2
+    },
+    {
+      "path": "assets/xr/audio/mp3_complete_system_all_models.glb",
+      "bytes": 732928,
+      "sha256": "4ab74db6397301a5469897666ec5039417ea752c857f247290af7728ecaa5fa1",
+      "meshes": 59
+    },
+    {
+      "path": "assets/xr/buttons/window-control/maximize_minimize_button.glb",
+      "bytes": 989788,
+      "sha256": "1fa40cb272a30a28aa73c1d64a391a8b05a2cee8c736202679c465777c8abc5b",
+      "meshes": 10
+    },
+    {
+      "path": "assets/xr/buttons/static/switch_to_grid_button_baked_3d.glb",
+      "bytes": 172380,
+      "sha256": "0973079b44490d2433cb71fb86d409558c9160ead2b6fbc325b6dd3aca3d3102",
+      "meshes": 2
+    },
+    {
+      "path": "assets/xr/buttons/static/switch_to_rail_button_baked_3d.glb",
+      "bytes": 168804,
+      "sha256": "dabbf9a9fa6fb14e52bce4d2dc235e66e71bc1f2c93d2e9b7603936e8cb64cd3",
+      "meshes": 2
+    },
+    {
+      "path": "assets/xr/buttons/static/immersive_rail_selector_baked_3d.glb",
+      "bytes": 570328,
+      "sha256": "4fbb566cb1e126a82df273b5ae1641b494afe02a3cc04642d8737a3f6e145f9b",
+      "meshes": 7
+    },
+    {
+      "path": "assets/xr/buttons/static/spatial_rail_selector_baked_3d.glb",
+      "bytes": 360576,
+      "sha256": "9cd17cda9e035996354ec4066486f89f95e0dc253f59d55d731964807a0e3dd4",
+      "meshes": 7
+    }
+  ],
+  "pending": [
+    "assets/xr/layout/xr_top_layout_preassembled.glb",
+    "assets/xr/audio/mp3-hover-symbols/previous_blue_unlit_emissive.glb",
+    "assets/xr/audio/mp3-hover-symbols/pause_blue_unlit_emissive.glb",
+    "assets/xr/audio/mp3-hover-symbols/play_blue_unlit_emissive.glb",
+    "assets/xr/audio/mp3-hover-symbols/skip_next_blue_unlit_emissive.glb",
+    "assets/xr/layout/xr_main_layout_preassembled.glb",
+    "assets/xr/cursor/XR_Native_Mesh_Cursor.glb",
+    "assets/xr/settings/XR_settings_panel_scroll_ready.glb",
+    "assets/xr/settings/Accessibility_settings_panel_scroll_ready.glb",
+    "assets/xr/settings/XR_settings_section_return_default_scale_button.glb",
+    "assets/xr/settings/XR_accessibility_section_return_default_scale_button.glb",
+    "assets/xr/experience/xr_choose_experience_mode_selectable_panel.glb",
+    "assets/xr/experience/xr_agent_tts_deactivate_panel.glb",
+    "assets/xr/system/overview/jamos_system_overview_flat_components.glb",
+    "assets/xr/system/overview/jamos_system_overview_3d.optimized.glb",
+    "assets/xr/system/overview/xr_digital_ripple_grid.glb",
+    "assets/xr/3d box art/about_me_box_art_parent.glb",
+    "assets/xr/3d box art/project_section_box_art_parent.glb",
+    "assets/xr/3d box art/jam_os_thin_3d_icons_asset/projects/projects.glb",
+    "assets/xr/3d box art/jam_os_thin_3d_icons_asset/settings/settings.glb",
+    "assets/xr/3d box art/jam_os_thin_3d_icons_asset/arturnia/arturnia.glb",
+    "assets/xr/3d box art/jam_os_thin_3d_icons_asset/cube_vortex_experiments/cube_vortex_experiments.glb",
+    "assets/xr/3d box art/jam_os_thin_3d_icons_asset/jamos_xr_card/jamos_xr_card.glb",
+    "assets/xr/3d box art/jam_os_thin_3d_icons_asset/mr_roboto/mr_roboto.glb",
+    "assets/xr/3d box art/jam_os_thin_3d_icons_asset/email/email.glb",
+    "assets/xr/3d box art/jam_os_thin_3d_icons_asset/github/github.glb",
+    "assets/xr/3d box art/jam_os_thin_3d_icons_asset/linkedin/linkedin.glb",
+    "assets/xr/contact/XR_contact_section_web_front_stage_overlay.glb",
+    "assets/xr/guidance/XR_Operating_Instructions_3dPanel.glb",
+    "assets/xr/buttons/static/AccessibilityMode_button_hierarchical_bright_cutout.glb",
+    "assets/xr/buttons/static/OperatingInstructions_button_hierarchical_bright_cutout.glb"
+  ]
+}

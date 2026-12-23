@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { createGLTFLoader } from "./gltf/createGLTFLoader.js";
-const XR_FLYING_BADGE_GLB_URL = "/assets/xr/badge/jamos_fill_plus_tight_hug_outline_parent_optimized_balanced_outline_smoothed.glb";
+const XR_FLYING_BADGE_GLB_URL = "./assets/xr/badge/jamos_fill_plus_tight_hug_outline_parent_optimized_balanced_outline_smoothed.glb";
 const GLB_LOADER = createGLTFLoader();
 let XR_BADGE_PROTOTYPE_PROMISE = null;
 let XR_BADGE_PROTOTYPE = null;

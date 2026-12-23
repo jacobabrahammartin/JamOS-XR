@@ -223,11 +223,11 @@ function makeTopUtilityActiveTintMaterial(source, color) {
 // The meshes below remain the actual raycast objects; the PNG material is used
 // only when the XR Developer Panel "Prims" visibility toggle is enabled.
 const XR_BOTTOM_PRIMITIVE_PROXY_TEXTURES = {
-    back: { url: '/assets/xr/primitives/bottom-navigation/button_back_proxy_visible_alpha_crop.png', contentAspect: 944 / 249 },
-    switchGrid: { url: '/assets/xr/primitives/bottom-navigation/switch_to_grid_button_proxy_visible_alpha_crop.png', contentAspect: 998 / 223 },
-    switchRail: { url: '/assets/xr/primitives/bottom-navigation/switch_to_rail_button_proxy_visible_alpha_crop.png', contentAspect: 971 / 243 },
-    immersiveRail: { url: '/assets/xr/primitives/bottom-navigation/immersive_rail_proxy_visible_alpha_crop.png', contentAspect: 769 / 757 },
-    spatialRail: { url: '/assets/xr/primitives/bottom-navigation/xr_spatial_rail_proxy_visible_alpha_crop.png', contentAspect: 1791 / 1670 },
+    back: { url: './assets/xr/primitives/bottom-navigation/button_back_proxy_visible_alpha_crop.png', contentAspect: 944 / 249 },
+    switchGrid: { url: './assets/xr/primitives/bottom-navigation/switch_to_grid_button_proxy_visible_alpha_crop.png', contentAspect: 998 / 223 },
+    switchRail: { url: './assets/xr/primitives/bottom-navigation/switch_to_rail_button_proxy_visible_alpha_crop.png', contentAspect: 971 / 243 },
+    immersiveRail: { url: './assets/xr/primitives/bottom-navigation/immersive_rail_proxy_visible_alpha_crop.png', contentAspect: 769 / 757 },
+    spatialRail: { url: './assets/xr/primitives/bottom-navigation/xr_spatial_rail_proxy_visible_alpha_crop.png', contentAspect: 1791 / 1670 },
 };
 const XR_BOTTOM_PRIMITIVE_PROXY_GROUP_ID = 'bottom-controls:primitive-proxies';
 const XR_BOTTOM_PRIMITIVE_PROXY_TEXTURE_LOADER = new THREE.TextureLoader();

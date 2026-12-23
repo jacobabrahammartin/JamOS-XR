@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-export const XR_UI_TEXTURE_BASE = '/xr_ui';
+export const XR_UI_TEXTURE_BASE = './xr_ui';
 export const XR_UI_TEXTURES = {
     layout: {
         cardShellTopSlot: 'retired://layout/card-shell-top-slot',

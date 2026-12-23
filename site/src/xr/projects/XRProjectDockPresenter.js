@@ -64,7 +64,7 @@ const DOCK_ICON_DEFINITIONS = Object.freeze([
         semanticId: "vr-interaction-framework",
         label: "VR Interaction Framework",
         rootName: " v r i f parent",
-        proxyTextureUrl: "/assets/xr/primitives/projects-dock/skills/vrif.png",
+        proxyTextureUrl: "./assets/xr/primitives/projects-dock/skills/vrif.png",
         sourceKeys: ["vrif.png", "VRIFLogo.png"],
     }),
     Object.freeze({
@@ -72,7 +72,7 @@ const DOCK_ICON_DEFINITIONS = Object.freeze([
         semanticId: "xr-interaction-toolkit",
         label: "XR Interaction Toolkit",
         rootName: "xrit parent",
-        proxyTextureUrl: "/assets/xr/primitives/projects-dock/skills/xrit.png",
+        proxyTextureUrl: "./assets/xr/primitives/projects-dock/skills/xrit.png",
         sourceKeys: ["xrit.png", "XRITLogo.png"],
     }),
     Object.freeze({
@@ -80,7 +80,7 @@ const DOCK_ICON_DEFINITIONS = Object.freeze([
         semanticId: "unity",
         label: "Unity",
         rootName: "unity parent",
-        proxyTextureUrl: "/assets/xr/primitives/projects-dock/skills/unity.png",
+        proxyTextureUrl: "./assets/xr/primitives/projects-dock/skills/unity.png",
         sourceKeys: ["unity.png", "UnityLogo.png"],
     }),
     Object.freeze({
@@ -88,7 +88,7 @@ const DOCK_ICON_DEFINITIONS = Object.freeze([
         semanticId: "three-js",
         label: "Three.js",
         rootName: "three js parent",
-        proxyTextureUrl: "/assets/xr/primitives/projects-dock/skills/TreeJS.png",
+        proxyTextureUrl: "./assets/xr/primitives/projects-dock/skills/TreeJS.png",
         sourceKeys: ["TreeJS.png", "TreeJSLogo.png", "threejs.png"],
     }),
     Object.freeze({
@@ -96,7 +96,7 @@ const DOCK_ICON_DEFINITIONS = Object.freeze([
         semanticId: "canva",
         label: "Canva",
         rootName: "canva parent",
-        proxyTextureUrl: "/assets/xr/primitives/projects-dock/skills/canva.png",
+        proxyTextureUrl: "./assets/xr/primitives/projects-dock/skills/canva.png",
         sourceKeys: ["canva.png", "CanvaLogo.png"],
     }),
     Object.freeze({
@@ -104,7 +104,7 @@ const DOCK_ICON_DEFINITIONS = Object.freeze([
         semanticId: "blender",
         label: "Blender",
         rootName: "blender parent",
-        proxyTextureUrl: "/assets/xr/primitives/projects-dock/skills/blender.png",
+        proxyTextureUrl: "./assets/xr/primitives/projects-dock/skills/blender.png",
         sourceKeys: ["blender.png", "BlenderLogo.png"],
     }),
     Object.freeze({
@@ -112,7 +112,7 @@ const DOCK_ICON_DEFINITIONS = Object.freeze([
         semanticId: "c-sharp",
         label: "C#",
         rootName: "c sharp parent",
-        proxyTextureUrl: "/assets/xr/primitives/projects-dock/skills/C_sharp.png",
+        proxyTextureUrl: "./assets/xr/primitives/projects-dock/skills/C_sharp.png",
         sourceKeys: ["C_sharp.png", "c_sharp.png", "CSharpLogo.png"],
     }),
     Object.freeze({
@@ -120,7 +120,7 @@ const DOCK_ICON_DEFINITIONS = Object.freeze([
         semanticId: "figma",
         label: "Figma",
         rootName: "figma parent",
-        proxyTextureUrl: "/assets/xr/primitives/projects-dock/skills/figma.png",
+        proxyTextureUrl: "./assets/xr/primitives/projects-dock/skills/figma.png",
         sourceKeys: ["figma.png", "FigmaLogo.png"],
     }),
     Object.freeze({
@@ -128,7 +128,7 @@ const DOCK_ICON_DEFINITIONS = Object.freeze([
         semanticId: "nomad-sculpt",
         label: "Nomad Sculpt",
         rootName: "nomad sculpt parent",
-        proxyTextureUrl: "/assets/xr/primitives/projects-dock/skills/nomad_sculpt.png",
+        proxyTextureUrl: "./assets/xr/primitives/projects-dock/skills/nomad_sculpt.png",
         sourceKeys: ["nomad_sculpt.png", "NomadSculptLogo.png"],
     }),
     Object.freeze({
@@ -136,7 +136,7 @@ const DOCK_ICON_DEFINITIONS = Object.freeze([
         semanticId: "procreate",
         label: "Procreate",
         rootName: "procreate parent",
-        proxyTextureUrl: "/assets/xr/primitives/projects-dock/skills/procreate.png",
+        proxyTextureUrl: "./assets/xr/primitives/projects-dock/skills/procreate.png",
         sourceKeys: ["procreate.png", "ProcreateLogo.png"],
     }),
     Object.freeze({
@@ -144,7 +144,7 @@ const DOCK_ICON_DEFINITIONS = Object.freeze([
         semanticId: "meta-building-blocks",
         label: "Meta Building Blocks",
         rootName: "meta building blocks parent",
-        proxyTextureUrl: "/assets/xr/primitives/projects-dock/skills/meta_building_blocks.png",
+        proxyTextureUrl: "./assets/xr/primitives/projects-dock/skills/meta_building_blocks.png",
         sourceKeys: ["meta_building_blocks.png", "Meta Building BlocksLogo.png"],
     }),
     Object.freeze({
@@ -152,7 +152,7 @@ const DOCK_ICON_DEFINITIONS = Object.freeze([
         semanticId: "xr-bootcamp",
         label: "XR Bootcamp",
         rootName: "XR boot camp parent",
-        proxyTextureUrl: "/assets/xr/primitives/projects-dock/affiliations/xr_bootcamp.png",
+        proxyTextureUrl: "./assets/xr/primitives/projects-dock/affiliations/xr_bootcamp.png",
         sourceKeys: ["xr_bootcamp.png"],
     }),
     Object.freeze({
@@ -160,7 +160,7 @@ const DOCK_ICON_DEFINITIONS = Object.freeze([
         semanticId: "collaborative-project",
         label: "Collaborative Project",
         rootName: "collaborative icon parent",
-        proxyTextureUrl: "/assets/xr/primitives/projects-dock/affiliations/collaborative_project.png",
+        proxyTextureUrl: "./assets/xr/primitives/projects-dock/affiliations/collaborative_project.png",
         sourceKeys: ["collaborative_project.png"],
     }),
     Object.freeze({
@@ -168,7 +168,7 @@ const DOCK_ICON_DEFINITIONS = Object.freeze([
         semanticId: "solo-developer",
         label: "Solo Developer",
         rootName: "solo developer parent",
-        proxyTextureUrl: "/assets/xr/primitives/projects-dock/affiliations/solo_project.png",
+        proxyTextureUrl: "./assets/xr/primitives/projects-dock/affiliations/solo_project.png",
         sourceKeys: ["solo_project.png"],
     }),
 ]);

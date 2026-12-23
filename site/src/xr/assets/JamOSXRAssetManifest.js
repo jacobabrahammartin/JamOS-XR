@@ -54,7 +54,7 @@ const XR_BUILD_TIME_BOUNDS_RUNTIME_OPTIMIZATION = Object.freeze({
 export const JAM_OS_XR_ASSETS = {
     'xr-top-layout-preassembled': {
         id: 'xr-top-layout-preassembled',
-        src: '/assets/xr/layout/xr_top_layout_preassembled.glb',
+        src: './assets/xr/layout/xr_top_layout_preassembled.glb',
         kind: 'layout',
         owner: 'XRStaticControlSurfacePresenter',
         semanticRole: 'spatial-composition-reference',
@@ -74,7 +74,7 @@ export const JAM_OS_XR_ASSETS = {
     },
     'xr-mp3-hover-symbol-previous': {
         id: 'xr-mp3-hover-symbol-previous',
-        src: '/assets/xr/audio/mp3-hover-symbols/previous_blue_unlit_emissive.glb',
+        src: './assets/xr/audio/mp3-hover-symbols/previous_blue_unlit_emissive.glb',
         kind: 'button',
         owner: 'XRControlsMediaRuntime',
         semanticRole: 'mp3-transport-hover-symbol',
@@ -91,7 +91,7 @@ export const JAM_OS_XR_ASSETS = {
     },
     'xr-mp3-hover-symbol-pause': {
         id: 'xr-mp3-hover-symbol-pause',
-        src: '/assets/xr/audio/mp3-hover-symbols/pause_blue_unlit_emissive.glb',
+        src: './assets/xr/audio/mp3-hover-symbols/pause_blue_unlit_emissive.glb',
         kind: 'button',
         owner: 'XRControlsMediaRuntime',
         semanticRole: 'mp3-transport-hover-symbol',
@@ -108,7 +108,7 @@ export const JAM_OS_XR_ASSETS = {
     },
     'xr-mp3-hover-symbol-play': {
         id: 'xr-mp3-hover-symbol-play',
-        src: '/assets/xr/audio/mp3-hover-symbols/play_blue_unlit_emissive.glb',
+        src: './assets/xr/audio/mp3-hover-symbols/play_blue_unlit_emissive.glb',
         kind: 'button',
         owner: 'XRControlsMediaRuntime',
         semanticRole: 'mp3-transport-hover-symbol',
@@ -125,7 +125,7 @@ export const JAM_OS_XR_ASSETS = {
     },
     'xr-mp3-hover-symbol-next': {
         id: 'xr-mp3-hover-symbol-next',
-        src: '/assets/xr/audio/mp3-hover-symbols/skip_next_blue_unlit_emissive.glb',
+        src: './assets/xr/audio/mp3-hover-symbols/skip_next_blue_unlit_emissive.glb',
         kind: 'button',
         owner: 'XRControlsMediaRuntime',
         semanticRole: 'mp3-transport-hover-symbol',
@@ -142,7 +142,7 @@ export const JAM_OS_XR_ASSETS = {
     },
     'xr-main-layout-preassembled': {
         id: 'xr-main-layout-preassembled',
-        src: '/assets/xr/layout/xr_main_layout_preassembled.glb',
+        src: './assets/xr/layout/xr_main_layout_preassembled.glb',
         kind: 'layout',
         owner: 'XRStaticControlSurfacePresenter',
         semanticRole: 'spatial-composition-reference',
@@ -163,7 +163,7 @@ export const JAM_OS_XR_ASSETS = {
     },
     'xr-authored-grid-floor': {
         id: 'xr-authored-grid-floor',
-        src: '/assets/xr/floor/flat_blue_grid_floor_baked_mesh.glb',
+        src: './assets/xr/floor/flat_blue_grid_floor_baked_mesh.glb',
         kind: 'floor',
         owner: 'XRStageFloorPresenter',
         semanticRole: 'grid-floor',
@@ -180,7 +180,7 @@ export const JAM_OS_XR_ASSETS = {
     },
     'xr-native-mesh-cursor': {
         id: 'xr-native-mesh-cursor',
-        src: '/assets/xr/cursor/XR_Native_Mesh_Cursor.glb',
+        src: './assets/xr/cursor/XR_Native_Mesh_Cursor.glb',
         kind: 'cursor',
         owner: 'XRNativeCursorSystem',
         semanticRole: 'native-cursor',
@@ -197,7 +197,7 @@ export const JAM_OS_XR_ASSETS = {
     },
     'xr-badge-optimized': {
         id: 'xr-badge-optimized',
-        src: '/assets/xr/badge/jamos_fill_plus_tight_hug_outline_parent_optimized_balanced_outline_smoothed.glb',
+        src: './assets/xr/badge/jamos_fill_plus_tight_hug_outline_parent_optimized_balanced_outline_smoothed.glb',
         kind: 'badge',
         owner: 'XRJamosBadgePresenter',
         semanticRole: 'badge',
@@ -210,7 +210,7 @@ export const JAM_OS_XR_ASSETS = {
     },
     'xr-mp3-player-system': {
         id: 'xr-mp3-player-system',
-        src: '/assets/xr/audio/mp3_complete_system_all_models.glb',
+        src: './assets/xr/audio/mp3_complete_system_all_models.glb',
         kind: 'audio-ui',
         owner: 'XRStaticControlSurfacePresenter',
         semanticRole: 'audio-player',
@@ -224,7 +224,7 @@ export const JAM_OS_XR_ASSETS = {
     },
     'xr-settings-scroll-ready-panel': {
         id: 'xr-settings-scroll-ready-panel',
-        src: '/assets/xr/settings/XR_settings_panel_scroll_ready.glb',
+        src: './assets/xr/settings/XR_settings_panel_scroll_ready.glb',
         kind: 'settings-ui',
         owner: 'XRSettingsAccessibilityAuthoredPresenter',
         semanticRole: 'settings-panel',
@@ -248,7 +248,7 @@ export const JAM_OS_XR_ASSETS = {
     },
     'xr-accessibility-scroll-ready-panel': {
         id: 'xr-accessibility-scroll-ready-panel',
-        src: '/assets/xr/settings/Accessibility_settings_panel_scroll_ready.glb',
+        src: './assets/xr/settings/Accessibility_settings_panel_scroll_ready.glb',
         kind: 'settings-ui',
         owner: 'XRSettingsAccessibilityAuthoredPresenter',
         semanticRole: 'accessibility-panel',
@@ -272,7 +272,7 @@ export const JAM_OS_XR_ASSETS = {
     },
     'xr-settings-section-return-default-scale-button': {
         id: 'xr-settings-section-return-default-scale-button',
-        src: '/assets/xr/settings/XR_settings_section_return_default_scale_button.glb',
+        src: './assets/xr/settings/XR_settings_section_return_default_scale_button.glb',
         kind: 'button',
         owner: 'XRSettingsAccessibilityAuthoredPresenter',
         semanticRole: 'xr-settings-return-default-scale-action',
@@ -291,7 +291,7 @@ export const JAM_OS_XR_ASSETS = {
     },
     'xr-accessibility-section-return-default-scale-button': {
         id: 'xr-accessibility-section-return-default-scale-button',
-        src: '/assets/xr/settings/XR_accessibility_section_return_default_scale_button.glb',
+        src: './assets/xr/settings/XR_accessibility_section_return_default_scale_button.glb',
         kind: 'button',
         owner: 'XRSettingsAccessibilityAuthoredPresenter',
         semanticRole: 'xr-accessibility-return-default-scale-action',
@@ -310,7 +310,7 @@ export const JAM_OS_XR_ASSETS = {
     },
     'xr-experience-mode-selectable-panel': {
         id: 'xr-experience-mode-selectable-panel',
-        src: '/assets/xr/experience/xr_choose_experience_mode_selectable_panel.glb',
+        src: './assets/xr/experience/xr_choose_experience_mode_selectable_panel.glb',
         kind: 'settings-ui',
         owner: 'XRExperienceModeMeshPanelPresenter',
         semanticRole: 'experience-mode-selector',
@@ -334,7 +334,7 @@ export const JAM_OS_XR_ASSETS = {
     },
     'xr-agent-tts-deactivate-panel': {
         id: 'xr-agent-tts-deactivate-panel',
-        src: '/assets/xr/experience/xr_agent_tts_deactivate_panel.glb',
+        src: './assets/xr/experience/xr_agent_tts_deactivate_panel.glb',
         kind: 'settings-ui',
         owner: 'XRAgentTTSDeactivatePanelPresenter',
         semanticRole: 'agent-tts-deactivate-control',
@@ -353,7 +353,7 @@ export const JAM_OS_XR_ASSETS = {
     },
     'xr-system-overview-flat-components': {
         id: 'xr-system-overview-flat-components',
-        src: '/assets/xr/system/overview/jamos_system_overview_flat_components.glb',
+        src: './assets/xr/system/overview/jamos_system_overview_flat_components.glb',
         kind: 'system-ui',
         owner: 'XRSystemOverviewAuthoredPresenter',
         semanticRole: 'system-overview',
@@ -378,8 +378,8 @@ export const JAM_OS_XR_ASSETS = {
     },
     'xr-system-overview-3d-visualizations': {
         id: 'xr-system-overview-3d-visualizations',
-        src: '/assets/xr/system/overview/jamos_system_overview_3d.optimized.glb',
-        authoredSource: '/assets/xr/system/overview/jamos_system_overview_3d.glb',
+        src: './assets/xr/system/overview/jamos_system_overview_3d.optimized.glb',
+        authoredSource: './assets/xr/system/overview/jamos_system_overview_3d.glb',
         runtimeOptimization: {
             pass: '69.416',
             policy: 'offline-uniform-color-bake-authored-component-batching-no-runtime-warmup',
@@ -421,7 +421,7 @@ export const JAM_OS_XR_ASSETS = {
     },
     'xr-system-overview-digital-ripple-grid': {
         id: 'xr-system-overview-digital-ripple-grid',
-        src: '/assets/xr/system/overview/xr_digital_ripple_grid.glb',
+        src: './assets/xr/system/overview/xr_digital_ripple_grid.glb',
         kind: 'system-ui',
         owner: 'XRSystemOverviewAuthoredPresenter',
         semanticRole: 'system-overview-digital-ripple',
@@ -442,7 +442,7 @@ export const JAM_OS_XR_ASSETS = {
     },
     'xr-window-maximize-minimize-control': {
         id: 'xr-window-maximize-minimize-control',
-        src: '/assets/xr/buttons/window-control/maximize_minimize_button.glb',
+        src: './assets/xr/buttons/window-control/maximize_minimize_button.glb',
         kind: 'window-control',
         owner: 'XRWindowControlMeshPresenter',
         semanticRole: 'window-control',
@@ -460,7 +460,7 @@ export const JAM_OS_XR_ASSETS = {
     // text does not depend on reading a JSON/index/manifest file before it can render.
     'xr-box-art-about-me-digital-mountain': {
         id: 'xr-box-art-about-me-digital-mountain',
-        src: '/assets/xr/3d%20box%20art/about_me_box_art_parent.glb',
+        src: './assets/xr/3d%20box%20art/about_me_box_art_parent.glb',
         kind: 'box-art',
         owner: 'XRIndexedBoxArtPresenter',
         semanticRole: 'indexed-card-box-art',
@@ -475,7 +475,7 @@ export const JAM_OS_XR_ASSETS = {
     },
     'xr-box-art-project-section': {
         id: 'xr-box-art-project-section',
-        src: '/assets/xr/3d%20box%20art/project_section_box_art_parent.glb',
+        src: './assets/xr/3d%20box%20art/project_section_box_art_parent.glb',
         kind: 'box-art',
         owner: 'XRIndexedBoxArtPresenter',
         semanticRole: 'indexed-card-box-art',
@@ -493,7 +493,7 @@ export const JAM_OS_XR_ASSETS = {
     // these for the currently spotlit card label/index, and missing labels hide.
     'xr-box-art-projects-thin-icon': {
         id: 'xr-box-art-projects-thin-icon',
-        src: '/assets/xr/3d%20box%20art/jam_os_thin_3d_icons_asset/projects/projects.glb',
+        src: './assets/xr/3d%20box%20art/jam_os_thin_3d_icons_asset/projects/projects.glb',
         kind: 'box-art',
         owner: 'XRIndexedBoxArtPresenter',
         semanticRole: 'indexed-card-box-art',
@@ -508,7 +508,7 @@ export const JAM_OS_XR_ASSETS = {
     },
     'xr-box-art-settings-thin-icon': {
         id: 'xr-box-art-settings-thin-icon',
-        src: '/assets/xr/3d%20box%20art/jam_os_thin_3d_icons_asset/settings/settings.glb',
+        src: './assets/xr/3d%20box%20art/jam_os_thin_3d_icons_asset/settings/settings.glb',
         kind: 'box-art',
         owner: 'XRIndexedBoxArtPresenter',
         semanticRole: 'indexed-card-box-art',
@@ -523,7 +523,7 @@ export const JAM_OS_XR_ASSETS = {
     },
     'xr-box-art-arturnia-thin-icon': {
         id: 'xr-box-art-arturnia-thin-icon',
-        src: '/assets/xr/3d%20box%20art/jam_os_thin_3d_icons_asset/arturnia/arturnia.glb',
+        src: './assets/xr/3d%20box%20art/jam_os_thin_3d_icons_asset/arturnia/arturnia.glb',
         kind: 'box-art',
         owner: 'XRIndexedBoxArtPresenter',
         semanticRole: 'indexed-card-box-art',
@@ -538,7 +538,7 @@ export const JAM_OS_XR_ASSETS = {
     },
     'xr-box-art-cube-vortex-experiments-thin-icon': {
         id: 'xr-box-art-cube-vortex-experiments-thin-icon',
-        src: '/assets/xr/3d%20box%20art/jam_os_thin_3d_icons_asset/cube_vortex_experiments/cube_vortex_experiments.glb',
+        src: './assets/xr/3d%20box%20art/jam_os_thin_3d_icons_asset/cube_vortex_experiments/cube_vortex_experiments.glb',
         kind: 'box-art',
         owner: 'XRIndexedBoxArtPresenter',
         semanticRole: 'indexed-card-box-art',
@@ -553,7 +553,7 @@ export const JAM_OS_XR_ASSETS = {
     },
     'xr-box-art-jamos-xr-card-thin-icon': {
         id: 'xr-box-art-jamos-xr-card-thin-icon',
-        src: '/assets/xr/3d%20box%20art/jam_os_thin_3d_icons_asset/jamos_xr_card/jamos_xr_card.glb',
+        src: './assets/xr/3d%20box%20art/jam_os_thin_3d_icons_asset/jamos_xr_card/jamos_xr_card.glb',
         kind: 'box-art',
         owner: 'XRIndexedBoxArtPresenter',
         semanticRole: 'indexed-card-box-art',
@@ -568,7 +568,7 @@ export const JAM_OS_XR_ASSETS = {
     },
     'xr-box-art-mr-roboto-thin-icon': {
         id: 'xr-box-art-mr-roboto-thin-icon',
-        src: '/assets/xr/3d%20box%20art/jam_os_thin_3d_icons_asset/mr_roboto/mr_roboto.glb',
+        src: './assets/xr/3d%20box%20art/jam_os_thin_3d_icons_asset/mr_roboto/mr_roboto.glb',
         kind: 'box-art',
         owner: 'XRIndexedBoxArtPresenter',
         semanticRole: 'indexed-card-box-art',
@@ -583,7 +583,7 @@ export const JAM_OS_XR_ASSETS = {
     },
     'xr-box-art-email-thin-icon': {
         id: 'xr-box-art-email-thin-icon',
-        src: '/assets/xr/3d%20box%20art/jam_os_thin_3d_icons_asset/email/email.glb',
+        src: './assets/xr/3d%20box%20art/jam_os_thin_3d_icons_asset/email/email.glb',
         kind: 'box-art',
         owner: 'XRIndexedBoxArtPresenter',
         semanticRole: 'indexed-card-box-art',
@@ -598,7 +598,7 @@ export const JAM_OS_XR_ASSETS = {
     },
     'xr-box-art-github-thin-icon': {
         id: 'xr-box-art-github-thin-icon',
-        src: '/assets/xr/3d%20box%20art/jam_os_thin_3d_icons_asset/github/github.glb',
+        src: './assets/xr/3d%20box%20art/jam_os_thin_3d_icons_asset/github/github.glb',
         kind: 'box-art',
         owner: 'XRIndexedBoxArtPresenter',
         semanticRole: 'indexed-card-box-art',
@@ -613,7 +613,7 @@ export const JAM_OS_XR_ASSETS = {
     },
     'xr-box-art-linkedin-thin-icon': {
         id: 'xr-box-art-linkedin-thin-icon',
-        src: '/assets/xr/3d%20box%20art/jam_os_thin_3d_icons_asset/linkedin/linkedin.glb',
+        src: './assets/xr/3d%20box%20art/jam_os_thin_3d_icons_asset/linkedin/linkedin.glb',
         kind: 'box-art',
         owner: 'XRIndexedBoxArtPresenter',
         semanticRole: 'indexed-card-box-art',
@@ -628,7 +628,7 @@ export const JAM_OS_XR_ASSETS = {
     },
     'xr-contact-web-front-stage-overlay': {
         id: 'xr-contact-web-front-stage-overlay',
-        src: '/assets/xr/contact/XR_contact_section_web_front_stage_overlay.glb',
+        src: './assets/xr/contact/XR_contact_section_web_front_stage_overlay.glb',
         kind: 'contact-ui',
         owner: 'XRContactWebSnapshotPresenter',
         semanticRole: 'contact-front-stage-content-overlay',
@@ -652,7 +652,7 @@ export const JAM_OS_XR_ASSETS = {
     },
     'xr-operating-instructions-authored-panel': {
         id: 'xr-operating-instructions-authored-panel',
-        src: '/assets/xr/guidance/XR_Operating_Instructions_3dPanel.glb',
+        src: './assets/xr/guidance/XR_Operating_Instructions_3dPanel.glb',
         kind: 'panel',
         owner: 'XROperatingInstructionsAuthoredPanelPresenter',
         semanticRole: 'operating-instructions-authored-overlay',
@@ -667,7 +667,7 @@ export const JAM_OS_XR_ASSETS = {
     },
     'xr-control-accessibility-mode-button': {
         id: 'xr-control-accessibility-mode-button',
-        src: '/assets/xr/buttons/static/AccessibilityMode_button_hierarchical_bright_cutout.glb',
+        src: './assets/xr/buttons/static/AccessibilityMode_button_hierarchical_bright_cutout.glb',
         kind: 'button',
         owner: 'XRStaticControlSurfacePresenter',
         semanticRole: 'accessibility-mode',
@@ -681,7 +681,7 @@ export const JAM_OS_XR_ASSETS = {
     },
     'xr-control-operating-instructions-button': {
         id: 'xr-control-operating-instructions-button',
-        src: '/assets/xr/buttons/static/OperatingInstructions_button_hierarchical_bright_cutout.glb',
+        src: './assets/xr/buttons/static/OperatingInstructions_button_hierarchical_bright_cutout.glb',
         kind: 'button',
         owner: 'XRStaticControlSurfacePresenter',
         semanticRole: 'operating-instructions',
@@ -695,7 +695,7 @@ export const JAM_OS_XR_ASSETS = {
     },
     'xr-control-switch-to-grid': {
         id: 'xr-control-switch-to-grid',
-        src: '/assets/xr/buttons/static/switch_to_grid_button_baked_3d.glb',
+        src: './assets/xr/buttons/static/switch_to_grid_button_baked_3d.glb',
         kind: 'button',
         owner: 'XRStaticControlSurfacePresenter',
         semanticRole: 'layout-control',
@@ -709,7 +709,7 @@ export const JAM_OS_XR_ASSETS = {
     },
     'xr-control-switch-to-rail': {
         id: 'xr-control-switch-to-rail',
-        src: '/assets/xr/buttons/static/switch_to_rail_button_baked_3d.glb',
+        src: './assets/xr/buttons/static/switch_to_rail_button_baked_3d.glb',
         kind: 'button',
         owner: 'XRStaticControlSurfacePresenter',
         semanticRole: 'layout-control',
@@ -723,7 +723,7 @@ export const JAM_OS_XR_ASSETS = {
     },
     'xr-control-immersive-rail-selector': {
         id: 'xr-control-immersive-rail-selector',
-        src: '/assets/xr/buttons/static/immersive_rail_selector_baked_3d.glb',
+        src: './assets/xr/buttons/static/immersive_rail_selector_baked_3d.glb',
         kind: 'button',
         owner: 'XRStaticControlSurfacePresenter',
         semanticRole: 'rail-selector',
@@ -737,7 +737,7 @@ export const JAM_OS_XR_ASSETS = {
     },
     'xr-control-spatial-rail-selector': {
         id: 'xr-control-spatial-rail-selector',
-        src: '/assets/xr/buttons/static/spatial_rail_selector_baked_3d.glb',
+        src: './assets/xr/buttons/static/spatial_rail_selector_baked_3d.glb',
         kind: 'button',
         owner: 'XRStaticControlSurfacePresenter',
         semanticRole: 'rail-selector',

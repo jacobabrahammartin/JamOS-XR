@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 import { createGLTFLoader } from '../../gltf/createGLTFLoader.js';
 import { attachXRInteractionTarget, detachXRInteractionTarget, notifyXRInteractionTargetStateChanged, XR_INTERACTION_LAYER, } from '../../XRInteractionTargets.js';
-const MAXIMIZE_MODEL_URL = '/assets/xr/projects/video-scale-controls/maximize_video_3d_scale_button.glb';
-const DEFAULT_MODEL_URL = '/assets/xr/projects/video-scale-controls/return_default_video_3d_scale_button.glb';
-const MAXIMIZE_PROXY_URL = '/assets/xr/projects/video-scale-controls/maximize_video_proxy.png';
-const DEFAULT_PROXY_URL = '/assets/xr/projects/video-scale-controls/return_default_video_proxy.png';
+const MAXIMIZE_MODEL_URL = './assets/xr/projects/video-scale-controls/maximize_video_3d_scale_button.glb';
+const DEFAULT_MODEL_URL = './assets/xr/projects/video-scale-controls/return_default_video_3d_scale_button.glb';
+const MAXIMIZE_PROXY_URL = './assets/xr/projects/video-scale-controls/maximize_video_proxy.png';
+const DEFAULT_PROXY_URL = './assets/xr/projects/video-scale-controls/return_default_video_proxy.png';
 const CONTROL_GROUP = 'XR_PROJECTS_VIDEO_MORPH_SCALE_CONTROLS';
 const CONTROL_RENDER_ORDER = 910;
 const CONTROL_RENDER_ORDER_GAP_ABOVE_VIDEO = 160;
