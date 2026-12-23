@@ -16,6 +16,8 @@ import { resolvePortraitRailY, resolvePortraitVisibility, resolvePortraitZenithF
 import { createAndAttachJamosDock } from './JamosDock.js?v=portrait-6';
 import { JamOSFolder } from './JamOSFolder.js?v=portrait-6.1';
 import { resolveProjectOverlayLayout, resolveProjectDockAction, resolveNativeProjectDockDensity, resolveProjectFrontBounds, resolveProjectTechIconOpacity } from './projects/ProjectOverlayLayoutResolver.js?v=portrait-6.1';
+import { HomeCardGraphicSlot } from "./home/HomeCardGraphics.js";
+import { resolveHomeGraphicBounds, smoothUnit } from "./home/HomeCardPreferences.js";
 import { resolveJamOSMediaUrlAsync, resolveJamOSMediaUrlSync } from './JamOSProductionMediaResolver.js';
 import { findWebHostedVideoRoute, bindWebHostedVideo, recoverWebHostedVideo, hasActiveWebHostedVideoBinding, releaseWebHostedVideo } from './JamOSWebMediaAuthority.js';
 import { CardRailGlassWrapper } from "./CardRailGlassWrapper.js";
@@ -327,9 +329,9 @@ function drawBackdropTexture(opacity) {
         return c;
     });
 }
-function drawTextTextureFit(text, color, glowColor, glow, glowGain, basePx, maxWidthPx, isSub = false) {
+function drawTextTextureFit(text, color, glowColor, glow, glowGain, basePx, maxWidthPx, isSub = false, clarity = "legacy") {
     text = normalizeDisplayText(text);
-    const key = `txt_${text.substring(0, 16)}_${text.length}_${color}_${glowColor}_${glow}_${basePx}_${maxWidthPx}_${isSub}`;
+    const key = `txt_${text.substring(0, 16)}_${text.length}_${color}_${glowColor}_${glow}_${basePx}_${maxWidthPx}_${isSub}_${clarity}`;
     return getCachedCanvas(key, () => {
         const PAD = 140;
         const W = Math.max(1024, Math.floor(maxWidthPx + PAD * 2));
@@ -350,7 +352,7 @@ function drawTextTextureFit(text, color, glowColor, glow, glowGain, basePx, maxW
         while (g.measureText(draw).width > maxWidthPx && draw.length > 4) {
             draw = draw.slice(0, draw.length - 2) + "…";
         }
-        const halo = (40 + glow * 80) * Math.max(0.2, glowGain);
+        const halo = clarity === "home" ? Math.min(5, glow * 4) : (40 + glow * 80) * Math.max(0.2, glowGain);
         g.textAlign = "center";
         g.textBaseline = "middle";
         g.fillStyle = color;
@@ -1152,6 +1154,7 @@ export class CardRail {
         if (this._runtimeMode === next)
             return;
         this._runtimeMode = next;
+        ["xr-vr", "xr-ar"].includes(next) && this.pauseAllVideos();
         if (next !== "web") { this.setAboutWebPresentationFactor(1); this.setPortraitProfile(null); }
         next !== "web" && this.setAboutZenithProfile(null);
         this._cachedTouchLike = null;
@@ -2682,6 +2685,7 @@ export class CardRail {
                 return;
         }
         catch { }
+        this.#stepHomeExitFeedback(dt);
         this.#invalidateFrameCaches();
         this._frameTiltRad = THREE.MathUtils.degToRad(this.#opts.tiltDeg);
         if (this.transitionTime < 2.0)
@@ -2894,6 +2898,7 @@ export class CardRail {
             // the card's meshes fall back to default renderOrder (0) and appear to "change layers".
             try {
                 c.plane.renderOrder = cardBase + 0;
+                c.homeVisual?.setRenderOrder(cardBase + 2);
             }
             catch { }
             try {
@@ -3046,13 +3051,56 @@ export class CardRail {
             }
         }
     }
-    pauseAllVideos() { for (const c of this.#cards) {
+    activateHomeGraphic(index) {
+        const card = this.#cards[index];
+        const slot = card?.homeVisual;
+        slot?.select();
+        // Retain only the selected artwork during the existing route handoff.
+        // CardRail rebuilds immediately, so a cue attached to the old card alone
+        // would be destroyed before a single selection frame could be rendered.
+        (slot?.state === "ready" && slot.id === "settings" && slot.allowsOriginalPlayback()) && (() => {
+            this._homeExitFeedback?.slot.dispose();
+            this._homeExitFeedback?.root.removeFromParent();
+            const root = new THREE.Group();
+            root.position.copy(card.group.position);
+            root.quaternion.copy(card.group.quaternion);
+            root.scale.copy(card.group.scale);
+            const scale = root.scale.clone();
+            root.add(slot.root);
+            this.object3d.add(root);
+            slot.originalMedia = null;
+            slot.originalVideo = null;
+            slot.setRenderOrder(10020);
+            card.homeVisual = null;
+            this._homeExitFeedback = { root, slot, scale, elapsed: 0 };
+        })();
+    }
+    #stepHomeExitFeedback(dt) {
+        const feedback = this._homeExitFeedback;
+        feedback && (() => {
+            feedback.elapsed += Math.max(0,dt);
+            const progress = Math.min(1, feedback.elapsed / .65);
+            feedback.slot.update(dt,1,"visible");
+            feedback.root.scale.copy(feedback.scale).multiplyScalar(1 - smoothUnit(progress));
+            progress === 1 && (() => {
+                feedback.slot.dispose();
+                feedback.root.removeFromParent();
+                this._homeExitFeedback = null;
+            })();
+        })();
+    }
+    getHomeGraphicsReport() { return this.#cards.flatMap(card => card.homeVisual ? [card.homeVisual.report()] : []); }
+    pauseAllVideos() { this.#cards.forEach(card => card.homeVisual?.suspend()); for (const c of this.#cards) {
         try {
             c.videoEl?.pause();
         }
         catch { }
     } }
     dispose() {
+        this._homeExitFeedback?.slot.dispose();
+        this._homeExitFeedback?.root.removeFromParent();
+        this._homeExitFeedback = null;
+        this.#cards.forEach(card => card.homeVisual?.dispose());
         this.#disposeZenithCssGlass();
         try {
             window.removeEventListener("jamos:enter-projects-subdir", this._onEnterProjectsSubdir);
@@ -3074,6 +3122,7 @@ export class CardRail {
     #clampInsideFrame(centerY, h) { const fh = this.#frameHeight(); const top = 0.65; const bot = -fh * 0.5 + this.#opts.bottomHeaderPad; return THREE.MathUtils.clamp(centerY, bot + h * 0.5, top - h * 0.5); }
     // #region Build
     #build() {
+        this._homeExitFeedback?.root.removeFromParent();
         this._hitObjects = [];
         this._dockHitObjects = [];
         this._cardPanelHitObjects = [];
@@ -3087,6 +3136,7 @@ export class CardRail {
             let i = this.#cards.length;
             while (i--) {
                 const c = this.#cards[i];
+                c.homeVisual?.dispose();
                 try {
                     c.releaseVideo?.();
                 }
@@ -3123,6 +3173,7 @@ export class CardRail {
         for (let i = 0; i < len; i++) {
             this.#cards.push(this.#buildCard(i, this.#items[i]));
         }
+        this._homeExitFeedback && this.object3d.add(this._homeExitFeedback.root);
     }
     #disposeMaterial(m, disposedMats, disposedMaps) {
         if (!m || disposedMats.has(m))
@@ -3572,7 +3623,7 @@ export class CardRail {
         this._hitObjects.push(plane);
         this._cardPanelHitObjects.push(plane);
         const maxLabelW = this.#opts.cardWidth * 0.86 * 512;
-        const labelCanvas = drawTextTextureFit(item.label || "", this.#opts.textColor, this.#opts.glowColor, this.#opts.textGlow, this.#opts.glowGain, 128, maxLabelW, false);
+        const labelCanvas = drawTextTextureFit(item.label || "", this.#opts.textColor, this.#opts.glowColor, this.#opts.textGlow, this.#opts.glowGain, 128, maxLabelW, false, item.homeCardId ? "home" : "legacy");
         const labelTex = new THREE.CanvasTexture(labelCanvas);
         labelTex.colorSpace = THREE.SRGBColorSpace ?? THREE.sRGBEncoding;
         labelTex.anisotropy = 2;
@@ -3588,7 +3639,7 @@ export class CardRail {
         let subTex;
         let subBottomY = this.#labelTopY() - labelH * 0.5 - this.#opts.marginTitleToSub;
         if (item.sub) {
-            const subCanvas = drawTextTextureFit(item.sub, this.#opts.subTextColor, this.#opts.glowColor, this.#opts.textGlow * 0.55, this.#opts.glowGain * 0.9, 88, maxLabelW * 0.9, true);
+            const subCanvas = drawTextTextureFit(item.sub, this.#opts.subTextColor, this.#opts.glowColor, this.#opts.textGlow * 0.55, this.#opts.glowGain * 0.9, 88, maxLabelW * 0.9, true, item.homeCardId ? "home" : "legacy");
             subTex = new THREE.CanvasTexture(subCanvas);
             subTex.colorSpace = THREE.SRGBColorSpace ?? THREE.sRGBEncoding;
             subTex.anisotropy = 2;
@@ -4161,7 +4212,10 @@ export class CardRail {
             for (const spr of iconSprites)
                 this._hitObjects.push(spr);
         }
+        const homeVisual = item.homeCardId ? new HomeCardGraphicSlot(item.homeCardId, group, mediaPlane) : null;
+        homeVisual && (homeVisual.originalVideo = videoEl);
         return {
+            homeVisual,
             group, plane, depthOccluder: depthOcc, cardTex: this._sharedBgTex, label, sub, labelTex, subTex,
             mediaPlane, videoEl, videoTex, releaseVideo, descSprite, descTex, descBg,
             moreMenu,
@@ -4402,7 +4456,7 @@ export class CardRail {
             const item = this.#items[i];
             const c = this.#cards[i];
             const maxLabelW = this.#opts.cardWidth * 0.86 * 512;
-            const labelCanvas = drawTextTextureFit(item.label || "", this.#opts.textColor, this.#opts.glowColor, this.#opts.textGlow, this.#opts.glowGain, 128, maxLabelW, false);
+            const labelCanvas = drawTextTextureFit(item.label || "", this.#opts.textColor, this.#opts.glowColor, this.#opts.textGlow, this.#opts.glowGain, 128, maxLabelW, false, item.homeCardId ? "home" : "legacy");
             if (c.labelTex.image.width !== labelCanvas.width || c.labelTex.image.height !== labelCanvas.height) {
                 c.labelTex.dispose();
                 c.labelTex = new THREE.CanvasTexture(labelCanvas);
@@ -4421,7 +4475,7 @@ export class CardRail {
             c.label.geometry.dispose();
             c.label.geometry = new THREE.PlaneGeometry(lw, lh);
             if (item.sub && c.sub && c.subTex) {
-                const subCanvas = drawTextTextureFit(item.sub, this.#opts.subTextColor, this.#opts.glowColor, this.#opts.textGlow * 0.55, this.#opts.glowGain * 0.9, 88, maxLabelW * 0.9, true);
+                const subCanvas = drawTextTextureFit(item.sub, this.#opts.subTextColor, this.#opts.glowColor, this.#opts.textGlow * 0.55, this.#opts.glowGain * 0.9, 88, maxLabelW * 0.9, true, item.homeCardId ? "home" : "legacy");
                 if (c.subTex.image.width !== subCanvas.width || c.subTex.image.height !== subCanvas.height) {
                     c.subTex.dispose();
                     c.subTex = new THREE.CanvasTexture(subCanvas);
@@ -4650,6 +4704,20 @@ export class CardRail {
         const justBecameVisible = isVisible && !wasVisible;
         // If completely off-screen, hide main group and skip everything
         g.visible = isVisible;
+        c.homeVisual && (() => {
+            const header = c.sub ?? c.label;
+            const headerBottom = header.position.y - header.geometry.parameters.height * header.scale.y * .2;
+            const dims = c.plane.geometry.parameters;
+            const uv = this._a11yCardInnerFillUvAndCornerRel().uvRect;
+            const bottom = dims.height * (uv.v0 - .5) * c.plane.scale.y;
+            const top = dims.height * (uv.v1 - .5) * c.plane.scale.y;
+            const width = dims.width * (uv.u1 - uv.u0);
+            const bounds = resolveHomeGraphicBounds(width, top - bottom, headerBottom, bottom, top, c.homeVisual.bounds);
+            c.homeVisual.setBounds(bounds.width, bounds.height, bounds.centerY);
+            const progress = this.layout === "grid" ? Number(isHovered) : Math.max(0, 1 - Math.abs(i - this.index));
+            c.homeVisual.setOpacity(c.plane.material.opacity);
+            c.homeVisual.update(dt, progress, isVisible ? "visible" : "hidden");
+        })();
         !isVisible && this._aboutZenithMaskIndex === i && (this._aboutZenithMaskIndex = -1);
         if (!isVisible)
             return;
@@ -5237,7 +5305,7 @@ export class CardRail {
         }
         for (let i = 0; i < this.#cards.length; i++) {
             const c = this.#cards[i];
-            if (!c.videoEl)
+            if (!c.videoEl || c.homeVisual?.ownsOriginalMedia())
                 continue;
             const it = this.#items[i];
             // Home: only allow specifically flagged previews (so home doesn't spin up every video's network/decoder)
@@ -5251,7 +5319,7 @@ export class CardRail {
             }
             // Ã¢Ëœâ€¦ OPTIMIZATION: Only run the nearest card, pause anything else.
             const dist = Math.abs(i - center);
-            const shouldPlay = dist < 0.35; // tighter than before to avoid thrash
+            const shouldPlay = dist < 0.35 && (c.homeVisual?.allowsOriginalPlayback() ?? true); // tighter than before to avoid thrash
             const shouldHardPause = dist > 1.25; // pause far away
             if (shouldPlay) {
                 if (c.videoEl.paused)

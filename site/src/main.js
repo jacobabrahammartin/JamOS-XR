@@ -10,6 +10,8 @@
   4. Visuals: Instant touch-feedback on grab.
 ──────────────────────────────────────────────────────────────────────────────*/
 import * as THREE from "three";
+import { homeCardPreferences } from "./home/HomeCardPreferences.js";
+import { mountHomeCardGraphicsPreferences } from "./home/HomeCardGraphicsPreferencesUI.js";
 import { cursorParams, XR_NATIVE_CURSOR_RIPPLE_AVAILABLE, readGuiSettingsStorage, writeGuiSettingsStorage, clearGuiSettingsStorage } from "./Settings.js";
 import { addXRDeveloperModeListener, isXRDeveloperModeEnabled, resetXRDeveloperModeDefaultOn, setXRDeveloperModeEnabled } from "./XRDeveloperModeAuthority.js";
 import { PASS66_BROWSER_ANIMATION_OWNER_NAMES, pauseBrowserAnimationOwner, resumeBrowserAnimationOwner, cancelBrowserAnimationOwnerFrames, getReadOnlyBrowserAnimationGateDiagnostics } from "./BrowserAnimationOwnershipGate.js";
@@ -10512,6 +10514,8 @@ function ensureXRSettingsAccessibilityPresenterForRequest() {
         isDeveloperModeEnabled: () => isXRDeveloperModeEnabled(),
         onDeveloperUnlockRequest: (detail) => requestXRDeveloperModeToggleFromSettingsBadgeProxy(detail),
         onControlIntent: (intent) => {
+            intent.panelKind === 'accessibility' && intent.controlId === 'reduce-motion' &&
+                homeCardPreferences.setMotionOverride(intent.toggleValue ? 'static' : 'system');
             try {
                 window.dispatchEvent(new CustomEvent('jamos:xr-authored-settings-control-intent', { detail: intent }));
                 document.body.dataset.jamosXRLastAuthoredSettingsControl = `${intent.panelKind}:${intent.controlId}:${intent.controlType}`;
@@ -22527,6 +22531,7 @@ function commitXRNativeCursorRippleSetting(enabled, reason = 'settings-ui') {
     return committed;
 }
 function applyDefaults(d, reason = 'settings-defaults') {
+    Object.hasOwn(d ?? {}, "homeCardGraphics") && homeCardPreferences.restore(d.homeCardGraphics);
     if (!d)
         return;
     if (d.layout)
@@ -22721,6 +22726,7 @@ function makeSaver() {
                     xrNativeRippleEnabled: false,
                     xrBrowserCursorBridgeEnabled: cursorParams.xrBrowserCursorBridgeEnabled !== false,
                 },
+                homeCardGraphics: homeCardPreferences.getSnapshot(),
                 xrSpatialAtmosphere: { ...xrSpatialAtmosphereSettings },
                 xrSpatialAtmosphereAutoVideoDefaultRevision: XR_SPATIAL_ATMOSPHERE_AUTO_VIDEO_DEFAULT_REVISION,
             };
@@ -22729,6 +22735,7 @@ function makeSaver() {
     };
 }
 const saveLocal = makeSaver();
+homeCardPreferences.subscribe(saveLocal);
 xrSpatialAtmosphereAuthority = new XRSpatialAtmosphereAuthority(xrScene, {
     initialSettings: xrSpatialAtmosphereSettings,
     onSettingsChanged: (settings, reason) => {
@@ -35594,9 +35601,12 @@ class SettingsUI {
                 mode === "replace" && this.finishClose(overlay);
                 return;
         }
+        this.disposeHomeGraphicsControls?.();
+        this.disposeHomeGraphicsControls = null;
         overlay.dataset.jamosSettingsState = "closing";
         overlay.classList.remove("active");
         overlay.querySelector(".settings-panel").inert = true;
+
         music.onModalClose();
         window.removeEventListener("jamos:xr-native-cursor-trail-state", this.xrNativeTrailStateHandler);
         window.removeEventListener("jamos:xr-native-cursor-ripple-state", this.xrNativeRippleStateHandler);
@@ -35612,6 +35622,8 @@ class SettingsUI {
       OS SETTINGS
     ────────────────────────────────────────────────────────────────────────────*/
     buildOSContent(container) {
+        this.disposeHomeGraphicsControls?.();
+        this.disposeHomeGraphicsControls = mountHomeCardGraphicsPreferences(container);
         // 1. Volume
         this.createRow(container, "Master Volume", "Adjust global sound effects and music.", this.createSlider(audioParams.volume, (v) => {
             audioParams.volume = v;
@@ -36150,6 +36162,7 @@ class SettingsUI {
         updateBackgroundVisuals();
     }
     applyReducedMotion(enabled) {
+        homeCardPreferences.setMotionOverride(enabled ? "static" : "system");
         if (enabled) {
             if (this.prevBloomEnabled == null)
                 this.prevBloomEnabled = bloom.enabled;
@@ -36317,6 +36330,7 @@ class SettingsUI {
     }
 }
 const settingsUI = new SettingsUI();
+homeCardPreferences.setMotionOverride(settingsUI.a11yExpanded.reducedMotion ? 'static' : 'system');
 const applyWelcomeCursorBootState = () => {
     if (!cursorSystem)
         return;
@@ -41401,6 +41415,7 @@ function handleCardClick(i) {
     }
     // 1. HOME: Navigation Only
     if (isHome(route)) {
+        rail?.activateHomeGraphic?.(i);
         if (HOME_LINKS[i])
             router.go(HOME_LINKS[i]);
         else if (i === 4)

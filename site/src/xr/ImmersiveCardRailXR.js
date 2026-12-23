@@ -1,4 +1,6 @@
 import * as THREE from "three";
+import { HomeCardGraphicSlot } from '../home/HomeCardGraphics.js';
+import { homeCardPreferences, resolveHomeGraphicBounds, resolveHomeCardIdentity } from '../home/HomeCardPreferences.js';
 import { XR_IMMERSIVE_RAIL_SPACING_BASELINE, XR_IMMERSIVE_RAIL_SPACING_MAX, XR_IMMERSIVE_RAIL_SPACING_MIN, XR_IMMERSIVE_RAIL_SPACING_STEP, XR_IMMERSIVE_GRID_GAP_X_BASELINE, XR_IMMERSIVE_GRID_GAP_Y_BASELINE, } from '../XRLayoutRuntime.js';
 import { createGLTFLoader, preloadDracoDecoder } from "../gltf/createGLTFLoader.js";
 import { detachXRInteractionTarget, replaceXRInteractionTargetGroup, XR_INTERACTION_LAYER, } from '../XRInteractionTargets.js';
@@ -2180,6 +2182,7 @@ export class ImmersiveCardRailXR {
     projectAuthoredRuntimeVisible = false;
     projectAuthoredRuntimeIndex = null;
     sectionGeneratedComponentRecords = new Map();
+    homeGraphicSlots = new Set();
     activeSectionResourceBoundaryKey = null;
     sectionBoundaryRevision = 0;
     activeRouteKey = '';
@@ -4575,6 +4578,7 @@ export class ImmersiveCardRailXR {
             });
             return;
         }
+        this.cards[activeIndex]?.homeVisual?.select();
         this.opts.callbacks.onCardSelected?.({ index: activeIndex, item: this.items[activeIndex], layout: this.layout });
     }
     selectFocused() {
@@ -4586,6 +4590,7 @@ export class ImmersiveCardRailXR {
         const item = this.items[index];
         if (!item)
             return;
+        this.cards[index]?.homeVisual?.select();
         this.opts.callbacks.onCardSelected?.({ index, item, layout: this.layout });
     }
     getActiveItem() {
@@ -4923,7 +4928,7 @@ export class ImmersiveCardRailXR {
     }
     updateHomeProjectsPreviewGate(centerIndex) {
         const card = this.cards[centerIndex];
-        const isCandidate = this.isHomeProjectsPreviewCard(card);
+        const isCandidate = this.isHomeProjectsPreviewCard(card) && !card?.homeVisual?.ownsOriginalMedia();
         const settled = this.isSettledForInteraction();
         const now = (() => { try {
             return performance.now();
@@ -5006,11 +5011,28 @@ export class ImmersiveCardRailXR {
             this.homeProjectsPreviewGateActive = false;
         }
     }
+    updateHomeCardGraphics(dt) {
+        this.cards.forEach(card => {
+            const slot = card.homeVisual;
+            slot && (() => {
+                const header = card.sub ?? card.title;
+                const bottom = -this.frameHeight() * .39;
+                const top = this.frameHeight() * .39;
+                const headerBottom = header.position.y - header.geometry.parameters.height * header.scale.y * .2;
+                const bounds = resolveHomeGraphicBounds(this.frameWidth() * .82, top-bottom, headerBottom, bottom, top, slot.bounds);
+                slot.setBounds(bounds.width,bounds.height,bounds.centerY);
+                slot.root.position.z = .025;
+                slot.update(dt,this.getVisualSpotlightAmount(card.index),card.root.visible && this.getCardCurrentOpacity(card) > .001 ? 'visible' : 'hidden',
+                    this.currentSectionId === 'home' && this.object3d.visible ? 'active' : 'inactive');
+            })();
+        });
+    }
     hasActiveFrameWork() {
         const phase = this.spotlightAuthority.getPhase();
         const navigationMoving = phase.kind === 'transitioning' || phase.kind === 'projects-close-first';
         const accessibilityMoving = Math.abs(this.accessibilityT - this.accessibilityTarget) > 0.001;
-        return this.pendingRouteExclusiveTransition != null
+        return this.cards.some(card => card.homeVisual?.hasActiveWork())
+            || this.pendingRouteExclusiveTransition != null
             || this.routeTransitionHasActive()
             || this.exitingCards.length > 0
             || navigationMoving
@@ -5035,6 +5057,7 @@ export class ImmersiveCardRailXR {
     update(dt) {
         const safeDt = Math.min(0.1, Math.max(0, finite(dt, 0)));
         this.spotlightNowMs = this.nowMs();
+        this.updateHomeCardGraphics(safeDt);
         if (this.pendingRouteExclusiveTransition)
             this.processPendingRouteExclusiveTransition();
         const routeWasActive = this.routeTransitionHasActive();
@@ -6372,6 +6395,8 @@ export class ImmersiveCardRailXR {
      * the generated description-opacity response for the active card.
      */
     dispose() {
+        this.homeGraphicSlots.forEach(slot => slot.dispose());
+        this.homeGraphicSlots.clear();
         const activeWarmupBatchId = this.pendingRouteExclusiveTransition?.warmupAdmissionBatchId ?? null;
         if (activeWarmupBatchId)
             this.resourceAdmissionAuthority?.cancelBatch?.(activeWarmupBatchId, 'immersive-card-rail-dispose');
@@ -6537,10 +6562,12 @@ export class ImmersiveCardRailXR {
             return;
         const remaining = [];
         for (const e of this.exitingCards) {
+            e.card.homeVisual?.update(safeDt, 1, "visible");
             e.t += safeDt;
             const p = Math.min(1, e.t / e.dur);
             const ease = 1 - Math.pow(1 - p, 3); // cubic-out
             const opacity = 1 - ease;
+            e.card.homeVisual?.setOpacity(opacity);
             const scale = 1 - ease * 0.18;
             const dropY = -ease * 0.06;
             // Apply
@@ -7348,6 +7375,7 @@ export class ImmersiveCardRailXR {
         catch { }
     }
     disposeCard(card) {
+        card.homeVisual?.release();
         // PASS69.93: generated section support components are manufactured once per
         // section boundary and reused. Card disposal during section exit is now an
         // unmount/suspend operation, not a geometry/material/texture teardown.
@@ -7686,6 +7714,12 @@ export class ImmersiveCardRailXR {
         if (!generated)
             throw new Error(`Missing generated card components for ${sectionKey}:${index}`);
         const runtime = generated.runtime;
+        const homeId = sectionKey === 'home' ? resolveHomeCardIdentity(item) : null;
+        homeId && (() => {
+            runtime.homeVisual ??= new HomeCardGraphicSlot(homeId, runtime.root, runtime.media, homeCardPreferences,
+                () => this.currentSectionId === 'home' && this.opts.requestFiniteFrameWork('home-card-graphic-state'));
+            this.homeGraphicSlots.add(runtime.homeVisual);
+        })();
         runtime.index = index;
         runtime.item = item;
         runtime.target = { x: 0, y: 0, z: 0, ry: 0, scale: 1, opacity: 1 };
@@ -8319,6 +8353,7 @@ export class ImmersiveCardRailXR {
         return clamp01(Number(card.title.material.opacity ?? 1));
     }
     setCardOpacity(card, opacity, active) {
+        card.homeVisual?.setOpacity(opacity);
         card.hitPlane.material.opacity = 0.001;
         card.title.material.opacity = opacity;
         if (card.sub)
@@ -8410,6 +8445,7 @@ export class ImmersiveCardRailXR {
     setCardRenderOrder(card, i, centerIndex) {
         const dist = Math.abs(i - centerIndex);
         const order = this.opts.renderOrderBase + Math.max(0, 100 - Math.round(dist * 10)) * 10 + (i === centerIndex ? 200 : 0);
+        card.homeVisual?.setRenderOrder(order + 6);
         const textOrder = order + XR_SECTION_TEXT_RENDER_ORDER_OFFSET;
         card.textRoot.renderOrder = textOrder;
         card.title.renderOrder = textOrder + 1;

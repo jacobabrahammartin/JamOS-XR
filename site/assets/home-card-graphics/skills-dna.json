@@ -1,0 +1,15 @@
+{
+  "source": "JAMOS_cascading_neon_logo_double_helix_3D_dense_glass_metal.glb",
+  "original": {
+    "meshes": 170,
+    "materials": 170,
+    "vertices": 533700
+  },
+  "runtime": {
+    "meshes": 12,
+    "materials": 12,
+    "vertices": 93264
+  },
+  "simplificationError": 0.001,
+  "policy": "Original master preserved. Invisible support bars and alpha glow shells omitted at card scale; PBR scalars rounded to .05. No runtime decoder extension required."
+}

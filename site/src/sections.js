@@ -7,10 +7,11 @@ export const SECTIONS = {
     home: {
         title: "Home",
         items: [
-            { label: "About Me", sub: "Welcome to my portfolio" },
+            { label: "About Me", sub: "Welcome to my portfolio", homeCardId: "about" },
             // Embedded showreel preview on Home (no modal here)
             {
                 label: "Projects",
+                homeCardId: "projects",
                 video: {
                     // ★ OPTIMIZATION: Removed leading '/' for relative path safety
                     src: "videos/General%20Project%20Showreel.mp4",
@@ -18,10 +19,10 @@ export const SECTIONS = {
                     role: "display-only-preview"
                 }
             },
-            { label: "Skills", sub: "Unity • Three.js • Shaders" },
-            { label: "Contact", sub: "Let’s build something" },
+            { label: "Skills", sub: "Unity • Three.js • Shaders", homeCardId: "skills" },
+            { label: "Contact", sub: "Let’s build something", homeCardId: "contact" },
             // Settings Card
-            { label: "Settings", sub: "System Configuration" },
+            { label: "Settings", sub: "System Configuration", homeCardId: "settings" },
         ],
         gridColors: ["#1e6aa8", "#0d3b5f"],
     },

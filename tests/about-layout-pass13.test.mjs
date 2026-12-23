@@ -92,9 +92,9 @@ test('invalid geometry fails explicitly instead of emitting NaN or a runaway loo
 test('normal card scale is transient; shared settings, other routes and XR retain authored scale', () => {
     assert.match(rail,/setScale\(v\) \{ this\.#opts\.scale = v; \}/);
     assert.match(rail,/return this\._runtimeMode === "web" \? this\._aboutWebPresentationFactor : 1/);
-    assert.match(rail,/if \(next !== "web"\) this\.setAboutWebPresentationFactor\(1\)/);
+    assert.match(rail,/if \(next !== "web"\) \{ this\.setAboutWebPresentationFactor\(1\); this\.setPortraitProfile\(null\); \}/);
     assert.match(main,/delete document\.documentElement\.dataset\.jamosAboutWebLayout;\s*rail\?\.setAboutWebPresentationFactor\?\.\(1\)/);
-    assert.match(rail,/const inversePresentation = 1 \/ this\.getAboutWebPresentationFactor\(\)/);
+    assert.match(rail,/const inversePresentation = 1 \/ \(this\._portraitProfile\?\.factor \?\? this\.getAboutWebPresentationFactor\(\)\)/);
     assert.match(rail,/target\.z = -o\.depthStep \* Math\.pow\(Math\.abs\(t\), o\.depthPow\)/);
 });
 test('About projects against real camera and existing row stride, not hardcoded world-Y', () => {

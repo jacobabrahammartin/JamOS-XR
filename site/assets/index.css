@@ -196,3 +196,25 @@ html[data-jamos-viewport-rebase] :is(#timeline-ui, #badge-gif, #jamos-search-car
   transition-property: opacity, filter, transform !important;
 }
 /* #endregion */
+/* #region Home card presentation preferences */
+.home-card-graphics-preferences {
+  min-width: 0; margin: 0 0 22px; padding: 16px;
+  border: 1px solid #31748e; border-radius: 12px;
+  background: #06121d; color: #e6f2ff;
+}
+.home-card-graphics-preferences legend { padding: 0 8px; font-weight: 700; font-size: 1.1rem; }
+.home-card-graphics-preferences p { margin: 0 0 12px; color: #b9d6e8; line-height: 1.5; font-size: .9rem; }
+.home-card-graphics-choice { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 10px 0; }
+.home-card-graphics-choice select {
+  min-height: 44px; max-width: 65%; padding: 8px; border-radius: 7px;
+  border: 1px solid #5389a5; background: #0c2335; color: #f0f7ff;
+  font: inherit; cursor: pointer;
+}
+.home-card-graphics-preferences button {
+  min-height: 44px; width: 100%; margin: 12px 0; padding: 8px 12px;
+  background: #153e57; color: #f0f7ff; border: 1px solid #5389a5;
+  border-radius: 7px; font: inherit; cursor: pointer;
+}
+.home-card-graphics-preferences :is(select,button):focus-visible { outline: 3px solid #92eaff; outline-offset: 3px; }
+@media (max-width: 420px) { .home-card-graphics-choice { align-items: stretch; flex-direction: column; gap: 5px; } .home-card-graphics-choice select { max-width: 100%; width: 100%; } }
+/* #endregion */
