@@ -35,7 +35,7 @@ export async function preparePreview({ site = defaultSite, commit }) {
     assert.equal(manifest.id, "./");
     assert.equal(manifest.scope, "./");
     assert.equal(manifest.start_url, "./?launch=app");
-    assert.equal(manifest.display, "standalone");
+    assert.equal(manifest.display, "fullscreen");
     const previewManifest = {
         ...manifest, name: "JamOS XR Preview", short_name: "JamOS Preview",
         description: "Test build of the JamOS XR spatial portfolio.",
