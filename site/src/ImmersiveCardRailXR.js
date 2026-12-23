@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { XR_IMMERSIVE_RAIL_SPACING_BASELINE, XR_IMMERSIVE_RAIL_SPACING_MAX, XR_IMMERSIVE_RAIL_SPACING_MIN, XR_IMMERSIVE_RAIL_SPACING_STEP, XR_IMMERSIVE_GRID_GAP_X_BASELINE, XR_IMMERSIVE_GRID_GAP_Y_BASELINE, } from './XRLayoutRuntime.js';
-import { ImmersiveCardRailXR as RewriteImmersiveCardRailXR, } from "./xr/ImmersiveCardRailXR.js";
+import { ImmersiveCardRailXR as RewriteImmersiveCardRailXR, } from "./xr/ImmersiveCardRailXR.js?v=home-card-graphics-1";
 import { sharedXRSectionNavigationAuthority, XR_SECTION_DIRTY, } from "./xr/navigation/XRSectionNavigationAuthority.js";
 import { attachXRInteractionTarget, detachXRInteractionTarget, detachXRInteractionTargetGroup, batchXRInteractionTargetMutation, XR_INTERACTION_LAYER, } from "./XRInteractionTargets.js";
 const XR_GRID_HOVER_STABILITY_MS = 72;

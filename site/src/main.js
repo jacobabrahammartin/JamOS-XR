@@ -36,7 +36,7 @@ import badgeGifUrl from "./3dgifmaker82186.gif.js";
 import { XRJamosBadgePresenter } from "./XRJamosBadgePresenter.js";
 import { XRBadgeScaleAnimationController } from "./xr/badge/XRBadgeScaleAnimationController.js";
 import { JamOSXRPerformanceHotPath } from "./JamOSXRPerformanceHotPath.js";
-import { CardRail } from "./CardRail.js?v=portrait-14";
+import { CardRail } from "./CardRail.js?v=home-card-graphics-1";
 import { HandheldProjectRailGesture } from "./input/HandheldProjectRailGesture.js?v=portrait-6";
 import { matchesProjectDockPress } from "./projects/ProjectOverlayLayoutResolver.js?v=portrait-6.1";
 import { usesAboutWebLayout, resolveAboutLayout, fitAboutTimelineScale, fitAboutProjectedCard } from "./web/about/JamOSAboutLayout.js?v=about-layout-13";
@@ -115,7 +115,7 @@ import { SPATIAL_RAIL_MOTION_EFFECT } from "./xr/spatial-rail/SpatialCardRailMot
 import { SpatialCardRailKeyboardXR } from "./xr/spatial-keyboard/SpatialCardRailKeyboardXR.js";
 import { SpatialCardRailVoiceInput } from "./xr/spatial-keyboard/SpatialCardRailVoiceInput.js";
 import { SpatialCardRailSearchTransaction, SPATIAL_CARD_SEARCH_TX_EVENT, SPATIAL_CARD_SEARCH_TX_EFFECT, SPATIAL_CARD_SEARCH_PRESENTATION_MODE } from "./xr/spatial-keyboard/SpatialCardRailSearchTransaction.js";
-import { ImmersiveCardRailXR } from "./ImmersiveCardRailXR.js";
+import { ImmersiveCardRailXR } from "./ImmersiveCardRailXR.js?v=home-card-graphics-1";
 import { sharedXRSectionSpotlightStateAuthority } from "./xr/XRSectionSpotlightStateAuthority.js";
 import { resolveEffectiveXRGridPresenterOwner, XR_GRID_PRESENTATION_ROUTING_POLICY } from "./xr/XRGridPresentationRouter.js";
 import { sharedXRPresenterWakeRegistry, } from "./xr/XRPresenterWakeRegistry.js";
