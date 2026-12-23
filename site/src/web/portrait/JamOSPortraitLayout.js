@@ -27,7 +27,7 @@ export function resolvePortraitWelcome(viewport) {
             controlsOffsetYPx: Math.round(height * -.08),
             stageWidthCss: Math.round(width * .94) + "px",
             stageHeightPx: Math.round(height * .22),
-            stageOffsetYPx: Math.round(height * -.055), jamosScale: 1,
+            stageOffsetYPx: Math.round(height * -.14), jamosScale: 1,
         },
         ripple: {
             visibleWidth: Math.round(width * .96), visibleHeight: Math.round(height * .80),

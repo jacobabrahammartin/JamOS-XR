@@ -29295,7 +29295,7 @@ class BootVisuals {
                     jamosHeightPx, jamosOffsetYPx: -104,
                     controlsMaxWidthPx: Math.round(Math.min(width * 0.75, 340)),
                     controlsOffsetYPx: -58,
-                    stageWidthCss: stageWidth + "px", stageHeightPx, stageOffsetYPx: -42, jamosScale: 1,
+                    stageWidthCss: stageWidth + "px", stageHeightPx, stageOffsetYPx: -112, jamosScale: 1,
                 },
                 ripple: { ...WELCOME_SCREEN_TUNING.ripple.mobileLandscape,
                     yOffsetPx: 0, visibleWidth: rippleWidth, visibleHeight: rippleHeight,
