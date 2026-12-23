@@ -50,8 +50,8 @@ const BODY = 0x132838;
 const BODY_ACTIVE = 0x1d3a4d;
 const DOT_GRAY = 0xaeb9bf;
 const DOT_ORANGE = 0xff9f2f;
-const INDICATOR_ARROW_URL = "/assets/xr/spatial-keyboard/leveler/leveler-direction-arrow-orange-rgba.png";
-const INDICATOR_ROTATION_URL = "/assets/xr/spatial-keyboard/leveler/leveler-rotation-orange-rgba.png";
+const INDICATOR_ARROW_URL = "./assets/xr/spatial-keyboard/leveler/leveler-direction-arrow-orange-rgba.png";
+const INDICATOR_ROTATION_URL = "./assets/xr/spatial-keyboard/leveler/leveler-rotation-orange-rgba.png";
 
 function clamp01(value) {
     return THREE.MathUtils.clamp(Number(value) || 0, 0, 1);

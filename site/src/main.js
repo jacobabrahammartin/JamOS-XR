@@ -9572,7 +9572,7 @@ const XR_PROJECTS_SUBSECTION_LABELS = Object.freeze({
     ux: 'UX',
 });
 const XR_PROJECTS_SUBSECTION_PROXY_VIDEO_URL = '/videos/jamos_proxy_project_video.mp4';
-const XR_PROJECTS_SUBSECTION_PROXY_POSTER_URL = '/assets/xr/projects/posters/jamos_proxy_project_video_first_frame.png';
+const XR_PROJECTS_SUBSECTION_PROXY_POSTER_URL = './assets/xr/projects/posters/jamos_proxy_project_video_first_frame.png';
 const XR_PROJECTS_SUBSECTION_PROXY_CARD_COUNT = 4;
 function normalizeXRProjectsSubsectionKey(value) {
     const key = String(value ?? '').trim().toLowerCase().replace(/^projects\//, '').replace(/^projects-subsection-/, '');
@@ -11937,7 +11937,7 @@ function resolveXRIndexedBoxArtSelection(index) {
     try {
         window.__JAMOS_XR_PASS69_103_BOX_ART_AUTHORITY__ = {
             route, idx, cardId, label: item?.label ?? null,
-            folder: '/assets/xr/3d box art/',
+            folder: './assets/xr/3d box art/',
             authoredMeshOnly: XR_BOX_ART_AUTHORED_MESH_ONLY,
             projectPosterFallbackAllowed: false,
             indexedRuleAssetId: indexedRule?.assetId ?? null,
@@ -25650,7 +25650,7 @@ function ensureSpatialProjectSectionChain() {
         immersiveCardRailXR = new ImmersiveCardRailXR({
             layoutMode: layout === 'grid' ? 'grid' : 'rail',
             items: buildImmersiveCardItemsForRoute(route),
-            frameBaseUrl: '/xr_ui/neon_frames', frameFilePrefix: 'neon_frame_morph_', frameFileSuffix: '_true_alpha.png', frameCount: 10,
+            frameBaseUrl: './xr_ui/neon_frames', frameFilePrefix: 'neon_frame_morph_', frameFileSuffix: '_true_alpha.png', frameCount: 10,
             accessibilityFramesEnabled: getNativeXRAccessibilityEnabled(),
             style: {
                 recenterForwardDistance: xrStageTuning.contentDepth, recenterHeight: xrStageTuning.contentPlaneHeight,
@@ -38267,8 +38267,8 @@ try {
         pass: '69.124',
         activationPolicy: 'off-row-only-until-tutorial-and-autonomous-modes-are-implemented',
         sessionAuthority: sharedXRExperienceModeSessionAuthority.getDiagnostics(),
-        authoredExperiencePanelAsset: '/assets/xr/experience/xr_choose_experience_mode_selectable_panel.glb',
-        authoredAgentTTSPanelAsset: '/assets/xr/experience/xr_agent_tts_deactivate_panel.glb',
+        authoredExperiencePanelAsset: './assets/xr/experience/xr_choose_experience_mode_selectable_panel.glb',
+        authoredAgentTTSPanelAsset: './assets/xr/experience/xr_agent_tts_deactivate_panel.glb',
         panels: (() => { try {
             return xrPanelsStorageRuntime?.getReport?.() ?? null;
         }

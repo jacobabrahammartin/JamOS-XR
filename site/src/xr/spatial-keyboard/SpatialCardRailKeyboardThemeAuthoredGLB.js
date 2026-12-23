@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { createGLTFLoader } from '../../gltf/createGLTFLoader.js';
 
-export const SPATIAL_KEYBOARD_THEME_AUTHORED_GLB_URL = '/assets/xr/spatial-keyboard/spatial_ui_set_preview.glb';
+export const SPATIAL_KEYBOARD_THEME_AUTHORED_GLB_URL = './assets/xr/spatial-keyboard/spatial_ui_set_preview.glb';
 
 const COMPONENT_PREFIXES = Object.freeze({
     pill: 'Pill__',

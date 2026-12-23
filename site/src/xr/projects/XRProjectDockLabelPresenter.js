@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { createGLTFLoader } from "../../gltf/createGLTFLoader.js";
 import { XR_PROJECT_DOCK_LABEL_ASSETS, XR_PROJECT_DOCK_SEMANTIC_IDS, getXRProjectDockLabelAsset, } from "./XRProjectDockLabelAssetManifest.js";
 import { XRNativeMeshGlowChannel, } from "./XRProjectDockNativeGlowAuthority.js";
-const LABEL_FRAME_URL = "/assets/xr/projects-dock/labels/XRIconDockLabel.glb";
+const LABEL_FRAME_URL = "./assets/xr/projects-dock/labels/XRIconDockLabel.glb";
 const LABEL_DWELL_MS = 400;
 const LABEL_PREVIOUS_BASE_SCALE = 0.22;
 const LABEL_BASE_SCALE = LABEL_PREVIOUS_BASE_SCALE * 2;

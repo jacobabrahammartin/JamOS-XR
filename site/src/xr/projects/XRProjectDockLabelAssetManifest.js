@@ -1,4 +1,4 @@
-export const XR_PROJECT_DOCK_LABEL_ASSET_ROOT = "/assets/xr/projects-dock/labels/text";
+export const XR_PROJECT_DOCK_LABEL_ASSET_ROOT = "./assets/xr/projects-dock/labels/text";
 export const XR_PROJECT_DOCK_SEMANTIC_IDS = Object.freeze([
     "blender",
     "canva",

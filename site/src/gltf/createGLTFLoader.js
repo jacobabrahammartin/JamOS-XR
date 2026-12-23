@@ -19,15 +19,15 @@
 //   decompressing the large authored panels does not introduce a frame hitch in
 //   desktop, mobile, XR-browser, AR or VR.
 //
-//   The decoder binaries live at /draco/ (root-absolute, matching the project's
-//   existing /assets and /xr_ui GLB URL convention). They are only fetched the
+//   The decoder binaries live at ./draco/ beneath the deployed app directory.
+//   They are only fetched the
 //   first time a Draco primitive is encountered.
 // ────────────────────────────────────────────────────────────────────────────
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
-// Root-absolute path so it resolves the same way the runtime resolves its other
-// GLB assets (e.g. "/assets/xr/..."), independent of the current hash route.
-const DRACO_DECODER_PATH = '/draco/';
+// Keep the decoder beneath the application directory on project GitHub Pages.
+// Hash navigation does not change this directory.
+const DRACO_DECODER_PATH = './draco/';
 let sharedDracoLoader = null;
 /**
  * One DRACOLoader (one worker pool) shared across the whole app. Created lazily
