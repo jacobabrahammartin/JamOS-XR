@@ -11,8 +11,8 @@ import {
 } from "./XRHandVoxelCertificationPresenter.js";
 
 const HAND_ASSETS = Object.freeze({
-    left: "/assets/xr/hands/holographic/left.glb",
-    right: "/assets/xr/hands/holographic/right.glb",
+    left: "./assets/xr/hands/holographic/left.glb",
+    right: "./assets/xr/hands/holographic/right.glb",
 });
 const JOINT_SET = new Set(XR_HAND_JOINTS);
 const ONE = new THREE.Vector3(1, 1, 1);

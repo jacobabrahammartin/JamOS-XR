@@ -3,7 +3,7 @@
 // the exact deploy GLB are admitted. Missing/uncertain assets fall back to runtime bounds.
 export const JAM_OS_XR_BUILD_TIME_BOUNDS_ATLAS = Object.freeze({
     'xr-box-art-projects-thin-icon': Object.freeze({
-        src: '/assets/xr/3d%20box%20art/jam_os_thin_3d_icons_asset/projects/projects.glb',
+        src: './assets/xr/3d%20box%20art/jam_os_thin_3d_icons_asset/projects/projects.glb',
         sourceSha256: 'ce5881c5832f126ded2c80b5c7027cba977b15c680a6ef397d39490229ee4daa',
         coordinateSpace: 'authored-prototype-parent-local',
         bounds: Object.freeze({
@@ -14,7 +14,7 @@ export const JAM_OS_XR_BUILD_TIME_BOUNDS_ATLAS = Object.freeze({
         }),
     }),
     'xr-box-art-settings-thin-icon': Object.freeze({
-        src: '/assets/xr/3d%20box%20art/jam_os_thin_3d_icons_asset/settings/settings.glb',
+        src: './assets/xr/3d%20box%20art/jam_os_thin_3d_icons_asset/settings/settings.glb',
         sourceSha256: '72f298a8e7cccdb411897db0e465faf7391a5fe7af99d90f8fa3cb195c06de86',
         coordinateSpace: 'authored-prototype-parent-local',
         bounds: Object.freeze({
@@ -25,7 +25,7 @@ export const JAM_OS_XR_BUILD_TIME_BOUNDS_ATLAS = Object.freeze({
         }),
     }),
     'xr-box-art-arturnia-thin-icon': Object.freeze({
-        src: '/assets/xr/3d%20box%20art/jam_os_thin_3d_icons_asset/arturnia/arturnia.glb',
+        src: './assets/xr/3d%20box%20art/jam_os_thin_3d_icons_asset/arturnia/arturnia.glb',
         sourceSha256: '6ce3f6d606e2e5713e3748f8088b8c75d2e38e746e6a369f8b989d5112e4f0a5',
         coordinateSpace: 'authored-prototype-parent-local',
         bounds: Object.freeze({
@@ -36,7 +36,7 @@ export const JAM_OS_XR_BUILD_TIME_BOUNDS_ATLAS = Object.freeze({
         }),
     }),
     'xr-box-art-cube-vortex-experiments-thin-icon': Object.freeze({
-        src: '/assets/xr/3d%20box%20art/jam_os_thin_3d_icons_asset/cube_vortex_experiments/cube_vortex_experiments.glb',
+        src: './assets/xr/3d%20box%20art/jam_os_thin_3d_icons_asset/cube_vortex_experiments/cube_vortex_experiments.glb',
         sourceSha256: '9b130019300583908bc6e91b01f090d47aec68b27091a2a3ec5cf28047731b26',
         coordinateSpace: 'authored-prototype-parent-local',
         bounds: Object.freeze({
@@ -47,7 +47,7 @@ export const JAM_OS_XR_BUILD_TIME_BOUNDS_ATLAS = Object.freeze({
         }),
     }),
     'xr-box-art-jamos-xr-card-thin-icon': Object.freeze({
-        src: '/assets/xr/3d%20box%20art/jam_os_thin_3d_icons_asset/jamos_xr_card/jamos_xr_card.glb',
+        src: './assets/xr/3d%20box%20art/jam_os_thin_3d_icons_asset/jamos_xr_card/jamos_xr_card.glb',
         sourceSha256: '72220c6f136a1f985c8b7018ab9e38cc9c5b7baba7fb7b4b6c5824f1d6cc50c0',
         coordinateSpace: 'authored-prototype-parent-local',
         bounds: Object.freeze({
@@ -58,7 +58,7 @@ export const JAM_OS_XR_BUILD_TIME_BOUNDS_ATLAS = Object.freeze({
         }),
     }),
     'xr-box-art-mr-roboto-thin-icon': Object.freeze({
-        src: '/assets/xr/3d%20box%20art/jam_os_thin_3d_icons_asset/mr_roboto/mr_roboto.glb',
+        src: './assets/xr/3d%20box%20art/jam_os_thin_3d_icons_asset/mr_roboto/mr_roboto.glb',
         sourceSha256: 'e587927204c88c45cad6f0bd122d514b3961d33de3561af6b206fff4a8d49f3d',
         coordinateSpace: 'authored-prototype-parent-local',
         bounds: Object.freeze({
@@ -69,7 +69,7 @@ export const JAM_OS_XR_BUILD_TIME_BOUNDS_ATLAS = Object.freeze({
         }),
     }),
     'xr-box-art-email-thin-icon': Object.freeze({
-        src: '/assets/xr/3d%20box%20art/jam_os_thin_3d_icons_asset/email/email.glb',
+        src: './assets/xr/3d%20box%20art/jam_os_thin_3d_icons_asset/email/email.glb',
         sourceSha256: '802de6412de1b9e32cd2c2d1f30dc4748dddc78018dbdf5d2ab2448c6ed5bba7',
         coordinateSpace: 'authored-prototype-parent-local',
         bounds: Object.freeze({
@@ -80,7 +80,7 @@ export const JAM_OS_XR_BUILD_TIME_BOUNDS_ATLAS = Object.freeze({
         }),
     }),
     'xr-box-art-github-thin-icon': Object.freeze({
-        src: '/assets/xr/3d%20box%20art/jam_os_thin_3d_icons_asset/github/github.glb',
+        src: './assets/xr/3d%20box%20art/jam_os_thin_3d_icons_asset/github/github.glb',
         sourceSha256: '7ead5b0408649aa631cc101f8f2b4dec3ccf44d659441e1b5cb6a88e833392c4',
         coordinateSpace: 'authored-prototype-parent-local',
         bounds: Object.freeze({
@@ -91,7 +91,7 @@ export const JAM_OS_XR_BUILD_TIME_BOUNDS_ATLAS = Object.freeze({
         }),
     }),
     'xr-box-art-linkedin-thin-icon': Object.freeze({
-        src: '/assets/xr/3d%20box%20art/jam_os_thin_3d_icons_asset/linkedin/linkedin.glb',
+        src: './assets/xr/3d%20box%20art/jam_os_thin_3d_icons_asset/linkedin/linkedin.glb',
         sourceSha256: '958b6fde2a9e65ed45ae1e69f6033b24530d05e5f34bb7216fe011df1dbe4112',
         coordinateSpace: 'authored-prototype-parent-local',
         bounds: Object.freeze({
@@ -102,7 +102,7 @@ export const JAM_OS_XR_BUILD_TIME_BOUNDS_ATLAS = Object.freeze({
         }),
     }),
     'xr-native-mesh-cursor': Object.freeze({
-        src: '/assets/xr/cursor/XR_Native_Mesh_Cursor.glb',
+        src: './assets/xr/cursor/XR_Native_Mesh_Cursor.glb',
         sourceSha256: '8df29c9576521da675e43d1f11345ba005386db71ddbafbcdfcd67b66384c9c7',
         coordinateSpace: 'authored-prototype-parent-local',
         bounds: Object.freeze({
@@ -113,7 +113,7 @@ export const JAM_OS_XR_BUILD_TIME_BOUNDS_ATLAS = Object.freeze({
         }),
     }),
     'xr-experience-mode-selectable-panel': Object.freeze({
-        src: '/assets/xr/experience/xr_choose_experience_mode_selectable_panel.glb',
+        src: './assets/xr/experience/xr_choose_experience_mode_selectable_panel.glb',
         sourceSha256: '220af389c3498e5e88b26de0bf9017aeb80b5643e28cdc317965f0e13386e1ae',
         coordinateSpace: 'authored-prototype-parent-local',
         bounds: Object.freeze({
@@ -124,7 +124,7 @@ export const JAM_OS_XR_BUILD_TIME_BOUNDS_ATLAS = Object.freeze({
         }),
     }),
     'xr-mp3-hover-symbol-previous': Object.freeze({
-        src: '/assets/xr/audio/mp3-hover-symbols/previous_blue_unlit_emissive.glb',
+        src: './assets/xr/audio/mp3-hover-symbols/previous_blue_unlit_emissive.glb',
         sourceSha256: '14a9439c156969e18c0b49e5e65f22dbfdc6142aa2dc8c3a23a8e94f9def503d',
         coordinateSpace: 'authored-prototype-parent-local',
         bounds: Object.freeze({
@@ -135,7 +135,7 @@ export const JAM_OS_XR_BUILD_TIME_BOUNDS_ATLAS = Object.freeze({
         }),
     }),
     'xr-mp3-hover-symbol-pause': Object.freeze({
-        src: '/assets/xr/audio/mp3-hover-symbols/pause_blue_unlit_emissive.glb',
+        src: './assets/xr/audio/mp3-hover-symbols/pause_blue_unlit_emissive.glb',
         sourceSha256: '593cd99fbd5e277c043c442d2ce433a113023998fc2ed413d9f458c3c6897454',
         coordinateSpace: 'authored-prototype-parent-local',
         bounds: Object.freeze({
@@ -146,7 +146,7 @@ export const JAM_OS_XR_BUILD_TIME_BOUNDS_ATLAS = Object.freeze({
         }),
     }),
     'xr-mp3-hover-symbol-play': Object.freeze({
-        src: '/assets/xr/audio/mp3-hover-symbols/play_blue_unlit_emissive.glb',
+        src: './assets/xr/audio/mp3-hover-symbols/play_blue_unlit_emissive.glb',
         sourceSha256: '3dac12a9cfa14faa93aca5a9e39da83272991decd831065fb32ad914eb0feb17',
         coordinateSpace: 'authored-prototype-parent-local',
         bounds: Object.freeze({
@@ -157,7 +157,7 @@ export const JAM_OS_XR_BUILD_TIME_BOUNDS_ATLAS = Object.freeze({
         }),
     }),
     'xr-mp3-hover-symbol-next': Object.freeze({
-        src: '/assets/xr/audio/mp3-hover-symbols/skip_next_blue_unlit_emissive.glb',
+        src: './assets/xr/audio/mp3-hover-symbols/skip_next_blue_unlit_emissive.glb',
         sourceSha256: '0e55e6919ddaaf2d1bf1a3771a086432d1be01c84e94619114f207ab7ad3c271',
         coordinateSpace: 'authored-prototype-parent-local',
         bounds: Object.freeze({

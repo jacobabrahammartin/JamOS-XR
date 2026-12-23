@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { createGLTFLoader } from '../../../gltf/createGLTFLoader.js';
-const ROOT_URL = '/assets/xr/typeface/projects-blackbox-ui-sans-600';
+const ROOT_URL = './assets/xr/typeface/projects-blackbox-ui-sans-600';
 const METRICS_URL = `${ROOT_URL}/glyph_metrics.json`;
 const PUNCTUATION_PATHS = Object.freeze({
     '&': 'AMPERSAND', "'": 'APOSTROPHE', '\\': 'BACKSLASH', ':': 'COLON', ',': 'COMMA',

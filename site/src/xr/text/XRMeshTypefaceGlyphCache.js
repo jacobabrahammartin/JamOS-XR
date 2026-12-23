@@ -48,7 +48,7 @@ export class XRMeshTypefaceGlyphCache {
     glyphs = new Map();
     loading = new Map();
     rootUrl;
-    constructor(rootUrl = '/assets/xr/typeface/playlist-ui') {
+    constructor(rootUrl = './assets/xr/typeface/playlist-ui') {
         this.rootUrl = rootUrl.replace(/\/$/, '');
     }
     async loadGlyph(char) {
