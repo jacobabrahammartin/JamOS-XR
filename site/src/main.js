@@ -34,7 +34,7 @@ import badgeGifUrl from "./3dgifmaker82186.gif.js";
 import { XRJamosBadgePresenter } from "./XRJamosBadgePresenter.js";
 import { XRBadgeScaleAnimationController } from "./xr/badge/XRBadgeScaleAnimationController.js";
 import { JamOSXRPerformanceHotPath } from "./JamOSXRPerformanceHotPath.js";
-import { CardRail } from "./CardRail.js?v=portrait-13";
+import { CardRail } from "./CardRail.js?v=portrait-14";
 import { HandheldProjectRailGesture } from "./input/HandheldProjectRailGesture.js?v=portrait-6";
 import { matchesProjectDockPress } from "./projects/ProjectOverlayLayoutResolver.js?v=portrait-6.1";
 import { usesAboutWebLayout, resolveAboutLayout, fitAboutTimelineScale, fitAboutProjectedCard } from "./web/about/JamOSAboutLayout.js?v=about-layout-13";

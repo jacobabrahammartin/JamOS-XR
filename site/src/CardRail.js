@@ -12,7 +12,7 @@
 Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬*/
 // #region Imports
 import * as THREE from "three";
-import { resolvePortraitRailY, resolvePortraitVisibility, resolvePortraitZenithFrame, resolvePortraitInterior, resolvePortraitFrameBands } from "./web/portrait/JamOSPortraitLayout.js?v=portrait-13";
+import { resolvePortraitRailY, resolvePortraitVisibility, resolvePortraitZenithFrame, resolvePortraitInterior, resolvePortraitFrameBands } from "./web/portrait/JamOSPortraitLayout.js?v=portrait-14";
 import { createAndAttachJamosDock } from './JamosDock.js?v=portrait-6';
 import { JamOSFolder } from './JamOSFolder.js?v=portrait-6.1';
 import { resolveProjectOverlayLayout, resolveProjectDockAction, resolveNativeProjectDockDensity, resolveProjectFrontBounds, resolveProjectTechIconOpacity } from './projects/ProjectOverlayLayoutResolver.js?v=portrait-6.1';
@@ -6634,6 +6634,7 @@ export class CardRail {
             iconCount: c.iconSprites?.length ?? 0, iconSize: c.iconH ?? .26,
             mediaWidth: c.mediaPlane?.geometry.parameters.width ?? width,
             mediaHeight: c.mediaPlane?._stackH ?? 1,
+            contentWidth: this.#opts.cardWidth * .90 + .1,
             descriptionHeight: Math.max(c.descSprite?.geometry.parameters.height ?? 0, c.descBg?.geometry.parameters.height ?? 0),
             descriptionWidth: Math.max(c.descSprite?.geometry.parameters.width ?? 0, c.descBg?.geometry.parameters.width ?? 0),
             dockHeight: c.jamosDock?.geometry.parameters.height ?? 0,
@@ -6691,7 +6692,7 @@ export class CardRail {
                 : original.scaleY;
             const legacyScaleZ = more || description ? legacyScale : original.scaleZ;
             original.targetY = interior ? y : legacyY;
-            const boundedScale = interior && node !== c.label ? Math.min(scale, interior.innerWidth / Math.max(.001, node.geometry?.parameters?.width ?? 0.001)) : scale;
+            const boundedScale = interior && node !== c.label && !description ? Math.min(scale, interior.innerWidth / Math.max(.001, node.geometry?.parameters?.width ?? 0.001)) : scale;
             original.targetX = interior ? boundedScale : legacyScale;
             original.targetScaleY = interior ? boundedScale : legacyScaleY;
             original.targetZ = interior ? boundedScale : legacyScaleZ;

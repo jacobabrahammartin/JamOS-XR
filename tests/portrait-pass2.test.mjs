@@ -325,3 +325,16 @@ test("compact portrait Projects folders widen without reducing media or changing
         });
     });
 });
+
+ test("portrait descriptions use one dock-width column independently of height and dock presence",()=>{
+    const input={width:4.7,top:1.786,bottom:-1.786,descriptionWidth:4.65,contentWidth:4.6,descriptionHeight:.6};
+    const noDock=resolvePortraitInterior(input);
+    const dock=resolvePortraitInterior({...input,dockHeight:.08});
+    const long=resolvePortraitInterior({...input,descriptionHeight:.9});
+    [noDock,dock,long].forEach(layout=>{
+        assert(Math.abs(layout.descriptionScale*input.descriptionWidth-input.contentWidth)<1e-8);
+        assert(layout.descriptionY-layout.descriptionHeight/2>=layout.bottom);
+    });
+    assert.equal(noDock.descriptionScale,dock.descriptionScale);
+    assert.equal(noDock.descriptionScale,long.descriptionScale);
+});

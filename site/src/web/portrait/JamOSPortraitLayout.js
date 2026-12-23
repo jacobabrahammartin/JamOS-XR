@@ -121,7 +121,7 @@ export function resolvePortraitZenithFrame(profile, frameWidth, frameHeight) {
 export const PORTRAIT_CARD_TITLE_SCALE = 1.45;
 export function resolvePortraitInterior({ width, top, bottom, labelHeight = .18, labelInkWidth = 0, titleSideReserve = 0,
     subtitleHeight = 0, iconCount = 0, iconSize = .26, mediaWidth = 1,
-    mediaHeight = .5625, descriptionHeight = 0, descriptionWidth = 0, dockHeight = 0, folderProgress = 0 }) {
+    mediaHeight = .5625, descriptionHeight = 0, descriptionWidth = 0, contentWidth = 0, dockHeight = 0, folderProgress = 0 }) {
     const gap = Math.max(.025, width * .009);
     const innerWidth = width * .94;
     const height = Math.max(.01, top - bottom);
@@ -133,8 +133,10 @@ export function resolvePortraitInterior({ width, top, bottom, labelHeight = .18,
     const titleScale = Math.min(PORTRAIT_CARD_TITLE_SCALE, Math.max(.001, innerWidth - titleSideReserve * 2) / Math.max(.001, labelInkWidth),
         height * .16 / Math.max(.001, labelHeight * .50));
     const titleH = labelHeight * .50 * titleScale;
-    const descriptionScale = Math.min(1, innerWidth / Math.max(.001, descriptionWidth),
-        height * .22 / Math.max(.001, descriptionHeight));
+    // The shared dock-width column owns width; wrapping owns height. Never
+    // shrink both axes to squeeze text into a percentage-height band.
+    const descriptionTargetWidth = contentWidth || innerWidth;
+    const descriptionScale = descriptionTargetWidth / Math.max(.001, descriptionWidth || descriptionTargetWidth);
     const descH = descriptionHeight * descriptionScale;
     const chrome = subtitleHeight * .55 + iconsH + readableDockHeight;
     const chromeScale = Math.min(1, height * .17 / Math.max(.001, chrome));
