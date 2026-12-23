@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createViewportSnapshot, JamOSViewportCoordinator, VIEWPORT_POLICY } from "../site/src/web/viewport/JamOSViewportCoordinator.js";
 import { isPortraitWebViewport, resolvePortraitCardProfile, resolvePortraitRailY,
-    resolvePortraitVisibility, resolvePortraitWelcome, remapGridFocus, resolvePortraitRailDepth } from "../site/src/web/portrait/JamOSPortraitLayout.js";
+    resolvePortraitVisibility, resolvePortraitWelcome, remapGridFocus, resolvePortraitRailDepth, resolvePortraitRailSpacing } from "../site/src/web/portrait/JamOSPortraitLayout.js";
 
 const mobile = VIEWPORT_POLICY.HANDHELD_LANDSCAPE;
 const snapshot = (width, height, nativeOrientation, overrides = {}) => createViewportSnapshot({
@@ -90,7 +90,8 @@ test("rail preserves the authored depth distances, all home cards, and advances 
 });
 test("portrait Rail deepens only the handheld stack while preserving the focus plane", () => {
     assert.equal(resolvePortraitRailDepth(0), 0);
-    assert.equal(resolvePortraitRailDepth(-1.2), -2.184);
+    assert.equal(resolvePortraitRailDepth(-1.2), -3.12);
+    assert.equal(resolvePortraitRailSpacing(2.2), 2.684);
 });
 test("portrait welcome dimensions preserve two-line fit and safe controls", () => {
     [320,360,412,480].forEach(width => {

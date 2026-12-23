@@ -43,7 +43,8 @@ export const PORTRAIT_FRAME_Y = 1.12;
 export const PORTRAIT_RAIL_COMPOSITION = Object.freeze({ focusAnchor: "center" });
 // Handheld Rail owns a deeper perspective stack than the shared landscape Rail.
 // Keeping this value here prevents portrait spacing from changing any other mode.
-export const PORTRAIT_RAIL_DEPTH_SCALE = 1.82;
+export const PORTRAIT_RAIL_DEPTH_SCALE = 2.60;
+export const PORTRAIT_RAIL_Y_SPACING_SCALE = 1.22;
 // #endregion
 
 // One projection unit represents one local world unit at the focused card's Z.
@@ -97,6 +98,10 @@ export function resolvePortraitRailY(profile, offset, depth, spacing, relativeSc
 
 export function resolvePortraitRailDepth(depth) {
     return depth * PORTRAIT_RAIL_DEPTH_SCALE;
+}
+
+export function resolvePortraitRailSpacing(spacing) {
+    return spacing * PORTRAIT_RAIL_Y_SPACING_SCALE;
 }
 
 export function resolvePortraitVisibility(offset, count, route) {
