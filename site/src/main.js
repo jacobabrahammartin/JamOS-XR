@@ -29290,10 +29290,12 @@ class BootVisuals {
                     rootGapPx: 3,
                     helloWidthCss: Math.round(Math.min(width * 0.86, 660)) + "px",
                     helloHeightPx, jamosWidthCss: Math.round(Math.min(width * 0.53, 380)) + "px",
-                    jamosHeightPx, jamosOffsetYPx: -48,
+                    // Independent landscape bands: logo above the input, controls
+                    // above the ripple, with no shared-margin overlap.
+                    jamosHeightPx, jamosOffsetYPx: -104,
                     controlsMaxWidthPx: Math.round(Math.min(width * 0.75, 340)),
-                    controlsOffsetYPx: -34,
-                    stageWidthCss: stageWidth + "px", stageHeightPx, stageOffsetYPx: -26, jamosScale: 1,
+                    controlsOffsetYPx: -58,
+                    stageWidthCss: stageWidth + "px", stageHeightPx, stageOffsetYPx: -42, jamosScale: 1,
                 },
                 ripple: { ...WELCOME_SCREEN_TUNING.ripple.mobileLandscape,
                     yOffsetPx: 0, visibleWidth: rippleWidth, visibleHeight: rippleHeight,

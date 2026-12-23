@@ -22,12 +22,12 @@ export function resolvePortraitWelcome(viewport) {
             jamosHeightPx: Math.round(Math.min(height * .10, 80)),
             // Keep the JamOS/input/start cluster above the ripple's visual plane.
             // The ripple owns the lower stage; these controls must never sit on it.
-            jamosOffsetYPx: Math.round(height * -.10),
+            jamosOffsetYPx: Math.round(height * -.18),
             controlsMaxWidthPx: Math.round(width * .84),
-            controlsOffsetYPx: Math.round(height * -.025),
+            controlsOffsetYPx: Math.round(height * -.08),
             stageWidthCss: Math.round(width * .94) + "px",
             stageHeightPx: Math.round(height * .22),
-            stageOffsetYPx: Math.round(height * -.02), jamosScale: 1,
+            stageOffsetYPx: Math.round(height * -.055), jamosScale: 1,
         },
         ripple: {
             visibleWidth: Math.round(width * .96), visibleHeight: Math.round(height * .80),
