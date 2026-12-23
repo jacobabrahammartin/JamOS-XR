@@ -12,7 +12,7 @@
 Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬*/
 // #region Imports
 import * as THREE from "three";
-import { resolvePortraitRailY, resolvePortraitVisibility, resolvePortraitZenithFrame, resolvePortraitInterior, resolvePortraitFrameBands } from "./web/portrait/JamOSPortraitLayout.js?v=portrait-14";
+import { resolvePortraitRailY, resolvePortraitRailDepth, resolvePortraitVisibility, resolvePortraitZenithFrame, resolvePortraitInterior, resolvePortraitFrameBands } from "./web/portrait/JamOSPortraitLayout.js?v=portrait-15";
 import { createAndAttachJamosDock } from './JamosDock.js?v=portrait-6';
 import { JamOSFolder } from './JamOSFolder.js?v=portrait-6.1';
 import { resolveProjectOverlayLayout, resolveProjectDockAction, resolveNativeProjectDockDensity, resolveProjectFrontBounds, resolveProjectTechIconOpacity } from './projects/ProjectOverlayLayoutResolver.js?v=portrait-6.1';
@@ -4803,6 +4803,7 @@ export class CardRail {
             const portrait = this._portraitProfile;
             if (portrait) {
                 target.x = 0;
+                target.z = resolvePortraitRailDepth(target.z);
                 target.y = resolvePortraitRailY(portrait, t, target.z, o.spacing, Math.max(.45, sc) / Math.max(.45, o.scale));
                 target.ry = 0;
                 target.scale = Math.max(.45, sc) * portrait.factor;

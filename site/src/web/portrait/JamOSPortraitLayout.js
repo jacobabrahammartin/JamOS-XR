@@ -41,6 +41,9 @@ export const PORTRAIT_FRAME_Y = 1.12;
 // Centered trial is active; change to "lower" to restore the original Rail composition.
 // Center uses the screen midpoint, clamped below the header/timeline and above HUD.
 export const PORTRAIT_RAIL_COMPOSITION = Object.freeze({ focusAnchor: "center" });
+// Handheld Rail owns a deeper perspective stack than the shared landscape Rail.
+// Keeping this value here prevents portrait spacing from changing any other mode.
+export const PORTRAIT_RAIL_DEPTH_SCALE = 1.82;
 // #endregion
 
 // One projection unit represents one local world unit at the focused card's Z.
@@ -90,6 +93,10 @@ export function resolvePortraitRailY(profile, offset, depth, spacing, relativeSc
     const edge = sign >= 0 ? profile.frameTop - reach * progress : profile.frameBottom + reach * progress;
     const center = edge + (sign >= 0 ? halfHeight : -halfHeight);
     return profile.cameraY + (profile.viewportHeight * .5 - center) / pxPerUnit - profile.centerY;
+}
+
+export function resolvePortraitRailDepth(depth) {
+    return depth * PORTRAIT_RAIL_DEPTH_SCALE;
 }
 
 export function resolvePortraitVisibility(offset, count, route) {
