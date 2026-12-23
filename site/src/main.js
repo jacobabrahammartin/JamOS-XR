@@ -29294,8 +29294,8 @@ class BootVisuals {
                     // above the ripple, with no shared-margin overlap.
                     jamosHeightPx, jamosOffsetYPx: -104,
                     controlsMaxWidthPx: Math.round(Math.min(width * 0.75, 340)),
-                    controlsOffsetYPx: -58,
-                    stageWidthCss: stageWidth + "px", stageHeightPx, stageOffsetYPx: -112, jamosScale: 1,
+                    controlsOffsetYPx: -58, startButtonOffsetYPx: -96,
+                    stageWidthCss: stageWidth + "px", stageHeightPx, stageOffsetYPx: 0, jamosScale: 1,
                 },
                 ripple: { ...WELCOME_SCREEN_TUNING.ripple.mobileLandscape,
                     yOffsetPx: 0, visibleWidth: rippleWidth, visibleHeight: rippleHeight,
@@ -29373,6 +29373,8 @@ class BootVisuals {
             stageWrap.style.width = layout.stageWidthCss;
             stageWrap.style.height = `${layout.stageHeightPx}px`;
             stageWrap.style.marginTop = `${layout.stageOffsetYPx}px`;
+            btn.style.position = "relative";
+            btn.style.top = `${layout.startButtonOffsetYPx ?? 0}px`;
             logoHost.style.transform = `scale(${layout.jamosScale})`;
             logoHost.style.transformOrigin = "center center";
 
