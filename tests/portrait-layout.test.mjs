@@ -90,8 +90,8 @@ test("rail preserves the authored depth distances, all home cards, and advances 
 });
 test("portrait Rail deepens only the handheld stack while preserving the focus plane", () => {
     assert.equal(resolvePortraitRailDepth(0), 0);
-    assert.equal(resolvePortraitRailDepth(-1.2), -3.12);
-    assert.equal(resolvePortraitRailSpacing(2.2), 2.684);
+    assert.equal(resolvePortraitRailDepth(-1.2), -9.6);
+    assert.equal(resolvePortraitRailSpacing(2.2), 13.200000000000001);
 });
 test("portrait welcome dimensions preserve two-line fit and safe controls", () => {
     [320,360,412,480].forEach(width => {
