@@ -12,15 +12,16 @@
 import * as THREE from "three";
 import { homeCardPreferences } from "./home/HomeCardPreferences.js";
 import { mountHomeCardGraphicsPreferences } from "./home/HomeCardGraphicsPreferencesUI.js";
-import { mountPortraitLayoutTuningPreferences } from "./home/PortraitLayoutTuningPreferencesUI.js";
-import { getPortraitLayoutTuning } from "./web/portrait/PortraitLayoutTuning.js";
+import { mountPortraitLayoutTuningPreferences } from "./home/PortraitLayoutTuningPreferencesUI.js?v=grid-gap-1";
+import { getPortraitLayoutTuning } from "./web/portrait/PortraitLayoutTuning.js?v=grid-gap-1";
+import { resolvePortraitGridSpotlightBand } from "./web/portrait/PortraitGridSpotlight.js";
 import { cursorParams, XR_NATIVE_CURSOR_RIPPLE_AVAILABLE, readGuiSettingsStorage, writeGuiSettingsStorage, clearGuiSettingsStorage } from "./Settings.js";
 import { addXRDeveloperModeListener, isXRDeveloperModeEnabled, resetXRDeveloperModeDefaultOn, setXRDeveloperModeEnabled } from "./XRDeveloperModeAuthority.js";
 import { PASS66_BROWSER_ANIMATION_OWNER_NAMES, pauseBrowserAnimationOwner, resumeBrowserAnimationOwner, cancelBrowserAnimationOwnerFrames, getReadOnlyBrowserAnimationGateDiagnostics } from "./BrowserAnimationOwnershipGate.js";
 import { dispatchOfficialDOMPresenterPause, dispatchOfficialDOMPresenterResume } from "./DOMPresenterEventGuard.js";
 import { VideoModalSystem } from "./VideoModalSystem.js?v=portrait-6";
 import { JamOSViewportCoordinator, VIEWPORT_PHASE, VIEWPORT_POLICY, createViewportSnapshot, resolveNativeOrientation } from "./web/viewport/JamOSViewportCoordinator.js?v=portrait-6";
-import { isPortraitWebViewport, resolvePortraitWelcome, resolvePortraitCardProfile, remapGridFocus } from "./web/portrait/JamOSPortraitLayout.js?v=welcome-spacing-3";
+import { isPortraitWebViewport, resolvePortraitWelcome, resolvePortraitCardProfile, remapGridFocus } from "./web/portrait/JamOSPortraitLayout.js?v=grid-gap-1";
 import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
@@ -38,7 +39,7 @@ import badgeGifUrl from "./3dgifmaker82186.gif.js";
 import { XRJamosBadgePresenter } from "./XRJamosBadgePresenter.js";
 import { XRBadgeScaleAnimationController } from "./xr/badge/XRBadgeScaleAnimationController.js";
 import { JamOSXRPerformanceHotPath } from "./JamOSXRPerformanceHotPath.js";
-import { CardRail } from "./CardRail.js?v=home-card-graphics-1";
+import { CardRail } from "./CardRail.js?v=grid-gap-1";
 import { HandheldProjectRailGesture } from "./input/HandheldProjectRailGesture.js?v=portrait-6";
 import { matchesProjectDockPress } from "./projects/ProjectOverlayLayoutResolver.js?v=portrait-6.1";
 import { usesAboutWebLayout, resolveAboutLayout, fitAboutTimelineScale, fitAboutProjectedCard } from "./web/about/JamOSAboutLayout.js?v=about-layout-13";
@@ -27528,6 +27529,7 @@ spot.rotation.x = -Math.PI * 0.5;
 environmentGroup.add(spot);
 let spotTarget = { w: spotParams.railScale.w, h: spotParams.railScale.h };
 let spotOpacityTarget = spotParams.railOpacity;
+const portraitGridSpotlightScratch = new THREE.Vector3();
 function applySpotTarget() {
     const isGrid = layout === "grid";
     spotTarget = isGrid ? { ...spotParams.gridScale } : { ...spotParams.railScale };
@@ -28022,7 +28024,7 @@ function updateTrackedSpotlightVisuals(dt, effectiveSpotIndex) {
     let targetSpotIndex;
     let spotVerticalOffset;
     if (spotlightLayout === "grid") {
-        targetSpotIndex = immersiveAuthoritativeIndex ?? effectiveSpotIndex;
+        targetSpotIndex = immersiveAuthoritativeIndex ?? (rail.getPortraitProfile?.() ? rail.getSpotlightIndex() : effectiveSpotIndex);
         spotVerticalOffset = xrModeGate.isXR() ? xrStageTuning.spotlightYOffset : 0.02;
     }
     else {
@@ -28092,8 +28094,10 @@ function updateTrackedSpotlightVisuals(dt, effectiveSpotIndex) {
     if (portraitTuning) {
         tmp.y += portraitSpotY;
         tmp.z += portraitSpotZ;
-        spotTarget = { ...spotTarget, w: spotTarget.w * portraitSpotScale, h: spotTarget.h * portraitSpotScale };
     }
+    const authoredSpotScale = spotlightLayout === 'grid' ? spotParams.gridScale : spotParams.railScale;
+    const spotWidth = authoredSpotScale.w * portraitSpotScale;
+    const spotHeight = authoredSpotScale.h * portraitSpotScale;
     // Pass 54 Part 1 / Part 5: the default AR/VR spotlight (SpatialSpotlight3D)
     // belongs to the immersive presenter path. When the spatial alternate is
     // the active rail presenter it brings its own companion systems
@@ -28118,8 +28122,8 @@ function updateTrackedSpotlightVisuals(dt, effectiveSpotIndex) {
             // frame and reads the current `layout` global, which setLayout()
             // updates synchronously before notifying any presenters.
             mode: spotlightLayout === 'grid' ? 'grid' : 'rail',
-            width: Math.max(1.85, spotTarget.w * 0.96),
-            height: Math.max(1.10, spotTarget.h * 0.82),
+            width: Math.max(1.85, spotWidth * 0.96),
+            height: Math.max(1.10, spotHeight * 0.82),
             opacity: THREE.MathUtils.clamp(spotOpacityTarget * 0.92, 0, 1),
             visible: true,
         });
@@ -28162,6 +28166,36 @@ function updateTrackedSpotlightVisuals(dt, effectiveSpotIndex) {
     // browser spotlight meshes dormant during XR (the XR SpatialSpotlight3D update
     // above and the spatialGridRailBackButtons update below stay live).
     runtimeDormancy.guardWebVisual('browserSpotlight', () => {
+        const portraitGrid = portraitTuning && spotlightLayout === 'grid';
+        const viewport = rail.a11yGetCanvasRect();
+        const frame = portraitGrid && rail.getCardFramePageRect(targetSpotIndex, camera, viewport)?.rect;
+        const band = frame && resolvePortraitGridSpotlightBand({ frame,
+            next: rail.getCardFramePageRect(targetSpotIndex + 1, camera, viewport)?.rect,
+            previous: rail.getCardFramePageRect(targetSpotIndex - 1, camera, viewport)?.rect,
+            viewport, offsetY: portraitSpotY, scale: portraitSpotScale, pixelsPerUnit: portraitProfile.pixelsPerUnit });
+        let width = spotWidth;
+        let height = spotHeight;
+        switch (Boolean(band)) {
+            case true: {
+                // Reproject the visible gap at the card depth. Facing the camera
+                // avoids the horizontal floor plane's grazing angle/back-face loss.
+                const depth = THREE.MathUtils.clamp(tmp.project(camera).z, -.95, .95);
+                tmp.set((band.x - viewport.left) / viewport.width * 2 - 1,
+                    1 - (band.y - viewport.top) / viewport.height * 2, depth).unproject(camera);
+                const unitsPerPixel = 2 * Math.abs(portraitGridSpotlightScratch.copy(tmp).applyMatrix4(camera.matrixWorldInverse).z)
+                    / (camera.projectionMatrix.elements[5] * viewport.height);
+                width = band.width * unitsPerPixel;
+                height = band.height * unitsPerPixel;
+                camera.getWorldQuaternion(spot.quaternion);
+                syntaxSpot.quaternion.copy(spot.quaternion);
+                break;
+            }
+            default:
+                spot.rotation.set(-Math.PI * .5, 0, 0);
+                syntaxSpot.rotation.copy(spot.rotation);
+        }
+        spotMat.depthTest = !band;
+        syntaxSpotMat.depthTest = !band;
         spot.position.set(tmp.x, tmp.y, tmp.z);
         // Pass 55: the legacy/top-level syntax spotlight layer belongs to
         // desktop/mobile/xr-browser-web ownership only. In xr-vr/xr-ar, the new
@@ -28171,10 +28205,10 @@ function updateTrackedSpotlightVisuals(dt, effectiveSpotIndex) {
         const classicBlend = 1.0 - syntaxSpotBlend;
         const classicScaleMul = THREE.MathUtils.lerp(1.0, syntaxSpotlightSettings.classicSoftScale, syntaxSpotBlend);
         const syntaxScaleMul = THREE.MathUtils.lerp(syntaxSpotlightSettings.syntaxSoftScale, 1.0, syntaxSpotBlend);
-        spot.scale.set(THREE.MathUtils.damp(spot.scale.x, spotTarget.w * classicScaleMul, spotParams.damping, dt), THREE.MathUtils.damp(spot.scale.y, spotTarget.h * classicScaleMul, spotParams.damping, dt), 1);
+        spot.scale.set(band ? width * classicScaleMul : THREE.MathUtils.damp(spot.scale.x, width * classicScaleMul, spotParams.damping, dt), band ? height * classicScaleMul : THREE.MathUtils.damp(spot.scale.y, height * classicScaleMul, spotParams.damping, dt), 1);
         spotMat.opacity = THREE.MathUtils.damp(spotMat.opacity, spotOpacityTarget * classicBlend, spotParams.opacityDamping, dt);
         syntaxSpot.position.set(spot.position.x, spot.position.y + Math.min(0.018, syntaxSpotlightSettings.liftY), spot.position.z);
-        syntaxSpot.scale.set(THREE.MathUtils.damp(syntaxSpot.scale.x, spotTarget.w * syntaxScaleMul, spotParams.damping, dt), THREE.MathUtils.damp(syntaxSpot.scale.y, spotTarget.h * syntaxScaleMul, spotParams.damping, dt), 1);
+        syntaxSpot.scale.set(band ? width * syntaxScaleMul : THREE.MathUtils.damp(syntaxSpot.scale.x, width * syntaxScaleMul, spotParams.damping, dt), band ? height * syntaxScaleMul : THREE.MathUtils.damp(syntaxSpot.scale.y, height * syntaxScaleMul, spotParams.damping, dt), 1);
         syntaxSpotMat.opacity = THREE.MathUtils.damp(syntaxSpotMat.opacity, syntaxSpotBlend, syntaxSpotlightSettings.opacityDamping, dt);
         syntaxSpot.visible = syntaxSpotMat.opacity > 0.002;
         syncSyntaxSpotlightRuntimeState();

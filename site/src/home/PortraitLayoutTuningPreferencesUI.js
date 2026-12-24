@@ -1,4 +1,4 @@
-import { getPortraitLayoutTuning, setPortraitLayoutTuning, resetPortraitLayoutTuning } from '../web/portrait/PortraitLayoutTuning.js';
+import { getPortraitLayoutTuning, setPortraitLayoutTuning, resetPortraitLayoutTuning } from '../web/portrait/PortraitLayoutTuning.js?v=grid-gap-1';
 export function mountPortraitLayoutTuningPreferences(container) {
     const details = document.createElement('details'); details.className = 'portrait-layout-tuning'; details.open = localStorage.getItem('jamxr.portrait-layout-tuning-open') === '1';
     details.addEventListener('toggle', () => localStorage.setItem('jamxr.portrait-layout-tuning-open', details.open ? '1' : '0'));

@@ -1,6 +1,6 @@
 // #region Handheld viewport profile; never use aspect alone as device authority
 const clamp = (value, lo, hi) => Math.min(hi, Math.max(lo, value));
-import { getPortraitLayoutTuning } from './PortraitLayoutTuning.js';
+import { getPortraitLayoutTuning } from './PortraitLayoutTuning.js?v=grid-gap-1';
 
 export function isPortraitWebViewport(snapshot) {
     return snapshot?.policy === "handheld-landscape" && snapshot.allowPortrait === true

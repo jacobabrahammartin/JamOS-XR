@@ -13,7 +13,7 @@
 // #region Imports
 import * as THREE from "three";
 import { resolvePortraitRailY, resolvePortraitRailDepth, resolvePortraitRailSpacing, resolvePortraitVisibility, resolvePortraitZenithFrame, resolvePortraitInterior, resolvePortraitFrameBands } from "./web/portrait/JamOSPortraitLayout.js?v=portrait-16";
-import { getPortraitLayoutTuning } from "./web/portrait/PortraitLayoutTuning.js";
+import { getPortraitLayoutTuning } from "./web/portrait/PortraitLayoutTuning.js?v=grid-gap-1";
 import { createAndAttachJamosDock } from './JamosDock.js?v=portrait-6';
 import { JamOSFolder } from './JamOSFolder.js?v=portrait-6.1';
 import { resolveProjectOverlayLayout, resolveProjectDockAction, resolveNativeProjectDockDensity, resolveProjectFrontBounds, resolveProjectTechIconOpacity } from './projects/ProjectOverlayLayoutResolver.js?v=portrait-6.1';
