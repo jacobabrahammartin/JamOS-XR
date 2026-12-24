@@ -859,7 +859,10 @@ export class JamOSWebSearchCardRail {
                 this.root.inert = false;
                 this.root.classList.remove('is-closing', 'is-deployed');
                 this.root.dataset.lifecycle = WEB_SEARCH_RAIL_LIFECYCLE.CLOSED;
-                document.body.classList.remove('jamos-search-card-rail-active');
+                this.interfacePeek = false;
+                this.root.dataset.interfacePeek = 'false';
+                this.peekButton.setAttribute('aria-pressed', 'false');
+                document.body.classList.remove('jamos-search-card-rail-active', 'jamos-search-interface-peek');
                 this.searchInput.blur();
                 try { if (!this.welcomeTarget) this.onPresentationReleased(this.closeReason); }
                 catch (error) { console.warn("[JamOS Search] input release", error); }
