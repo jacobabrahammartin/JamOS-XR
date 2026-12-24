@@ -203,13 +203,13 @@ export function resolveProjectFrontBounds({left, right, top, bottom, cameraX = 0
 function resolveHandheldLandscapeProjectOverlay(input) {
     const top = finite(input.frameTopY, .8), bottom = finite(input.frameBottomY, -.8);
     const width = Math.max(.001, finite(input.innerWidth, input.cardWidth));
-    // Pass 6.1: allocate the reclaimed inter-band space to the document,
-    // not to the media. Preserve the existing open-video size and full dock
-    // reservation; grow the folder uniformly rather than distorting its text.
+    // Keep the approved dock-width document and consume the remaining gap
+    // above it without changing the video, dock, or document bottom edge.
     const referenceGap = Math.max(.018, Math.min(.04, width * .009));
     const gap = Math.max(.012, Math.min(.018, width * .004));
     const height = Math.max(.001, top - bottom);
     const dockHeight = Math.max(.001, finite(input.dockHeight, .2));
+    const dockSurfaceHeight = Math.min(dockHeight, Math.max(.001, finite(input.dockSurfaceHeight, dockHeight)));
     const usable = Math.max(.001, height - dockHeight - gap * 4);
     const referenceUsable = Math.max(.001, height - dockHeight - referenceGap * 4);
     const folderH = Math.max(.001, finite(input.folderBaseHeight, .9) * finite(input.folderOpenVisualHeightMultiplier, 2));
@@ -218,12 +218,13 @@ function resolveHandheldLandscapeProjectOverlay(input) {
     const preferredVideo = Math.min(.30, width / videoW, referenceUsable * .28 / videoH) * .78;
     const folderScale = Math.min(width, finite(input.dockWidth, width))
         / Math.max(.001, finite(input.folderBaseWidth, 5));
-    const folderVisualHeight = Math.max(.001, usable - preferredVideo * videoH);
+    const reclaimedGap = gap * .75 + (dockHeight - dockSurfaceHeight) * .5;
+    const folderVisualHeight = Math.max(.001, usable - preferredVideo * videoH + reclaimedGap);
     const folderAspectY = folderVisualHeight / (folderScale * folderH);
     const videoScale = preferredVideo;
     const videoY = top - gap - videoH * videoScale / 2;
     const dockY = videoY - videoH * videoScale / 2 - gap - dockHeight / 2;
-    const folderY = dockY - dockHeight / 2 - gap;
+    const folderY = dockY - dockHeight / 2 - gap + reclaimedGap;
     return {videoOpenScale: videoScale, videoOpenCenterY: videoY,
         dockOpenCenterY: dockY, folderOpenRootY: folderY, folderOpenScale: folderScale, folderAspectY,
         folderOpenCenterY: folderY - folderVisualHeight / 2,

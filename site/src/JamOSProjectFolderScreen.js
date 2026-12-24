@@ -825,12 +825,13 @@ export class JamOSProjectFolderScreen extends THREE.Object3D {
         this.drawCanvas(true);
     }
     _portraitChromeMetrics(width, height) {
-        const font = Math.min(88, Math.max(48, Math.round(width * (this._handheldTypographyMode === "landscape" ? 16 : 13) / Math.max(128, this._portraitTextBucket))));
+        const font = Math.min(this._handheldTypographyMode === "landscape" ? 80 : 88, Math.max(48, Math.round(width * (this._handheldTypographyMode === "landscape" ? 16 : 13) / Math.max(128, this._portraitTextBucket))));
         const compact = this._handheldTypographyMode === "portrait-compact";
-        const pillH = Math.min(height * (compact ? .18 : .20), Math.max(76, font * 1.45));
+        const landscape = this._handheldTypographyMode === "landscape";
+        const pillH = Math.min(height * (compact ? .18 : .20), Math.max(landscape ? 68 : 76, font * (landscape ? 1.18 : 1.45)));
         return { font, pad: 48, pillW: Math.max(230, font * 4.6), pillY: 14, pillH,
-            barH: pillH + 28, bodyY: pillH + (this._handheldTypographyMode === "landscape" ? 48 : 92),
-            lineBottom: height - (compact ? 18 : 25) };
+            barH: pillH + (landscape ? 20 : 28), bodyY: pillH + (landscape ? 48 : 92),
+            lineBottom: height - (landscape ? 8 : compact ? 18 : 25) };
     }
     _layoutPortraitText(text) {
         const width = this.glassCanvas.width, height = this.glassCanvas.height * this._portraitAspectY;
@@ -841,12 +842,15 @@ export class JamOSProjectFolderScreen extends THREE.Object3D {
         const usableWidth = width - (landscape ? 96 : compact ? 96 : 120);
         const preferred = Math.min(compact ? 128 : 112, Math.max(52,
             Math.round(width * (landscape ? 18 : compact ? 16 : 14) / this._portraitTextBucket)));
-        const sizes = (compact ? Array.from({length: 19}, (_, i) => 1 - i * .04)
+        const sizes = landscape ? Array.from({length: preferred - 19}, (_, i) => preferred - i)
+            : (compact ? Array.from({length: 19}, (_, i) => 1 - i * .04)
             : [1, .94, .88, .82, .76, .70, .64, .58, .52, .46, .40])
             .map(f => Math.max(20, Math.floor(preferred * f)));
         const compose = px => {
-            const font = this._activeTheme.fontBody.replace(/\d+px/, `${px}px`);
+            const baseFont = this._activeTheme.fontBody.replace(/\d+px/, `${px}px`);
+            const font = landscape ? `700 ${baseFont.replace(/\b(?:normal|bold|[1-9]00)\s+/g, '')}` : baseFont;
             ctx.font = font;
+            const ink = ctx.measureText('Mg');
             const lines = String(text).split(/\n+/).filter(line => line.trim().length).flatMap(paragraph => {
                 const words = paragraph.trim().split(/\s+/);
                 const wrapped = words.reduce((out, word) => {
@@ -858,9 +862,12 @@ export class JamOSProjectFolderScreen extends THREE.Object3D {
                 }, [""]);
                 return wrapped.filter(line => line.length).map(line => line + " ");
             });
-            return {font, lines, lineHeight: px * (landscape ? 1.12 : compact ? 1.14 : 1.19),
-                baseline: compact ? metrics.barH + px * .88 + 8 : metrics.bodyY,
-                descent: compact ? px * .24 : 0};
+            return {font, lines, lineHeight: landscape
+                    ? Math.max(px * 1.02, (ink.actualBoundingBoxAscent ?? px * .88) + (ink.actualBoundingBoxDescent ?? px * .24) + 4)
+                    : px * (compact ? 1.14 : 1.19),
+                baseline: landscape ? metrics.barH + 12 + (ink.actualBoundingBoxAscent ?? px * .88)
+                    : compact ? metrics.barH + px * .88 + 8 : metrics.bodyY,
+                descent: landscape ? (ink.actualBoundingBoxDescent ?? px * .24) : compact ? px * .24 : 0};
         };
         const titleAllowance = this._displayTitle ? 58 : 0;
         let fit = null;
@@ -963,7 +970,7 @@ export class JamOSProjectFolderScreen extends THREE.Object3D {
                 title && ctx.fillText(title, padding, m.barH + 62, width - padding * 2);
                 const compact = this._handheldTypographyMode === "portrait-compact";
                 this.renderTextLines(compact ? 48 : padding,
-                    (compact ? this._portraitBodyBaseline ?? m.bodyY : m.bodyY) + (title ? 58 : 0), this._portraitLineHeight);
+                    (compact || this._handheldTypographyMode === "landscape" ? this._portraitBodyBaseline ?? m.bodyY : m.bodyY) + (title ? 58 : 0), this._portraitLineHeight);
                 this.glassTexture.needsUpdate = true;
                 return;
             }

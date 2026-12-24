@@ -15,8 +15,8 @@ import * as THREE from "three";
 import { resolvePortraitRailY, resolvePortraitRailDepth, resolvePortraitRailSpacing, resolvePortraitVisibility, resolvePortraitZenithFrame, resolvePortraitInterior, resolvePortraitFrameBands } from "./web/portrait/JamOSPortraitLayout.js?v=portrait-16";
 import { getPortraitLayoutTuning } from "./web/portrait/PortraitLayoutTuning.js?v=grid-gap-1";
 import { createAndAttachJamosDock } from './JamosDock.js?v=portrait-6';
-import { JamOSFolder } from './JamOSFolder.js?v=folder-search-1';
-import { resolveProjectOverlayLayout, resolveProjectDockAction, resolveNativeProjectDockDensity, resolveProjectFrontBounds, resolveProjectTechIconOpacity } from './projects/ProjectOverlayLayoutResolver.js?v=folder-search-1';
+import { JamOSFolder } from './JamOSFolder.js?v=folder-search-2';
+import { resolveProjectOverlayLayout, resolveProjectDockAction, resolveNativeProjectDockDensity, resolveProjectFrontBounds, resolveProjectTechIconOpacity } from './projects/ProjectOverlayLayoutResolver.js?v=folder-search-2';
 import { HomeCardGraphicSlot } from "./home/HomeCardGraphics.js";
 import { resolveHomeGraphicBounds, smoothUnit } from "./home/HomeCardPreferences.js";
 import { resolveJamOSMediaUrlAsync, resolveJamOSMediaUrlSync } from './JamOSProductionMediaResolver.js';
@@ -4985,6 +4985,7 @@ export class CardRail {
                 folderOpenVisualHeightMultiplier: 2.0,
                 dockWidth: c.jamosDock?.geometry.parameters?.width ?? this.#opts.cardWidth,
                 dockHeight: landscapeBounds ? Math.max(dockHeight, (c.dockIconSize ?? .12) * nativeDockDensity) : dockHeight,
+                dockSurfaceHeight: landscapeBounds ? dockHeight : undefined,
                 videoBaseWidth: this.#opts.cardWidth * this.#opts.videoScale,
                 videoBaseHeight,
                 openProgress: c.folderOpenFactor,
