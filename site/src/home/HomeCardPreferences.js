@@ -4,9 +4,11 @@ export const HOME_CARD_LABELS = Object.freeze({ about: 'About Me', projects: 'Pr
 const PRESENTATIONS = new Map(['original', 'enhanced'].map(value => [value, value]));
 const MOTIONS = new Map(['animated', 'focus-driven', 'static'].map(value => [value, value]));
 const PALETTES = new Map(['cyan', 'spectrum'].map(value => [value, value]));
+const ORIGINAL_HOME_CARDS = Object.freeze(Object.fromEntries(HOME_CARD_IDS.map(id => [id, 'original'])));
+const DEFAULT_HOME_CARDS = Object.freeze({ ...ORIGINAL_HOME_CARDS, projects: 'enhanced' });
 export const defaultHomeCardPreferences = () => Object.freeze({
     version: 1,
-    cards: Object.freeze(Object.fromEntries(HOME_CARD_IDS.map(id => [id, 'original']))),
+    cards: DEFAULT_HOME_CARDS,
     motion: 'focus-driven',
     portraitPalette: 'cyan',
 });
@@ -14,7 +16,7 @@ export function normalizeHomeCardPreferences(input) {
     const source = input?.version === 1 ? input : defaultHomeCardPreferences();
     return Object.freeze({
         version: 1,
-        cards: Object.freeze(Object.fromEntries(HOME_CARD_IDS.map(id => [id, PRESENTATIONS.get(source?.cards?.[id]) ?? 'original']))),
+        cards: Object.freeze(Object.fromEntries(HOME_CARD_IDS.map(id => [id, PRESENTATIONS.get(source?.cards?.[id]) ?? DEFAULT_HOME_CARDS[id]]))),
         motion: MOTIONS.get(source?.motion) ?? 'focus-driven',
         portraitPalette: PALETTES.get(source?.portraitPalette) ?? 'cyan',
     });
@@ -53,7 +55,7 @@ export class HomeCardPreferenceStore {
     }
     setMotion(motion) { this.#commit(normalizeHomeCardPreferences({ ...this.#snapshot, motion })); }
     setPortraitPalette(portraitPalette) { this.#commit(normalizeHomeCardPreferences({ ...this.#snapshot, portraitPalette })); }
-    reset() { this.#commit(defaultHomeCardPreferences()); }
+    reset() { this.#commit(Object.freeze({ ...defaultHomeCardPreferences(), cards: ORIGINAL_HOME_CARDS })); }
     setMotionOverride(mode) {
         this.#motionOverride = mode === 'static' ? 'static' : 'system';
         this.#listeners.forEach(this.#notify);

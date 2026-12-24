@@ -3,6 +3,19 @@ import assert from 'node:assert/strict';
 import { HomeCardPreferenceStore, defaultHomeCardPreferences, normalizeHomeCardPreferences, homeCardPreset, resolveHomeGraphicMotion, resolveHomeGraphicBounds, resolveHomeCardIdentity } from '../site/src/home/HomeCardPreferences.js';
 import { gearPiecePose } from '../site/src/home/HomeCardGearGeometry.js';
 
+test('only an unsaved Projects choice defaults to Enhanced; explicit choices and selector changes survive restore', () => {
+    const store = new HomeCardPreferenceStore();
+    assert.deepEqual(store.getSnapshot().cards, {about:'original',projects:'enhanced',skills:'original',contact:'original',settings:'original'});
+    store.restore({version:1,cards:{about:'enhanced'}});
+    assert.equal(store.getSnapshot().cards.projects,'enhanced');
+    store.restore({version:1,cards:{projects:'original'}});
+    assert.equal(store.getSnapshot().cards.projects,'original');
+    store.setCard('projects','enhanced');
+    assert.equal(store.getSnapshot().cards.projects,'enhanced');
+    store.setCard('projects','original');
+    assert.equal(store.getSnapshot().cards.projects,'original');
+});
+
 test('saved preferences restore independently without accepting extra cards or unknown values', () => {
     const snapshot = normalizeHomeCardPreferences({ version:1,cards:{about:'enhanced',skills:'unknown',more:'enhanced'},motion:'static',portraitPalette:'spectrum' });
     assert.equal(snapshot.cards.about,'enhanced');

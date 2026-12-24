@@ -23,6 +23,7 @@ const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:tru
 renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(1);document.body.append(renderer.domElement);
 const scene=new THREE.Scene();scene.background=new THREE.Color('#02070c');
 const camera=new THREE.PerspectiveCamera(40,innerWidth/innerHeight,.01,100);camera.position.set(0,0,9);
+store.setPreset('original');
 const rail=new CardRail(SECTIONS.home.items,{...railOpts,cardWidth:3.6,cardHeight:2,frameScaleX:1.52,frameScaleY:1.63,scale:1,tiltDeg:0});scene.add(rail.object3d);
 mountHomeCardGraphicsPreferences(document.querySelector('aside'));
 SECTIONS.home.items.forEach((item,i)=>{const b=document.createElement('button');b.textContent=item.label;b.onclick=()=>rail.setIndex(i);document.querySelector('nav').append(b)});

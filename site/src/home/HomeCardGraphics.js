@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { RoundedVideoMaterial } from '../RoundedVideoMaterial.js';
 import { createGLTFLoader } from '../gltf/createGLTFLoader.js';
 import { homeCardPreferences, resolveHomeGraphicMotion, smoothUnit, clampUnit } from './HomeCardPreferences.js';
 import { GEAR_MASTER_SIZE, GEAR_CENTER, GEAR_JOINTS, GEAR_PIECES, gearPiecePose } from './HomeCardGearGeometry.js';
@@ -78,7 +79,16 @@ async function createPortrait(scope) {
 // #region Projects: one decoder, poster in static mode
 async function createProjects(scope) {
     const poster = await scope.texture('projects-poster.webp');
-    const material = scope.own(new THREE.MeshBasicMaterial({ map: poster, toneMapped: Boolean(0), transparent: Boolean(1), depthWrite: Boolean(0) }));
+    const material = scope.own(new RoundedVideoMaterial(poster, .1));
+    // One rounded surface owns poster and video; preserve the host's opacity
+    // and the existing basic material's output color conversion.
+    material.uniforms.uHomeGraphicOpacity = material.uniforms.opacity;
+    Object.defineProperty(material, 'map', { get: () => material.uniforms.map.value });
+    material.fragmentShader = material.fragmentShader
+        .replace('vec4 finalColor =', `${THREE.ShaderChunk.map_fragment.replaceAll('vMapUv', 'vUv')
+            .replace('diffuseColor *= sampledDiffuseColor;', 'texColor = sampledDiffuseColor;')}\nvec4 finalColor =`)
+        .replace('gl_FragColor = finalColor;', 'gl_FragColor = finalColor;\n#include <colorspace_fragment>');
+    material.uniforms.aspect.value = 16 / 9;
     const mesh = plane(scope, material, 16 / 9, 1);
     let video = null, videoTexture = null, playback = 'poster';
     let playRevision = 0;
@@ -86,7 +96,8 @@ async function createProjects(scope) {
         playRevision += 1;
         video?.pause();
         playback = 'poster';
-        material.map = poster;
+        material.setTexture(poster);
+        material.uniforms.aspect.value = 16 / 9;
         material.needsUpdate = Boolean(1);
     };
     const release = () => {
@@ -105,7 +116,8 @@ async function createProjects(scope) {
         const revision = ++playRevision;
         video.play().then(() => {
             (scope.state === 'open' && playback === 'pending' && revision === playRevision) ? (() => {
-                material.map = videoTexture;
+                material.setTexture(videoTexture);
+                material.uniforms.aspect.value = 16 / 9;
                 material.needsUpdate = Boolean(1);
                 playback = 'playing';
             })() : video?.pause();
