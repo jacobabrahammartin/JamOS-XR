@@ -188,7 +188,6 @@ export class JamOSWebSearchCardRail {
         this.resultMotion = new Map();
         this.retiringCards = new Set();
         this.closeReason = 'close';
-        this.interfacePeek = false;
         this.returnFocus = null;
         this.welcomeTarget = null;
         this.welcomeCaret = 0;
@@ -301,9 +300,7 @@ export class JamOSWebSearchCardRail {
         shell.appendChild(this.railViewport);
 
         this.backButton = createButton('jamos-search-back-control', 'Close Search Card Rail', SVG_BACK);
-        this.peekButton = createButton('jamos-search-peek-control', 'Show JamOS interface behind search', '<span aria-hidden="true">⌃</span>');
-        this.peekButton.setAttribute('aria-pressed', 'false');
-        railControls.prepend(this.backButton, this.peekButton);
+        railControls.prepend(this.backButton);
 
         this.themeControl = document.createElement('div');
         this.themeControl.className = 'jamos-search-theme-control';
@@ -336,7 +333,7 @@ export class JamOSWebSearchCardRail {
             [searchBar.querySelector('.jamos-search-prefix'), 'prefix'],
             [this.searchInput, 'field'], [this.micButton, 'mic'],
             [this.systemKeyboardButton, 'system'], [this.clearButton, 'clear'],
-            [this.backButton, 'back'], [this.peekButton, 'peek'], [this.previousButton, 'previous'],
+            [this.backButton, 'back'], [this.previousButton, 'previous'],
             [this.layoutButton, 'layout'], [this.nextButton, 'next'],
             [this.archButton, 'arch'], [this.moonButton, 'moon'],
             [this.sunButton, 'sun'], [this.voiceNotice, 'notice'],
@@ -414,7 +411,6 @@ export class JamOSWebSearchCardRail {
     installEvents() {
         this.activator.addEventListener('click', () => this.open('activator'));
         this.backButton.addEventListener('click', () => this.close('back-control'));
-        this.peekButton.addEventListener('click', () => this.toggleInterfacePeek());
         this.clearButton.addEventListener('click', () => this.dispatchManualInput({ type: JAMOS_SEARCH_INPUT_EVENT.CLEAR, source: { kind: 'clear-control' } }));
         this.previousButton.addEventListener('click', () => this.moveResultSelection(-1));
         this.nextButton.addEventListener('click', () => this.moveResultSelection(1));
@@ -859,10 +855,7 @@ export class JamOSWebSearchCardRail {
                 this.root.inert = false;
                 this.root.classList.remove('is-closing', 'is-deployed');
                 this.root.dataset.lifecycle = WEB_SEARCH_RAIL_LIFECYCLE.CLOSED;
-                this.interfacePeek = false;
-                this.root.dataset.interfacePeek = 'false';
-                this.peekButton.setAttribute('aria-pressed', 'false');
-                document.body.classList.remove('jamos-search-card-rail-active', 'jamos-search-interface-peek');
+                document.body.classList.remove('jamos-search-card-rail-active');
                 this.searchInput.blur();
                 try { if (!this.welcomeTarget) this.onPresentationReleased(this.closeReason); }
                 catch (error) { console.warn("[JamOS Search] input release", error); }
