@@ -2,7 +2,7 @@
    collapsed here: the projected silhouette alone determines its occlusion. */
 html[data-jamos-about-zenith] :is(
     [data-jamos-dom-presenter="dom-typewriter-title"], #badge-gif,
-    #a11y-btn, #ops-btn, #jamos-search-card-rail-open, #main-hud
+    #a11y-btn, #ops-btn, #jamos-search-card-rail-open:not([data-anchor="card"]), #main-hud
 ) {
     opacity: 0 !important;
     filter: blur(8px) !important;
@@ -11,13 +11,13 @@ html[data-jamos-about-zenith] :is(
     transition: opacity .32s ease, filter .36s ease, visibility 0s linear .36s !important;
 }
 /* Inert children even where the normal HUD has explicitly opted into hit testing. */
-html[data-jamos-about-zenith] :is(#main-hud, #jamos-search-card-rail-open) * {
+html[data-jamos-about-zenith] :is(#main-hud, #jamos-search-card-rail-open:not([data-anchor="card"])) * {
     pointer-events: none !important;
 }
 @media (prefers-reduced-motion: reduce) {
     html[data-jamos-about-zenith] :is(
         [data-jamos-dom-presenter="dom-typewriter-title"], #badge-gif,
-        #a11y-btn, #ops-btn, #jamos-search-card-rail-open, #main-hud
+        #a11y-btn, #ops-btn, #jamos-search-card-rail-open:not([data-anchor="card"]), #main-hud
     ) { transition: none !important; }
 }
 

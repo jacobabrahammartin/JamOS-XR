@@ -71,9 +71,8 @@ html[data-jamos-web-orientation="portrait"] #jamos-fullscreen-control[data-works
 .jamos-web-search-card-rail[data-orientation="portrait"] .jamos-search-rail-viewport { overflow-x: hidden; }
 .jamos-web-search-card-rail[data-orientation="portrait"][data-layout="grid"] .jamos-search-rail-deck { grid-auto-rows: 76px; }
 
-/* The foreground canvas owns an expanded card. A covered launcher must not
-   remain partially visible or clickable; the existing HUD returns on collapse. */
-html[data-jamos-web-orientation="portrait"][data-jamos-portrait-card-foreground] #jamos-search-card-rail-open,
+/* Card-following search stays above the foreground canvas. Modal surfaces
+   retain exclusive input and visibility ownership. */
 html[data-jamos-web-orientation="portrait"] body.modal-active :is(#jamos-search-card-rail-open,#playlist-ui-root,#media-player-root,#a11y-btn,#ops-btn) {
   opacity: 0 !important; visibility: hidden !important; pointer-events: none !important;
 }
