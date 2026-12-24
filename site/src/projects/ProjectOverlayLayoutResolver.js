@@ -99,6 +99,16 @@ export function resolveProjectOverlayLayout(input) {
 }
 
 
+// #region Full-frame media fit with bounded optical adjustment
+export function resolveProjectMediaFit(width, height, sourceAspect) {
+    const w = Math.max(.001, finite(width, 1)), h = Math.max(.001, finite(height, 1));
+    const source = Math.max(.001, finite(sourceAspect, 16 / 9));
+    const aspect = clamp(w / h, source / 1.08, source * 1.08);
+    const fittedWidth = Math.min(w, h * aspect);
+    return {width: fittedWidth, height: fittedWidth / aspect};
+}
+// #endregion
+
 // #region Portrait top-down folder composition
 function resolvePortraitProjectOverlay(input) {
     const top = finite(input.frameTopY, 1), bottom = finite(input.frameBottomY, -1);

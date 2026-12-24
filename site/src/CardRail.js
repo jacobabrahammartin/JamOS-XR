@@ -17,7 +17,7 @@ import { resolvePortraitRailY, resolvePortraitRailDepth, resolvePortraitRailSpac
 import { getPortraitLayoutTuning } from "./web/portrait/PortraitLayoutTuning.js?v=grid-gap-1";
 import { createAndAttachJamosDock } from './JamosDock.js?v=portrait-6';
 import { JamOSFolder } from './JamOSFolder.js?v=folder-search-2';
-import { resolveProjectOverlayLayout, resolveProjectDockAction, resolveNativeProjectDockDensity, resolveProjectFrontBounds, resolveProjectTechIconOpacity } from './projects/ProjectOverlayLayoutResolver.js?v=project-media-1';
+import { resolveProjectOverlayLayout, resolveProjectDockAction, resolveNativeProjectDockDensity, resolveProjectFrontBounds, resolveProjectTechIconOpacity, resolveProjectMediaFit } from './projects/ProjectOverlayLayoutResolver.js?v=project-media-2';
 import { HomeCardGraphicSlot } from "./home/HomeCardGraphics.js";
 import { resolveHomeGraphicBounds, smoothUnit } from "./home/HomeCardPreferences.js";
 import { resolveJamOSMediaUrlAsync, resolveJamOSMediaUrlSync } from './JamOSProductionMediaResolver.js';
@@ -362,6 +362,8 @@ function drawTextTextureFit(text, color, glowColor, glow, glowGain, basePx, maxW
         g.shadowBlur = halo;
         g.fillText(draw, W / 2, H / 2);
         c.dataset.inkWidth = String(Math.min(W, g.measureText(draw).width + 48));
+        c.dataset.inkBottom = String(Math.max(0, Math.min(.5,
+            (g.measureText(draw).actualBoundingBoxDescent + 8) / H)));
         g.shadowBlur = 0;
         return c;
     });
@@ -466,7 +468,6 @@ const RoundedVideoShader = {
         map: { value: null },
         opacity: { value: 1.0 },
         radius: { value: 0.12 },
-        containScale: { value: new THREE.Vector2(1, 1) },
     },
     vertexShader: `
     varying vec2 vUv;
@@ -482,7 +483,6 @@ const RoundedVideoShader = {
     uniform sampler2D map;
     uniform float opacity;
     uniform float radius;
-    uniform vec2 containScale;
     varying vec2 vUv;
     float roundedRect(vec2 uv, float r){
       vec2 p = abs(uv*2.0 - 1.0) - vec2(1.0 - r);
@@ -492,11 +492,7 @@ const RoundedVideoShader = {
     }
     void main(){
       float m = roundedRect(vUv, clamp(radius, 0.0, 0.48));
-      vec2 mediaUv = (vUv - .5) / containScale + .5;
-      float inside = step(0.0, mediaUv.x) * step(mediaUv.x, 1.0)
-                   * step(0.0, mediaUv.y) * step(mediaUv.y, 1.0);
-      vec4 col = texture2D(map, clamp(mediaUv, 0.0, 1.0));
-      col.rgb *= inside;
+      vec4 col = texture2D(map, vUv);
       gl_FragColor = vec4(col.rgb, col.a * opacity * m);
       if (gl_FragColor.a <= 0.001) discard;
     }
@@ -1866,9 +1862,6 @@ export class CardRail {
         const quaternion = new THREE.Quaternion();
         const scale = new THREE.Vector3();
         c.mediaPlane.matrixWorld.decompose(position, quaternion, scale);
-        const fit = c.mediaPlane.material.uniforms.containScale?.value;
-        scale.x *= fit?.x ?? 1;
-        scale.y *= fit?.y ?? 1;
         const geo = c.mediaPlane.geometry;
         return { position, quaternion, scale, width: geo.parameters.width, height: geo.parameters.height, texture: c.mediaPlane.material.uniforms.map.value, videoEl: c.videoEl, borderRadius: this.#opts.videoCornerRadius };
     }
@@ -4778,12 +4771,14 @@ export class CardRail {
         // Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
         // Determine target state
         this.#advanceProjectTechIcons(c, dt);
+        c.__projectMediaFocus = damp(c.__projectMediaFocus ?? 0,
+            Number(isHovered && this.#handheldProjectSurface() !== 'native' && this.#items[i]?.section === 'projects' && c.mediaPlane != null), 12, dt);
         const targetFolderT = (c.docFolder && (c.docFolder.isOpen || c.dockIconSuppressed)) ? 1.0 : 0.0;
         // Check if we are "Settled" (Close enough to target to stop calculating)
         const delta = Math.abs(c.folderOpenFactor - targetFolderT);
         const isAnimating = delta > 0.001;
         // Ã¢Ëœâ€¦ SLEEP CHECK: If not hovered, not animating, and fully closed -> Sleep
-        let isSleeping = !isHovered && !isAnimating && targetFolderT === 0;
+        let isSleeping = !isHovered && !isAnimating && targetFolderT === 0 && c.__projectMediaFocus < .001;
         // Advance Animation Factor
         if (isAnimating) {
             c.folderOpenFactor = damp(c.folderOpenFactor, targetFolderT, 8.0, dt);
@@ -5271,8 +5266,10 @@ export class CardRail {
         const presentation = getProjectOverlayIcons();
         c.iconSprites?.forEach(icon => { icon.visible = presentation === 'shown'; });
         const gap = Math.max(.025, this.#opts.cardWidth * .009);
-        const titleBottom = c.label.position.y - c.label.geometry.parameters.height * c.label.scale.y * .5;
-        const subtitleBottom = c.sub?.position.y - (c.sub?.geometry.parameters.height ?? 0) * (c.sub?.scale.y ?? 1) * .5;
+        const titleBottom = c.label.position.y - c.label.geometry.parameters.height * c.label.scale.y
+            * Number(c.labelTex?.image?.dataset?.inkBottom ?? .2);
+        const subtitleBottom = c.sub?.position.y - (c.sub?.geometry.parameters.height ?? 0) * (c.sub?.scale.y ?? 1)
+            * Number(c.subTex?.image?.dataset?.inkBottom ?? .2);
         const iconBottom = presentation === 'shown'
             ? Math.min(...(c.iconSprites ?? []).map(icon => icon.position.y - icon.geometry.parameters.height * icon.scale.y / 2), titleBottom)
             : titleBottom;
@@ -5283,10 +5280,14 @@ export class CardRail {
         const image = media.material.uniforms.map.value?.image;
         const sourceWidth = image?.videoWidth || image?.naturalWidth || image?.width || 16;
         const sourceHeight = image?.videoHeight || image?.naturalHeight || image?.height || 9;
-        const fit = Math.min(width / sourceWidth, height / sourceHeight);
-        media.position.y = bottom + height / 2;
-        media.scale.set(width / media.geometry.parameters.width, height / media.geometry.parameters.height, 1);
-        media.material.uniforms.containScale.value.set(sourceWidth * fit / width, sourceHeight * fit / height);
+        const target = resolveProjectMediaFit(width, height, sourceWidth / sourceHeight);
+        const progress = c.__projectMediaFocus ?? 0;
+        const baseWidth = media.geometry.parameters.width * media.scale.x;
+        const baseHeight = media.geometry.parameters.height * media.scale.y;
+        const liveWidth = THREE.MathUtils.lerp(baseWidth, target.width, progress);
+        const liveHeight = THREE.MathUtils.lerp(baseHeight, target.height, progress);
+        media.position.y = THREE.MathUtils.lerp(media.position.y, bottom + liveHeight / 2, progress);
+        media.scale.set(liveWidth / media.geometry.parameters.width, liveHeight / media.geometry.parameters.height, 1);
     }
     // #endregion
     // #endregion
