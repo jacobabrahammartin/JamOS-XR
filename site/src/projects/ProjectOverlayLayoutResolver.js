@@ -215,19 +215,21 @@ function resolveHandheldLandscapeProjectOverlay(input) {
     const folderH = Math.max(.001, finite(input.folderBaseHeight, .9) * finite(input.folderOpenVisualHeightMultiplier, 2));
     const videoH = Math.max(.001, finite(input.videoBaseHeight, 1));
     const videoW = Math.max(.001, finite(input.videoBaseWidth, 1));
-    const preferredVideo = Math.min(.30, width / videoW, referenceUsable * .28 / videoH);
-    const folderScale = Math.min(computeFolderOpenScale(input), width / Math.max(.001, finite(input.folderBaseWidth, 5)),
-        (usable - preferredVideo * videoH) / folderH);
-    const videoScale = Math.min(.30, width / videoW, (usable - folderScale * folderH) / videoH);
+    const preferredVideo = Math.min(.30, width / videoW, referenceUsable * .28 / videoH) * .78;
+    const folderScale = Math.min(width, finite(input.dockWidth, width))
+        / Math.max(.001, finite(input.folderBaseWidth, 5));
+    const folderVisualHeight = Math.max(.001, usable - preferredVideo * videoH);
+    const folderAspectY = folderVisualHeight / (folderScale * folderH);
+    const videoScale = preferredVideo;
     const videoY = top - gap - videoH * videoScale / 2;
     const dockY = videoY - videoH * videoScale / 2 - gap - dockHeight / 2;
     const folderY = dockY - dockHeight / 2 - gap;
     return {videoOpenScale: videoScale, videoOpenCenterY: videoY,
-        dockOpenCenterY: dockY, folderOpenRootY: folderY, folderOpenScale: folderScale,
-        folderOpenCenterY: folderY - folderScale * folderH / 2,
-        folderBottomTargetY: folderY - folderScale * folderH,
-        debug: {frameTopY: top, frameBottomY: bottom, folderOpenVisualHeight: folderScale * folderH,
-            dockHeight, gap, availableVideoHeight: usable - folderScale * folderH}};
+        dockOpenCenterY: dockY, folderOpenRootY: folderY, folderOpenScale: folderScale, folderAspectY,
+        folderOpenCenterY: folderY - folderVisualHeight / 2,
+        folderBottomTargetY: folderY - folderVisualHeight,
+        debug: {frameTopY: top, frameBottomY: bottom, folderOpenVisualHeight: folderVisualHeight,
+            dockHeight, gap, availableVideoHeight: usable - folderVisualHeight}};
 }
 // #endregion
 

@@ -15,8 +15,8 @@ import * as THREE from "three";
 import { resolvePortraitRailY, resolvePortraitRailDepth, resolvePortraitRailSpacing, resolvePortraitVisibility, resolvePortraitZenithFrame, resolvePortraitInterior, resolvePortraitFrameBands } from "./web/portrait/JamOSPortraitLayout.js?v=portrait-16";
 import { getPortraitLayoutTuning } from "./web/portrait/PortraitLayoutTuning.js?v=grid-gap-1";
 import { createAndAttachJamosDock } from './JamosDock.js?v=portrait-6';
-import { JamOSFolder } from './JamOSFolder.js?v=portrait-6.1';
-import { resolveProjectOverlayLayout, resolveProjectDockAction, resolveNativeProjectDockDensity, resolveProjectFrontBounds, resolveProjectTechIconOpacity } from './projects/ProjectOverlayLayoutResolver.js?v=portrait-6.1';
+import { JamOSFolder } from './JamOSFolder.js?v=folder-search-1';
+import { resolveProjectOverlayLayout, resolveProjectDockAction, resolveNativeProjectDockDensity, resolveProjectFrontBounds, resolveProjectTechIconOpacity } from './projects/ProjectOverlayLayoutResolver.js?v=folder-search-1';
 import { HomeCardGraphicSlot } from "./home/HomeCardGraphics.js";
 import { resolveHomeGraphicBounds, smoothUnit } from "./home/HomeCardPreferences.js";
 import { resolveJamOSMediaUrlAsync, resolveJamOSMediaUrlSync } from './JamOSProductionMediaResolver.js';
@@ -4983,7 +4983,7 @@ export class CardRail {
                 folderBaseWidth: 5.0,
                 folderBaseHeight: 0.9,
                 folderOpenVisualHeightMultiplier: 2.0,
-                dockWidth: this.#opts.cardWidth,
+                dockWidth: c.jamosDock?.geometry.parameters?.width ?? this.#opts.cardWidth,
                 dockHeight: landscapeBounds ? Math.max(dockHeight, (c.dockIconSize ?? .12) * nativeDockDensity) : dockHeight,
                 videoBaseWidth: this.#opts.cardWidth * this.#opts.videoScale,
                 videoBaseHeight,
@@ -5083,11 +5083,12 @@ export class CardRail {
                 c.docFolder.position.x = 0;
                 c.docFolder.position.z = dockedPos.z + c.folderOpenFactor * .02;
                 const currentScale = THREE.MathUtils.lerp(startScale, endScale, c.folderOpenFactor);
-                c.__legacyFolderPose = {y: currentY, scale: currentScale};
+                const currentAspectY = THREE.MathUtils.lerp(1, folderScaleLayout.folderAspectY ?? 1, c.folderOpenFactor);
+                c.__legacyFolderPose = {y: currentY, scale: currentScale, aspectY: currentAspectY};
                 !this._portraitProfile && (c.docFolder.position.y = currentY,
-                    nativeHandheld ? c.docFolder.setCardPresentationScale(currentScale) : c.docFolder.scale.setScalar(currentScale));
+                    nativeHandheld ? c.docFolder.setCardPresentationScale(currentScale, currentAspectY) : c.docFolder.scale.setScalar(currentScale));
                 nativeHandheld && !this._portraitProfile && c.__portraitContentPose == null && c.folderOpenFactor > .02
-                    && this.#applyLandscapeFolderTypography(c, endScale);
+                    && this.#applyLandscapeFolderTypography(c, endScale, currentAspectY);
                 c.docFolder.update(dt);
                 this.#setProjectDocFolderVisible(c, ownsProjectOverlay && isDockVisible && (c.docFolder.isOpen || !!c.dockIconSuppressed));
             }
@@ -6795,8 +6796,8 @@ export class CardRail {
                 const legacyDockY = c.__legacyDockY ?? dock?.position.y ?? 0;
                 placeDock(legacyDockY);
                 const legacyFolder = c.__legacyFolderPose;
-                legacyFolder && placeFolder(legacyFolder.y, legacyFolder.scale);
-                const folderSettled = !legacyFolder || (Math.abs(folderPose.y - legacyFolder.y) < .0001 && Math.abs(folderPose.scale - legacyFolder.scale) < .0001 && Math.abs(folderPose.aspectY - 1) < .0001);
+                legacyFolder && placeFolder(legacyFolder.y, legacyFolder.scale, legacyFolder.aspectY ?? 1);
+                const folderSettled = !legacyFolder || (Math.abs(folderPose.y - legacyFolder.y) < .0001 && Math.abs(folderPose.scale - legacyFolder.scale) < .0001 && Math.abs(folderPose.aspectY - (legacyFolder.aspectY ?? 1)) < .0001);
                 const handheld = this.#handheldProjectSurface() === "mobile-landscape";
                 switch (handheld && folderPose !== null && c.folderOpenFactor > .02) {
                     case true: {

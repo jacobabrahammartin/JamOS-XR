@@ -39,7 +39,7 @@ import badgeGifUrl from "./3dgifmaker82186.gif.js";
 import { XRJamosBadgePresenter } from "./XRJamosBadgePresenter.js";
 import { XRBadgeScaleAnimationController } from "./xr/badge/XRBadgeScaleAnimationController.js";
 import { JamOSXRPerformanceHotPath } from "./JamOSXRPerformanceHotPath.js";
-import { CardRail } from "./CardRail.js?v=grid-gap-1";
+import { CardRail } from "./CardRail.js?v=folder-search-1";
 import { HandheldProjectRailGesture } from "./input/HandheldProjectRailGesture.js?v=portrait-6";
 import { matchesProjectDockPress } from "./projects/ProjectOverlayLayoutResolver.js?v=portrait-6.1";
 import { usesAboutWebLayout, resolveAboutLayout, fitAboutTimelineScale, fitAboutProjectedCard } from "./web/about/JamOSAboutLayout.js?v=about-layout-13";
@@ -52,7 +52,7 @@ import { AgentScanningShield } from "./systems/AgentScanningShield.js";
 import { Router, isHome } from "./router.js";
 import { SECTIONS } from "./sections.js?v=more-icons-8";
 import { buildJamOSSearchCardIndex, buildJamOSSearchSectionIndex } from "./search/JamOSSearchIndex.js?v=section-search-7";
-import { JamOSWebSearchCardRail, JAMOS_SEARCH_TX_EFFECT, JAMOS_SEARCH_SELECTION_DISPOSITION } from "./web/search-card-rail/JamOSWebSearchCardRail.js?v=welcome-keyboard-5";
+import { JamOSWebSearchCardRail, JAMOS_SEARCH_TX_EFFECT, JAMOS_SEARCH_SELECTION_DISPOSITION } from "./web/search-card-rail/JamOSWebSearchCardRail.js?v=folder-search-1";
 // Pass 69.19: web badge animation is atlas-owned, not direct GIF-owned.
 // Legacy GIF imports intentionally removed from runtime badge ownership.
 import { VoxelCloudSystem } from "./VoxelClouds.js";
@@ -27119,6 +27119,15 @@ function ensureWebSearchCardRail() {
         entries: searchEntries,
         sectionEntries: buildJamOSSearchSectionIndex(SECTIONS, searchEntries),
         activatorAnchor: badgeImg,
+        getActivatorCardFrame: () => {
+            const frame = rail?.length > 0 && !isHome(route) && !xrModeGate.isXR()
+                ? rail.getCardFramePageRect(rail.getFocusedIndex(), camera)?.rect ?? null : null;
+            const control = mobileZenithExpander?.mobileOpts;
+            return frame ? { ...frame, control: { width: control?.buttonSizePx ?? 44,
+                height: control?.buttonSizePx ?? 44,
+                left: frame.x + frame.w - (control?.buttonSizePx ?? 44) - (control?.buttonInsetPx ?? 8) + (control?.buttonOffsetXPx ?? 0),
+                top: frame.y + (control?.buttonInsetPx ?? 8) + (control?.buttonOffsetYPx ?? 0) } } : null;
+        },
         getActiveRoute: resolveWebSearchActiveRoute,
         onEffects: (effects) => executeWebSearchCardRailEffects(effects),
         onPresentationAcquire: (reason) => acquireWebSearchCardRailPresentation(reason),
@@ -43806,6 +43815,7 @@ function syncZenithForegroundRenderPath() {
     zenithOverlayHost.style.display = __zenithForegroundCardIndex >= 0 ? "block" : "none";
     const mobileExpandedOverlay = __zenithForegroundCardIndex >= 0 && __isMobileViewportForOverlayUi();
     zenithOverlayHost.style.zIndex = (__zenithForegroundCardIndex >= 0 && (layout === "grid" || mobileExpandedOverlay)) ? "10095" : "9001";
+    webSearchCardRail?.syncActivatorAnchor?.();
 }
 function __canRenderWebComposerNow(reason) {
     try {

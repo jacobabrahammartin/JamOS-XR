@@ -275,7 +275,7 @@ test("portrait title clearance bounds long text while allowing short titles",()=
     assert(resolvePortraitInterior({...input,labelInkWidth:1}).titleScale>p.titleScale);
 });
 
-test("landscape folder grows uniformly without reducing the Pass 6 video size or violating safe bounds",()=>{
+test("landscape folder uses the dock width and reserves readable height inside safe bounds",()=>{
     // Representative card interior and camera poses, covering regular Rail
     // cards and the closer camera of a maximized project card.
     const base={viewportKind:"mobile-landscape",cardWidth:3.6,dockHeight:.30,
@@ -292,7 +292,7 @@ test("landscape folder grows uniformly without reducing the Pass 6 video size or
         const oldVideo=Math.min(.30,previousBounds.width/base.videoBaseWidth,oldUsable*.28/base.videoBaseHeight);
         const oldScale=Math.min(base.cardWidth*.22,previousBounds.width/5,(oldUsable-oldVideo*base.videoBaseHeight)/1.8);
         assert(p.folderOpenScale>=oldScale*1.09, "folder must grow both width and height: "+JSON.stringify({p,oldScale}));
-        assert(p.videoOpenScale>=oldVideo-1e-9,"retain the existing video size");
+        assert(p.videoOpenScale>=oldVideo*.78-1e-9,"retain a proportional video preview above the document");
         assert(p.folderBottomTargetY>=bounds.bottom-1e-9);
         assert(p.folderOpenScale*5<=bounds.width+1e-9);
         assert(p.dockOpenCenterY-.15>p.folderOpenRootY);

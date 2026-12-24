@@ -1,7 +1,7 @@
 /* #region Search launcher */
 #jamos-search-card-rail-open {
   position: fixed; transform: translateX(-50%); width: 38px; height: 38px;
-  padding: 7px; z-index: 101; box-sizing: border-box;
+  padding: 7px; z-index: 10098; box-sizing: border-box;
 }
 :is(#jamos-search-card-rail-open,.jamos-web-search-card-rail) svg {
   display: block; width: 21px; height: 21px; stroke: currentColor;

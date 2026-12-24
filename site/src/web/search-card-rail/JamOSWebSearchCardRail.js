@@ -156,6 +156,7 @@ export class JamOSWebSearchCardRail {
         this.onSound = options.onSound ?? (() => undefined);
         this.canOpen = options.canOpen ?? (() => true);
         this.activatorAnchor = options.activatorAnchor ?? null;
+        this.getActivatorCardFrame = options.getActivatorCardFrame ?? (() => null);
         this.getLayoutViewport = options.getLayoutViewport ?? (() => null);
         this.onWindowGeometryChanged = () => {
             if (this.lifecycle.getState() === WEB_SEARCH_RAIL_LIFECYCLE.CLOSED)
@@ -625,6 +626,24 @@ export class JamOSWebSearchCardRail {
         const geometry = this.getLayoutViewport();
         const viewportWidth = geometry?.width ?? window.innerWidth;
         const viewportHeight = geometry?.height ?? window.innerHeight;
+        const cardFrame = this.getActivatorCardFrame();
+        switch (cardFrame != null) {
+            case true: {
+                const size = this.activator.offsetWidth || 38;
+                const inset = Math.max(8, cardFrame.w * .025);
+                const control = cardFrame.control;
+                const controlLeft = control?.width > 0 ? control.left : cardFrame.x + cardFrame.w - inset - 44;
+                const controlCenterY = control?.height > 0 ? control.top + control.height / 2 : cardFrame.y + inset + 22;
+                const centerX = Math.max(size / 2 + 6, Math.min(viewportWidth - size / 2 - 6,
+                    controlLeft - 8 - size / 2));
+                const top = Math.max(6, Math.min(viewportHeight - size - 6, controlCenterY - size / 2));
+                this.activator.style.left = `${centerX}px`;
+                this.activator.style.top = `${top}px`;
+                this.activator.dataset.anchor = 'card';
+                return { accepted: true, centerX, top };
+            }
+        }
+        this.activator.dataset.anchor = 'badge';
         const anchor = this.activatorAnchor;
         const rect = anchor.getBoundingClientRect?.();
         const inlineTop = Number.parseFloat(anchor.style?.top || '');

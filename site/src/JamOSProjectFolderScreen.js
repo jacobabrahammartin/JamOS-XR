@@ -799,7 +799,7 @@ export class JamOSProjectFolderScreen extends THREE.Object3D {
         this.setHandheldTypography(projectedWidth, aspectY, "portrait");
     }
     setHandheldTypography(projectedWidth, aspectY = 1, mode = "landscape") {
-        const aspect = Math.max(.90, Math.round(aspectY * 20) / 20);
+        const aspect = Math.max(mode === "landscape" ? .45 : .90, Math.round(aspectY * 20) / 20);
         const bucket = projectedWidth === null ? (aspect > 1 ? this._portraitTextBucket : null)
             : Math.max(128, Math.round(projectedWidth / 24) * 24);
         switch (bucket === this._portraitTextBucket && aspect === this._portraitAspectY && mode === this._handheldTypographyMode) { case true: return; }
@@ -825,11 +825,11 @@ export class JamOSProjectFolderScreen extends THREE.Object3D {
         this.drawCanvas(true);
     }
     _portraitChromeMetrics(width, height) {
-        const font = Math.min(88, Math.max(48, Math.round(width * 13 / Math.max(128, this._portraitTextBucket))));
+        const font = Math.min(88, Math.max(48, Math.round(width * (this._handheldTypographyMode === "landscape" ? 16 : 13) / Math.max(128, this._portraitTextBucket))));
         const compact = this._handheldTypographyMode === "portrait-compact";
         const pillH = Math.min(height * (compact ? .18 : .20), Math.max(76, font * 1.45));
         return { font, pad: 48, pillW: Math.max(230, font * 4.6), pillY: 14, pillH,
-            barH: pillH + 28, bodyY: pillH + (this._handheldTypographyMode === "landscape" ? 65 : 92),
+            barH: pillH + 28, bodyY: pillH + (this._handheldTypographyMode === "landscape" ? 48 : 92),
             lineBottom: height - (compact ? 18 : 25) };
     }
     _layoutPortraitText(text) {
@@ -837,9 +837,10 @@ export class JamOSProjectFolderScreen extends THREE.Object3D {
         const metrics = this._portraitChromeMetrics(width, height);
         const ctx = this.glassCtx;
         const compact = this._handheldTypographyMode === "portrait-compact";
-        const usableWidth = width - (compact ? 96 : 120);
+        const landscape = this._handheldTypographyMode === "landscape";
+        const usableWidth = width - (landscape ? 96 : compact ? 96 : 120);
         const preferred = Math.min(compact ? 128 : 112, Math.max(52,
-            Math.round(width * (compact ? 16 : 14) / this._portraitTextBucket)));
+            Math.round(width * (landscape ? 18 : compact ? 16 : 14) / this._portraitTextBucket)));
         const sizes = (compact ? Array.from({length: 19}, (_, i) => 1 - i * .04)
             : [1, .94, .88, .82, .76, .70, .64, .58, .52, .46, .40])
             .map(f => Math.max(20, Math.floor(preferred * f)));
@@ -857,7 +858,7 @@ export class JamOSProjectFolderScreen extends THREE.Object3D {
                 }, [""]);
                 return wrapped.filter(line => line.length).map(line => line + " ");
             });
-            return {font, lines, lineHeight: px * (compact ? 1.14 : 1.19),
+            return {font, lines, lineHeight: px * (landscape ? 1.12 : compact ? 1.14 : 1.19),
                 baseline: compact ? metrics.barH + px * .88 + 8 : metrics.bodyY,
                 descent: compact ? px * .24 : 0};
         };
