@@ -633,10 +633,9 @@ export class JamOSWebSearchCardRail {
                 const inset = Math.max(8, cardFrame.w * .025);
                 const control = cardFrame.control;
                 const controlLeft = control?.width > 0 ? control.left : cardFrame.x + cardFrame.w - inset - 44;
-                const controlCenterY = control?.height > 0 ? control.top + control.height / 2 : cardFrame.y + inset + 22;
                 const centerX = Math.max(size / 2 + 6, Math.min(viewportWidth - size / 2 - 6,
                     controlLeft - 8 - size / 2));
-                const top = Math.max(6, Math.min(viewportHeight - size - 6, controlCenterY - size / 2));
+                const top = Math.max(6, Math.min(viewportHeight - size - 6, cardFrame.y - size - 8));
                 this.activator.style.left = `${centerX}px`;
                 this.activator.style.top = `${top}px`;
                 this.activator.dataset.anchor = 'card';

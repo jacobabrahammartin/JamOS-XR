@@ -52,7 +52,7 @@ test('landscape folder matches dock width and spends remaining height below the 
     });
 });
 
-test('search follows the card control row throughout expansion and collapse in both orientations', () => {
+test('search stays eight pixels above the card throughout expansion and collapse in both orientations', () => {
     [[805, 400], [412, 915]].forEach(([width, height]) => {
         let frame;
         const view = Object.create(JamOSWebSearchCardRail.prototype);
@@ -64,7 +64,7 @@ test('search follows the card control row throughout expansion and collapse in b
                 control: { left: width - 110 + 30 * t, top: 113 + 30 * (1 - t), width: 44, height: 44 } };
             const p = view.syncActivatorAnchor();
             assert.equal(p.centerX + 19 + 8, frame.control.left);
-            assert.equal(p.top + 19, frame.control.top + 22);
+            assert.equal(p.top + 38 + 8, frame.y);
             assert.equal(view.activator.dataset.anchor, 'card');
         });
     });
