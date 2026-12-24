@@ -215,7 +215,7 @@ function resolveHandheldLandscapeProjectOverlay(input) {
     const folderH = Math.max(.001, finite(input.folderBaseHeight, .9) * finite(input.folderOpenVisualHeightMultiplier, 2));
     const videoH = Math.max(.001, finite(input.videoBaseHeight, 1));
     const videoW = Math.max(.001, finite(input.videoBaseWidth, 1));
-    const preferredVideo = Math.min(.30, width / videoW, referenceUsable * .28 / videoH) * .78;
+    const preferredVideo = Math.min(width / videoW, referenceUsable * .40 / videoH);
     const folderScale = Math.min(width, finite(input.dockWidth, width))
         / Math.max(.001, finite(input.folderBaseWidth, 5));
     const reclaimedGap = gap * .75 + (dockHeight - dockSurfaceHeight) * .5;

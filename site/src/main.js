@@ -12,6 +12,7 @@
 import * as THREE from "three";
 import { homeCardPreferences } from "./home/HomeCardPreferences.js";
 import { mountHomeCardGraphicsPreferences } from "./home/HomeCardGraphicsPreferencesUI.js";
+import { mountProjectPresentationPreferences } from './projects/ProjectPresentationPreferences.js?v=project-media-1';
 import { mountPortraitLayoutTuningPreferences } from "./home/PortraitLayoutTuningPreferencesUI.js?v=grid-gap-1";
 import { getPortraitLayoutTuning } from "./web/portrait/PortraitLayoutTuning.js?v=grid-gap-1";
 import { resolvePortraitGridSpotlightBand } from "./web/portrait/PortraitGridSpotlight.js";
@@ -19,7 +20,7 @@ import { cursorParams, XR_NATIVE_CURSOR_RIPPLE_AVAILABLE, readGuiSettingsStorage
 import { addXRDeveloperModeListener, isXRDeveloperModeEnabled, resetXRDeveloperModeDefaultOn, setXRDeveloperModeEnabled } from "./XRDeveloperModeAuthority.js";
 import { PASS66_BROWSER_ANIMATION_OWNER_NAMES, pauseBrowserAnimationOwner, resumeBrowserAnimationOwner, cancelBrowserAnimationOwnerFrames, getReadOnlyBrowserAnimationGateDiagnostics } from "./BrowserAnimationOwnershipGate.js";
 import { dispatchOfficialDOMPresenterPause, dispatchOfficialDOMPresenterResume } from "./DOMPresenterEventGuard.js";
-import { VideoModalSystem } from "./VideoModalSystem.js?v=portrait-6";
+import { VideoModalSystem } from "./VideoModalSystem.js?v=project-media-1";
 import { JamOSViewportCoordinator, VIEWPORT_PHASE, VIEWPORT_POLICY, createViewportSnapshot, resolveNativeOrientation } from "./web/viewport/JamOSViewportCoordinator.js?v=portrait-6";
 import { isPortraitWebViewport, resolvePortraitWelcome, resolvePortraitCardProfile, remapGridFocus } from "./web/portrait/JamOSPortraitLayout.js?v=grid-gap-1";
 import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
@@ -39,7 +40,7 @@ import badgeGifUrl from "./3dgifmaker82186.gif.js";
 import { XRJamosBadgePresenter } from "./XRJamosBadgePresenter.js";
 import { XRBadgeScaleAnimationController } from "./xr/badge/XRBadgeScaleAnimationController.js";
 import { JamOSXRPerformanceHotPath } from "./JamOSXRPerformanceHotPath.js";
-import { CardRail } from "./CardRail.js?v=folder-search-2";
+import { CardRail } from "./CardRail.js?v=project-media-1";
 import { HandheldProjectRailGesture } from "./input/HandheldProjectRailGesture.js?v=portrait-6";
 import { matchesProjectDockPress } from "./projects/ProjectOverlayLayoutResolver.js?v=portrait-6.1";
 import { usesAboutWebLayout, resolveAboutLayout, fitAboutTimelineScale, fitAboutProjectedCard } from "./web/about/JamOSAboutLayout.js?v=about-layout-13";
@@ -50,7 +51,7 @@ import { DesktopZenithExpander } from "./DesktopZenithExpander.js?v=about-zenith
 import { AgentInputShield } from "./AgentInputShield.js";
 import { AgentScanningShield } from "./systems/AgentScanningShield.js";
 import { Router, isHome } from "./router.js";
-import { SECTIONS } from "./sections.js?v=more-icons-8";
+import { SECTIONS } from "./sections.js?v=project-media-1";
 import { buildJamOSSearchCardIndex, buildJamOSSearchSectionIndex } from "./search/JamOSSearchIndex.js?v=section-search-7";
 import { JamOSWebSearchCardRail, JAMOS_SEARCH_TX_EFFECT, JAMOS_SEARCH_SELECTION_DISPOSITION } from "./web/search-card-rail/JamOSWebSearchCardRail.js?v=search-above-card-1";
 // Pass 69.19: web badge animation is atlas-owned, not direct GIF-owned.
@@ -35670,6 +35671,8 @@ class SettingsUI {
         this.disposeHomeGraphicsControls = null;
         this.disposePortraitLayoutTuning?.();
         this.disposePortraitLayoutTuning = null;
+        this.disposeProjectPresentation?.();
+        this.disposeProjectPresentation = null;
         overlay.dataset.jamosSettingsState = "closing";
         overlay.classList.remove("active");
         overlay.querySelector(".settings-panel").inert = true;
@@ -36090,6 +36093,7 @@ class SettingsUI {
         syncCursorModeRows();
         this.disposeHomeGraphicsControls = mountHomeCardGraphicsPreferences(container);
         this.disposePortraitLayoutTuning = mountPortraitLayoutTuningPreferences(container);
+        this.disposeProjectPresentation = mountProjectPresentationPreferences(container);
     }
     /*───────────────────────────────────────────────────────────────────────────
       ACCESSIBILITY SETTINGS (Unchanged)

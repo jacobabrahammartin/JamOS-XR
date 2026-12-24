@@ -197,6 +197,17 @@ export class VideoModalSystem {
         const style = document.createElement("style");
         style.id = "jam-video-modal-layer-style";
         style.textContent = `
+      body.modal-active :is(#jamos-search-card-rail-open, #playlist-ui-root,
+        #media-player-root, #a11y-btn, #ops-btn, #main-hud) {
+        opacity: 0 !important;
+        visibility: hidden !important;
+        pointer-events: none !important;
+      }
+      body.modal-active :is(#jamos-search-card-rail-open, #playlist-ui-root,
+        #media-player-root, #a11y-btn, #ops-btn, #main-hud) * {
+        visibility: hidden !important;
+        pointer-events: none !important;
+      }
       body.modal-active .jamos-desktop-zenith-expand-btn,
       body.modal-active .jamos-mobile-zenith-expand-btn {
         opacity: 0 !important;

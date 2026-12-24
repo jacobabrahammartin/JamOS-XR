@@ -131,8 +131,7 @@ export const SECTIONS = {
                 desc: "GPU-driven instancing with time-warped fields, volumetric trails, and scene-linked audio reactivity.",
                 video: { src: "videos/Cube%20Vortex%20Experiments.mp4", loop: true, muted: true, autoplay: false, playsInline: true },
                 techIcons: [
-                    "TreeJSLogo.png",
-                    "FigmaLogo.png"
+                    "UnityLogo.png"
                 ],
                 leftIcons: [
                     "unity.png",

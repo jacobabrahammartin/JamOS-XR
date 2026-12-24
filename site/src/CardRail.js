@@ -12,11 +12,12 @@
 Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬*/
 // #region Imports
 import * as THREE from "three";
+import { getProjectOverlayIcons } from './projects/ProjectPresentationPreferences.js?v=project-media-1';
 import { resolvePortraitRailY, resolvePortraitRailDepth, resolvePortraitRailSpacing, resolvePortraitVisibility, resolvePortraitZenithFrame, resolvePortraitInterior, resolvePortraitFrameBands } from "./web/portrait/JamOSPortraitLayout.js?v=portrait-16";
 import { getPortraitLayoutTuning } from "./web/portrait/PortraitLayoutTuning.js?v=grid-gap-1";
 import { createAndAttachJamosDock } from './JamosDock.js?v=portrait-6';
 import { JamOSFolder } from './JamOSFolder.js?v=folder-search-2';
-import { resolveProjectOverlayLayout, resolveProjectDockAction, resolveNativeProjectDockDensity, resolveProjectFrontBounds, resolveProjectTechIconOpacity } from './projects/ProjectOverlayLayoutResolver.js?v=folder-search-2';
+import { resolveProjectOverlayLayout, resolveProjectDockAction, resolveNativeProjectDockDensity, resolveProjectFrontBounds, resolveProjectTechIconOpacity } from './projects/ProjectOverlayLayoutResolver.js?v=project-media-1';
 import { HomeCardGraphicSlot } from "./home/HomeCardGraphics.js";
 import { resolveHomeGraphicBounds, smoothUnit } from "./home/HomeCardPreferences.js";
 import { resolveJamOSMediaUrlAsync, resolveJamOSMediaUrlSync } from './JamOSProductionMediaResolver.js';
@@ -465,6 +466,7 @@ const RoundedVideoShader = {
         map: { value: null },
         opacity: { value: 1.0 },
         radius: { value: 0.12 },
+        containScale: { value: new THREE.Vector2(1, 1) },
     },
     vertexShader: `
     varying vec2 vUv;
@@ -480,6 +482,7 @@ const RoundedVideoShader = {
     uniform sampler2D map;
     uniform float opacity;
     uniform float radius;
+    uniform vec2 containScale;
     varying vec2 vUv;
     float roundedRect(vec2 uv, float r){
       vec2 p = abs(uv*2.0 - 1.0) - vec2(1.0 - r);
@@ -489,7 +492,11 @@ const RoundedVideoShader = {
     }
     void main(){
       float m = roundedRect(vUv, clamp(radius, 0.0, 0.48));
-      vec4 col = texture2D(map, vUv);
+      vec2 mediaUv = (vUv - .5) / containScale + .5;
+      float inside = step(0.0, mediaUv.x) * step(mediaUv.x, 1.0)
+                   * step(0.0, mediaUv.y) * step(mediaUv.y, 1.0);
+      vec4 col = texture2D(map, clamp(mediaUv, 0.0, 1.0));
+      col.rgb *= inside;
       gl_FragColor = vec4(col.rgb, col.a * opacity * m);
       if (gl_FragColor.a <= 0.001) discard;
     }
@@ -1859,6 +1866,9 @@ export class CardRail {
         const quaternion = new THREE.Quaternion();
         const scale = new THREE.Vector3();
         c.mediaPlane.matrixWorld.decompose(position, quaternion, scale);
+        const fit = c.mediaPlane.material.uniforms.containScale?.value;
+        scale.x *= fit?.x ?? 1;
+        scale.y *= fit?.y ?? 1;
         const geo = c.mediaPlane.geometry;
         return { position, quaternion, scale, width: geo.parameters.width, height: geo.parameters.height, texture: c.mediaPlane.material.uniforms.map.value, videoEl: c.videoEl, borderRadius: this.#opts.videoCornerRadius };
     }
@@ -4918,6 +4928,9 @@ export class CardRail {
             c.depthOccluder && (c.depthOccluder.scale.y = c.plane.scale.y);
         }
         this.#syncPortraitFrameBands(c);
+        this.#items[i]?.section === 'projects' && c.iconSprites?.forEach(icon => {
+            icon.visible = getProjectOverlayIcons() === 'shown';
+        });
         // The outgoing silhouette remains owned until the live transform has
         // converged on the browsing pose; no second animation or timer.
         this._aboutZenithMaskIndex === i && zenithTarget === 0 &&
@@ -5246,7 +5259,36 @@ export class CardRail {
         if (c.descSprite)
             c.descSprite.scale.set(1, reverseDescTextScaleY, 1);
         this.#applyPortraitInterior(c, dt, true);
+        this.#fitProjectMediaAboveDock(c, item);
     }
+    // #region Shared thumbnail/playback presentation; existing dock animation owns Y
+    #fitProjectMediaAboveDock(c, item) {
+        switch (this._runtimeMode) { case 'web': break; default: return; }
+        switch (this.#handheldProjectSurface()) { case 'native': return; }
+        switch (item.section) { case 'projects': break; default: return; }
+        const media = c.mediaPlane, dock = c.jamosDock;
+        switch (media == null || dock == null) { case true: return; }
+        const presentation = getProjectOverlayIcons();
+        c.iconSprites?.forEach(icon => { icon.visible = presentation === 'shown'; });
+        const gap = Math.max(.025, this.#opts.cardWidth * .009);
+        const titleBottom = c.label.position.y - c.label.geometry.parameters.height * c.label.scale.y * .5;
+        const subtitleBottom = c.sub?.position.y - (c.sub?.geometry.parameters.height ?? 0) * (c.sub?.scale.y ?? 1) * .5;
+        const iconBottom = presentation === 'shown'
+            ? Math.min(...(c.iconSprites ?? []).map(icon => icon.position.y - icon.geometry.parameters.height * icon.scale.y / 2), titleBottom)
+            : titleBottom;
+        const top = Math.min(titleBottom, Number.isFinite(subtitleBottom) ? subtitleBottom : titleBottom, iconBottom) - gap;
+        const bottom = dock.position.y + dock.geometry.parameters.height * dock.scale.y / 2;
+        const width = dock.geometry.parameters.width * dock.scale.x;
+        const height = Math.max(.001, top - bottom);
+        const image = media.material.uniforms.map.value?.image;
+        const sourceWidth = image?.videoWidth || image?.naturalWidth || image?.width || 16;
+        const sourceHeight = image?.videoHeight || image?.naturalHeight || image?.height || 9;
+        const fit = Math.min(width / sourceWidth, height / sourceHeight);
+        media.position.y = bottom + height / 2;
+        media.scale.set(width / media.geometry.parameters.width, height / media.geometry.parameters.height, 1);
+        media.material.uniforms.containScale.value.set(sourceWidth * fit / width, sourceHeight * fit / height);
+    }
+    // #endregion
     // #endregion
     #setProjectDockSpotlightState(c, isActive) {
         const dock = c?.jamosDock;
@@ -6709,7 +6751,7 @@ export class CardRail {
             titleSideReserve: width * .12 * (c.group.userData.__zenithT ?? 0),
             labelInkWidth: (c.label?.geometry.parameters.width ?? 0) * Number(c.labelTex?.image?.dataset?.inkWidth ?? c.labelTex?.image?.width ?? 1) / Math.max(1, c.labelTex?.image?.width ?? 1),
             subtitleHeight: c.sub?.geometry.parameters.height ?? 0,
-            iconCount: c.iconSprites?.length ?? 0, iconSize: c.iconH ?? .26,
+            iconCount: c.jamosDock && getProjectOverlayIcons() === 'hidden' ? 0 : c.iconSprites?.length ?? 0, iconSize: c.iconH ?? .26,
             mediaWidth: c.mediaPlane?.geometry.parameters.width ?? width,
             mediaHeight: c.mediaPlane?._stackH ?? 1,
             contentWidth: this.#opts.cardWidth * .90 + .1,
