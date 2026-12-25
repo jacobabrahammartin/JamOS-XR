@@ -3,6 +3,23 @@
   position: fixed; transform: translateX(-50%); width: 38px; height: 38px;
   padding: 7px; z-index: 10098; box-sizing: border-box;
 }
+#jamos-search-card-rail-open.is-entry-animating {
+  animation: jamos-search-activator-entry 560ms cubic-bezier(.22,1,.36,1) both;
+  transform-origin: center;
+  will-change: opacity, transform;
+}
+@keyframes jamos-search-activator-entry {
+  from { opacity: 0; transform: translateX(-50%) translateY(12px) scale(.78); }
+  68% { opacity: 1; transform: translateX(-50%) translateY(-2px) scale(1.035); }
+  to { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #jamos-search-card-rail-open.is-entry-animating {
+    animation: none;
+    opacity: 1;
+    transform: translateX(-50%);
+  }
+}
 :is(#jamos-search-card-rail-open,.jamos-web-search-card-rail) svg {
   display: block; width: 21px; height: 21px; stroke: currentColor;
   stroke-width: 1.8; fill: none; flex: none;
