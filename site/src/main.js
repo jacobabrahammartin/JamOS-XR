@@ -44072,7 +44072,6 @@ function tick() {
         rail.object3d.position.y -= webSearchPeekAppliedY;
         webSearchPeekAppliedY = 0;
     }
-    if (!webSearchInterfacePeek) webSearchPeekOffsetY = 0;
     // Rail Logic
     if (rail) {
         if (layout === "grid") {
@@ -44183,6 +44182,13 @@ function tick() {
                 webSearchPeekAppliedY = webSearchPeekOffsetY;
                 rail.object3d.position.y += webSearchPeekAppliedY;
             }
+        }
+        else if (Math.abs(webSearchPeekOffsetY) > .0001) {
+            webSearchPeekOffsetY = THREE.MathUtils.damp(webSearchPeekOffsetY, 0, 12, dt);
+            if (Math.abs(webSearchPeekOffsetY) < .001)
+                webSearchPeekOffsetY = 0;
+            webSearchPeekAppliedY = webSearchPeekOffsetY;
+            rail.object3d.position.y += webSearchPeekAppliedY;
         }
         pendingWebCardSample && sampleSettledWebCard(now);
         // ★ PERF: Hoisted from both grid/rail branches – called once instead of duplicated
