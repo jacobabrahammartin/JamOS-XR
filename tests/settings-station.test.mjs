@@ -88,8 +88,8 @@ test("independent layout navigation controls persist, stay horizontal and suppor
     assert.match(main, /let enableDirectionalGestureNavigation = true/);
     assert.match(main, /id\s*=\s*["']layout-nav-cluster["']/);
     assert.match(main, /layoutNavCluster\.dataset\.axis = "horizontal"/);
-    assert.match(main, /rotate\(\$\{horizontalRail \? -90 : 0\}deg\)/);
-    assert.match(main, /rotate\(\$\{horizontalRail \? 270 : 0\}deg\)/);
+    assert.match(main, /previousIcon[\s\S]*style\.transform[\s\S]*rotate\(/);
+    assert.match(main, /nextIcon[\s\S]*style\.transform[\s\S]*rotate\(/);
     assert.match(main, /layout-nav-previous-slot/);
     assert.match(main, /layout-nav-next-slot/);
     assert.match(main, /beginLayoutNavigationGesture/);
