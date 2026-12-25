@@ -544,6 +544,12 @@ body.jamos-search-interface-peek #playlist-ui-root.expanded .pl-list-container {
   position: absolute; top: 0; left: 50%; height: 10px;
   line-height: 10px; transform: translateX(-50%);
 }
+.jamos-web-search-card-rail .jamos-search-controls-handle:hover:not(:disabled) {
+  background: transparent;
+}
+.jamos-web-search-card-rail .jamos-search-controls-handle:hover:not(:disabled)::before {
+  border-color: #49e5ff;
+}
 .jamos-search-rail-controls {
   max-height: 100px;
   transition: max-height 280ms cubic-bezier(.22,1,.36,1),
