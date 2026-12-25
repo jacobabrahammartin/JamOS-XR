@@ -734,6 +734,12 @@ body.jamos-search-interface-peek :is(#a11y-btn,#ops-btn) {
 .jamos-web-search-card-rail[data-orientation="portrait"][data-interface-peek="false"][data-theme="light"]:not([data-context="welcome"]) .jamos-search-result-card {
   color: #12394d; background: linear-gradient(150deg, #eafaffed, #c5e8f3f0 58%, #a9d3e7f1);
 }
+.jamos-web-search-card-rail[data-orientation="portrait"][data-interface-peek="false"][data-search-status="no-match"] .jamos-search-rail-deck {
+  border-color: transparent; background: none; box-shadow: none;
+}
+.jamos-web-search-card-rail[data-orientation="portrait"][data-interface-peek="false"][data-search-status="no-match"] .jamos-search-rail-deck::before {
+  display: none;
+}
 @media (pointer: coarse) {
   html[data-jamos-web-orientation="portrait"] body.jamos-search-card-rail-active:not(.jamos-search-interface-peek)
   :is(#custom-cursor,#cursor-canvas) {
