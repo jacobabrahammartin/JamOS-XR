@@ -862,13 +862,13 @@ export class JamOSWebSearchCardRail {
                 this.root.dataset.lifecycle = WEB_SEARCH_RAIL_LIFECYCLE.OPENING;
                 this.setControlsExpanded(true);
                 document.body.classList.add(this.welcomeTarget ? 'jamos-welcome-keyboard-active' : 'jamos-search-card-rail-active');
-                if (!this.welcomeTarget) this.setInterfacePeek(true);
                 this.voice.cancel();
                 this.voiceNotice.hidden = true;
                 if (!this.welcomeTarget) this.controller.reset({ kind: 'search-open' });
                 this.inputMode = SEARCH_INPUT_MODE.JAMOS;
                 this.syncInputMode();
                 if (!this.welcomeTarget) this.onPresentationAcquire(reason);
+                if (!this.welcomeTarget) this.setInterfacePeek(true);
                 void this.root.offsetWidth;
             },
             [WEB_SEARCH_RAIL_EFFECT.ACTIVATE]: () => {
