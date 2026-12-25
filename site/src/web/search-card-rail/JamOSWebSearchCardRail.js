@@ -215,6 +215,7 @@ export class JamOSWebSearchCardRail {
         this.activator = createButton('jamos-search-rail-activator', 'Search JamOS cards', SVG_SEARCH);
         this.activator.id = 'jamos-search-card-rail-open';
         this.activator.setAttribute('data-jamos-dom-only', 'true');
+        this.activator.dataset.entryPending = 'true';
         document.body.appendChild(this.activator);
 
         this.root = document.createElement('section');
@@ -669,6 +670,31 @@ export class JamOSWebSearchCardRail {
         });
     }
 
+    // #region Search launcher entrance
+    requestActivatorEntryAnimation() {
+        if (!this.activator)
+            return;
+        if (document.body.classList.contains('booting')) {
+            this.activator.dataset.entryPending = 'true';
+            return;
+        }
+        this.activator.classList.remove('is-entry-animating');
+        void this.activator.offsetWidth;
+        this.activator.classList.add('is-entry-animating');
+        this.activator.dataset.entryPending = 'false';
+    }
+
+    syncActivatorEntry(anchor) {
+        if (!this.activator)
+            return;
+        const previousAnchor = this.activator.dataset.anchor || '';
+        const pending = this.activator.dataset.entryPending !== 'false';
+        this.activator.dataset.anchor = anchor;
+        if (pending || (previousAnchor && previousAnchor !== anchor))
+            this.requestActivatorEntryAnimation();
+    }
+    // #endregion
+
     syncActivatorAnchor() {
         if (!this.activator || !this.activatorAnchor)
             return Object.freeze({ accepted: false, reason: 'missing-activator-anchor' });
@@ -687,11 +713,10 @@ export class JamOSWebSearchCardRail {
                 const top = Math.max(6, Math.min(viewportHeight - size - 6, cardFrame.y - size - 8));
                 this.activator.style.left = `${centerX}px`;
                 this.activator.style.top = `${top}px`;
-                this.activator.dataset.anchor = 'card';
+                this.syncActivatorEntry('card');
                 return { accepted: true, centerX, top };
             }
         }
-        this.activator.dataset.anchor = 'badge';
         const anchor = this.activatorAnchor;
         const rect = anchor.getBoundingClientRect?.();
         const inlineTop = Number.parseFloat(anchor.style?.top || '');
@@ -725,6 +750,7 @@ export class JamOSWebSearchCardRail {
         const targetTop = Math.max(6, Math.min(maxTop, desiredTop));
         this.activator.style.left = `${Math.round(targetX)}px`;
         this.activator.style.top = `${Math.round(targetTop)}px`;
+        this.syncActivatorEntry('badge');
         return Object.freeze({ accepted: true, centerX: targetX, top: targetTop });
     }
 
