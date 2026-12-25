@@ -606,45 +606,63 @@ body.jamos-search-interface-peek :is(#a11y-btn,#ops-btn) {
 /* #endregion */
 
 /* #region Portrait Peek Off — connected spatial results */
+/* The viewport centers a natural-height belt. Its frame hugs the results
+   instead of stretching into the empty space above and below them. */
 .jamos-web-search-card-rail[data-orientation="portrait"][data-interface-peek="false"]:not([data-context="welcome"]) .jamos-search-rail-viewport {
   isolation: isolate; perspective: 760px; overflow-x: hidden;
+  display: flex; align-items: safe center;
 }
 .jamos-web-search-card-rail[data-orientation="portrait"][data-interface-peek="false"]:not([data-context="welcome"]) .jamos-search-rail-viewport::before,
 .jamos-web-search-card-rail[data-orientation="portrait"][data-interface-peek="false"]:not([data-context="welcome"]) .jamos-search-rail-viewport::after {
-  content: ''; position: absolute; inset: 0; pointer-events: none;
+  content: ''; position: absolute; pointer-events: none;
 }
 .jamos-web-search-card-rail[data-orientation="portrait"][data-interface-peek="false"]:not([data-context="welcome"]) .jamos-search-rail-viewport::before {
+  inset: 0;
   background:
-    radial-gradient(ellipse 70% 34% at 18% 41%, #00d8ee20, transparent 78%),
-    radial-gradient(ellipse 64% 25% at 91% 69%, #8f6def18, transparent 80%),
-    radial-gradient(ellipse 80% 48% at 50% 54%, #102b4655, transparent 83%);
-  filter: blur(8px);
+    radial-gradient(ellipse 94% 41% at 50% 52%, #0b66866e 0%, #073a5645 43%, transparent 81%),
+    radial-gradient(ellipse 78% 18% at 12% 28%, #11d2ee35, transparent 86%),
+    radial-gradient(ellipse 72% 20% at 90% 75%, #af6bdb29, transparent 86%);
+  filter: blur(6px);
 }
 .jamos-web-search-card-rail[data-orientation="portrait"][data-interface-peek="false"]:not([data-context="welcome"]) .jamos-search-rail-viewport::after {
-  inset: 10% -18%;
-  background: repeating-radial-gradient(ellipse 78% 30% at 48% 53%,
-    transparent 0 35px, #31e2f322 38px 40px, transparent 44px 92px);
-  mask-image: radial-gradient(ellipse 86% 61% at center, #000 12%, transparent 85%);
-  transform: translateZ(-80px) rotate(-8deg);
+  inset: 8% -18%;
+  background: repeating-radial-gradient(ellipse 85% 36% at 48% 51%,
+    transparent 0 34px, #41dff04a 37px 39px, transparent 43px 90px);
+  mask-image: radial-gradient(ellipse 85% 64% at center, #000 12%, transparent 88%);
+  filter: blur(.6px);
+  transform: translateZ(-70px) rotate(-8deg);
   animation: jamos-search-liquid-drift 12s ease-in-out infinite alternate;
 }
 @keyframes jamos-search-liquid-drift {
-  to { transform: translate3d(2%, -2%, -80px) rotate(6deg); }
+  to { transform: translate3d(2%, -2%, -70px) rotate(6deg); }
 }
+/* One shared chassis carries the rail or grid. The 2px seams and side
+   highlights make the segments read as one articulated surface. */
 .jamos-web-search-card-rail[data-orientation="portrait"][data-interface-peek="false"]:not([data-context="welcome"]) .jamos-search-rail-deck {
-  position: relative; z-index: 1; width: min(100%, 420px);
-  margin-inline: auto; min-height: 100%; height: max-content;
-  box-sizing: border-box; gap: 0; padding: 12px 14px;
-  justify-content: center;
+  position: relative; z-index: 1; flex: none;
+  width: min(100%, 420px); min-height: 0; height: max-content;
+  margin: auto; padding: 10px 12px; box-sizing: border-box;
+  gap: 2px; border: 2px solid #4ba9c2ad; border-radius: 30px / 58px;
+  background: linear-gradient(90deg, #17435bcb, #092d44ed 8%, #041f33f0 50%,
+                               #092d44ed 92%, #17435bcb);
+  box-shadow: inset 0 0 0 2px #0c405a, inset 8px 0 16px #00c7e52b,
+              inset -8px 0 16px #00c7e52b, 0 14px 30px #000f1b9c,
+              0 0 18px #00b7d130;
+  transform-style: preserve-3d; pointer-events: none;
+}
+.jamos-web-search-card-rail[data-orientation="portrait"][data-interface-peek="false"]:not([data-context="welcome"]) .jamos-search-rail-deck::before {
+  content: ''; position: absolute; inset: 4px; z-index: 3;
+  border: 1px solid #81e6f45a; border-radius: inherit;
+  box-shadow: inset 5px 0 8px #75dff343, inset -5px 0 8px #75dff343;
+  pointer-events: none;
 }
 .jamos-web-search-card-rail[data-orientation="portrait"][data-interface-peek="false"]:not([data-context="welcome"]) .jamos-search-result-card {
   position: relative; flex: 0 0 auto; width: 100%; max-width: none;
   height: clamp(60px, calc((var(--search-vh) - 270px) / 5), 86px);
-  min-height: 60px !important; margin-top: -1px;
-  border: 1px solid #49b0cf99; border-radius: 16px / 8px;
-  background: linear-gradient(150deg, #164460e8 0%, #0b293df0 48%, #071b31ef 100%);
-  box-shadow: inset 0 1px 0 #91eefe4a, inset 0 -9px 18px #00142290,
-              0 2px 6px #00101b77;
+  min-height: 60px !important; margin: 0;
+  border: 1px solid #4195ad9e; border-radius: 10px / 7px;
+  background: linear-gradient(150deg, #164560e9 0%, #0c2b40f2 48%, #071c31f1 100%);
+  box-shadow: inset 0 1px 0 #92e9fa51, inset 0 -10px 20px #001422a0;
   transform: translate3d(0, 0, var(--portrait-wheel-z, 0px))
              rotateX(var(--portrait-wheel-tilt, 0deg))
              scale(var(--portrait-wheel-scale, 1));
@@ -656,9 +674,15 @@ body.jamos-search-interface-peek :is(#a11y-btn,#ops-btn) {
   content: ''; position: absolute; inset: 0; pointer-events: none;
   border-radius: inherit;
   background:
-    radial-gradient(ellipse 82% 38% at 18% 3%, #8deaff3d, transparent 76%),
-    radial-gradient(ellipse 86% 30% at 82% 105%, #00c9e62b, transparent 75%);
-  mask-image: radial-gradient(ellipse 125% 105% at 50% 48%, #000 28%, transparent 100%);
+    radial-gradient(ellipse 83% 34% at 48% -5%, #9af5ff3d, transparent 80%),
+    radial-gradient(ellipse 92% 48% at 50% 126%, #00cde344, transparent 74%),
+    linear-gradient(100deg, #8fe8fa0d, transparent 28% 72%, #8fe8fa0d);
+  mask-image: radial-gradient(ellipse 126% 105% at 50% 48%, #000 31%, transparent 100%);
+}
+.jamos-web-search-card-rail[data-orientation="portrait"][data-interface-peek="false"]:not([data-context="welcome"]) .jamos-search-result-card::after {
+  content: ''; position: absolute; inset: auto 6px 0; height: 1px;
+  background: linear-gradient(90deg, transparent, #69ddec5e, transparent);
+  pointer-events: none;
 }
 .jamos-web-search-card-rail[data-orientation="portrait"][data-interface-peek="false"]:not([data-context="welcome"]) .jamos-search-result-card > span {
   position: relative; z-index: 1; width: auto; max-width: 96%;
@@ -670,26 +694,23 @@ body.jamos-search-interface-peek :is(#a11y-btn,#ops-btn) {
   font-size: clamp(16px, 4vw, 21px); letter-spacing: .015em;
   text-shadow: 0 0 12px #53e1ff43;
 }
-.jamos-web-search-card-rail[data-orientation="portrait"][data-interface-peek="false"]:not([data-context="welcome"]) .jamos-search-card-sub {
-  font-size: clamp(11px, 2.7vw, 14px);
-}
+.jamos-web-search-card-rail[data-orientation="portrait"][data-interface-peek="false"]:not([data-context="welcome"]) .jamos-search-card-sub { font-size: clamp(11px, 2.7vw, 14px); }
 .jamos-web-search-card-rail[data-orientation="portrait"][data-interface-peek="false"]:not([data-context="welcome"]) .jamos-search-result-card.is-active {
-  z-index: 2; border-color: #56edff;
-  background: linear-gradient(150deg, #13627de8, #0b3b58f2 51%, #082739f2);
-  box-shadow: inset 0 1px 0 #c6fcff93, inset 0 -8px 22px #00c6dd25,
+  z-index: 2; border-color: #5cf0ff;
+  background: linear-gradient(150deg, #13647eec, #0c405bf2 51%, #082b41f2);
+  box-shadow: inset 0 1px 0 #c6fcffb3, inset 0 -8px 22px #00c6dd25,
               0 0 0 1px #1de2f7a6, 0 0 19px #00d8f46b;
 }
-.jamos-web-search-card-rail[data-orientation="portrait"][data-interface-peek="false"][data-layout="rail"]:not([data-context="welcome"]) .jamos-search-rail-deck {
+.jamos-web-search-card-rail[data-orientation="portrait"][data-interface-peek="false"]:not([data-context="welcome"])[data-layout="rail"] .jamos-search-rail-deck {
   display: flex; flex-direction: column;
 }
 .jamos-web-search-card-rail[data-orientation="portrait"][data-interface-peek="false"][data-layout="grid"]:not([data-context="welcome"]) .jamos-search-rail-deck {
   display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-auto-rows: clamp(72px, calc((var(--search-vh) - 270px) / 3), 110px);
-  align-content: center; align-items: stretch; justify-items: stretch;
+  align-content: start; align-items: stretch; justify-items: stretch;
 }
 .jamos-web-search-card-rail[data-orientation="portrait"][data-interface-peek="false"][data-layout="grid"]:not([data-context="welcome"]) .jamos-search-result-card {
-  width: 100%; height: 100%; min-height: 0 !important; margin: 0;
-  border-radius: 12px / 8px;
+  width: 100%; height: 100%; min-height: 0 !important;
   transform: translate3d(0, 0, var(--portrait-wheel-z, 0px))
              rotateX(var(--portrait-wheel-tilt, 0deg))
              rotateY(var(--portrait-grid-turn, 0deg));
@@ -697,25 +718,31 @@ body.jamos-search-interface-peek :is(#a11y-btn,#ops-btn) {
 .jamos-web-search-card-rail[data-orientation="portrait"][data-interface-peek="false"][data-layout="grid"]:not([data-context="welcome"]) .jamos-search-result-card:last-child:nth-child(odd) {
   grid-column: 1 / -1;
 }
+.jamos-web-search-card-rail[data-orientation="portrait"][data-interface-peek="false"][data-curvature="arch"]:not([data-context="welcome"]) .jamos-search-rail-deck { border-radius: 50% / 8%; }
 .jamos-web-search-card-rail[data-orientation="portrait"][data-interface-peek="false"][data-curvature="arch"]:not([data-context="welcome"]) .jamos-search-result-card {
   border-radius: 50% / 10%;
-  box-shadow: inset 0 3px 7px #86edff50, inset 0 -8px 19px #001322a0,
-              0 0 5px #00bcd444;
+  box-shadow: inset 0 3px 7px #86edff50, inset 0 -8px 19px #001322a0;
 }
 .jamos-web-search-card-rail[data-orientation="portrait"][data-interface-peek="false"][data-curvature="arch"]:not([data-context="welcome"]) .jamos-search-result-card.is-active {
   box-shadow: inset 0 3px 8px #c6fcff8c, inset 0 -8px 19px #001322a0,
               0 0 0 1px #21e7faa9, 0 0 19px #00d8f46b;
 }
+.jamos-web-search-card-rail[data-orientation="portrait"][data-interface-peek="false"][data-theme="light"]:not([data-context="welcome"]) .jamos-search-rail-deck {
+  background: linear-gradient(90deg, #b9e5f2, #e6f9ff 10% 90%, #b9e5f2);
+  border-color: #4b9bb6;
+}
 .jamos-web-search-card-rail[data-orientation="portrait"][data-interface-peek="false"][data-theme="light"]:not([data-context="welcome"]) .jamos-search-result-card {
   color: #12394d; background: linear-gradient(150deg, #eafaffed, #c5e8f3f0 58%, #a9d3e7f1);
 }
+@media (pointer: coarse) {
+  html[data-jamos-web-orientation="portrait"] body.jamos-search-card-rail-active:not(.jamos-search-interface-peek)
+  :is(#custom-cursor,#cursor-canvas) {
+    visibility: hidden !important; pointer-events: none !important;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
-  .jamos-web-search-card-rail[data-orientation="portrait"][data-interface-peek="false"] .jamos-search-rail-viewport::after {
-    animation: none;
-  }
-  .jamos-web-search-card-rail[data-orientation="portrait"][data-interface-peek="false"] .jamos-search-result-card {
-    transition: none !important;
-  }
+  .jamos-web-search-card-rail[data-orientation="portrait"][data-interface-peek="false"]:not([data-context="welcome"]) .jamos-search-rail-viewport::after { animation: none; }
+  .jamos-web-search-card-rail[data-orientation="portrait"][data-interface-peek="false"]:not([data-context="welcome"]) .jamos-search-result-card { transition: none !important; }
 }
 /* #endregion */
 
