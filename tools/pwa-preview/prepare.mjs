@@ -44,7 +44,7 @@ export async function preparePreview({ site = defaultSite, commit }) {
         '<head>\n    <script src="./preview-storage.js"></script>\n    <meta name="robots" content="noindex, nofollow" />');
     const previewTitle = replaceOnce(previewIndex, "<title>jamOS • Three.js Edition</title>",
         "<title>JamOS XR Preview • Three.js Edition</title>");
-    const entryScriptPattern = /<script type="module" src="(\.\/src\/main\.js\?v=[^"]+)"><\\/script>/;
+    const entryScriptPattern = /<script type="module" src="(\.\/src\/main\.js\?v=[^"]+)"><\/script>/;
     const entryScriptMatch = previewTitle.match(entryScriptPattern);
     assert.equal(entryScriptMatch?.length ?? 0, 2, "Expected one deployment entry module marker");
     const entryModuleUrl = entryScriptMatch[1];
