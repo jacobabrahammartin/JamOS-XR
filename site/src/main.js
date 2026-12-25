@@ -22889,6 +22889,9 @@ let aboutZenithLayoutStamp = "";
 let aboutZenithLayoutSettleUntil = 0;
 let webSearchCardRail = null;
 let webSearchPresentationSnapshot = null;
+let webSearchInterfacePeek = false;
+let webSearchPeekScale = 1;
+let webSearchPeekBaseScale = null;
 let webSearchPendingRestore = null;
 let systemOverviewOverlay = null;
 let mobileZenithExpander = null;
@@ -26983,6 +26986,7 @@ function executeWebSearchCardRailEffects(effects = []) {
 }
 // #endregion
 function acquireWebSearchCardRailPresentation(reason = 'search-open') {
+    webSearchPeekBaseScale = rail?.object3d?.scale?.clone?.() ?? null;
     webSearchPresentationSnapshot = Object.freeze({
         railVisibility: rail?.object3d?.visible === false ? 'hidden' : 'visible',
         railRoute: String(route || router.route || 'home'),
@@ -27022,6 +27026,16 @@ function acquireWebSearchCardRailPresentation(reason = 'search-open') {
     try {
         jamosInputOwnershipDirector?.markDirty?.('web-search-card-rail-open');
         jamosInputOwnershipDirector?.syncIfDirty?.('web-search-card-rail-open');
+    }
+    catch { }
+}
+function setWebSearchInterfacePeek(active) {
+    webSearchInterfacePeek = active === true;
+    if (rail?.object3d)
+        rail.object3d.visible = webSearchInterfacePeek;
+    try {
+        jamosInputOwnershipDirector?.markDirty?.('web-search-peek');
+        jamosInputOwnershipDirector?.syncIfDirty?.('web-search-peek');
     }
     catch { }
 }
@@ -27104,6 +27118,7 @@ function beginWebSearchCardRailPresentationRelease(reason = 'search-close') {
 }
 function completeWebSearchCardRailPresentationRelease(_reason = 'search-closed') {
     webSearchPresentationSnapshot = null;
+    webSearchInterfacePeek = false;
     try { webSearchCardRail?.syncActivatorAnchor?.(); } catch { }
     try {
         jamosInputOwnershipDirector?.markDirty?.('web-search-card-rail-closed');
@@ -27134,6 +27149,7 @@ function ensureWebSearchCardRail() {
         onPresentationAcquire: (reason) => acquireWebSearchCardRailPresentation(reason),
         onPresentationReleaseStart: (reason) => beginWebSearchCardRailPresentationRelease(reason),
         onPresentationReleased: (reason) => completeWebSearchCardRailPresentationRelease(reason),
+        onInterfacePeekChange: (active) => setWebSearchInterfacePeek(active),
         onSound: () => { try { sfx.playSelect(); } catch { } },
         canOpen: () => {
             try { return !pass682IsImmersiveRuntimeMode() && !webSearchPendingRestore; }
@@ -44116,6 +44132,20 @@ function tick() {
             rail.update(dt, route, hoveredIndex ?? undefined);
             scrollState.currentWorldY = rail.object3d.position.y;
         }
+        // The existing render host animates the browser card uniformly during search Peek.
+        // Rail/grid geometry and card internals retain their authored proportions.
+        const peekTarget = webSearchInterfacePeek
+            ? (window.matchMedia('(orientation: landscape)').matches ? 0.68 : 0.82)
+            : 1;
+        if (webSearchInterfacePeek || Math.abs(webSearchPeekScale - 1) > .001) {
+            webSearchPeekScale = THREE.MathUtils.damp(webSearchPeekScale, peekTarget, 12, dt);
+            if (Math.abs(webSearchPeekScale - peekTarget) < .001)
+                webSearchPeekScale = peekTarget;
+            const base = webSearchPeekBaseScale ?? new THREE.Vector3(1, 1, 1);
+            rail.object3d.scale.copy(base).multiplyScalar(webSearchPeekScale);
+            if (!webSearchInterfacePeek && webSearchPeekScale === 1)
+                webSearchPeekBaseScale = null;
+        }
         pendingWebCardSample && sampleSettledWebCard(now);
         // ★ PERF: Hoisted from both grid/rail branches – called once instead of duplicated
         try {
@@ -47655,7 +47685,7 @@ function ensureJamOSInputOwnershipDirectorInstalled() {
                 return false;
             } })(),
             searchCardRailOpen: (() => { try {
-                return !!webSearchPendingRestore || (webSearchCardRail ? webSearchCardRail.getLifecycleState?.() !== 'closed' : false);
+                return !!webSearchPendingRestore || (webSearchCardRail ? webSearchCardRail.getLifecycleState?.() !== 'closed' && !webSearchCardRail.isInterfacePeekActive?.() : false);
             }
             catch {
                 return false;
