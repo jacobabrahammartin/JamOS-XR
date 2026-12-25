@@ -156,8 +156,9 @@ test('current viewport recovery permits intentional Zenith and unfinished entran
 });
 
 test('temporary Peek offset does not contaminate the committed rail root', () => {
-    assert.equal(readPlacement({ rootY: 41.2, peekShift: 40, bottom: 430,
-        search: { isOpen: () => true } }).result, 'valid');
+    const peek = { rootY: 41.2, peekShift: 40, search: { isOpen: () => true } };
+    assert.equal(readPlacement({ ...peek, bottom: 280 }).result, 'valid');
+    assert.equal(readPlacement({ ...peek, bottom: 430 }).result, 'card-projection-mismatch');
 });
 
 test('viewport rebase releases the presentation frame without losing the authored scale', () => {
