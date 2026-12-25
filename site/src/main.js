@@ -22893,6 +22893,7 @@ let webSearchInterfacePeek = false;
 let webSearchPeekScale = 1;
 let webSearchPeekBaseScale = null;
 let webSearchPeekAppliedY = 0;
+let webSearchPeekOffsetY = 0;
 let webSearchPendingRestore = null;
 let systemOverviewOverlay = null;
 let mobileZenithExpander = null;
@@ -44071,6 +44072,7 @@ function tick() {
         rail.object3d.position.y -= webSearchPeekAppliedY;
         webSearchPeekAppliedY = 0;
     }
+    if (!webSearchInterfacePeek) webSearchPeekOffsetY = 0;
     // Rail Logic
     if (rail) {
         if (layout === "grid") {
@@ -44175,9 +44177,10 @@ function tick() {
             const targetCenter = (controlsBottom + keyboardTop) / 2;
             if (frame && Number.isFinite(pixelsPerUnit) && pixelsPerUnit > .001) {
                 const targetOffset = (frame.y + frame.h / 2 - targetCenter) / pixelsPerUnit;
-                webSearchPeekAppliedY = THREE.MathUtils.damp(
-                    webSearchPeekAppliedY, targetOffset, 12, dt
+                webSearchPeekOffsetY = THREE.MathUtils.damp(
+                    webSearchPeekOffsetY, targetOffset, 12, dt
                 );
+                webSearchPeekAppliedY = webSearchPeekOffsetY;
                 rail.object3d.position.y += webSearchPeekAppliedY;
             }
         }
