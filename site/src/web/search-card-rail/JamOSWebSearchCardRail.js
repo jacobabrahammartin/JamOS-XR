@@ -862,6 +862,7 @@ export class JamOSWebSearchCardRail {
                 this.root.dataset.lifecycle = WEB_SEARCH_RAIL_LIFECYCLE.OPENING;
                 this.setControlsExpanded(true);
                 document.body.classList.add(this.welcomeTarget ? 'jamos-welcome-keyboard-active' : 'jamos-search-card-rail-active');
+                if (!this.welcomeTarget) this.setInterfacePeek(true);
                 this.voice.cancel();
                 this.voiceNotice.hidden = true;
                 if (!this.welcomeTarget) this.controller.reset({ kind: 'search-open' });
@@ -875,6 +876,7 @@ export class JamOSWebSearchCardRail {
                 const reversing = this.root.classList.contains('is-closing');
                 this.root.dataset.lifecycle = WEB_SEARCH_RAIL_LIFECYCLE.OPENING;
                 if (reversing && !this.welcomeTarget) {
+                    this.setInterfacePeek(true);
                     this.voiceNotice.hidden = true;
                     this.voice.setState(VOICE_STATE.IDLE);
                     this.renderResolution({ resolution: this.controller.getResolution() });
