@@ -1460,6 +1460,16 @@ export class JamOSWebSearchCardRail {
         cards.forEach((card, index) => {
             card.classList.toggle('is-active', index === this.activeResultIndex);
             card.setAttribute('aria-current', index === this.activeResultIndex ? 'true' : 'false');
+            // Portrait Peek Off bends the connected surface around the current
+            // selection. Grid cards share a row pose; one tile keeps the focus.
+            const offset = this.layoutMode === SEARCH_LAYOUT.GRID
+                ? Math.floor(index / 2) - Math.floor(this.activeResultIndex / 2)
+                : index - this.activeResultIndex;
+            const distance = Math.min(1, Math.abs(offset) / 2);
+            card.style.setProperty('--portrait-wheel-z', `${(32 * (1 - distance)).toFixed(1)}px`);
+            card.style.setProperty('--portrait-wheel-tilt', `${(-5 * Math.max(-1, Math.min(1, offset))).toFixed(1)}deg`);
+            card.style.setProperty('--portrait-wheel-scale', (1 - distance * .045).toFixed(3));
+            card.style.setProperty('--portrait-grid-turn', `${index % 2 === 0 ? 3 : -3}deg`);
         });
     }
 
