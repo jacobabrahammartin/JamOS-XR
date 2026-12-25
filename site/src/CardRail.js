@@ -1449,7 +1449,10 @@ export class CardRail {
                 }
             }
         }
+        const previousTarget = this.targetIndex;
         this.targetIndex = newTarget;
+        // Optional one-shot notification: no animation polling or additional loop.
+        newTarget !== previousTarget && this.onNavigationTargetChange?.(newTarget);
     }
     next(step = 1) { this.setIndex(this.targetIndex + step); }
     prev(step = 1) { this.setIndex(this.targetIndex - step); }

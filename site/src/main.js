@@ -27469,6 +27469,8 @@ function buildRailForRoute(r) {
             // 1. COLD BOOT: Create fresh instance (Runs once on app load)
             rail = new CardRail(spec.items, { ...railOpts, ...stackParams });
             rail.onPresentationContentChange = onBrowserCardContentChange;
+            // Navigation chrome follows intent immediately; card damping remains visual-only.
+            rail.onNavigationTargetChange = syncLayoutNavigationButtons;
             rail.setLayout(layout);
             rail.object3d.position.set(railPose.x, railPose.y, railPose.z);
             scene.add(rail.object3d);
@@ -35702,7 +35704,9 @@ function stepRow(delta) {
 function getLayoutNavigationFocusIndex() {
     if (!rail || !rail.length)
         return 0;
-    const raw = isHandheldPortraitLayout()
+    // Rail availability is based on the destination, never the animated position.
+    // Grid retains its separately authored center/focus semantics.
+    const raw = layout === "grid"
         ? rail.getFocusedIndex?.()
         : (rail.targetIndex ?? rail.index);
     return THREE.MathUtils.clamp(Math.round(Number(raw) || 0), 0, Math.max(0, rail.length - 1));
