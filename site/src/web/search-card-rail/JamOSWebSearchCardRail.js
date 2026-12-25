@@ -674,13 +674,13 @@ export class JamOSWebSearchCardRail {
     requestActivatorEntryAnimation() {
         if (!this.activator)
             return;
-        if (document.body.classList.contains('booting')) {
+        if (globalThis.document?.body?.classList?.contains?.('booting')) {
             this.activator.dataset.entryPending = 'true';
             return;
         }
-        this.activator.classList.remove('is-entry-animating');
+        this.activator.classList?.remove?.('is-entry-animating');
         void this.activator.offsetWidth;
-        this.activator.classList.add('is-entry-animating');
+        this.activator.classList?.add?.('is-entry-animating');
         this.activator.dataset.entryPending = 'false';
     }
 
