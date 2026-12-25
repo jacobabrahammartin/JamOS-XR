@@ -523,3 +523,15 @@ body.jamos-search-interface-peek :is(#main-hud,#jam-video-dock,#playlist-ui-root
   }
 }
 /* #endregion */
+
+/* #region Landscape Peek foreground clearance */
+@media (orientation: landscape) and (max-height: 560px) {
+  body.jamos-search-interface-peek :is(#a11y-btn,#ops-btn) {
+    translate: 0 110px;
+  }
+  body.jamos-search-interface-peek :is(#badge-gif,#jamos-web-badge-svg-frame-wrapper,#ops-banner) {
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
+}
+/* #endregion */
