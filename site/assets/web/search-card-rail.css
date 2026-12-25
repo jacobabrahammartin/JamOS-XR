@@ -475,6 +475,10 @@ body.jamos-welcome-keyboard-active .boot-controls-wrap[data-welcome-keyboard-fit
 /* #endregion */
 
 /* #region Live interface peek: search controls and keyboard retain input */
+body.jamos-search-interface-peek :is(#main-hud,#jam-video-dock,#playlist-ui-root) {
+  visibility: hidden !important; opacity: 0 !important; pointer-events: none !important;
+}
+
 .jamos-web-search-card-rail .jamos-search-peek-control {
   flex: none; width: 34px; height: 34px;
   min-width: 34px; padding: 4px !important;
