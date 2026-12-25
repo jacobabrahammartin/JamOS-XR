@@ -261,7 +261,7 @@ export class JamOSWebSearchCardRail {
         searchBar.appendChild(this.searchInput);
         this.micButton = createButton('jamos-search-inline-btn jamos-search-mic', 'Voice search', SVG_MIC);
         this.systemKeyboardButton = createButton('jamos-search-inline-btn jamos-search-system-keyboard', 'Use system keyboard', SVG_KEYBOARD);
-        this.clearButton = createButton('jamos-search-inline-btn jamos-search-clear', 'Close search', '<span aria-hidden="true">×</span>');
+        this.clearButton = createButton('jamos-search-inline-btn jamos-search-clear', 'Clear search input', '<span aria-hidden="true">×</span>');
         searchBar.append(this.micButton, this.systemKeyboardButton, this.clearButton);
         const header = document.createElement('div');
         header.className = 'jamos-search-header';
@@ -426,7 +426,7 @@ export class JamOSWebSearchCardRail {
     installEvents() {
         this.activator.addEventListener('click', () => this.open('activator'));
         this.backButton.addEventListener('click', () => this.close('back-control'));
-        this.clearButton.addEventListener('click', () => this.close('close-control'));
+        this.clearButton.addEventListener('click', () => this.dispatchManualInput({ type: JAMOS_SEARCH_INPUT_EVENT.CLEAR, source: { kind: 'clear-control' } }));
         this.controlsHandle.addEventListener('click', () => this.setControlsExpanded(!this.controlsExpanded));
         this.previousButton.addEventListener('click', () => this.moveResultSelection(-1));
         this.nextButton.addEventListener('click', () => this.moveResultSelection(1));
