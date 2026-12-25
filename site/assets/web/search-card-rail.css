@@ -21,7 +21,7 @@
 /* Portal controls are not children of the search modal. Explicitly suppress
    only the base presentation while the search lifecycle owns input. The
    custom cursor remains available and audio playback is not stopped. */
-body.jamos-search-card-rail-active :is(
+body.jamos-search-card-rail-active:not(.jamos-search-interface-peek) :is(
   #main-hud, #ops-btn, #a11y-btn, #ops-banner, #help-overlay,
   #badge-gif, #jamos-web-badge-svg-frame-wrapper,
   #media-player-root, #playlist-ui-root, #jam-video-dock,
@@ -30,7 +30,7 @@ body.jamos-search-card-rail-active :is(
 ) {
   visibility: hidden !important; opacity: 0 !important; pointer-events: none !important;
 }
-body.jamos-search-card-rail-active :is(#main-hud,#playlist-ui-root,#media-player-root,#jam-video-dock,
+body.jamos-search-card-rail-active:not(.jamos-search-interface-peek) :is(#main-hud,#playlist-ui-root,#media-player-root,#jam-video-dock,
   .jamos-mobile-zenith-expand-btn,.jamos-desktop-zenith-expand-btn,.zenith-btn-hitbox-guard) * {
   visibility: hidden !important; pointer-events: none !important;
 }
@@ -470,6 +470,52 @@ body.jamos-welcome-keyboard-active .boot-controls-wrap[data-welcome-keyboard-fit
 @media (prefers-reduced-motion: reduce) {
   .jamos-web-search-card-rail :is(.jamos-search-scrim,[data-search-motion],.jamos-search-result-card) {
     transition: none !important; animation: none !important;
+  }
+}
+/* #endregion */
+
+/* #region Live interface peek: search controls and keyboard retain input */
+.jamos-web-search-card-rail .jamos-search-peek-control {
+  flex: none; width: 34px; height: 34px;
+  min-width: 34px; padding: 4px !important;
+  font-size: 25px; line-height: 1;
+}
+.jamos-web-search-card-rail[data-short="true"] .jamos-search-peek-control {
+  width: 30px; height: 30px; min-width: 30px; min-height: 30px;
+}
+.jamos-web-search-card-rail[data-interface-peek="true"] {
+  pointer-events: none;
+}
+.jamos-web-search-card-rail[data-interface-peek="true"] .jamos-search-scrim {
+  opacity: 0; transition: opacity 240ms ease-out;
+}
+.jamos-web-search-card-rail[data-interface-peek="true"] .jamos-search-shell {
+  pointer-events: none;
+}
+.jamos-web-search-card-rail[data-interface-peek="true"] :is(
+  .jamos-search-header,.jamos-search-rail-controls,.jamos-search-keyboard
+) {
+  pointer-events: auto;
+}
+.jamos-web-search-card-rail[data-interface-peek="true"] .jamos-search-rail-viewport {
+  opacity: 0; visibility: hidden; pointer-events: none;
+}
+.jamos-web-search-card-rail .jamos-search-rail-viewport {
+  transition: opacity 240ms ease, visibility 0s linear 240ms;
+}
+.jamos-web-search-card-rail[data-interface-peek="true"] .jamos-search-rail-viewport {
+  transition: opacity 240ms ease, visibility 0s linear 240ms;
+}
+.jamos-web-search-card-rail[data-interface-peek="true"] :is(.jamos-search-header,.jamos-search-rail-controls) {
+  background: #03111ee8; border-radius: 10px;
+}
+.jamos-web-search-card-rail[data-interface-peek="true"] .jamos-search-keyboard {
+  background: #03111ef5; border-radius: 10px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .jamos-web-search-card-rail .jamos-search-rail-viewport,
+  .jamos-web-search-card-rail[data-interface-peek="true"] .jamos-search-scrim {
+    transition: none;
   }
 }
 /* #endregion */
