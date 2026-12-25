@@ -44143,7 +44143,13 @@ function tick() {
         // Peek measures the actual space between search controls and keyboard.
         // Apply a presentation offset after CardRail updates; remove it before the next update.
         const peekRoot = webSearchInterfacePeek ? webSearchCardRail?.root : null;
-        const controlsBottom = peekRoot?.querySelector('.jamos-search-rail-controls')?.getBoundingClientRect().bottom;
+        const controlsBottom = peekRoot ? Math.max(
+            peekRoot.querySelector('.jamos-search-header')?.getBoundingClientRect().bottom ?? 0,
+            ...(peekRoot.dataset.controlsExpanded === 'true'
+                ? [peekRoot.querySelector('.jamos-search-rail-controls')?.getBoundingClientRect().bottom ?? 0] : []),
+            document.getElementById('a11y-btn')?.getBoundingClientRect().bottom ?? 0,
+            document.getElementById('ops-btn')?.getBoundingClientRect().bottom ?? 0
+        ) : undefined;
         const keyboardTop = peekRoot?.querySelector('.jamos-search-keyboard')?.getBoundingClientRect().top;
         const peekSpace = Number.isFinite(controlsBottom) && Number.isFinite(keyboardTop)
             ? Math.max(0, keyboardTop - controlsBottom - 24) : 0;
