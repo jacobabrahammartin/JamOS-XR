@@ -22892,6 +22892,7 @@ let webSearchPresentationSnapshot = null;
 let webSearchInterfacePeek = false;
 let webSearchPeekScale = 1;
 let webSearchPeekBaseScale = null;
+let webSearchPeekAppliedY = 0;
 let webSearchPendingRestore = null;
 let systemOverviewOverlay = null;
 let mobileZenithExpander = null;
@@ -44065,6 +44066,11 @@ function tick() {
     }
     xrSafe(() => xrWebAdapter?.update(dt, now), undefined, 'xr-web-input');
     enforceNoHybridXRState();
+    // Remove last frame's presentation-only shift before CardRail computes its authored pose.
+    if (rail && webSearchPeekAppliedY) {
+        rail.object3d.position.y -= webSearchPeekAppliedY;
+        webSearchPeekAppliedY = 0;
+    }
     // Rail Logic
     if (rail) {
         if (layout === "grid") {
@@ -44133,10 +44139,21 @@ function tick() {
             rail.update(dt, route, hoveredIndex ?? undefined);
             scrollState.currentWorldY = rail.object3d.position.y;
         }
-        // The existing render host animates the browser card uniformly during search Peek.
-        // Rail/grid geometry and card internals retain their authored proportions.
+        // Peek measures the actual space between search controls and keyboard.
+        // Apply a presentation offset after CardRail updates; remove it before the next update.
+        const peekRoot = webSearchInterfacePeek ? webSearchCardRail?.root : null;
+        const controlsBottom = peekRoot?.querySelector('.jamos-search-rail-controls')?.getBoundingClientRect().bottom;
+        const keyboardTop = peekRoot?.querySelector('.jamos-search-keyboard')?.getBoundingClientRect().top;
+        const peekSpace = Number.isFinite(controlsBottom) && Number.isFinite(keyboardTop)
+            ? Math.max(0, keyboardTop - controlsBottom - 24) : 0;
+        const frameBeforeScale = webSearchInterfacePeek
+            ? rail.getCardFramePageRect(rail.getFocusedIndex(), camera)?.rect : null;
+        const baselineFrameHeight = (frameBeforeScale?.h ?? 0) / Math.max(.001, webSearchPeekScale);
+        const peekLimit = window.matchMedia('(orientation: landscape)').matches ? .76 : .88;
         const peekTarget = webSearchInterfacePeek
-            ? (window.matchMedia('(orientation: landscape)').matches ? 0.68 : 0.82)
+            ? (baselineFrameHeight > 0 && peekSpace > 0
+                ? Math.min(peekLimit, Math.max(.35, peekSpace / baselineFrameHeight))
+                : peekLimit)
             : 1;
         if (webSearchInterfacePeek || Math.abs(webSearchPeekScale - 1) > .001) {
             webSearchPeekScale = THREE.MathUtils.damp(webSearchPeekScale, peekTarget, 12, dt);
@@ -44146,6 +44163,23 @@ function tick() {
             rail.object3d.scale.copy(base).multiplyScalar(webSearchPeekScale);
             if (!webSearchInterfacePeek && webSearchPeekScale === 1)
                 webSearchPeekBaseScale = null;
+        }
+        if (webSearchInterfacePeek && peekSpace > 0) {
+            const frame = rail.getCardFramePageRect(rail.getFocusedIndex(), camera)?.rect;
+            const canvasRect = renderer.domElement.getBoundingClientRect();
+            camera.updateMatrixWorld(true);
+            const origin = rail.object3d.position;
+            const lower = new THREE.Vector3(origin.x, origin.y, origin.z).project(camera);
+            const upper = new THREE.Vector3(origin.x, origin.y + 1, origin.z).project(camera);
+            const pixelsPerUnit = (upper.y - lower.y) * canvasRect.height / 2;
+            const targetCenter = (controlsBottom + keyboardTop) / 2;
+            if (frame && Number.isFinite(pixelsPerUnit) && pixelsPerUnit > .001) {
+                const targetOffset = (frame.y + frame.h / 2 - targetCenter) / pixelsPerUnit;
+                webSearchPeekAppliedY = THREE.MathUtils.damp(
+                    webSearchPeekAppliedY, targetOffset, 12, dt
+                );
+                rail.object3d.position.y += webSearchPeekAppliedY;
+            }
         }
         pendingWebCardSample && sampleSettledWebCard(now);
         // ★ PERF: Hoisted from both grid/rail branches – called once instead of duplicated
