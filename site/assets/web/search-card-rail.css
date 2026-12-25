@@ -490,6 +490,34 @@ body.jamos-search-interface-peek :is(#main-hud,#jam-video-dock,#playlist-ui-root
 .jamos-web-search-card-rail[data-interface-peek="true"] {
   pointer-events: none;
 }
+.jamos-search-header { position: relative; z-index: 3; }
+.jamos-web-search-card-rail .jamos-search-controls-handle {
+  position: absolute; top: calc(100% - 1px); left: clamp(78px,12vw,180px);
+  display: grid; place-items: center; width: 44px; min-width: 44px;
+  height: 21px; min-height: 21px; padding: 0 !important;
+  border-radius: 0 0 12px 12px; background: #163044;
+  transform: none; z-index: 4; font-size: 19px; line-height: 1;
+}
+.jamos-search-rail-controls {
+  max-height: 100px;
+  transition: max-height 280ms cubic-bezier(.22,1,.36,1),
+              transform 280ms cubic-bezier(.22,1,.36,1),
+              opacity 200ms ease;
+  transform-origin: top center;
+  position: relative; z-index: 2;
+}
+.jamos-web-search-card-rail[data-interface-peek="true"][data-controls-expanded="false"] .jamos-search-rail-controls {
+  max-height: 0; opacity: 0; transform: translateY(-100%);
+  overflow: hidden; pointer-events: none;
+}
+body.jamos-search-interface-peek :is(#a11y-btn,#ops-btn) {
+  top: var(--jamos-search-peek-pill-top, 140px) !important;
+  translate: none !important;
+  z-index: 10051 !important;
+  transition: top 280ms cubic-bezier(.22,1,.36,1);
+  max-width: min(42vw,260px);
+  font-size: clamp(10px,1.3vw,14px);
+}
 .jamos-web-search-card-rail[data-interface-peek="true"] .jamos-search-scrim {
   opacity: 0; transition: opacity 240ms ease-out;
 }
@@ -526,12 +554,14 @@ body.jamos-search-interface-peek :is(#main-hud,#jam-video-dock,#playlist-ui-root
 
 /* #region Landscape Peek foreground clearance */
 @media (orientation: landscape) and (max-height: 560px) {
-  body.jamos-search-interface-peek :is(#a11y-btn,#ops-btn) {
-    translate: 0 110px;
-  }
   body.jamos-search-interface-peek :is(#badge-gif,#jamos-web-badge-svg-frame-wrapper,#ops-banner) {
     visibility: hidden !important;
     pointer-events: none !important;
   }
 }
 /* #endregion */
+
+@media (prefers-reduced-motion: reduce) {
+  .jamos-search-rail-controls,
+  body.jamos-search-interface-peek :is(#a11y-btn,#ops-btn) { transition: none !important; }
+}
