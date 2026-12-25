@@ -1130,6 +1130,7 @@ export class JamOSWebSearchCardRail {
         this.layoutButton.querySelector('span').textContent = label;
         this.layoutButton.setAttribute('aria-label', `${label} search results`);
         this.syncDepthArch();
+        this.updateResultSelectionVisuals();
         this.revealSelectedResult();
         this.onSound('layout');
     }
