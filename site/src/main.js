@@ -20366,6 +20366,72 @@ function ensureHud() {
       transition: background 0.3s ease, border-color 0.3s ease, transform 0.2s ease, box-shadow 0.3s ease;
     }
 
+    #layout-nav-cluster {
+      position: relative;
+      order: 2;
+      display: inline-flex;
+      flex-direction: row;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 42px;
+      pointer-events: none;
+      transition: gap 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    #layout-nav-cluster[data-axis="vertical"] {
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    #layout-nav-cluster[hidden] {
+      display: none;
+    }
+
+    .layout-nav-btn {
+      flex: 0 0 auto;
+      display: inline-grid;
+      place-items: center;
+      width: 34px;
+      height: 34px;
+      padding: 0;
+      border: 1px solid rgba(79, 182, 255, 0.4);
+      border-radius: 999px;
+      background: rgba(6, 16, 26, 0.9);
+      color: #78c8ff;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+      backdrop-filter: blur(4px);
+      font: 700 20px/1 ui-sans-serif, system-ui, sans-serif;
+      pointer-events: auto;
+      cursor: pointer;
+      z-index: 10003;
+      opacity: 1;
+      transform: scale(1);
+      transition: background 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease,
+        opacity 0.22s ease, transform 0.22s ease;
+    }
+
+    .layout-nav-btn:hover:not(:disabled) {
+      background: rgba(11, 33, 54, 1.0);
+      border-color: #bff0ff;
+      transform: scale(1.04);
+    }
+
+    .layout-nav-btn:active:not(:disabled) {
+      transform: scale(0.96);
+    }
+
+    .layout-nav-btn:disabled {
+      opacity: 0.28;
+      cursor: default;
+      pointer-events: none;
+    }
+
+    .layout-nav-btn:focus { outline: none; }
+    .layout-nav-btn:focus-visible {
+      box-shadow: 0 0 0 2px rgba(255, 122, 0, 0.85), 0 0 18px rgba(255, 122, 0, 0.35);
+    }
+
     #layout-toggle:hover {
       background: rgba(11, 33, 54, 1.0);
       border-color: #bff0ff;
@@ -20479,16 +20545,25 @@ function ensureHud() {
         if (back.parentElement !== hud)
             hud.appendChild(back);
     }
-    // --- LAYOUT TOGGLE ---
+    // --- LAYOUT TOGGLE + OPTIONAL NAVIGATION ---
+    let layoutNavCluster = document.getElementById("layout-nav-cluster");
+    if (!layoutNavCluster) {
+        layoutNavCluster = document.createElement("div");
+        layoutNavCluster.id = "layout-nav-cluster";
+        layoutNavCluster.setAttribute("data-jamos-ui", "true");
+        layoutNavCluster.setAttribute("aria-label", "Layout navigation controls");
+        hud.appendChild(layoutNavCluster);
+    }
+    else if (layoutNavCluster.parentElement !== hud) {
+        hud.appendChild(layoutNavCluster);
+    }
     let toggle = document.getElementById("layout-toggle");
     if (!toggle) {
         toggle = document.createElement("button");
         toggle.id = "layout-toggle";
-        hud.appendChild(toggle);
     }
-    else if (toggle.parentElement !== hud) {
-        hud.appendChild(toggle);
-    }
+    if (toggle.parentElement !== layoutNavCluster)
+        layoutNavCluster.appendChild(toggle);
     // Restore HUD-flow centering explicitly. A previous inline-positioning change could
     // push the button off center even when the HUD container itself is centered.
     toggle.style.position = "relative";
@@ -20511,6 +20586,33 @@ function ensureHud() {
     toggle.setAttribute("data-a11y-shape", "pill");
     toggle.setAttribute("aria-label", (toggle.textContent || "").toLowerCase().includes("rail") ? "Switch to rail view" : "Switch to grid view");
     toggle.onpointerup = () => blurIfPointer(toggle);
+    const createLayoutNavigationButton = (id, label) => {
+        let button = document.getElementById(id);
+        if (!button) {
+            button = document.createElement("button");
+            button.id = id;
+        }
+        if (button.parentElement !== layoutNavCluster)
+            layoutNavCluster.appendChild(button);
+        button.type = "button";
+        button.className = "layout-nav-btn";
+        button.setAttribute("data-tts", "true");
+        button.setAttribute("data-a11y-shape", "pill");
+        button.setAttribute("aria-label", label);
+        button.setAttribute("data-jamos-ui", "true");
+        return button;
+    };
+    const layoutNavPreviousBtn = createLayoutNavigationButton("layout-nav-previous", "Previous card");
+    const layoutNavNextBtn = createLayoutNavigationButton("layout-nav-next", "Next card");
+    layoutNavCluster.insertBefore(layoutNavPreviousBtn, toggle);
+    layoutNavCluster.appendChild(toggle);
+    layoutNavCluster.appendChild(layoutNavNextBtn);
+    layoutNavPreviousBtn.onclick = () => navigateLayoutControl(-1);
+    layoutNavNextBtn.onclick = () => navigateLayoutControl(1);
+    layoutNavPreviousBtn.onpointerup = () => blurIfPointer(layoutNavPreviousBtn);
+    layoutNavNextBtn.onpointerup = () => blurIfPointer(layoutNavNextBtn);
+    layoutNavCluster.hidden = true;
+    layoutNavCluster.setAttribute("aria-hidden", "true");
     // --- OPS BANNER ---
     let ops = document.getElementById("ops-banner");
     if (!ops) {
@@ -20548,6 +20650,9 @@ function ensureHud() {
         opsBtn: opsBtn,
         opsBanner: ops,
         a11yBtn: a11yBtn,
+        layoutNavCluster,
+        layoutNavPreviousBtn,
+        layoutNavNextBtn,
     };
 }
 // --------------------------------------------------------------------------------------
@@ -20581,7 +20686,8 @@ export class HudVisibilityMachine {
     }
 }
 // 6. Initialize and Wire Events
-const { titleEl, typewriter, backBtn, toggleBtn, badgeImg, opsBtn, opsBanner, a11yBtn } = ensureHud();
+const { titleEl, typewriter, backBtn, toggleBtn, badgeImg, opsBtn, opsBanner, a11yBtn,
+    layoutNavCluster, layoutNavPreviousBtn, layoutNavNextBtn } = ensureHud();
 const webGifBadgeRuntime = new JamOSWebGifBadgeRuntime({
     animatedGifUrl: DOM_BADGE_NATIVE_GIF_URL,
     staticFirstFrameUrl: DOM_BADGE_STATIC_FIRST_FRAME_URL,
@@ -20685,6 +20791,8 @@ function applyResponsiveHudLayout() {
         toggleBtn.style.fontSize = shouldUseDomMobileSizing() ? "10.5px" : "14px";
         toggleBtn.style.borderRadius = "999px";
     }
+    // Defer orientation sync until the module layout bindings have initialized.
+    requestAnimationFrame(() => syncLayoutNavigationButtons());
     try {
         applyXRBrowserWebShellFit('responsive-hud-layout');
     }
@@ -21935,6 +22043,8 @@ function applyTimeline3DResponsiveLayout() {
 /* #endregion */
 /* #region Layout, badge style */
 let layout = "rail";
+// Optional browser HUD navigation controls. Disabled preserves the original HUD.
+let showLayoutNavigationButtons = false;
 const badgeParams = {
     railWidth: 320, // Slightly adjusted for better desktop visibility
     gridWidth: 90,
@@ -22540,6 +22650,8 @@ function applyDefaults(d, reason = 'settings-defaults') {
         return;
     if (d.layout)
         layout = d.layout;
+    if (typeof d.showLayoutNavigationButtons === "boolean")
+        showLayoutNavigationButtons = d.showLayoutNavigationButtons;
     if (d.railPose) {
         if (typeof d.railPose.x === 'number')
             railPose.x = d.railPose.x;
@@ -22635,6 +22747,10 @@ function applyDefaults(d, reason = 'settings-defaults') {
         applySyntaxSpotlightConfig();
     }
     catch { }
+    try {
+        syncLayoutNavigationButtons();
+    }
+    catch { }
 }
 function restoreLocalOverrides() {
     const saved = readGuiSettingsStorage();
@@ -22694,6 +22810,7 @@ function makeSaver() {
         raf = requestAnimationFrame(() => {
             const state = {
                 layout,
+                showLayoutNavigationButtons,
                 railPose: { ...railPose },
                 spot: { ...spotParams },
                 syntaxSpotlight: { ...syntaxSpotlightSettings },
@@ -22771,6 +22888,7 @@ function exportSiteDefaultsFile() {
     const currentA11yState = loadA11yState();
     const state = {
         layout,
+        showLayoutNavigationButtons,
         railPose: { ...railPose },
         spot: { ...spotParams },
         syntaxSpotlight: { ...syntaxSpotlightSettings },
@@ -27376,6 +27494,7 @@ function buildRailForRoute(r) {
         badgeDock.animateToRoute(r, false);
         scrollState.targetRow = 0;
         rail?.setGridFocusIndex?.(0);
+        syncLayoutNavigationButtons();
         // The browser projection commits after the route/path and HUD settle.
         syncBrowserRouteAnchors();
         // Skills Backdrop Logic
@@ -35227,6 +35346,7 @@ function setLayout(next) {
         }
         catch { }
     }
+    syncLayoutNavigationButtons();
     if (rail) {
         rail.setLayout(next);
         portraitFocus !== null && (next === "grid" ? rail.setGridFocusIndex(portraitFocus) : rail.setIndex(portraitFocus));
@@ -35313,6 +35433,7 @@ function setLayout(next) {
         momentumVelocity = 0;
         syncZenithExpandersForCurrentLayout();
         __scheduleMobileZenithAuxUiSync();
+        syncLayoutNavigationButtons();
         return;
     }
     // RAIL MODE: Hard reset Y and scroll state
@@ -35331,6 +35452,7 @@ function setLayout(next) {
         momentumVelocity = 0;
         syncZenithExpandersForCurrentLayout();
         __scheduleMobileZenithAuxUiSync();
+        syncLayoutNavigationButtons();
     }
 }
 /* #endregion */
@@ -35477,6 +35599,83 @@ function stepRow(delta) {
         webSearchCardRail?.syncActivatorAnchor?.();
     }
 }
+/* #region Optional layout navigation controls */
+/* #region Optional layout navigation controls */
+function getLayoutNavigationFocusIndex() {
+    if (!rail || !rail.length)
+        return 0;
+    const raw = isHandheldPortraitLayout()
+        ? rail.getFocusedIndex?.()
+        : (rail.targetIndex ?? rail.index);
+    return THREE.MathUtils.clamp(Math.round(Number(raw) || 0), 0, Math.max(0, rail.length - 1));
+}
+
+function resolveLayoutGridTargetIndex(row, column) {
+    if (!rail || !rail.length)
+        return 0;
+    const columns = Math.max(1, Number(rail.gridCols ?? railOpts.gridCols) | 0);
+    const maxRow = Math.floor((rail.length - 1) / columns);
+    const safeRow = THREE.MathUtils.clamp(Math.round(row), 0, maxRow);
+    const safeColumn = THREE.MathUtils.clamp(Math.round(column), 0, columns - 1);
+    return Math.min(rail.length - 1, safeRow * columns + safeColumn);
+}
+
+function syncLayoutNavigationButtons() {
+    if (!layoutNavCluster || !layoutNavPreviousBtn || !layoutNavNextBtn)
+        return;
+    const enabled = showLayoutNavigationButtons === true;
+    layoutNavCluster.hidden = !enabled;
+    layoutNavCluster.setAttribute("aria-hidden", String(!enabled));
+    layoutNavCluster.dataset.axis = !isHandheldPortraitLayout() && layout === "rail" ? "horizontal" : "vertical";
+    if (!enabled) {
+        layoutNavPreviousBtn.disabled = true;
+        layoutNavNextBtn.disabled = true;
+        return;
+    }
+    const portrait = isHandheldPortraitLayout();
+    const horizontalRail = !portrait && layout === "rail";
+    const previousSymbol = horizontalRail ? "←" : "↑";
+    const nextSymbol = horizontalRail ? "→" : "↓";
+    const previousLabel = horizontalRail ? "Previous card, left" : "Previous card, up";
+    const nextLabel = horizontalRail ? "Next card, right" : "Next card, down";
+    layoutNavPreviousBtn.textContent = previousSymbol;
+    layoutNavNextBtn.textContent = nextSymbol;
+    layoutNavPreviousBtn.setAttribute("aria-label", previousLabel);
+    layoutNavNextBtn.setAttribute("aria-label", nextLabel);
+    const currentIndex = getLayoutNavigationFocusIndex();
+    let previousAvailable = currentIndex > 0;
+    let nextAvailable = currentIndex < Math.max(0, (rail?.length ?? 1) - 1);
+    if (layout === "grid" && rail?.length) {
+        const columns = Math.max(1, Number(rail.gridCols ?? railOpts.gridCols) | 0);
+        const row = Math.floor(currentIndex / columns);
+        const column = currentIndex % columns;
+        previousAvailable = resolveLayoutGridTargetIndex(row - 1, column) !== currentIndex;
+        nextAvailable = resolveLayoutGridTargetIndex(row + 1, column) !== currentIndex;
+    }
+    layoutNavPreviousBtn.disabled = !previousAvailable;
+    layoutNavNextBtn.disabled = !nextAvailable;
+}
+
+function navigateLayoutControl(delta) {
+    if (!showLayoutNavigationButtons || !rail || !rail.length)
+        return;
+    const direction = Math.sign(Number(delta) || 0);
+    if (!direction)
+        return;
+    if (layout === "grid") {
+        navigateGrid(direction, 0);
+    }
+    else {
+        const currentIndex = getLayoutNavigationFocusIndex();
+        const nextIndex = THREE.MathUtils.clamp(currentIndex + direction, 0, rail.length - 1);
+        if (nextIndex !== currentIndex) {
+            rail.setIndex(nextIndex);
+            playRailSwipe(direction);
+        }
+    }
+    syncLayoutNavigationButtons();
+}
+/* #endregion */
 /* #endregion */
 // Single, clean event listener (no duplicates).
 toggleBtn.onclick = () => setLayout(layout === "grid" ? "rail" : "grid");
@@ -35723,6 +35922,12 @@ class SettingsUI {
         // 2. Layout
         this.createRow(container, "Grid Layout", "Switch between Rail view and Grid view.", this.createToggle(layout === "grid", (checked) => {
             setLayout(checked ? "grid" : "rail");
+        }));
+        // Optional directional controls remain independent from the layout mode.
+        this.createRow(container, "Layout Navigation Buttons", "Show directional buttons beside the Rail/Grid switch for moving between cards.", this.createToggle(showLayoutNavigationButtons, (checked) => {
+            showLayoutNavigationButtons = checked;
+            syncLayoutNavigationButtons();
+            saveLocal();
         }));
         // 3. High Quality
         this.createRow(container, "High Quality Graphics", "Enable Bloom and Post-processing effects.", this.createToggle(bloom.enabled, (checked) => {
