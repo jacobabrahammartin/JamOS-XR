@@ -192,6 +192,9 @@ export class JamOSWebSearchCardRail {
         this.resultMotion = new Map();
         this.retiringCards = new Set();
         this.closeReason = 'close';
+        this.clearHoldTimer = 0;
+        this.clearHoldPointerId = null;
+        this.clearHoldConsumed = false;
         this.returnFocus = null;
         this.welcomeTarget = null;
         this.welcomeCaret = 0;
@@ -426,7 +429,36 @@ export class JamOSWebSearchCardRail {
     installEvents() {
         this.activator.addEventListener('click', () => this.open('activator'));
         this.backButton.addEventListener('click', () => this.close('back-control'));
-        this.clearButton.addEventListener('click', () => this.dispatchManualInput({ type: JAMOS_SEARCH_INPUT_EVENT.CLEAR, source: { kind: 'clear-control' } }));
+        // A tap clears only the query; a sustained press uses the same close path as Back.
+        // Consume the click synthesized after a hold so it never clears the next query.
+        this.clearButton.title = 'Tap to clear search; press and hold to go back';
+        this.clearButton.setAttribute('aria-label', 'Clear search input; press and hold to go back');
+        this.clearButton.addEventListener('click', (event) => {
+            if (this.clearHoldConsumed) {
+                this.clearHoldConsumed = false;
+                event.preventDefault();
+                return;
+            }
+            this.dispatchManualInput({ type: JAMOS_SEARCH_INPUT_EVENT.CLEAR, source: { kind: 'clear-control' } });
+        });
+        this.clearButton.addEventListener('pointerdown', (event) => {
+            if (!event.isPrimary || event.button !== 0) return;
+            this.cancelClearHold();
+            this.clearHoldConsumed = false;
+            this.clearHoldPointerId = event.pointerId;
+            this.clearHoldTimer = window.setTimeout(() => {
+                this.clearHoldTimer = 0;
+                this.clearHoldConsumed = true;
+                this.close('back-control');
+            }, 550);
+        });
+        const endClearHold = (event) => {
+            if (event.pointerId === this.clearHoldPointerId) this.cancelClearHold();
+        };
+        this.clearButton.addEventListener('pointerup', endClearHold);
+        this.clearButton.addEventListener('pointercancel', endClearHold);
+        this.clearButton.addEventListener('pointerleave', endClearHold);
+        this.clearButton.addEventListener('contextmenu', (event) => event.preventDefault());
         this.controlsHandle.addEventListener('click', () => this.setControlsExpanded(!this.controlsExpanded));
         this.previousButton.addEventListener('click', () => this.moveResultSelection(-1));
         this.nextButton.addEventListener('click', () => this.moveResultSelection(1));
@@ -834,6 +866,12 @@ export class JamOSWebSearchCardRail {
     }
     // #endregion
 
+    cancelClearHold() {
+        if (this.clearHoldTimer) window.clearTimeout(this.clearHoldTimer);
+        this.clearHoldTimer = 0;
+        this.clearHoldPointerId = null;
+    }
+
     open(reason = 'open') {
         if (this.welcomeTarget || !this.canOpen())
             return Object.freeze({ accepted: false, reason: 'surface-not-eligible' });
@@ -888,6 +926,7 @@ export class JamOSWebSearchCardRail {
             },
             [WEB_SEARCH_RAIL_EFFECT.BEGIN_CLOSE]: () => {
                 this.closeReason = reason;
+                this.cancelClearHold();
                 this.root.dataset.lifecycle = WEB_SEARCH_RAIL_LIFECYCLE.CLOSING;
                 this.setInterfacePeek(false);
                 this.cancelResultMotion();
@@ -1669,6 +1708,7 @@ export class JamOSWebSearchCardRail {
     }
 
     dispose() {
+        this.cancelClearHold();
         this.cancelLifecycleCompletion();
         this.cancelResultMotion();
         this.setInterfacePeek(false);
