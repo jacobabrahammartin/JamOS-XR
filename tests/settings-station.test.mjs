@@ -82,12 +82,12 @@ test("settings presenter is fixed above the scene, fits viewport and has indepen
 test("optional layout navigation controls are persisted and adapt to orientation and layout", () => {
     assert.match(main, /Layout Navigation Buttons/);
     assert.match(main, /showLayoutNavigationButtons/);
-    assert.match(main, /id\\s*=\\s*["']layout-nav-cluster["']/);
-    assert.match(main, /layoutNavCluster\\.dataset\\.axis\\s*=\\s*!isHandheldPortraitLayout\\(\\) && layout === "rail" \\? "horizontal" : "vertical"/);
-    assert.match(main, /const previousSymbol = horizontalRail \\? "←" : "↑"/);
-    assert.match(main, /const nextSymbol = horizontalRail \\? "→" : "↓"/);
-    assert.match(main, /navigateGrid\\(direction, 0\\)/);
-    assert.match(main, /rail\\.setIndex\\(nextIndex\\)/);
+    assert.match(main, /id\s*=\s*["']layout-nav-cluster["']/);
+    assert.match(main, /layoutNavCluster\.dataset\.axis\s*=\s*!isHandheldPortraitLayout\(\) && layout === "rail" \? "horizontal" : "vertical"/);
+    assert.match(main, /const previousSymbol = horizontalRail \? "←" : "↑"/);
+    assert.match(main, /const nextSymbol = horizontalRail \? "→" : "↓"/);
+    assert.match(main, /navigateGrid\(direction, 0\)/);
+    assert.match(main, /rail\.setIndex\(nextIndex\)/);
 });
 
 test("both settings dialogs mount with original semantic type, ownership and a single open event", () => {
