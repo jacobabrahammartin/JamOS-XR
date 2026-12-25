@@ -79,13 +79,21 @@ test("settings presenter is fixed above the scene, fits viewport and has indepen
     assert.match(css, /prefers-reduced-motion: reduce/);
 });
 
-test("optional layout navigation controls are persisted and adapt to orientation and layout", () => {
-    assert.match(main, /Layout Navigation Buttons/);
-    assert.match(main, /showLayoutNavigationButtons/);
+test("independent layout navigation controls persist, stay horizontal and support isolated gestures", () => {
+    assert.match(main, /Layout Switch Button/);
+    assert.match(main, /Directional Navigation Buttons/);
+    assert.match(main, /Directional Gesture Navigation/);
+    assert.match(main, /let showLayoutSwitchButton = true/);
+    assert.match(main, /let showDirectionalNavigationButtons = true/);
+    assert.match(main, /let enableDirectionalGestureNavigation = true/);
     assert.match(main, /id\s*=\s*["']layout-nav-cluster["']/);
-    assert.match(main, /layoutNavCluster\.dataset\.axis\s*=\s*!isHandheldPortraitLayout\(\) && layout === "rail" \? "horizontal" : "vertical"/);
-    assert.match(main, /const previousSymbol = horizontalRail \? "←" : "↑"/);
-    assert.match(main, /const nextSymbol = horizontalRail \? "→" : "↓"/);
+    assert.match(main, /layoutNavCluster\.dataset\.axis = "horizontal"/);
+    assert.match(main, /rotate\(\$\{horizontalRail \? -90 : 0\}deg\)/);
+    assert.match(main, /rotate\(\$\{horizontalRail \? 270 : 0\}deg\)/);
+    assert.match(main, /layout-nav-previous-slot/);
+    assert.match(main, /layout-nav-next-slot/);
+    assert.match(main, /beginLayoutNavigationGesture/);
+    assert.match(main, /LAYOUT_NAVIGATION_GESTURE_THRESHOLD_PX/);
     assert.match(main, /navigateGrid\(direction, 0\)/);
     assert.match(main, /rail\.setIndex\(nextIndex\)/);
 });
