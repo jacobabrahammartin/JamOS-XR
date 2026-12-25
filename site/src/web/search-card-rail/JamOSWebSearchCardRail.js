@@ -155,6 +155,7 @@ export class JamOSWebSearchCardRail {
         this.onPresentationReleased = options.onPresentationReleased ?? (() => undefined);
         this.onInterfacePeekChange = options.onInterfacePeekChange ?? (() => undefined);
         this.interfacePeek = false;
+        this.controlsExpanded = true;
         this.onSound = options.onSound ?? (() => undefined);
         this.canOpen = options.canOpen ?? (() => true);
         this.activatorAnchor = options.activatorAnchor ?? null;
@@ -223,6 +224,7 @@ export class JamOSWebSearchCardRail {
         this.root.dataset.theme = this.themeMode;
         this.root.dataset.inputMode = this.inputMode;
         this.root.dataset.interfacePeek = 'false';
+        this.root.dataset.controlsExpanded = 'true';
         this.root.setAttribute('data-jamos-dom-only', 'true');
         this.root.setAttribute('role', 'dialog');
         this.root.setAttribute('aria-modal', 'true');
@@ -259,7 +261,7 @@ export class JamOSWebSearchCardRail {
         searchBar.appendChild(this.searchInput);
         this.micButton = createButton('jamos-search-inline-btn jamos-search-mic', 'Voice search', SVG_MIC);
         this.systemKeyboardButton = createButton('jamos-search-inline-btn jamos-search-system-keyboard', 'Use system keyboard', SVG_KEYBOARD);
-        this.clearButton = createButton('jamos-search-inline-btn jamos-search-clear', 'Clear search', '<span aria-hidden="true">×</span>');
+        this.clearButton = createButton('jamos-search-inline-btn jamos-search-clear', 'Close search', '<span aria-hidden="true">×</span>');
         searchBar.append(this.micButton, this.systemKeyboardButton, this.clearButton);
         const header = document.createElement('div');
         header.className = 'jamos-search-header';
@@ -272,11 +274,18 @@ export class JamOSWebSearchCardRail {
         this.voiceFallback = createButton('jamos-search-voice-fallback', 'Use system keyboard microphone', 'Use keyboard mic');
         this.voiceFallback.hidden = true;
         this.voiceNotice.append(this.voiceMessage, this.voiceFallback);
-        header.append(searchBar, this.voiceNotice);
+        this.controlsHandle = createButton('jamos-search-controls-handle', 'Show search controls', '<span aria-hidden="true">⌄</span>');
+        this.controlsHandle.setAttribute('aria-controls', 'jamos-search-rail-controls');
+        this.controlsHandle.setAttribute('aria-expanded', 'false');
+        this.controlsHandle.hidden = true;
+        header.append(searchBar, this.voiceNotice, this.controlsHandle);
+        this.searchHeader = header;
         shell.appendChild(header);
 
         const railControls = document.createElement('div');
         railControls.className = 'jamos-search-rail-controls';
+        railControls.id = 'jamos-search-rail-controls';
+        this.railControls = railControls;
         this.previousButton = createButton('jamos-search-small-control', 'Previous search result', SVG_PANEL_PAIR);
         this.layoutButton = createButton('jamos-search-layout-control', 'Switch to grid search results', '<span>Switch to Grid</span>');
         this.nextButton = createButton('jamos-search-small-control', 'Next search result', SVG_PANEL_PAIR);
@@ -417,7 +426,8 @@ export class JamOSWebSearchCardRail {
     installEvents() {
         this.activator.addEventListener('click', () => this.open('activator'));
         this.backButton.addEventListener('click', () => this.close('back-control'));
-        this.clearButton.addEventListener('click', () => this.dispatchManualInput({ type: JAMOS_SEARCH_INPUT_EVENT.CLEAR, source: { kind: 'clear-control' } }));
+        this.clearButton.addEventListener('click', () => this.close('close-control'));
+        this.controlsHandle.addEventListener('click', () => this.setControlsExpanded(!this.controlsExpanded));
         this.previousButton.addEventListener('click', () => this.moveResultSelection(-1));
         this.nextButton.addEventListener('click', () => this.moveResultSelection(1));
         this.layoutButton.addEventListener('click', () => this.toggleLayout());
@@ -615,6 +625,7 @@ export class JamOSWebSearchCardRail {
         this.syncKeyboardPage();
         if (!this.welcomeTarget) this.syncDepthArch();
         else this.fitWelcomeInputAboveKeyboard();
+        this.syncPeekChrome();
     }
 
     syncKeyboardPage() {
@@ -849,6 +860,7 @@ export class JamOSWebSearchCardRail {
                 this.syncModifierVisuals();
                 this.syncWorkspaceGeometry();
                 this.root.dataset.lifecycle = WEB_SEARCH_RAIL_LIFECYCLE.OPENING;
+                this.setControlsExpanded(true);
                 document.body.classList.add(this.welcomeTarget ? 'jamos-welcome-keyboard-active' : 'jamos-search-card-rail-active');
                 this.voice.cancel();
                 this.voiceNotice.hidden = true;
@@ -991,18 +1003,40 @@ export class JamOSWebSearchCardRail {
 
     isInterfacePeekActive() { return this.interfacePeek; }
 
+    setControlsExpanded(expanded) {
+        this.controlsExpanded = expanded === true;
+        this.root.dataset.controlsExpanded = String(this.controlsExpanded);
+        this.controlsHandle.setAttribute('aria-expanded', String(this.controlsExpanded));
+        this.controlsHandle.setAttribute('aria-label', this.controlsExpanded ? 'Hide search controls' : 'Show search controls');
+        this.controlsHandle.querySelector('span').textContent = this.controlsExpanded ? '⌃' : '⌄';
+        this.syncPeekChrome();
+    }
+
+    syncPeekChrome() {
+        if (!this.interfacePeek) {
+            document.body.style.removeProperty('--jamos-search-peek-pill-top');
+            return;
+        }
+        const headerBottom = this.searchHeader.getBoundingClientRect().bottom;
+        const controlsHeight = this.controlsExpanded ? this.railControls.scrollHeight + 8 : 0;
+        document.body.style.setProperty('--jamos-search-peek-pill-top', Math.ceil(headerBottom + controlsHeight + 12) + 'px');
+    }
+
     setInterfacePeek(active) {
         const next = active === true && !this.welcomeTarget
             && [WEB_SEARCH_RAIL_LIFECYCLE.OPENING, WEB_SEARCH_RAIL_LIFECYCLE.READY].includes(this.lifecycle.getState());
         if (next === this.interfacePeek) return;
         this.interfacePeek = next;
         this.root.dataset.interfacePeek = String(next);
+        this.controlsHandle.hidden = !next;
+        this.setControlsExpanded(!next);
         this.root.setAttribute('aria-modal', String(!next));
         document.body.classList.toggle('jamos-search-interface-peek', next);
         this.peekButton.setAttribute('aria-pressed', String(next));
         this.peekButton.setAttribute('aria-label', next ? 'Show search results' : 'Show live JamOS interface');
         this.peekButton.title = next ? 'Show search results' : 'Show live JamOS interface';
         this.onInterfacePeekChange(next);
+        this.syncPeekChrome();
     }
 
     toggleLayout() {
@@ -1608,6 +1642,7 @@ export class JamOSWebSearchCardRail {
             themeMode: this.themeMode,
             inputMode: this.inputMode,
             interfacePeek: this.interfacePeek,
+            controlsExpanded: this.controlsExpanded,
             voiceState: this.voiceState,
             voiceError: this.voiceError,
             query: this.controller.getQuery(),
