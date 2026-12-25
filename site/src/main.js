@@ -20387,6 +20387,10 @@ function ensureHud() {
       pointer-events: none;
     }
 
+    #layout-nav-previous-slot { order: 1; }
+    #layout-toggle { order: 2; }
+    #layout-nav-next-slot { order: 3; }
+
     #layout-nav-cluster[hidden] {
       display: none;
     }
@@ -20605,7 +20609,7 @@ function ensureHud() {
     toggle.style.bottom = "auto";
     toggle.style.transform = "none";
     toggle.style.alignSelf = "center";
-    toggle.style.margin = "0 auto";
+    toggle.style.margin = "0";
     toggle.style.display = "inline-flex";
     toggle.style.alignItems = "center";
     toggle.style.justifyContent = "center";
