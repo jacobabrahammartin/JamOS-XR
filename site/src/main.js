@@ -26986,7 +26986,8 @@ function executeWebSearchCardRailEffects(effects = []) {
 }
 // #endregion
 function acquireWebSearchCardRailPresentation(reason = 'search-open') {
-    webSearchPeekBaseScale = rail?.object3d?.scale?.clone?.() ?? null;
+    // A rapid reopen during the restore tween must not compound the prior scale.
+    webSearchPeekBaseScale = rail?.object3d?.scale?.clone?.()?.divideScalar(webSearchPeekScale) ?? null;
     webSearchPresentationSnapshot = Object.freeze({
         railVisibility: rail?.object3d?.visible === false ? 'hidden' : 'visible',
         railRoute: String(route || router.route || 'home'),
