@@ -153,6 +153,8 @@ export class JamOSWebSearchCardRail {
         this.onPresentationAcquire = options.onPresentationAcquire ?? (() => undefined);
         this.onPresentationReleaseStart = options.onPresentationReleaseStart ?? (() => undefined);
         this.onPresentationReleased = options.onPresentationReleased ?? (() => undefined);
+        this.onInterfacePeekChange = options.onInterfacePeekChange ?? (() => undefined);
+        this.interfacePeek = false;
         this.onSound = options.onSound ?? (() => undefined);
         this.canOpen = options.canOpen ?? (() => true);
         this.activatorAnchor = options.activatorAnchor ?? null;
@@ -220,6 +222,7 @@ export class JamOSWebSearchCardRail {
         this.root.dataset.curvature = this.curvatureMode;
         this.root.dataset.theme = this.themeMode;
         this.root.dataset.inputMode = this.inputMode;
+        this.root.dataset.interfacePeek = 'false';
         this.root.setAttribute('data-jamos-dom-only', 'true');
         this.root.setAttribute('role', 'dialog');
         this.root.setAttribute('aria-modal', 'true');
@@ -282,7 +285,9 @@ export class JamOSWebSearchCardRail {
         this.archButton = createButton('jamos-search-small-control jamos-search-arch-control', 'Arch Mode', SVG_ARCH + '<span>Arch Mode</span>');
         this.archButton.setAttribute('aria-pressed', 'false');
         this.archButton.title = 'Toggle inverted depth arch for search results';
-        resultControls.append(this.previousButton, this.layoutButton, this.nextButton, this.archButton);
+        this.peekButton = createButton('jamos-search-peek-control', 'Show live JamOS interface', '<span aria-hidden="true">⌄</span>');
+        this.peekButton.setAttribute('aria-pressed', 'false');
+        resultControls.append(this.previousButton, this.layoutButton, this.nextButton, this.archButton, this.peekButton);
         railControls.appendChild(resultControls);
         shell.appendChild(railControls);
 
@@ -335,7 +340,7 @@ export class JamOSWebSearchCardRail {
             [this.searchInput, 'field'], [this.micButton, 'mic'],
             [this.systemKeyboardButton, 'system'], [this.clearButton, 'clear'],
             [this.backButton, 'back'], [this.previousButton, 'previous'],
-            [this.layoutButton, 'layout'], [this.nextButton, 'next'],
+            [this.layoutButton, 'layout'], [this.nextButton, 'next'], [this.peekButton, 'peek'],
             [this.archButton, 'arch'], [this.moonButton, 'moon'],
             [this.sunButton, 'sun'], [this.voiceNotice, 'notice'],
             [this.searchStatus, 'status'], [this.welcomeSystemKey, 'welcome-system'],
@@ -416,6 +421,7 @@ export class JamOSWebSearchCardRail {
         this.previousButton.addEventListener('click', () => this.moveResultSelection(-1));
         this.nextButton.addEventListener('click', () => this.moveResultSelection(1));
         this.layoutButton.addEventListener('click', () => this.toggleLayout());
+        this.peekButton.addEventListener('click', () => this.setInterfacePeek(!this.interfacePeek));
         this.archButton.addEventListener('click', () => this.toggleCurvature());
         this.moonButton.addEventListener('click', () => this.setTheme(SEARCH_THEME.DARK));
         this.sunButton.addEventListener('click', () => this.setTheme(SEARCH_THEME.LIGHT));
@@ -869,6 +875,7 @@ export class JamOSWebSearchCardRail {
             [WEB_SEARCH_RAIL_EFFECT.BEGIN_CLOSE]: () => {
                 this.closeReason = reason;
                 this.root.dataset.lifecycle = WEB_SEARCH_RAIL_LIFECYCLE.CLOSING;
+                this.setInterfacePeek(false);
                 this.cancelResultMotion();
                 this.root.classList.add('is-closing');
                 this.root.classList.remove('is-deployed');
@@ -891,7 +898,7 @@ export class JamOSWebSearchCardRail {
                 this.root.inert = false;
                 this.root.classList.remove('is-closing', 'is-deployed');
                 this.root.dataset.lifecycle = WEB_SEARCH_RAIL_LIFECYCLE.CLOSED;
-                document.body.classList.remove('jamos-search-card-rail-active');
+                document.body.classList.remove('jamos-search-card-rail-active', 'jamos-search-interface-peek');
                 this.searchInput.blur();
                 try { if (!this.welcomeTarget) this.onPresentationReleased(this.closeReason); }
                 catch (error) { console.warn("[JamOS Search] input release", error); }
@@ -980,6 +987,22 @@ export class JamOSWebSearchCardRail {
         this.moonButton.setAttribute('aria-pressed', this.themeMode === SEARCH_THEME.DARK ? 'true' : 'false');
         this.sunButton.setAttribute('aria-pressed', this.themeMode === SEARCH_THEME.LIGHT ? 'true' : 'false');
         this.onSound('theme');
+    }
+
+    isInterfacePeekActive() { return this.interfacePeek; }
+
+    setInterfacePeek(active) {
+        const next = active === true && !this.welcomeTarget
+            && [WEB_SEARCH_RAIL_LIFECYCLE.OPENING, WEB_SEARCH_RAIL_LIFECYCLE.READY].includes(this.lifecycle.getState());
+        if (next === this.interfacePeek) return;
+        this.interfacePeek = next;
+        this.root.dataset.interfacePeek = String(next);
+        this.root.setAttribute('aria-modal', String(!next));
+        document.body.classList.toggle('jamos-search-interface-peek', next);
+        this.peekButton.setAttribute('aria-pressed', String(next));
+        this.peekButton.setAttribute('aria-label', next ? 'Show search results' : 'Show live JamOS interface');
+        this.peekButton.title = next ? 'Show search results' : 'Show live JamOS interface';
+        this.onInterfacePeekChange(next);
     }
 
     toggleLayout() {
@@ -1584,6 +1607,7 @@ export class JamOSWebSearchCardRail {
             curvatureMode: this.curvatureMode,
             themeMode: this.themeMode,
             inputMode: this.inputMode,
+            interfacePeek: this.interfacePeek,
             voiceState: this.voiceState,
             voiceError: this.voiceError,
             query: this.controller.getQuery(),
@@ -1610,6 +1634,7 @@ export class JamOSWebSearchCardRail {
     dispose() {
         this.cancelLifecycleCompletion();
         this.cancelResultMotion();
+        this.setInterfacePeek(false);
         const wasWelcome = !!this.welcomeTarget;
         this.releaseWelcomeContext();
         this.windowEvents.abort();
