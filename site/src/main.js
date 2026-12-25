@@ -20379,9 +20379,12 @@ function ensureHud() {
       transition: gap 0.25s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
-    #layout-nav-cluster[data-axis="vertical"] {
-      flex-direction: column;
-      gap: 6px;
+    .layout-nav-slot {
+      position: relative;
+      flex: 0 0 34px;
+      width: 34px;
+      height: 34px;
+      pointer-events: none;
     }
 
     #layout-nav-cluster[hidden] {
@@ -20426,6 +20429,35 @@ function ensureHud() {
       cursor: default;
       pointer-events: none;
     }
+
+    .layout-nav-icon {
+      display: inline-block;
+      line-height: 1;
+      transform-origin: center;
+      transition: transform 0.48s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+    }
+
+    .layout-nav-gesture-zone {
+      position: absolute;
+      inset: 0;
+      width: 34px;
+      height: 34px;
+      padding: 0;
+      border: 0;
+      border-radius: 999px;
+      background: transparent;
+      pointer-events: none;
+      touch-action: none;
+      opacity: 0;
+      z-index: 10004;
+    }
+
+    .layout-nav-gesture-zone[data-active="true"] {
+      pointer-events: auto;
+    }
+
+    .layout-nav-gesture-zone:focus { outline: none; }
 
     .layout-nav-btn:focus { outline: none; }
     .layout-nav-btn:focus-visible {
@@ -20592,23 +20624,58 @@ function ensureHud() {
             button = document.createElement("button");
             button.id = id;
         }
-        if (button.parentElement !== layoutNavCluster)
-            layoutNavCluster.appendChild(button);
         button.type = "button";
         button.className = "layout-nav-btn";
         button.setAttribute("data-tts", "true");
         button.setAttribute("data-a11y-shape", "pill");
         button.setAttribute("aria-label", label);
         button.setAttribute("data-jamos-ui", "true");
+        if (!button.querySelector?.(".layout-nav-icon"))
+            button.innerHTML = "<span class=\"layout-nav-icon\" aria-hidden=\"true\"></span>";
         return button;
+    };
+    const createLayoutNavigationSlot = (id, label) => {
+        let slot = document.getElementById(id);
+        if (!slot) {
+            slot = document.createElement("div");
+            slot.id = id;
+            slot.className = "layout-nav-slot";
+            slot.setAttribute("data-jamos-ui", "true");
+        }
+        const zoneId = id + "-gesture";
+        let zone = document.getElementById(zoneId);
+        if (!zone) {
+            zone = document.createElement("button");
+            zone.id = zoneId;
+            zone.type = "button";
+            zone.className = "layout-nav-gesture-zone";
+            zone.tabIndex = -1;
+            zone.setAttribute("aria-hidden", "true");
+            zone.setAttribute("data-jamos-ui", "true");
+            zone.setAttribute("aria-label", label);
+            slot.appendChild(zone);
+        }
+        return { slot, zone };
     };
     const layoutNavPreviousBtn = createLayoutNavigationButton("layout-nav-previous", "Previous card");
     const layoutNavNextBtn = createLayoutNavigationButton("layout-nav-next", "Next card");
-    layoutNavCluster.insertBefore(layoutNavPreviousBtn, toggle);
+    const layoutNavPreviousSlot = createLayoutNavigationSlot("layout-nav-previous-slot", "Swipe to previous card");
+    const layoutNavNextSlot = createLayoutNavigationSlot("layout-nav-next-slot", "Swipe to next card");
+    if (layoutNavPreviousBtn.parentElement !== layoutNavPreviousSlot.slot)
+        layoutNavPreviousSlot.slot.appendChild(layoutNavPreviousBtn);
+    if (layoutNavNextBtn.parentElement !== layoutNavNextSlot.slot)
+        layoutNavNextSlot.slot.appendChild(layoutNavNextBtn);
+    layoutNavCluster.insertBefore(layoutNavPreviousSlot.slot, toggle);
     layoutNavCluster.appendChild(toggle);
-    layoutNavCluster.appendChild(layoutNavNextBtn);
+    layoutNavCluster.appendChild(layoutNavNextSlot.slot);
     layoutNavPreviousBtn.onclick = () => navigateLayoutControl(-1);
     layoutNavNextBtn.onclick = () => navigateLayoutControl(1);
+    layoutNavPreviousSlot.zone.onpointerdown = (event) => beginLayoutNavigationGesture(event, -1);
+    layoutNavPreviousSlot.zone.onpointerup = (event) => endLayoutNavigationGesture(event, -1);
+    layoutNavPreviousSlot.zone.onpointercancel = (event) => cancelLayoutNavigationGesture(event);
+    layoutNavNextSlot.zone.onpointerdown = (event) => beginLayoutNavigationGesture(event, 1);
+    layoutNavNextSlot.zone.onpointerup = (event) => endLayoutNavigationGesture(event, 1);
+    layoutNavNextSlot.zone.onpointercancel = (event) => cancelLayoutNavigationGesture(event);
     layoutNavPreviousBtn.onpointerup = () => blurIfPointer(layoutNavPreviousBtn);
     layoutNavNextBtn.onpointerup = () => blurIfPointer(layoutNavNextBtn);
     layoutNavCluster.hidden = true;
@@ -20653,6 +20720,8 @@ function ensureHud() {
         layoutNavCluster,
         layoutNavPreviousBtn,
         layoutNavNextBtn,
+        layoutNavPreviousSlot,
+        layoutNavNextSlot,
     };
 }
 // --------------------------------------------------------------------------------------
@@ -20687,7 +20756,8 @@ export class HudVisibilityMachine {
 }
 // 6. Initialize and Wire Events
 const { titleEl, typewriter, backBtn, toggleBtn, badgeImg, opsBtn, opsBanner, a11yBtn,
-    layoutNavCluster, layoutNavPreviousBtn, layoutNavNextBtn } = ensureHud();
+    layoutNavCluster, layoutNavPreviousBtn, layoutNavNextBtn,
+    layoutNavPreviousSlot, layoutNavNextSlot } = ensureHud();
 const webGifBadgeRuntime = new JamOSWebGifBadgeRuntime({
     animatedGifUrl: DOM_BADGE_NATIVE_GIF_URL,
     staticFirstFrameUrl: DOM_BADGE_STATIC_FIRST_FRAME_URL,
@@ -22043,8 +22113,12 @@ function applyTimeline3DResponsiveLayout() {
 /* #endregion */
 /* #region Layout, badge style */
 let layout = "rail";
-// Optional browser HUD navigation controls. Disabled preserves the original HUD.
-let showLayoutNavigationButtons = false;
+// Optional browser HUD navigation controls. Each surface is independently
+// configurable so the default presentation can evolve without coupling the
+// layout switch, directional buttons, and their gesture fallback.
+let showLayoutSwitchButton = true;
+let showDirectionalNavigationButtons = true;
+let enableDirectionalGestureNavigation = true;
 const badgeParams = {
     railWidth: 320, // Slightly adjusted for better desktop visibility
     gridWidth: 90,
@@ -22650,8 +22724,23 @@ function applyDefaults(d, reason = 'settings-defaults') {
         return;
     if (d.layout)
         layout = d.layout;
-    if (typeof d.showLayoutNavigationButtons === "boolean")
-        showLayoutNavigationButtons = d.showLayoutNavigationButtons;
+    const hasLayoutSwitchPreference = Object.hasOwn(d, "showLayoutSwitchButton");
+    const hasDirectionalButtonPreference = Object.hasOwn(d, "showDirectionalNavigationButtons");
+    const hasGesturePreference = Object.hasOwn(d, "enableDirectionalGestureNavigation");
+    if (typeof d.showLayoutSwitchButton === "boolean")
+        showLayoutSwitchButton = d.showLayoutSwitchButton;
+    if (typeof d.showDirectionalNavigationButtons === "boolean")
+        showDirectionalNavigationButtons = d.showDirectionalNavigationButtons;
+    if (typeof d.enableDirectionalGestureNavigation === "boolean")
+        enableDirectionalGestureNavigation = d.enableDirectionalGestureNavigation;
+    // The first preview pass stored one coupled preference. Preserve that
+    // explicit choice only when none of the independent preferences exists;
+    // otherwise the new true defaults remain authoritative for new installs.
+    if (typeof d.showLayoutNavigationButtons === "boolean"
+        && !hasLayoutSwitchPreference && !hasDirectionalButtonPreference && !hasGesturePreference) {
+        showLayoutSwitchButton = d.showLayoutNavigationButtons;
+        showDirectionalNavigationButtons = d.showLayoutNavigationButtons;
+    }
     if (d.railPose) {
         if (typeof d.railPose.x === 'number')
             railPose.x = d.railPose.x;
@@ -22810,7 +22899,9 @@ function makeSaver() {
         raf = requestAnimationFrame(() => {
             const state = {
                 layout,
-                showLayoutNavigationButtons,
+                showLayoutSwitchButton,
+                showDirectionalNavigationButtons,
+                enableDirectionalGestureNavigation,
                 railPose: { ...railPose },
                 spot: { ...spotParams },
                 syntaxSpotlight: { ...syntaxSpotlightSettings },
@@ -22888,7 +22979,9 @@ function exportSiteDefaultsFile() {
     const currentA11yState = loadA11yState();
     const state = {
         layout,
-        showLayoutNavigationButtons,
+        showLayoutSwitchButton,
+        showDirectionalNavigationButtons,
+        enableDirectionalGestureNavigation,
         railPose: { ...railPose },
         spot: { ...spotParams },
         syntaxSpotlight: { ...syntaxSpotlightSettings },
@@ -28948,13 +29041,14 @@ class BootVisuals {
         // Ensure key buttons are not accidentally hidden by stale state
         const toggle = document.getElementById("layout-toggle");
         if (toggle)
-            toggle.style.display = "grid";
+            toggle.style.display = showLayoutSwitchButton ? "inline-flex" : "none";
         const a11y = document.getElementById("a11y-btn");
         if (a11y)
             a11y.style.display = "grid";
         const opsBtn = document.getElementById("ops-btn");
         if (opsBtn)
             opsBtn.style.display = "grid";
+        try { syncLayoutNavigationButtons(); } catch { }
     }
     startTransition(durationMs = 1800) {
         // BootVisuals owns only the browser surface. Never let a browser route
@@ -35620,28 +35714,97 @@ function resolveLayoutGridTargetIndex(row, column) {
     return Math.min(rail.length - 1, safeRow * columns + safeColumn);
 }
 
+const LAYOUT_NAVIGATION_GESTURE_THRESHOLD_PX = 36;
+let layoutNavigationGestureSession = null;
+
+function beginLayoutNavigationGesture(event, direction) {
+    if (enableDirectionalGestureNavigation !== true || showDirectionalNavigationButtons === true)
+        return;
+    event.preventDefault?.();
+    event.stopPropagation?.();
+    layoutNavigationGestureSession = {
+        pointerId: event.pointerId,
+        direction: Math.sign(Number(direction) || 0),
+        startX: event.clientX,
+        startY: event.clientY,
+        layout,
+    };
+    try { event.currentTarget?.setPointerCapture?.(event.pointerId); } catch { }
+}
+
+function cancelLayoutNavigationGesture(event) {
+    if (!layoutNavigationGestureSession || layoutNavigationGestureSession.pointerId !== event.pointerId)
+        return;
+    layoutNavigationGestureSession = null;
+}
+
+function endLayoutNavigationGesture(event, direction) {
+    const session = layoutNavigationGestureSession;
+    layoutNavigationGestureSession = null;
+    if (!session || session.pointerId !== event.pointerId
+        || enableDirectionalGestureNavigation !== true
+        || showDirectionalNavigationButtons === true
+        || session.layout !== layout)
+        return;
+    event.preventDefault?.();
+    event.stopPropagation?.();
+    const axisDisplacement = layout === "grid"
+        ? event.clientY - session.startY
+        : event.clientX - session.startX;
+    const requestedDirection = Math.sign(Number(direction) || 0);
+    switch (Math.abs(axisDisplacement) >= LAYOUT_NAVIGATION_GESTURE_THRESHOLD_PX
+        && Math.sign(axisDisplacement) === requestedDirection) {
+        case true:
+            navigateLayoutControl(requestedDirection);
+            break;
+    }
+}
+
 function syncLayoutNavigationButtons() {
     if (!layoutNavCluster || !layoutNavPreviousBtn || !layoutNavNextBtn)
         return;
-    const enabled = showLayoutNavigationButtons === true;
-    layoutNavCluster.hidden = !enabled;
-    layoutNavCluster.setAttribute("aria-hidden", String(!enabled));
-    layoutNavCluster.dataset.axis = !isHandheldPortraitLayout() && layout === "rail" ? "horizontal" : "vertical";
-    if (!enabled) {
-        layoutNavPreviousBtn.disabled = true;
-        layoutNavNextBtn.disabled = true;
-        return;
-    }
-    const portrait = isHandheldPortraitLayout();
-    const horizontalRail = !portrait && layout === "rail";
-    const previousSymbol = horizontalRail ? "←" : "↑";
-    const nextSymbol = horizontalRail ? "→" : "↓";
+    const directionalButtonsVisible = showDirectionalNavigationButtons === true;
+    const gestureZonesVisible = enableDirectionalGestureNavigation === true && !directionalButtonsVisible;
+    const clusterVisible = showLayoutSwitchButton === true || directionalButtonsVisible || gestureZonesVisible;
+    layoutNavCluster.hidden = !clusterVisible;
+    layoutNavCluster.setAttribute("aria-hidden", String(!clusterVisible));
+    layoutNavCluster.dataset.axis = "horizontal";
+    toggleBtn.hidden = !showLayoutSwitchButton;
+    toggleBtn.style.display = showLayoutSwitchButton ? "inline-flex" : "none";
+    layoutNavPreviousBtn.hidden = !directionalButtonsVisible;
+    layoutNavNextBtn.hidden = !directionalButtonsVisible;
+    layoutNavPreviousBtn.style.display = directionalButtonsVisible ? "inline-grid" : "none";
+    layoutNavNextBtn.style.display = directionalButtonsVisible ? "inline-grid" : "none";
+    layoutNavPreviousSlot.slot.style.display = gestureZonesVisible || directionalButtonsVisible ? "block" : "none";
+    layoutNavNextSlot.slot.style.display = gestureZonesVisible || directionalButtonsVisible ? "block" : "none";
+    layoutNavPreviousSlot.zone.hidden = !gestureZonesVisible;
+    layoutNavNextSlot.zone.hidden = !gestureZonesVisible;
+    layoutNavPreviousSlot.zone.dataset.active = String(gestureZonesVisible);
+    layoutNavNextSlot.zone.dataset.active = String(gestureZonesVisible);
+    layoutNavPreviousSlot.zone.setAttribute("aria-hidden", String(!gestureZonesVisible));
+    layoutNavNextSlot.zone.setAttribute("aria-hidden", String(!gestureZonesVisible));
+
+    const horizontalRail = layout === "rail";
+    const previousSymbol = "↑";
+    const nextSymbol = "↓";
+    const previousIcon = layoutNavPreviousBtn.querySelector?.(".layout-nav-icon");
+    const nextIcon = layoutNavNextBtn.querySelector?.(".layout-nav-icon");
+    if (previousIcon)
+        previousIcon.textContent = previousSymbol;
+    else
+        layoutNavPreviousBtn.textContent = previousSymbol;
+    if (nextIcon)
+        nextIcon.textContent = nextSymbol;
+    else
+        layoutNavNextBtn.textContent = nextSymbol;
+    previousIcon && (previousIcon.style.transform = "rotate(" + (horizontalRail ? -90 : 0) + "deg)");
+    nextIcon && (nextIcon.style.transform = "rotate(" + (horizontalRail ? 270 : 0) + "deg)");
     const previousLabel = horizontalRail ? "Previous card, left" : "Previous card, up";
     const nextLabel = horizontalRail ? "Next card, right" : "Next card, down";
-    layoutNavPreviousBtn.textContent = previousSymbol;
-    layoutNavNextBtn.textContent = nextSymbol;
     layoutNavPreviousBtn.setAttribute("aria-label", previousLabel);
     layoutNavNextBtn.setAttribute("aria-label", nextLabel);
+    layoutNavPreviousSlot.zone.setAttribute("aria-label", "Swipe " + (horizontalRail ? "left" : "up") + " for previous card");
+    layoutNavNextSlot.zone.setAttribute("aria-label", "Swipe " + (horizontalRail ? "right" : "down") + " for next card");
     const currentIndex = getLayoutNavigationFocusIndex();
     let previousAvailable = currentIndex > 0;
     let nextAvailable = currentIndex < Math.max(0, (rail?.length ?? 1) - 1);
@@ -35652,12 +35815,12 @@ function syncLayoutNavigationButtons() {
         previousAvailable = resolveLayoutGridTargetIndex(row - 1, column) !== currentIndex;
         nextAvailable = resolveLayoutGridTargetIndex(row + 1, column) !== currentIndex;
     }
-    layoutNavPreviousBtn.disabled = !previousAvailable;
-    layoutNavNextBtn.disabled = !nextAvailable;
+    layoutNavPreviousBtn.disabled = !directionalButtonsVisible || !previousAvailable;
+    layoutNavNextBtn.disabled = !directionalButtonsVisible || !nextAvailable;
 }
 
 function navigateLayoutControl(delta) {
-    if (!showLayoutNavigationButtons || !rail || !rail.length)
+    if (!rail || !rail.length)
         return;
     const direction = Math.sign(Number(delta) || 0);
     if (!direction)
@@ -35923,9 +36086,20 @@ class SettingsUI {
         this.createRow(container, "Grid Layout", "Switch between Rail view and Grid view.", this.createToggle(layout === "grid", (checked) => {
             setLayout(checked ? "grid" : "rail");
         }));
-        // Optional directional controls remain independent from the layout mode.
-        this.createRow(container, "Layout Navigation Buttons", "Show directional buttons beside the Rail/Grid switch for moving between cards.", this.createToggle(showLayoutNavigationButtons, (checked) => {
-            showLayoutNavigationButtons = checked;
+        // Keep each navigation surface independent so users can choose a
+        // visible control, an invisible gesture fallback, or both later.
+        this.createRow(container, "Layout Switch Button", "Show the button that switches between Rail view and Grid view.", this.createToggle(showLayoutSwitchButton, (checked) => {
+            showLayoutSwitchButton = checked;
+            syncLayoutNavigationButtons();
+            saveLocal();
+        }));
+        this.createRow(container, "Directional Navigation Buttons", "Show the two directional buttons beside the Rail/Grid switch.", this.createToggle(showDirectionalNavigationButtons, (checked) => {
+            showDirectionalNavigationButtons = checked;
+            syncLayoutNavigationButtons();
+            saveLocal();
+        }));
+        this.createRow(container, "Directional Gesture Navigation", "Enable isolated swipe zones where the directional buttons are placed when those buttons are hidden.", this.createToggle(enableDirectionalGestureNavigation, (checked) => {
+            enableDirectionalGestureNavigation = checked;
             syncLayoutNavigationButtons();
             saveLocal();
         }));
