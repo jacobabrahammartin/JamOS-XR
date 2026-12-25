@@ -605,6 +605,120 @@ body.jamos-search-interface-peek :is(#a11y-btn,#ops-btn) {
 }
 /* #endregion */
 
+/* #region Portrait Peek Off — connected spatial results */
+.jamos-web-search-card-rail[data-orientation="portrait"][data-interface-peek="false"]:not([data-context="welcome"]) .jamos-search-rail-viewport {
+  isolation: isolate; perspective: 760px; overflow-x: hidden;
+}
+.jamos-web-search-card-rail[data-orientation="portrait"][data-interface-peek="false"]:not([data-context="welcome"]) .jamos-search-rail-viewport::before,
+.jamos-web-search-card-rail[data-orientation="portrait"][data-interface-peek="false"]:not([data-context="welcome"]) .jamos-search-rail-viewport::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+}
+.jamos-web-search-card-rail[data-orientation="portrait"][data-interface-peek="false"]:not([data-context="welcome"]) .jamos-search-rail-viewport::before {
+  background:
+    radial-gradient(ellipse 70% 34% at 18% 41%, #00d8ee20, transparent 78%),
+    radial-gradient(ellipse 64% 25% at 91% 69%, #8f6def18, transparent 80%),
+    radial-gradient(ellipse 80% 48% at 50% 54%, #102b4655, transparent 83%);
+  filter: blur(8px);
+}
+.jamos-web-search-card-rail[data-orientation="portrait"][data-interface-peek="false"]:not([data-context="welcome"]) .jamos-search-rail-viewport::after {
+  inset: 10% -18%;
+  background: repeating-radial-gradient(ellipse 78% 30% at 48% 53%,
+    transparent 0 35px, #31e2f322 38px 40px, transparent 44px 92px);
+  mask-image: radial-gradient(ellipse 86% 61% at center, #000 12%, transparent 85%);
+  transform: translateZ(-80px) rotate(-8deg);
+  animation: jamos-search-liquid-drift 12s ease-in-out infinite alternate;
+}
+@keyframes jamos-search-liquid-drift {
+  to { transform: translate3d(2%, -2%, -80px) rotate(6deg); }
+}
+.jamos-web-search-card-rail[data-orientation="portrait"][data-interface-peek="false"]:not([data-context="welcome"]) .jamos-search-rail-deck {
+  position: relative; z-index: 1; width: min(100%, 420px);
+  margin-inline: auto; min-height: 100%; height: max-content;
+  box-sizing: border-box; gap: 0; padding: 12px 14px;
+  justify-content: center;
+}
+.jamos-web-search-card-rail[data-orientation="portrait"][data-interface-peek="false"]:not([data-context="welcome"]) .jamos-search-result-card {
+  position: relative; flex: 0 0 auto; width: 100%; max-width: none;
+  height: clamp(60px, calc((var(--search-vh) - 270px) / 5), 86px);
+  min-height: 60px !important; margin-top: -1px;
+  border: 1px solid #49b0cf99; border-radius: 16px / 8px;
+  background: linear-gradient(150deg, #164460e8 0%, #0b293df0 48%, #071b31ef 100%);
+  box-shadow: inset 0 1px 0 #91eefe4a, inset 0 -9px 18px #00142290,
+              0 2px 6px #00101b77;
+  transform: translate3d(0, 0, var(--portrait-wheel-z, 0px))
+             rotateX(var(--portrait-wheel-tilt, 0deg))
+             scale(var(--portrait-wheel-scale, 1));
+  transform-style: preserve-3d;
+  transition: transform 320ms cubic-bezier(.22,1,.36,1),
+              box-shadow 240ms ease, border-color 240ms ease;
+}
+.jamos-web-search-card-rail[data-orientation="portrait"][data-interface-peek="false"]:not([data-context="welcome"]) .jamos-search-result-card::before {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  border-radius: inherit;
+  background:
+    radial-gradient(ellipse 82% 38% at 18% 3%, #8deaff3d, transparent 76%),
+    radial-gradient(ellipse 86% 30% at 82% 105%, #00c9e62b, transparent 75%);
+  mask-image: radial-gradient(ellipse 125% 105% at 50% 48%, #000 28%, transparent 100%);
+}
+.jamos-web-search-card-rail[data-orientation="portrait"][data-interface-peek="false"]:not([data-context="welcome"]) .jamos-search-result-card > span {
+  position: relative; z-index: 1; width: auto; max-width: 96%;
+}
+.jamos-web-search-card-rail[data-orientation="portrait"][data-interface-peek="false"]:not([data-context="welcome"]) .jamos-search-card-section {
+  font-size: .69em; letter-spacing: .07em; text-transform: uppercase;
+}
+.jamos-web-search-card-rail[data-orientation="portrait"][data-interface-peek="false"]:not([data-context="welcome"]) .jamos-search-card-title {
+  font-size: clamp(16px, 4vw, 21px); letter-spacing: .015em;
+  text-shadow: 0 0 12px #53e1ff43;
+}
+.jamos-web-search-card-rail[data-orientation="portrait"][data-interface-peek="false"]:not([data-context="welcome"]) .jamos-search-card-sub {
+  font-size: clamp(11px, 2.7vw, 14px);
+}
+.jamos-web-search-card-rail[data-orientation="portrait"][data-interface-peek="false"]:not([data-context="welcome"]) .jamos-search-result-card.is-active {
+  z-index: 2; border-color: #56edff;
+  background: linear-gradient(150deg, #13627de8, #0b3b58f2 51%, #082739f2);
+  box-shadow: inset 0 1px 0 #c6fcff93, inset 0 -8px 22px #00c6dd25,
+              0 0 0 1px #1de2f7a6, 0 0 19px #00d8f46b;
+}
+.jamos-web-search-card-rail[data-orientation="portrait"][data-interface-peek="false"][data-layout="rail"]:not([data-context="welcome"]) .jamos-search-rail-deck {
+  display: flex; flex-direction: column;
+}
+.jamos-web-search-card-rail[data-orientation="portrait"][data-interface-peek="false"][data-layout="grid"]:not([data-context="welcome"]) .jamos-search-rail-deck {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: clamp(72px, calc((var(--search-vh) - 270px) / 3), 110px);
+  align-content: center; align-items: stretch; justify-items: stretch;
+}
+.jamos-web-search-card-rail[data-orientation="portrait"][data-interface-peek="false"][data-layout="grid"]:not([data-context="welcome"]) .jamos-search-result-card {
+  width: 100%; height: 100%; min-height: 0 !important; margin: 0;
+  border-radius: 12px / 8px;
+  transform: translate3d(0, 0, var(--portrait-wheel-z, 0px))
+             rotateX(var(--portrait-wheel-tilt, 0deg))
+             rotateY(var(--portrait-grid-turn, 0deg));
+}
+.jamos-web-search-card-rail[data-orientation="portrait"][data-interface-peek="false"][data-layout="grid"]:not([data-context="welcome"]) .jamos-search-result-card:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+.jamos-web-search-card-rail[data-orientation="portrait"][data-interface-peek="false"][data-curvature="arch"]:not([data-context="welcome"]) .jamos-search-result-card {
+  border-radius: 50% / 10%;
+  box-shadow: inset 0 3px 7px #86edff50, inset 0 -8px 19px #001322a0,
+              0 0 5px #00bcd444;
+}
+.jamos-web-search-card-rail[data-orientation="portrait"][data-interface-peek="false"][data-curvature="arch"]:not([data-context="welcome"]) .jamos-search-result-card.is-active {
+  box-shadow: inset 0 3px 8px #c6fcff8c, inset 0 -8px 19px #001322a0,
+              0 0 0 1px #21e7faa9, 0 0 19px #00d8f46b;
+}
+.jamos-web-search-card-rail[data-orientation="portrait"][data-interface-peek="false"][data-theme="light"]:not([data-context="welcome"]) .jamos-search-result-card {
+  color: #12394d; background: linear-gradient(150deg, #eafaffed, #c5e8f3f0 58%, #a9d3e7f1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .jamos-web-search-card-rail[data-orientation="portrait"][data-interface-peek="false"] .jamos-search-rail-viewport::after {
+    animation: none;
+  }
+  .jamos-web-search-card-rail[data-orientation="portrait"][data-interface-peek="false"] .jamos-search-result-card {
+    transition: none !important;
+  }
+}
+/* #endregion */
+
 /* #region Landscape Peek foreground clearance */
 @media (orientation: landscape) and (max-height: 560px) {
   body.jamos-search-interface-peek :is(#badge-gif,#jamos-web-badge-svg-frame-wrapper,#ops-banner) {
