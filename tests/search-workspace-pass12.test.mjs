@@ -5,6 +5,36 @@ import { JamOSWebSearchCardRail as Rail } from '../site/src/web/search-card-rail
 import { WebSearchCardRailLifecycleMachine as Machine, WEB_SEARCH_RAIL_EVENT as E } from '../site/src/web/search-card-rail/WebSearchCardRailLifecycleMachine.js';
 
 const proto = Rail.prototype;
+test('Peek audio clearance tracks the search header, utility height and keyboard edge', () => {
+    const properties = new Map();
+    const style = { setProperty: (name, value) => properties.set(name, value), removeProperty: name => properties.delete(name) };
+    const previous = globalThis.document;
+    globalThis.document = { body: { style }, getElementById: id => ({ offsetHeight: id === 'a11y-btn' ? 44 : 48 }) };
+    try {
+        const view = Object.create(proto);
+        Object.assign(view, {
+            interfacePeek: true, controlsExpanded: false,
+            searchHeader: { getBoundingClientRect: () => ({ bottom: 112 }) },
+            railControls: { scrollHeight: 42 },
+            keyboard: { getBoundingClientRect: () => ({ top: 520 }) },
+        });
+        view.syncPeekChrome();
+        assert.equal(properties.get('--jamos-search-peek-pill-top'), '124px');
+        assert.equal(properties.get('--jamos-search-peek-audio-top'), '182px');
+        assert.equal(properties.get('--jamos-search-peek-keyboard-top'), '520px');
+        view.interfacePeek = false;
+        view.syncPeekChrome();
+        assert.equal(properties.size, 0);
+    } finally { globalThis.document = previous; }
+});
+
+test('Peek keeps the playlist visible and bounds its list above the keyboard', () => {
+    const css = fs.readFileSync(new URL('../site/assets/web/search-card-rail.css', import.meta.url), 'utf8');
+    assert.match(css, /body\.jamos-search-interface-peek #playlist-ui-root\.expanded \.pl-list-container/);
+    assert.match(css, /--jamos-search-peek-keyboard-top/);
+    assert.match(css, /#media-player-root\[data-mp-state="expanded"\]/);
+    assert.doesNotMatch(css, /body\.jamos-search-interface-peek :is\([^)]*#playlist-ui-root/);
+});
 const nextMicrotask = () => new Promise(resolve => setImmediate(resolve));
 function deferred() {
     let resolve, reject;

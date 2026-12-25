@@ -1080,13 +1080,30 @@ export class JamOSWebSearchCardRail {
     }
 
     syncPeekChrome() {
-        if (!this.interfacePeek) {
-            document.body.style.removeProperty('--jamos-search-peek-pill-top');
-            return;
+        const surface = document.body.style;
+        const properties = [
+            '--jamos-search-peek-pill-top',
+            '--jamos-search-peek-audio-top',
+            '--jamos-search-peek-keyboard-top',
+        ];
+        switch (this.interfacePeek) {
+            case false:
+                properties.forEach(property => surface.removeProperty(property));
+                return;
+            default: {
+                const headerBottom = this.searchHeader.getBoundingClientRect().bottom;
+                const controlsHeight = this.controlsExpanded ? this.railControls.scrollHeight + 8 : 0;
+                const pillTop = Math.ceil(headerBottom + controlsHeight + 12);
+                const utilityHeight = Math.max(
+                    document.getElementById('a11y-btn')?.offsetHeight ?? 0,
+                    document.getElementById('ops-btn')?.offsetHeight ?? 0
+                );
+                const keyboardTop = this.keyboard.getBoundingClientRect().top;
+                surface.setProperty(properties[0], `${pillTop}px`);
+                surface.setProperty(properties[1], `${pillTop + utilityHeight + 10}px`);
+                surface.setProperty(properties[2], `${Math.ceil(keyboardTop)}px`);
+            }
         }
-        const headerBottom = this.searchHeader.getBoundingClientRect().bottom;
-        const controlsHeight = this.controlsExpanded ? this.railControls.scrollHeight + 8 : 0;
-        document.body.style.setProperty('--jamos-search-peek-pill-top', Math.ceil(headerBottom + controlsHeight + 12) + 'px');
     }
 
     setInterfacePeek(active) {

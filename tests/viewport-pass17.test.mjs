@@ -125,8 +125,8 @@ test('Projects Grid → folder Rail → Projects Grid restores the current colle
     assert.equal(calls.at(-1), 'reconcile');
 });
 
-function readPlacement({ rootY = 1.2, bottom = 280, pose = 'settled', cardLayout = 'rail', key = 'committed' } = {}) {
-    const scrollState = { targetRow: 0, currentWorldY: rootY, targetWorldY: rootY };
+function readPlacement({ rootY = 1.2, bottom = 280, pose = 'settled', cardLayout = 'rail', key = 'committed', peekShift = 0, search = null } = {}) {
+    const scrollState = { targetRow: 0, currentWorldY: rootY - peekShift, targetWorldY: rootY - peekShift };
     const rail = {
         layout: cardLayout, object3d: { position: { y: rootY } },
         getWebBrowsingPoseState: () => pose,
@@ -136,7 +136,8 @@ function readPlacement({ rootY = 1.2, bottom = 280, pose = 'settled', cardLayout
         committedWebAnchor: { key, row: 0, rootY: 1.2, frame: { frameBottom: 280 } },
         rail, scrollState, layout: 'rail', router: { path: 'projects' }, camera: {}, getWebLayoutCardIndex: () => 0,
         badgeImg: { style: { top: '52px', width: '132px' } }, badgeDock: { systemOverviewActive: false },
-        document: { getElementById: () => ({ textContent: 'Switch to Grid' }) }, webSearchCardRail: null,
+        document: { getElementById: () => ({ textContent: 'Switch to Grid' }) }, webSearchCardRail: search,
+        webSearchPeekAppliedY: peekShift, webSearchPeekScale: 1,
         WEB_BADGE_ALPHA_TOP: .40, WEB_BADGE_ALPHA_BOTTOM: .576,
     });
 }
@@ -152,4 +153,22 @@ test('visual invariants reject finite displacements and detect unfamiliar card l
 test('current viewport recovery permits intentional Zenith and unfinished entrance poses', () => {
     assert.equal(readPlacement({ bottom: 380, pose: 'zenith' }).result, 'valid');
     assert.equal(readPlacement({ bottom: 380, pose: 'animating' }).result, 'valid');
+});
+
+test('temporary Peek offset does not contaminate the committed rail root', () => {
+    assert.equal(readPlacement({ rootY: 41.2, peekShift: 40, bottom: 430,
+        search: { isOpen: () => true } }).result, 'valid');
+});
+
+test('viewport rebase releases the presentation frame without losing the authored scale', () => {
+    const source = main.slice(main.indexOf('function releaseWebSearchPeekFrameForViewport('),
+        main.indexOf('function applyWebViewportGeometry('));
+    const rail = { object3d: { position: { y: 5 }, scale: { x: .5, copy(other) { this.x = other.x; }, clone() { return { x: this.x }; } } } };
+    const context = vm.createContext({ rail, webSearchPeekAppliedY: 4, webSearchPeekOffsetY: 4,
+        webSearchPeekScale: .5, webSearchPeekBaseScale: { x: 1 }, webSearchInterfacePeek: true });
+    vm.runInContext(source + '\nreleaseWebSearchPeekFrameForViewport()', context);
+    assert.equal(rail.object3d.position.y, 1);
+    assert.equal(rail.object3d.scale.x, 1);
+    assert.equal(context.webSearchPeekAppliedY, 0);
+    assert.equal(context.webSearchPeekBaseScale.x, 1);
 });

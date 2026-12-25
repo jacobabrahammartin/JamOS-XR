@@ -492,8 +492,25 @@ body.jamos-welcome-keyboard-active .boot-controls-wrap[data-welcome-keyboard-fit
 /* #endregion */
 
 /* #region Live interface peek: search controls and keyboard retain input */
-body.jamos-search-interface-peek :is(#main-hud,#jam-video-dock,#playlist-ui-root) {
+body.jamos-search-interface-peek :is(#main-hud,#jam-video-dock) {
   visibility: hidden !important; opacity: 0 !important; pointer-events: none !important;
+}
+
+/* The audio presenter stays in the live scene. Only its expanded form moves
+   below the utility pills; the compact pill keeps its authored resting pose. */
+body.jamos-search-interface-peek #media-player-root[data-mp-state="expanded"] {
+  top: var(--jamos-search-peek-audio-top) !important;
+}
+html[data-jamos-web-orientation="portrait"] body.jamos-search-interface-peek
+  #media-player-root[data-mp-state="expanded"][data-jamos-player-entered] {
+  top: var(--jamos-search-peek-audio-top) !important;
+}
+body.jamos-search-interface-peek #playlist-ui-root {
+  transition: top 280ms cubic-bezier(.22,1,.36,1), opacity 180ms ease !important;
+}
+body.jamos-search-interface-peek #playlist-ui-root.expanded .pl-list-container {
+  max-height: max(0px, min(40dvh, calc(var(--jamos-search-peek-keyboard-top, 100dvh) - var(--jamos-playlist-anchor, 0px) - 32px))) !important;
+  overflow-y: auto;
 }
 
 .jamos-web-search-card-rail .jamos-search-peek-control {
@@ -509,11 +526,12 @@ body.jamos-search-interface-peek :is(#main-hud,#jam-video-dock,#playlist-ui-root
 }
 .jamos-search-header { position: relative; z-index: 3; }
 .jamos-web-search-card-rail .jamos-search-controls-handle {
-  position: absolute; top: calc(100% - 1px); left: clamp(78px,12vw,180px);
-  display: grid; place-items: center; width: 44px; min-width: 44px;
-  height: 21px; min-height: 21px; padding: 0 !important;
+  position: absolute; top: calc(100% - 1px); left: 50%;
+  display: grid; place-items: center;
+  width: min(calc(100vw - 32px), 620px); min-width: 0;
+  height: 18px; min-height: 18px; padding: 0 !important;
   border-radius: 0 0 12px 12px; background: #163044;
-  transform: none; z-index: 4; font-size: 19px; line-height: 1;
+  transform: translateX(-50%); z-index: 4; font-size: 16px; line-height: 1;
 }
 .jamos-search-rail-controls {
   max-height: 100px;
@@ -523,6 +541,7 @@ body.jamos-search-interface-peek :is(#main-hud,#jam-video-dock,#playlist-ui-root
   transform-origin: top center;
   position: relative; z-index: 2;
 }
+.jamos-search-result-controls { justify-self: center; }
 .jamos-web-search-card-rail[data-interface-peek="true"][data-controls-expanded="false"] .jamos-search-rail-controls {
   max-height: 0; opacity: 0; transform: translateY(-100%);
   overflow: hidden; pointer-events: none;

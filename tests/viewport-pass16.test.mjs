@@ -271,6 +271,7 @@ test('About band geometry after repeated rotation is identical to a direct lands
 // Execute the actual production dependency-ordered adapter with instrumented
 // systems. This catches out-of-order integration and verifies no state reset.
 const main = readFileSync(new URL('../site/src/main.js',import.meta.url),'utf8');
+const peekFrameAdapter = main.slice(main.indexOf('function releaseWebSearchPeekFrameForViewport('),main.indexOf('function applyWebViewportGeometry('));
 const adapter = main.slice(main.indexOf('function applyWebViewportGeometry('),main.indexOf('function validateWebViewport('));
 const anchorAdapter = main.slice(main.indexOf('function commitWebCardAnchor('),main.indexOf('function getRailBaselineY('));
 const sourceHarness = mode => {
@@ -291,9 +292,10 @@ const sourceHarness = mode => {
         usesBrowserVerticalLayout:()=>true,solveWebFrameY:()=> (order.push('rail'),{rootY:1.8}),
         applyBadgeStyle:()=>order.push('badge'),badgeDock:{animateToRoute(){order.push('dock')}},webBadgeFramePlayer:{syncOverlayNow(){}},
         webSearchCardRail:{syncActivatorAnchor(){order.push('search')},isOpen:()=>true,syncWorkspaceGeometry(){order.push('keyboard')}},
-        settingsUI:{updateCursorVisibility(){}},
+        settingsUI:{updateCursorVisibility(){}}, webSearchPeekAppliedY:0, webSearchPeekOffsetY:0,
+        webSearchPeekScale:1, webSearchPeekBaseScale:null, webSearchInterfacePeek:false,
     });
-    vm.runInContext(anchorAdapter+adapter+'\napplyWebViewportGeometry({width:805,height:333},{covered:true})',ctx);
+    vm.runInContext(anchorAdapter+peekFrameAdapter+adapter+'\napplyWebViewportGeometry({width:805,height:333},{covered:true})',ctx);
     return {order,rail,scrollState,ctx};
 };
 ['rail','grid'].forEach(mode=>test(`actual adapter: ${mode} synchronizes projection, HUD, timeline, card and search in dependency order`,()=>{
