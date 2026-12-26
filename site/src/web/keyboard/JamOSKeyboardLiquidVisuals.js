@@ -44,6 +44,9 @@ export class JamOSKeyboardLiquidVisuals {
         this.#root.style.setProperty('--jamos-keyboard-liquid-wave-speed', String(snapshot.rippleSpeed));
         this.#root.style.setProperty('--jamos-keyboard-liquid-wave-damping', String(snapshot.waveDamping));
         this.#root.style.setProperty('--jamos-keyboard-liquid-ripple-alpha', String(snapshot.rippleAmplitude));
+        this.#root.style.setProperty('--jamos-keyboard-liquid-sheen', String((.25 + snapshot.volume * .65).toFixed(3)));
+        this.#root.style.setProperty('--jamos-keyboard-liquid-volume-depth', `${Math.round(3 + snapshot.volume * 10)}px`);
+        this.#root.style.setProperty('--jamos-keyboard-liquid-highlight-shift', `${Math.round((snapshot.refraction - .5) * 6)}px`);
         this.#root.style.setProperty('--jamos-keyboard-liquid-impact-duration', `${Math.round(320 + snapshot.elasticity * 350 + snapshot.waveDamping * 220)}ms`);
         this.#root.style.setProperty('--jamos-keyboard-liquid-trail-fade', `${Math.round(120 + snapshot.viscosity * 480)}ms`);
         if (!snapshot.swipeEnabled || snapshot.trailMaterial === 'none') this.clearTrail();
