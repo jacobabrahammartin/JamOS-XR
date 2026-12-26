@@ -1889,7 +1889,7 @@ export class JamOSWebSearchCardRail {
         if (!preferences.nextWordPrediction) return;
         const snapshot = this.getKeyboardTextSnapshot();
         const before = snapshot.value.slice(0, snapshot.caret);
-        if (!/\\s$/.test(before)) return; // Only predict after explicit word separation.
+        if (!/\s$/.test(before)) return; // Only predict after explicit word separation.
         const last = before.trim().match(/([a-z]+)$/i)?.[1] ?? '';
         const words = getKeyboardNextWordCandidates(last);
         words.forEach(word => {
@@ -1901,7 +1901,7 @@ export class JamOSWebSearchCardRail {
                 const current = this.getKeyboardTextSnapshot();
                 if (current.value !== snapshot.value || current.caret !== snapshot.caret ||
                     current.context !== snapshot.context) return;
-                const spacer = /\\s$/.test(current.value.slice(0,current.caret)) ? '' : ' ';
+                const spacer = /\s$/.test(current.value.slice(0,current.caret)) ? '' : ' ';
                 const inserted = spacer + word + (preferences.automaticSpacing ? ' ' : '');
                 this.setKeyboardText(current.value.slice(0,current.caret) + inserted +
                     current.value.slice(current.caret), current.caret + inserted.length, 'jamos-swipe');
@@ -1957,8 +1957,8 @@ export class JamOSWebSearchCardRail {
         const start = combining ? snapshot.caret - typed.length : snapshot.caret;
         const body = snapshot.value.slice(0, start);
         const suffix = snapshot.value.slice(snapshot.caret);
-        const spacer = !combining && body && !/[\\s('"/-]$/.test(body) ? ' ' : '';
-        const trailing = preferences.automaticSpacing && (!suffix || !/^\\s/.test(suffix)) ? ' ' : '';
+        const spacer = !combining && body && !/[\s('"/-]$/.test(body) ? ' ' : '';
+        const trailing = preferences.automaticSpacing && (!suffix || !/^\s/.test(suffix)) ? ' ' : '';
         const incoming = spacer + resolved.word + trailing;
         const next = body + incoming + suffix;
         if (snapshot.context === 'welcome' && this.welcomeTarget?.maxLength >= 0 &&
@@ -1989,7 +1989,7 @@ export class JamOSWebSearchCardRail {
         const count = Math.max(1, Math.min(5, Math.ceil(-deltaX / 46)));
         for (let n = 0; n < count && start > 0; n++) {
             const prefix = snapshot.value.slice(0, start);
-            const match = prefix.match(/\\s*\\S+\\s*$/);
+            const match = prefix.match(/\s*\S+\s*$/);
             start = match ? start - match[0].length : Math.max(0, start - 1);
         }
         this.setKeyboardText(snapshot.value.slice(0, start) + snapshot.value.slice(snapshot.caret), start, 'jamos-shortcut');
