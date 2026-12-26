@@ -44,6 +44,7 @@ function key(code, label, value = '', units = 1, action = 'append') {
     return Object.freeze({ code, label, value, units, action });
 }
 
+const THEME_KEY = key('ThemeToggle', '', '', .85, 'theme');
 const LEFT_ROWS = Object.freeze([
     Object.freeze([key('Escape', 'ESC', '', 1.0, 'escape'), THEME_KEY, key('F1', 'F1', '', 1), key('F2', 'F2', '', 1), key('F3', 'F3', '', 1), key('F4', 'F4', '', 1)]),
     Object.freeze([key('Backquote', '`', '`'), key('Digit1', '1', '1'), key('Digit2', '2', '2'), key('Digit3', '3', '3'), key('Digit4', '4', '4'), key('Digit5', '5', '5')]),
@@ -105,7 +106,6 @@ const compact = (...codes) => Object.freeze(codes.map(code => Array.isArray(code
 const PAGE_ABC = pageKey(KEYBOARD_PAGE.LETTERS, 'ABC');
 const PAGE_NUM = pageKey(KEYBOARD_PAGE.SYMBOLS, '123');
 const PAGE_NAV = pageKey(KEYBOARD_PAGE.NAVIGATION, 'NAV');
-const THEME_KEY = key('ThemeToggle', '', '', .85, 'theme');
 // Four column groups retain the original left wing, left book half,
 // right book half, right wing. Every profile shares the fold lifecycle.
 const COMPACT_ROWS = Object.freeze({
