@@ -740,18 +740,55 @@ body.jamos-search-interface-peek :is(#a11y-btn,#ops-btn) {
 .jamos-web-search-card-rail[data-orientation="portrait"][data-interface-peek="false"][data-search-status="no-match"] .jamos-search-rail-deck::before {
   display: none;
 }
-/* Browsing is violet; a committed destination stays cyan while the wheel rolls.
-   The belt translates inside its own viewport, leaving search and keys fixed. */
+/* The manual portrait belt has one viewport-sized frame. Each row orbits
+   its center in Y/Z, so long sections cannot stretch the frame vertically. */
 .jamos-web-search-card-rail[data-orientation="portrait"][data-interface-peek="false"][data-manual-wheel="true"] .jamos-search-rail-viewport {
-  overflow-y: hidden; touch-action: none; overscroll-behavior: contain;
+  overflow: hidden; touch-action: none; overscroll-behavior: contain;
 }
-.jamos-web-search-card-rail[data-orientation="portrait"][data-interface-peek="false"][data-manual-wheel="true"] .jamos-search-rail-deck {
-  transform: translate3d(0, var(--portrait-wheel-shift, 0px), 0);
-  transition: transform 340ms cubic-bezier(.2,.82,.25,1);
-  will-change: transform;
+.jamos-web-search-card-rail[data-orientation="portrait"][data-interface-peek="false"][data-manual-wheel="true"]:not([data-context="welcome"]) .jamos-search-rail-deck,
+.jamos-web-search-card-rail[data-orientation="portrait"][data-interface-peek="false"][data-manual-wheel="true"][data-layout="grid"]:not([data-context="welcome"]) .jamos-search-rail-deck {
+  display: block; position: relative; flex: none;
+  width: min(100%, 420px); height: min(100%, 520px); min-height: 0;
+  margin: auto; padding: 0; overflow: visible;
+  border-radius: 36px / 105px;
+  background: linear-gradient(90deg, #164058e0, #092c43ec 8%, #041f33e5 50%,
+                               #092c43ec 92%, #164058e0);
+  transform: none;
+}
+.jamos-web-search-card-rail[data-orientation="portrait"][data-interface-peek="false"][data-manual-wheel="true"]:not([data-context="welcome"]) .jamos-search-result-card {
+  position: absolute; top: 50%; left: 12px; right: auto;
+  width: calc(100% - 24px); height: clamp(60px, calc((var(--search-vh) - 270px) / 5), 86px);
+  flex: none; margin: 0; z-index: var(--portrait-wheel-layer, 1);
+  opacity: var(--portrait-wheel-alpha, 1);
+  pointer-events: var(--portrait-wheel-hit, auto);
+  transform-origin: center center; backface-visibility: hidden;
+  transform: translate3d(0, calc(-50% + var(--portrait-wheel-y, 0px)), var(--portrait-wheel-z, 0px))
+             rotateX(var(--portrait-wheel-tilt, 0deg))
+             scale(var(--portrait-wheel-scale, 1));
+  transition: transform 340ms cubic-bezier(.2,.82,.25,1), opacity 230ms ease,
+              box-shadow 240ms ease, border-color 240ms ease;
+}
+.jamos-web-search-card-rail[data-orientation="portrait"][data-interface-peek="false"][data-manual-wheel="true"][data-layout="grid"]:not([data-context="welcome"]) .jamos-search-result-card {
+  width: calc(50% - 14px); height: clamp(72px, calc((var(--search-vh) - 270px) / 3), 110px);
+  left: 10px; right: auto;
+  transform: translate3d(0, calc(-50% + var(--portrait-wheel-y, 0px)), var(--portrait-wheel-z, 0px))
+             rotateX(var(--portrait-wheel-tilt, 0deg))
+             rotateY(var(--portrait-grid-turn, 0deg))
+             scale(var(--portrait-wheel-scale, 1));
+}
+.jamos-web-search-card-rail[data-orientation="portrait"][data-interface-peek="false"][data-manual-wheel="true"][data-layout="grid"]:not([data-context="welcome"]) .jamos-search-result-card:nth-child(even) {
+  left: auto; right: 10px;
+}
+.jamos-web-search-card-rail[data-orientation="portrait"][data-interface-peek="false"][data-manual-wheel="true"][data-layout="grid"]:not([data-context="welcome"]) .jamos-search-result-card:last-child:nth-child(odd) {
+  left: 10px; width: calc(100% - 20px);
+}
+/* Browse remains violet; a committed destination remains cyan as it moves. */
+.jamos-web-search-card-rail[data-orientation="portrait"][data-interface-peek="false"][data-manual-wheel="true"] .jamos-search-result-card.is-active,
+.jamos-web-search-card-rail[data-orientation="portrait"][data-interface-peek="false"][data-manual-wheel="true"] .jamos-search-result-card.is-browsing {
+  z-index: var(--portrait-wheel-layer, 1);
 }
 .jamos-web-search-card-rail[data-orientation="portrait"][data-interface-peek="false"][data-manual-wheel="true"] .jamos-search-result-card.is-browsing:not(.is-active) {
-  z-index: 2; border-color: #bd92ff;
+  z-index: var(--portrait-wheel-layer, 1); border-color: #bd92ff;
   background: linear-gradient(150deg, #3d336cb8, #1d2d57ed 54%, #122445f2);
   box-shadow: inset 0 1px 0 #e6d6ffab, inset 0 -8px 18px #1c0b47a6,
               0 0 0 1px #a86bf498, 0 0 17px #a86bf47a;
