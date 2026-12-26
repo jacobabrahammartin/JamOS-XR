@@ -178,6 +178,11 @@ export class JamOSWebSearchCardRail {
         this.voiceState = VOICE_STATE.IDLE;
         this.visibleEntries = this.landingEntries.slice();
         this.activeResultIndex = 0;
+        this.manualSectionRoute = null;
+        this.manualBrowseByRoute = new Map();
+        this.manualCommittedByRoute = new Map();
+        this.wheelGridColumn = 0;
+        this.wheelDelta = 0;
         this.keyButtonsByCode = new Map();
         this.keyButtonsByValue = new Map();
         this.voiceError = '';
@@ -229,6 +234,7 @@ export class JamOSWebSearchCardRail {
         this.root.dataset.inputMode = this.inputMode;
         this.root.dataset.interfacePeek = 'false';
         this.root.dataset.controlsExpanded = 'true';
+        this.root.dataset.manualWheel = 'false';
         this.root.setAttribute('data-jamos-dom-only', 'true');
         this.root.setAttribute('role', 'dialog');
         this.root.setAttribute('aria-modal', 'true');
@@ -429,7 +435,7 @@ export class JamOSWebSearchCardRail {
 
     installEvents() {
         this.activator.addEventListener('click', () => this.open('activator'));
-        this.backButton.addEventListener('click', () => this.close('back-control'));
+        this.backButton.addEventListener('click', () => this.backFromManualSection());
         // A tap clears only the query; a sustained press uses the same close path as Back.
         // Consume the click synthesized after a hold so it never clears the next query.
         this.clearButton.title = 'Tap to clear search; press and hold to go back';
@@ -564,12 +570,21 @@ export class JamOSWebSearchCardRail {
 
         // A local retirement must not linger at obsolete scroll coordinates.
         this.railViewport.addEventListener('scroll', () => this.clearRetiringCards(), { passive: true });
+        this.railViewport.addEventListener('wheel', event => {
+            if (!this.isManualWheel()) return;
+            event.preventDefault();
+            const pixels = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? this.railViewport.clientHeight : 1);
+            this.wheelDelta = Math.max(-240, Math.min(240, this.wheelDelta + pixels));
+            const steps = Math.trunc(this.wheelDelta / 48);
+            this.wheelDelta -= steps * 48;
+            if (steps) this.rollManualWheel(steps);
+        }, { passive: false });
         // #region Result activation: native click is the only activation authority.
         // Pointer events only qualify taps vs. scroll gestures; the same click
         // path handles touch, mouse, keyboard and assistive activation.
         this.railViewport.addEventListener('pointerdown', (event) => {
             const card = this.resolveResultCardEvent(event);
-            if (!card || !this.isOpen() || event.button !== 0)
+            if ((!card && !this.isManualWheel()) || !this.isOpen() || event.button !== 0)
                 return;
             this.railClickGesture = null;
             this.railPointerGestures.set(event.pointerId, Object.freeze({
@@ -577,24 +592,40 @@ export class JamOSWebSearchCardRail {
                 card,
                 startX: event.clientX,
                 startY: event.clientY,
+                steps: 0,
             }));
         });
         this.railViewport.addEventListener('pointermove', (event) => {
             const gesture = this.railPointerGestures.get(event.pointerId);
-            if (!gesture || gesture.status !== 'tracking')
+            if (!gesture) return;
+            const dx = event.clientX - gesture.startX;
+            const dy = event.clientY - gesture.startY;
+            if (Math.hypot(dx, dy) <= 14 && gesture.status === 'tracking') return;
+            if (!this.isManualWheel() || gesture.status === 'horizontal' || Math.abs(dx) > Math.abs(dy) * 1.3) {
+                this.railPointerGestures.set(event.pointerId, Object.freeze({ ...gesture, status: 'horizontal' }));
                 return;
-            if (Math.hypot(event.clientX - gesture.startX, event.clientY - gesture.startY) <= 14)
-                return;
-            this.railPointerGestures.set(event.pointerId, Object.freeze({ ...gesture, status: 'cancelled' }));
+            }
+            event.preventDefault();
+            const steps = Math.trunc(Math.abs(dy) / 48) * (dy < 0 ? 1 : -1);
+            const advance = steps - gesture.steps;
+            if (advance) this.rollManualWheel(advance);
+            this.railPointerGestures.set(event.pointerId, Object.freeze({ ...gesture, steps, status: 'cancelled' }));
         });
         this.railViewport.addEventListener('pointerup', (event) => {
             const gesture = this.railPointerGestures.get(event.pointerId);
             this.railPointerGestures.delete(event.pointerId);
             if (!gesture)
                 return;
+            const dy = event.clientY - gesture.startY;
+            const dx = event.clientX - gesture.startX;
+            if (this.isManualWheel() && gesture.status === 'cancelled' && Math.abs(dy) > 14 && Math.abs(dy) >= Math.abs(dx)) {
+                const finalSteps = Math.max(1, Math.round(Math.abs(dy) / 48)) * (dy < 0 ? 1 : -1);
+                const advance = finalSteps - gesture.steps;
+                if (advance) this.rollManualWheel(advance);
+            }
             const card = this.resolveProjectedResultCard(event.clientX, event.clientY);
             const qualified = gesture.status === 'tracking' && card === gesture.card
-                && Math.hypot(event.clientX - gesture.startX, event.clientY - gesture.startY) <= 14;
+                && Math.hypot(dx, dy) <= 14;
             this.railClickGesture = Object.freeze({ card: gesture.card, status: qualified ? 'qualified' : 'cancelled' });
         });
         this.railViewport.addEventListener('pointercancel', (event) => {
@@ -653,12 +684,15 @@ export class JamOSWebSearchCardRail {
         const geometry = this.getLayoutViewport();
         this.root.dataset.orientation = geometry?.policy === "handheld-landscape"
             && geometry.allowPortrait && geometry.orientation === "portrait" ? "portrait" : "landscape";
+        this.root.dataset.manualWheel = String(this.isManualWheel());
         this.root.dataset.keyboardProfile = width < 900 || height < 480 ? 'compact' : 'full';
         this.root.dataset.short = height < 340 ? 'true' : 'false';
         this.syncKeyboardPage();
         if (!this.welcomeTarget) this.syncDepthArch();
         else this.fitWelcomeInputAboveKeyboard();
         this.syncPeekChrome();
+        this.updateResultSelectionVisuals();
+        this.syncWheelShift();
     }
 
     syncKeyboardPage() {
@@ -928,7 +962,13 @@ export class JamOSWebSearchCardRail {
                 document.body.classList.add(this.welcomeTarget ? 'jamos-welcome-keyboard-active' : 'jamos-search-card-rail-active');
                 this.voice.cancel();
                 this.voiceNotice.hidden = true;
-                if (!this.welcomeTarget) this.controller.reset({ kind: 'search-open' });
+                if (!this.welcomeTarget) {
+                    this.manualSectionRoute = null;
+                    this.manualBrowseByRoute.clear();
+                    this.manualCommittedByRoute.clear();
+                    this.wheelDelta = 0;
+                    this.controller.reset({ kind: 'search-open' });
+                }
                 this.inputMode = SEARCH_INPUT_MODE.JAMOS;
                 this.syncInputMode();
                 if (!this.welcomeTarget) this.onPresentationAcquire(reason);
@@ -1112,6 +1152,7 @@ export class JamOSWebSearchCardRail {
         if (next === this.interfacePeek) return;
         this.interfacePeek = next;
         this.root.dataset.interfacePeek = String(next);
+        this.root.dataset.manualWheel = String(this.isManualWheel());
         this.controlsHandle.hidden = !next;
         this.setControlsExpanded(!next);
         this.root.setAttribute('aria-modal', String(!next));
@@ -1120,12 +1161,16 @@ export class JamOSWebSearchCardRail {
         this.peekButton.setAttribute('aria-label', next ? 'Show search results' : 'Show live JamOS interface');
         this.peekButton.title = next ? 'Show search results' : 'Show live JamOS interface';
         this.onInterfacePeekChange(next);
+        this.updateResultSelectionVisuals();
+        this.syncWheelShift();
         this.syncPeekChrome();
     }
 
     toggleLayout() {
         this.layoutMode = this.layoutMode === SEARCH_LAYOUT.RAIL ? SEARCH_LAYOUT.GRID : SEARCH_LAYOUT.RAIL;
         this.root.dataset.layout = this.layoutMode;
+        if (this.isManualWheel() && this.layoutMode === SEARCH_LAYOUT.GRID)
+            this.wheelGridColumn = this.activeResultIndex % 2;
         const label = this.layoutMode === SEARCH_LAYOUT.RAIL ? 'Switch to Grid' : 'Switch to Rail';
         this.layoutButton.querySelector('span').textContent = label;
         this.layoutButton.setAttribute('aria-label', `${label} search results`);
@@ -1219,10 +1264,15 @@ export class JamOSWebSearchCardRail {
         const resolution = result?.resolution ?? this.controller.getResolution();
         this.searchInput.value = this.controller.getQuery();
         const status = resolution?.status ?? JAMOS_SEARCH_STATUS.EMPTY;
+        if (this.root.dataset.searchStatus === JAMOS_SEARCH_STATUS.EMPTY && status !== JAMOS_SEARCH_STATUS.EMPTY)
+            this.manualBrowseByRoute?.set(this.manualSectionRoute ?? 'home', this.activeResultIndex);
         const renderers = Object.freeze({
             [JAMOS_SEARCH_STATUS.EMPTY]: () => {
-                this.visibleEntries = this.landingEntries.slice();
-                this.activeResultIndex = 0;
+                this.visibleEntries = this.manualSectionRoute
+                    ? Array.from(this.entriesByRoute.get(this.manualSectionRoute) ?? [])
+                    : this.landingEntries.slice();
+                this.activeResultIndex = Math.min(Math.max(0, this.visibleEntries.length - 1),
+                    this.manualBrowseByRoute?.get(this.manualSectionRoute ?? 'home') ?? 0);
                 this.setStatus('', false);
             },
             [JAMOS_SEARCH_STATUS.AMBIGUOUS]: () => {
@@ -1254,6 +1304,7 @@ export class JamOSWebSearchCardRail {
         });
         renderers[status]?.();
         this.root.dataset.searchStatus = status;
+        this.root.dataset.manualWheel = String(this.isManualWheel?.() === true);
         this.renderVisibleEntries();
     }
 
@@ -1409,6 +1460,61 @@ export class JamOSWebSearchCardRail {
     }
     // #endregion
 
+    // #region Portrait manual wheel
+    isManualWheel() {
+        return this.root?.dataset?.orientation === 'portrait'
+            && this.root?.dataset?.interfacePeek === 'false'
+            && !this.welcomeTarget && !this.controller?.getQuery?.();
+    }
+
+    backFromManualSection() {
+        if (this.manualSectionRoute && !this.controller.getQuery()) {
+            this.manualSectionRoute = null;
+            this.renderResolution({ resolution: this.controller.getResolution() });
+            this.onSound('navigate');
+            return;
+        }
+        this.close('back-control');
+    }
+
+    rollManualWheel(steps) {
+        if (!this.isManualWheel() || !steps || !this.visibleEntries.length) return;
+        if (this.layoutMode !== SEARCH_LAYOUT.GRID) {
+            this.moveResultSelection(steps, false);
+            return;
+        }
+        const rows = Math.ceil(this.visibleEntries.length / 2);
+        const row = Math.floor(this.activeResultIndex / 2);
+        const requested = row + steps;
+        const targetRow = this.manualSectionRoute
+            ? Math.max(0, Math.min(rows - 1, requested))
+            : (requested % rows + rows) % rows;
+        const index = Math.min(this.visibleEntries.length - 1, targetRow * 2 + this.wheelGridColumn);
+        this.moveResultSelection(index - this.activeResultIndex, false);
+    }
+
+    syncWheelShift() {
+        const deck = this.railDeck;
+        if (!deck?.style) return;
+        if (!this.isManualWheel()) {
+            deck.style.removeProperty('--portrait-wheel-shift');
+            return;
+        }
+        const active = deck.querySelector?.(`.jamos-search-result-card[data-result-index="${this.activeResultIndex}"]`);
+        const height = this.railViewport?.clientHeight ?? 0;
+        if (!active || !height) return;
+        const rows = this.layoutMode === SEARCH_LAYOUT.GRID
+            ? Math.ceil(this.visibleEntries.length / 2) : this.visibleEntries.length;
+        const row = this.layoutMode === SEARCH_LAYOUT.GRID
+            ? Math.floor(this.activeResultIndex / 2) : this.activeResultIndex;
+        const shortBelt = rows <= (this.layoutMode === SEARCH_LAYOUT.GRID ? 3 : 5);
+        const shift = shortBelt
+            ? ((rows - 1) / 2 - row) * Math.min(28, height / (Math.max(3, rows) * 5))
+            : height / 2 - (active.offsetTop + active.offsetHeight / 2);
+        deck.style.setProperty('--portrait-wheel-shift', `${Math.round(shift)}px`);
+    }
+    // #endregion
+
     // #region Result selection
     resolveProjectedResultCard(x, y) {
         if (!Number.isFinite(x) || !Number.isFinite(y))
@@ -1441,7 +1547,12 @@ export class JamOSWebSearchCardRail {
         if (!entry || card.dataset.entryId !== entry.id)
             return null;
         this.activeResultIndex = index;
+        if (this.isManualWheel()) {
+            this.manualBrowseByRoute.set(this.manualSectionRoute ?? 'home', index);
+            if (this.layoutMode === SEARCH_LAYOUT.GRID) this.wheelGridColumn = index % 2;
+        }
         this.updateResultSelectionVisuals();
+        this.syncWheelShift();
         return entry;
     }
 
@@ -1453,34 +1564,64 @@ export class JamOSWebSearchCardRail {
             return null;
         this.voice.cancel();
         this.onSound('navigate');
-        return this.controller.selectEntry(entry);
+        const result = this.controller.selectEntry(entry);
+        if (this.isManualWheel() && result?.accepted) {
+            const parent = this.manualSectionRoute ?? 'home';
+            this.manualCommittedByRoute.set(parent, entry.id);
+            this.manualBrowseByRoute.set(parent, this.activeResultIndex);
+            const children = entry.kind === JAMOS_SEARCH_ENTRY_KIND.SECTION
+                ? this.entriesByRoute.get(entry.route) ?? [] : [];
+            if (children.length) {
+                this.manualSectionRoute = entry.route;
+                this.manualBrowseByRoute.set(entry.route, 0);
+                this.manualCommittedByRoute.set(entry.route,
+                    children.find(child => child.cardIndex === entry.cardIndex)?.id ?? children[0].id);
+                this.activeResultIndex = 0;
+                this.renderResolution({ resolution: this.controller.getResolution() });
+            } else {
+                this.updateResultSelectionVisuals();
+            }
+        }
+        return result;
     }
 
     updateResultSelectionVisuals() {
         const cards = this.railDeck.querySelectorAll('.jamos-search-result-card');
+        const manual = this.isManualWheel();
+        const committed = this.manualCommittedByRoute?.get(this.manualSectionRoute ?? 'home');
         cards.forEach((card, index) => {
-            card.classList.toggle('is-active', index === this.activeResultIndex);
-            card.setAttribute('aria-current', index === this.activeResultIndex ? 'true' : 'false');
+            const selected = manual ? committed === card.dataset.entryId : index === this.activeResultIndex;
+            card.classList.toggle('is-active', selected);
+            if (manual) card.classList.toggle('is-browsing', index === this.activeResultIndex);
+            else card.classList.remove?.('is-browsing');
+            card.setAttribute('aria-current', selected ? 'true' : 'false');
             // Portrait Peek Off bends the connected surface around the current
             // selection. Grid cards share a row pose; one tile keeps the focus.
             const offset = this.layoutMode === SEARCH_LAYOUT.GRID
                 ? Math.floor(index / 2) - Math.floor(this.activeResultIndex / 2)
                 : index - this.activeResultIndex;
             const distance = Math.min(1, Math.abs(offset) / 2);
-            card.style?.setProperty?.('--portrait-wheel-z', `${(32 * (1 - distance)).toFixed(1)}px`);
-            card.style?.setProperty?.('--portrait-wheel-tilt', `${(-5 * Math.max(-1, Math.min(1, offset))).toFixed(1)}deg`);
+            card.style?.setProperty?.('--portrait-wheel-z', `${(48 * (1 - distance * distance)).toFixed(1)}px`);
+            card.style?.setProperty?.('--portrait-wheel-tilt', `${(-14 * Math.max(-1, Math.min(1, offset / 2))).toFixed(1)}deg`);
             card.style?.setProperty?.('--portrait-wheel-scale', (1 - distance * .045).toFixed(3));
-            card.style?.setProperty?.('--portrait-grid-turn', `${index % 2 === 0 ? 3 : -3}deg`);
+            card.style?.setProperty?.('--portrait-grid-turn', `${index % 2 === 0 ? 4.5 : -4.5}deg`);
         });
     }
 
-    moveResultSelection(delta) {
-        if (!this.visibleEntries.length)
-            return;
-        this.activeResultIndex = (this.activeResultIndex + delta + this.visibleEntries.length) % this.visibleEntries.length;
+    moveResultSelection(delta, focus = true) {
+        if (!this.visibleEntries.length) return;
+        const requested = this.activeResultIndex + delta;
+        this.activeResultIndex = this.isManualWheel() && this.manualSectionRoute
+            ? Math.max(0, Math.min(this.visibleEntries.length - 1, requested))
+            : (requested % this.visibleEntries.length + this.visibleEntries.length) % this.visibleEntries.length;
+        if (this.isManualWheel()) {
+            this.manualBrowseByRoute.set(this.manualSectionRoute ?? 'home', this.activeResultIndex);
+            if (focus && this.layoutMode === SEARCH_LAYOUT.GRID)
+                this.wheelGridColumn = this.activeResultIndex % 2;
+        }
         this.updateResultSelectionVisuals();
         const active = this.railDeck.querySelector(`.jamos-search-result-card[data-result-index="${this.activeResultIndex}"]`);
-        active?.focus?.({ preventScroll: true });
+        if (focus) active?.focus?.({ preventScroll: true });
         this.revealSelectedResult();
         this.onSound('navigate');
     }
@@ -1489,6 +1630,10 @@ export class JamOSWebSearchCardRail {
         const active = this.railDeck.querySelector(`.jamos-search-result-card[data-result-index="${this.activeResultIndex}"]`);
         if (!active || this.root.hidden)
             return;
+        if (this.isManualWheel()) {
+            this.syncWheelShift();
+            return;
+        }
         // Only the bounded result viewport can scroll, never the search shell.
         const viewport = this.railViewport.getBoundingClientRect();
         const rect = active.getBoundingClientRect();
@@ -1502,6 +1647,7 @@ export class JamOSWebSearchCardRail {
         if (!this.visibleEntries.length)
             return;
         this.activeResultIndex = last ? this.visibleEntries.length - 1 : 0;
+        if (this.isManualWheel()) this.manualBrowseByRoute.set(this.manualSectionRoute ?? 'home', this.activeResultIndex);
         this.updateResultSelectionVisuals();
         this.revealSelectedResult();
     }
@@ -1511,6 +1657,10 @@ export class JamOSWebSearchCardRail {
     commitActiveResult() {
         this.voice.cancel();
         const entry = this.visibleEntries[this.activeResultIndex];
+        if (entry && this.isManualWheel()) {
+            const card = this.railDeck.querySelector(`.jamos-search-result-card[data-result-index="${this.activeResultIndex}"]`);
+            return this.activateResultCard(card);
+        }
         return entry ? this.controller.commitEntry(entry) : this.controller.dispatch({ type: JAMOS_SEARCH_INPUT_EVENT.COMMIT });
     }
 
@@ -1565,7 +1715,7 @@ export class JamOSWebSearchCardRail {
             },
             backspace: () => this.dispatchManualInput({ type: JAMOS_SEARCH_INPUT_EVENT.BACKSPACE, source }),
             commit: () => this.welcomeTarget ? this.closeWelcomeKeyboard('name-confirm') : this.commitActiveResult(),
-            escape: () => this.close('keyboard-escape'),
+            escape: () => this.backFromManualSection(),
             previous: () => this.welcomeTarget ? this.moveWelcomeCaret(-1) : this.moveResultSelection(-1),
             next: () => this.welcomeTarget ? this.moveWelcomeCaret(1) : this.moveResultSelection(1),
             first: () => this.welcomeTarget ? this.moveWelcomeCaret(-this.welcomeTarget.value.length) : this.selectBoundary(false),
@@ -1640,6 +1790,10 @@ export class JamOSWebSearchCardRail {
         }
         if (event.key === 'Escape') {
             event.preventDefault();
+            if (this.isManualWheel() && this.manualSectionRoute) {
+                this.backFromManualSection();
+                return;
+            }
             if (document.fullscreenElement === document.documentElement) {
                 document.exitFullscreen?.().catch(() => undefined);
                 return;
@@ -1671,8 +1825,8 @@ export class JamOSWebSearchCardRail {
             Enter: () => this.commitActiveResult(),
             ArrowLeft: () => this.moveResultSelection(-1),
             ArrowRight: () => this.moveResultSelection(1),
-            ArrowUp: () => this.moveResultSelection(-1),
-            ArrowDown: () => this.moveResultSelection(1),
+            ArrowUp: () => this.isManualWheel() ? this.rollManualWheel(-1) : this.moveResultSelection(-1),
+            ArrowDown: () => this.isManualWheel() ? this.rollManualWheel(1) : this.moveResultSelection(1),
             Home: () => this.selectBoundary(false),
             End: () => this.selectBoundary(true),
             PageUp: () => this.moveResultSelection(-1),
