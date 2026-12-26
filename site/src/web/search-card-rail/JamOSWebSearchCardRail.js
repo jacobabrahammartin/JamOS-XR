@@ -5,10 +5,10 @@
 
 import { buildJamOSSearchLandingEntries, JAMOS_SEARCH_ENTRY_KIND } from '../../search/JamOSSearchIndex.js?v=section-search-7';
 import { JAMOS_SEARCH_INPUT_EVENT, JamOSSearchController } from '../../search/JamOSSearchController.js?v=search-selection-10';
-import { jamosKeyboardPreferences } from '../keyboard/JamOSKeyboardPreferences.js?v=pwa-liquid-keyboard-pass1';
-import { JamOSSwipeDecoder, resolveKeyboardLetterGeometry, getKeyboardNextWordCandidates, getKeyboardLiteralCorrection } from '../keyboard/JamOSSwipeDecoder.js?v=pwa-liquid-keyboard-pass1';
-import { JamOSKeyboardGestureRouter } from '../keyboard/JamOSKeyboardGestureRouter.js?v=pwa-liquid-keyboard-pass1';
-import { JamOSKeyboardLiquidVisuals } from '../keyboard/JamOSKeyboardLiquidVisuals.js?v=pwa-liquid-keyboard-pass1';
+import { jamosKeyboardPreferences } from '../keyboard/JamOSKeyboardPreferences.js?v=pwa-liquid-keyboard-swipe-repair1';
+import { JamOSSwipeDecoder, resolveKeyboardLetterGeometry, getKeyboardNextWordCandidates, getKeyboardLiteralCorrection } from '../keyboard/JamOSSwipeDecoder.js?v=pwa-liquid-keyboard-swipe-repair1';
+import { JamOSKeyboardGestureRouter } from '../keyboard/JamOSKeyboardGestureRouter.js?v=pwa-liquid-keyboard-swipe-repair1';
+import { JamOSKeyboardLiquidVisuals } from '../keyboard/JamOSKeyboardLiquidVisuals.js?v=pwa-liquid-keyboard-swipe-repair1';
 import { JAMOS_SEARCH_STATUS } from '../../search/JamOSSearchResolver.js?v=section-search-7';
 import { JAMOS_SEARCH_TX_EFFECT, JAMOS_SEARCH_SELECTION_DISPOSITION } from '../../search/JamOSSearchTransaction.js?v=search-selection-10';
 import { JamOSVoiceSearchSession, VOICE_STATE } from './JamOSVoiceSearchSession.js?v=voice-search-6';
