@@ -740,6 +740,32 @@ body.jamos-search-interface-peek :is(#a11y-btn,#ops-btn) {
 .jamos-web-search-card-rail[data-orientation="portrait"][data-interface-peek="false"][data-search-status="no-match"] .jamos-search-rail-deck::before {
   display: none;
 }
+/* Browsing is violet; a committed destination stays cyan while the wheel rolls.
+   The belt translates inside its own viewport, leaving search and keys fixed. */
+.jamos-web-search-card-rail[data-orientation="portrait"][data-interface-peek="false"][data-manual-wheel="true"] .jamos-search-rail-viewport {
+  overflow-y: hidden; touch-action: none; overscroll-behavior: contain;
+}
+.jamos-web-search-card-rail[data-orientation="portrait"][data-interface-peek="false"][data-manual-wheel="true"] .jamos-search-rail-deck {
+  transform: translate3d(0, var(--portrait-wheel-shift, 0px), 0);
+  transition: transform 340ms cubic-bezier(.2,.82,.25,1);
+  will-change: transform;
+}
+.jamos-web-search-card-rail[data-orientation="portrait"][data-interface-peek="false"][data-manual-wheel="true"] .jamos-search-result-card.is-browsing:not(.is-active) {
+  z-index: 2; border-color: #bd92ff;
+  background: linear-gradient(150deg, #3d336cb8, #1d2d57ed 54%, #122445f2);
+  box-shadow: inset 0 1px 0 #e6d6ffab, inset 0 -8px 18px #1c0b47a6,
+              0 0 0 1px #a86bf498, 0 0 17px #a86bf47a;
+}
+.jamos-web-search-card-rail[data-orientation="portrait"][data-interface-peek="false"][data-manual-wheel="true"] .jamos-search-result-card.is-browsing.is-active {
+  box-shadow: inset 0 1px 0 #c6fcffb3, inset 0 -8px 22px #00c6dd25,
+              0 0 0 1px #1de2f7a6, 0 0 23px #00d8f4a3;
+}
+.jamos-web-search-card-rail[data-orientation="portrait"][data-interface-peek="false"][data-manual-wheel="true"][data-theme="light"] .jamos-search-result-card.is-browsing:not(.is-active) {
+  color: #282049; background: linear-gradient(150deg, #eee7ff, #c8bce9 60%, #b4b7df);
+}
+@media (prefers-reduced-motion: reduce) {
+  .jamos-web-search-card-rail[data-orientation="portrait"][data-interface-peek="false"][data-manual-wheel="true"] .jamos-search-rail-deck { transition: none; }
+}
 @media (pointer: coarse) {
   html[data-jamos-web-orientation="portrait"] body.jamos-search-card-rail-active:not(.jamos-search-interface-peek)
   :is(#custom-cursor,#cursor-canvas) {
