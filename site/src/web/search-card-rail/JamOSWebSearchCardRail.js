@@ -1186,6 +1186,8 @@ export class JamOSWebSearchCardRail {
             ? SEARCH_CURVATURE.ORIGINAL : SEARCH_CURVATURE.ARCH;
         this.syncDepthArch();
         this.root.dataset.curvature = this.curvatureMode;
+        if (this.isManualWheel() && this.layoutMode === SEARCH_LAYOUT.GRID)
+            this.updateResultSelectionVisuals();
         this.archButton.setAttribute('aria-pressed', String(this.curvatureMode === SEARCH_CURVATURE.ARCH));
         this.onSound('layout');
     }
@@ -1614,7 +1616,9 @@ export class JamOSWebSearchCardRail {
             card.style?.setProperty?.('--portrait-wheel-alpha', visible ? '1' : '0');
             card.style?.setProperty?.('--portrait-wheel-hit', visible ? 'auto' : 'none');
             card.style?.setProperty?.('--portrait-wheel-layer', String(10 - Math.min(distance, 9)));
-            card.style?.setProperty?.('--portrait-grid-turn', `${fullWidthGridRow ? 0 : index % 2 === 0 ? -5 : 5}deg`);
+            const gridYaw = this.curvatureMode === SEARCH_CURVATURE.ARCH ? 10 : 6;
+            card.style?.setProperty?.('--portrait-grid-turn',
+                `${fullWidthGridRow ? 0 : index % 2 === 0 ? -gridYaw : gridYaw}deg`);
             if (manual) {
                 card.tabIndex = visible ? 0 : -1;
                 card.setAttribute('aria-hidden', visible ? 'false' : 'true');
