@@ -932,6 +932,17 @@ body.jamos-search-interface-peek :is(#a11y-btn,#ops-btn) {
   content: ""; position: absolute; inset: 1px; z-index: 0; border-radius: inherit;
   pointer-events: none;
   background: linear-gradient(172deg, rgba(244,255,255,.34), transparent 26%, transparent 65%, rgba(146,227,245,.20));
+  opacity: var(--jamos-keyboard-liquid-sheen, .68);
+  transform: translateY(var(--jamos-keyboard-liquid-highlight-shift, 0px));
+}
+
+.jamos-search-keyboard:is([data-liquid-material="water"],[data-liquid-material="glass"]) .jamos-search-key {
+  box-shadow: inset 0 2px 5px rgba(255,255,255,.21),
+    inset 0 -4px var(--jamos-keyboard-liquid-volume-depth, 8px) rgba(3,21,35,.32),
+    0 1px 3px rgba(6,37,55,.24);
+}
+.jamos-search-keyboard:not([data-liquid-material="original"]) .jamos-search-key.is-pressed {
+  transform: scale(.985); transition: transform 110ms ease-out;
 }
 .jamos-search-keyboard:not([data-liquid-material="original"]) .jamos-search-key::after {
   content: ""; position: absolute; z-index: 1; pointer-events: none;
@@ -942,7 +953,7 @@ body.jamos-search-interface-peek :is(#a11y-btn,#ops-btn) {
   box-shadow: 0 0 7px rgba(114,221,244,.32), inset 0 0 6px rgba(242,255,255,.6);
   opacity: 0; transform: translate(-50%,-50%) scale(.12);
 }
-.jamos-search-keyboard:not([data-liquid-material="original"]) .jamos-search-key.jamos-keyboard-liquid-impact::after {
+.jamos-search-keyboard[data-contact-ripples="true"]:not([data-liquid-material="original"]) .jamos-search-key.jamos-keyboard-liquid-impact::after {
   animation: jamos-keyboard-impact-wave var(--jamos-keyboard-liquid-impact-duration, 560ms) ease-out both;
 }
 @keyframes jamos-keyboard-impact-wave {
