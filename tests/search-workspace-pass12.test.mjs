@@ -5,34 +5,73 @@ import { JamOSWebSearchCardRail as Rail } from '../site/src/web/search-card-rail
 import { WebSearchCardRailLifecycleMachine as Machine, WEB_SEARCH_RAIL_EVENT as E } from '../site/src/web/search-card-rail/WebSearchCardRailLifecycleMachine.js';
 
 const proto = Rail.prototype;
-test('Peek audio clearance tracks the search header, utility height and keyboard edge', () => {
-    const properties = new Map();
+test('Peek docks media, playlist, section title and animated badge beneath the dropdown', () => {
+    const properties = new Map(), events = [];
     const style = { setProperty: (name, value) => properties.set(name, value), removeProperty: name => properties.delete(name) };
-    const previous = globalThis.document;
-    globalThis.document = { body: { style }, getElementById: id => ({ offsetHeight: id === 'a11y-btn' ? 44 : 48 }) };
+    const previousDocument = globalThis.document, previousWindow = globalThis.window;
+    const player = {
+        dataset: {mpState: 'mini'},
+        querySelector: selector => ({offsetHeight: selector === '.mp-full-controls' ? 40 : 20}),
+    };
+    const playlist = {
+        classList: {contains: () => false},
+        querySelector: selector => selector === '.pl-handle' ? {offsetHeight: 18} : {style: {height: '120px'}, offsetHeight: 120},
+    };
+    const badge = {style: {top: '80px', width: '132px'}, offsetWidth: 132};
+    const nodes = {
+        'a11y-btn': {offsetHeight: 44}, 'ops-btn': {offsetHeight: 48},
+        'media-player-root': player, 'playlist-ui-root': playlist, 'badge-gif': badge,
+    };
+    globalThis.document = {
+        body: {style}, getElementById: id => nodes[id] ?? null,
+        querySelector: selector => selector === '.title' ? {offsetHeight: 24} : null,
+    };
+    globalThis.window = {dispatchEvent: event => events.push(event.type)};
     try {
-        const view = Object.create(proto);
-        Object.assign(view, {
+        const view = Object.assign(Object.create(proto), {
             interfacePeek: true, controlsExpanded: false,
-            searchHeader: { getBoundingClientRect: () => ({ bottom: 112 }) },
-            railControls: { scrollHeight: 42 },
-            keyboard: { getBoundingClientRect: () => ({ top: 520 }) },
+            searchHeader: {getBoundingClientRect: () => ({bottom: 112})},
+            railControls: {scrollHeight: 42},
+            keyboard: {getBoundingClientRect: () => ({top: 520})},
         });
         view.syncPeekChrome();
         assert.equal(properties.get('--jamos-search-peek-pill-top'), '124px');
         assert.equal(properties.get('--jamos-search-peek-audio-top'), '182px');
-        assert.equal(properties.get('--jamos-search-peek-keyboard-top'), '520px');
+        assert.equal(properties.get('--jamos-search-peek-playlist-min-top'), '204px');
+        assert.equal(properties.get('--jamos-search-peek-title-min-top'), '232px');
+        assert.equal(properties.get('--jamos-search-peek-badge-top'), '214px');
+        assert.deepEqual(events, ['jamos:search-peek-chrome-change']);
+
+        view.controlsExpanded = true;
+        view.syncPeekChrome();
+        assert.equal(properties.get('--jamos-search-peek-audio-top'), '232px');
+        assert.equal(properties.get('--jamos-search-peek-playlist-min-top'), '254px');
+        assert.equal(properties.get('--jamos-search-peek-title-min-top'), '282px');
+        assert.equal(properties.get('--jamos-search-peek-badge-top'), '264px');
+        view.syncPeekChrome(false);
+        assert.equal(events.length, 2);
+
+        player.dataset.mpState = 'expanded';
+        playlist.classList.contains = name => name === 'expanded';
+        view.syncPeekChrome();
+        assert.equal(properties.get('--jamos-search-peek-playlist-min-top'), '276px');
+        assert.equal(properties.get('--jamos-search-peek-title-min-top'), '424px');
+        assert.equal(properties.get('--jamos-search-peek-badge-top'), '406px');
         view.interfacePeek = false;
         view.syncPeekChrome();
         assert.equal(properties.size, 0);
-    } finally { globalThis.document = previous; }
+    } finally {
+        globalThis.document = previousDocument;
+        globalThis.window = previousWindow;
+    }
 });
 
-test('Peek keeps the playlist visible and bounds its list above the keyboard', () => {
+test('Peek CSS docks the compact player and protects the playlist and badge', () => {
     const css = fs.readFileSync(new URL('../site/assets/web/search-card-rail.css', import.meta.url), 'utf8');
+    assert.match(css, /body\.jamos-search-interface-peek #media-player-root,/);
+    assert.match(css, /--jamos-search-peek-playlist-min-top/);
+    assert.match(css, /#jamos-web-badge-svg-frame-wrapper/);
     assert.match(css, /body\.jamos-search-interface-peek #playlist-ui-root\.expanded \.pl-list-container/);
-    assert.match(css, /--jamos-search-peek-keyboard-top/);
-    assert.match(css, /#media-player-root\[data-mp-state="expanded"\]/);
     assert.doesNotMatch(css, /body\.jamos-search-interface-peek :is\([^)]*#playlist-ui-root/);
 });
 const nextMicrotask = () => new Promise(resolve => setImmediate(resolve));
