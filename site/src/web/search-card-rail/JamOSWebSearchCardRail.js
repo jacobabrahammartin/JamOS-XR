@@ -545,42 +545,73 @@ export class JamOSWebSearchCardRail {
             this.root.focus?.({ preventScroll: true });
         });
 
+        // #region JamOS keyboard pointer arbitration: tap, word, editing
         this.keyboard.addEventListener('pointerdown', (event) => {
             const keyEl = event.target?.closest?.('.jamos-search-key');
             if (!keyEl || keyEl.disabled || !this.isOpen() || this.inputMode !== SEARCH_INPUT_MODE.JAMOS)
                 return;
             event.preventDefault();
-            this.keyboardPointerGestures.set(event.pointerId, Object.freeze({
-                status: 'tracking',
-                keyEl,
-                startX: event.clientX,
-                startY: event.clientY,
-            }));
+            const preferences = this.keyboardPreferences.getSnapshot();
+            const session = this.gestureRouter.begin(event, keyEl, preferences, {
+                welcomeCaretAvailable: !!this.welcomeTarget,
+            });
+            session.textSnapshot = this.getKeyboardTextSnapshot();
+            this.keyboardPointerGestures.set(event.pointerId, session);
             keyEl.classList.add('is-pressed');
+            this.keyboardLiquidVisuals.resetContact();
+            this.keyboardLiquidVisuals.contact(keyEl, event.clientX, event.clientY);
+            const capturesMovement = preferences.swipeEnabled || preferences.escShortcutsEnabled ||
+                preferences.backspaceGestureEnabled || preferences.spacebarScrubEnabled;
+            if (capturesMovement) {
+                try { this.keyboard.setPointerCapture(event.pointerId); } catch { }
+            }
         });
         this.keyboard.addEventListener('pointermove', (event) => {
             const gesture = this.keyboardPointerGestures.get(event.pointerId);
-            if (!gesture || gesture.status !== 'tracking')
-                return;
-            if (Math.hypot(event.clientX - gesture.startX, event.clientY - gesture.startY) <= 12)
-                return;
-            gesture.keyEl?.classList?.remove('is-pressed');
-            this.keyboardPointerGestures.set(event.pointerId, Object.freeze({ ...gesture, status: 'cancelled' }));
+            if (!gesture) return;
+            this.gestureRouter.move(gesture, event);
+            if (gesture.status !== 'contact') gesture.keyEl?.classList?.remove('is-pressed');
+            if (gesture.status === 'word') {
+                const target = document.elementFromPoint(event.clientX, event.clientY)?.closest?.('.jamos-search-key');
+                if (target && this.keyboard.contains(target))
+                    this.keyboardLiquidVisuals.contact(target, event.clientX, event.clientY);
+                this.keyboardLiquidVisuals.trail(gesture.points);
+                event.preventDefault();
+            }
+            if (gesture.status === 'shortcut' || gesture.status === 'delete' || gesture.status === 'scrub')
+                event.preventDefault();
         });
         this.keyboard.addEventListener('pointerup', (event) => {
             const gesture = this.keyboardPointerGestures.get(event.pointerId);
             this.keyboardPointerGestures.delete(event.pointerId);
-            const keyEl = document.elementFromPoint(event.clientX, event.clientY)?.closest?.('.jamos-search-key');
+            this.keyboardLiquidVisuals.clearTrail();
+            this.keyboardLiquidVisuals.resetContact();
             gesture?.keyEl?.classList?.remove('is-pressed');
-            if (!gesture || gesture.status !== 'tracking' || keyEl !== gesture.keyEl || keyEl.disabled || !this.isOpen())
-                return;
-            this.activateVirtualKey(keyEl.dataset.action, keyEl.dataset.value, keyEl.dataset.code);
+            if (!gesture || !this.isOpen() || this.inputMode !== SEARCH_INPUT_MODE.JAMOS) return;
+            const outcome = this.gestureRouter.finish(gesture, event);
+            const keyEl = document.elementFromPoint(event.clientX, event.clientY)?.closest?.('.jamos-search-key');
+            const actions = {
+                tap: () => {
+                    if (keyEl === gesture.keyEl && !keyEl.disabled)
+                        this.activateVirtualKey(keyEl.dataset.action, keyEl.dataset.value, keyEl.dataset.code);
+                },
+                word: () => this.commitKeyboardSwipe(outcome.points, gesture),
+                shortcut: () => this.handleKeyboardEscapeShortcut(keyEl?.dataset.code),
+                scrub: () => this.handleKeyboardCursorScrub(outcome.deltaX, gesture),
+                delete: () => this.handleKeyboardWordDelete(outcome.deltaX, gesture),
+                cancelled: () => undefined,
+            };
+            actions[outcome.kind]?.();
         });
         this.keyboard.addEventListener('pointercancel', (event) => {
             const gesture = this.keyboardPointerGestures.get(event.pointerId);
             gesture?.keyEl?.classList?.remove('is-pressed');
+            if (gesture) this.gestureRouter.cancel(gesture);
             this.keyboardPointerGestures.delete(event.pointerId);
+            this.keyboardLiquidVisuals.clearTrail();
+            this.keyboardLiquidVisuals.resetContact();
         });
+        // #endregion
 
         this.keyboard.addEventListener('click', (event) => {
             if (event.detail !== 0 || !this.isOpen() || this.inputMode !== SEARCH_INPUT_MODE.JAMOS)
@@ -945,6 +976,23 @@ export class JamOSWebSearchCardRail {
     // #endregion
 
     dispatchManualInput(event) {
+        const mutationTypes = new Set([
+            JAMOS_SEARCH_INPUT_EVENT.APPEND, JAMOS_SEARCH_INPUT_EVENT.BACKSPACE,
+            JAMOS_SEARCH_INPUT_EVENT.CLEAR, JAMOS_SEARCH_INPUT_EVENT.REPLACE,
+        ]);
+        const origin = String(event?.source?.kind ?? '');
+        if (mutationTypes.has(event?.type) && ['jamos-keyboard','jamos-swipe','jamos-shortcut','physical-keyboard'].includes(origin)) {
+            const previous = this.getKeyboardTextSnapshot();
+            this.keyboardUndoHistory.push(previous);
+            if (this.keyboardUndoHistory.length > 64) this.keyboardUndoHistory.shift();
+            this.keyboardRedoHistory.length = 0;
+        }
+        if (this.keyboardSelectionPending && (event.type === JAMOS_SEARCH_INPUT_EVENT.APPEND || event.type === JAMOS_SEARCH_INPUT_EVENT.BACKSPACE)) {
+            this.keyboardSelectionPending = false;
+            event = event.type === JAMOS_SEARCH_INPUT_EVENT.APPEND
+                ? { ...event, type: JAMOS_SEARCH_INPUT_EVENT.REPLACE, value: String(event.value ?? '') }
+                : { ...event, type: JAMOS_SEARCH_INPUT_EVENT.CLEAR };
+        }
         if (this.welcomeTarget) return this.editWelcomeName(event);
         // Explicit typing/clearing supersedes pending recognition. Late speech
         // callbacks must not overwrite a manual correction or cleared query.
@@ -1786,6 +1834,154 @@ export class JamOSWebSearchCardRail {
         controls[next].focus({ preventScroll: true });
     }
 
+    // #region Keyboard text target and swipe composition
+    getKeyboardTextSnapshot() {
+        const target = this.welcomeTarget;
+        return target
+            ? { value: target.value, caret: this.welcomeCaret, context: 'welcome' }
+            : { value: this.controller.getQuery(), caret: this.controller.getQuery().length, context: 'search' };
+    }
+
+    setKeyboardText(value, caret, kind = 'jamos-swipe') {
+        this.dispatchManualInput({
+            type: JAMOS_SEARCH_INPUT_EVENT.REPLACE, value,
+            source: { kind },
+        });
+        if (this.welcomeTarget) {
+            this.welcomeCaret = Math.max(0, Math.min(this.welcomeTarget.value.length, caret));
+            try { this.welcomeTarget.setSelectionRange(this.welcomeCaret, this.welcomeCaret); } catch { }
+        }
+    }
+
+    clearKeyboardCandidates() {
+        if (!this.keyboardCandidates) return;
+        this.keyboardCandidates.replaceChildren();
+        this.keyboardCandidates.hidden = true;
+    }
+
+    showKeyboardCandidates(candidates) {
+        this.clearKeyboardCandidates();
+        if (!this.keyboardPreferences.getSnapshot().visibleSuggestions || !this.lastSwipeEdit) return;
+        candidates.slice(0, 3).forEach(candidate => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'jamos-keyboard-candidate';
+            button.textContent = candidate.word;
+            button.addEventListener('click', () => {
+                const range = this.lastSwipeEdit;
+                const snapshot = this.getKeyboardTextSnapshot();
+                if (!range || snapshot.context !== range.context ||
+                    snapshot.value.slice(range.start, range.end) !== range.value) return;
+                const replacement = candidate.word + range.trailing;
+                this.setKeyboardText(snapshot.value.slice(0, range.start) + replacement +
+                    snapshot.value.slice(range.end), range.start + replacement.length, 'jamos-swipe');
+                this.lastSwipeEdit = { ...range, end: range.start + replacement.length, value: replacement };
+                this.clearKeyboardCandidates();
+            });
+            this.keyboardCandidates.appendChild(button);
+        });
+        this.keyboardCandidates.hidden = !this.keyboardCandidates.childElementCount;
+    }
+
+    commitKeyboardSwipe(points, gesture) {
+        const preferences = this.keyboardPreferences.getSnapshot();
+        if (!preferences.swipeEnabled || points.length < 2) return;
+        const snapshot = this.getKeyboardTextSnapshot();
+        if (snapshot.value !== gesture.textSnapshot?.value || snapshot.caret !== gesture.textSnapshot?.caret ||
+            snapshot.context !== gesture.textSnapshot?.context) return;
+
+        this.swipeDecoder.updateGeometry(resolveKeyboardLetterGeometry(this.keyboard));
+        const left = snapshot.value.slice(0, snapshot.caret);
+        const typed = left.match(/[a-z]+$/i)?.[0] ?? '';
+        const beforePrefix = left.slice(0, left.length - typed.length);
+        const prior = beforePrefix.match(/([a-z]+)[^a-z]*$/i)?.[1] ?? '';
+        const context = preferences.contextualRecognition ? prior : '';
+
+        const hybrid = preferences.hybridEnabled && typed.length > 0
+            ? this.swipeDecoder.decode(points, { prefix: typed, precedingWord: context })
+            : null;
+        const resolved = hybrid?.word ? hybrid : this.swipeDecoder.decode(points, {
+            precedingWord: preferences.contextualRecognition ? typed : '',
+        });
+        if (!resolved.word) {
+            this.lastSwipeEdit = null;
+            this.clearKeyboardCandidates();
+            return; // No forced autocorrect or fabricated crossed-key text.
+        }
+
+        const combining = hybrid?.word === resolved.word;
+        const start = combining ? snapshot.caret - typed.length : snapshot.caret;
+        const body = snapshot.value.slice(0, start);
+        const suffix = snapshot.value.slice(snapshot.caret);
+        const spacer = !combining && body && !/[\\s('"/-]$/.test(body) ? ' ' : '';
+        const trailing = preferences.automaticSpacing && (!suffix || !/^\\s/.test(suffix)) ? ' ' : '';
+        const incoming = spacer + resolved.word + trailing;
+        const next = body + incoming + suffix;
+        if (snapshot.context === 'welcome' && this.welcomeTarget?.maxLength >= 0 &&
+            next.length > this.welcomeTarget.maxLength) return;
+
+        this.setKeyboardText(next, start + incoming.length);
+        this.transitionModifier('consume');
+        this.lastSwipeEdit = {
+            start: start + spacer.length, end: start + incoming.length,
+            value: resolved.word + trailing, trailing, context: snapshot.context,
+        };
+        this.showKeyboardCandidates(resolved.candidates);
+        this.onSound('key');
+    }
+
+    handleKeyboardCursorScrub(deltaX, gesture) {
+        if (!this.welcomeTarget || this.getKeyboardTextSnapshot().context !== 'welcome') return;
+        const width = gesture.keyEl.getBoundingClientRect().width;
+        this.moveWelcomeCaret(Math.round(deltaX / Math.max(8, width / 7)));
+    }
+
+    handleKeyboardWordDelete(deltaX, gesture) {
+        if (deltaX > -16) return;
+        const snapshot = this.getKeyboardTextSnapshot();
+        if (snapshot.value !== gesture.textSnapshot?.value) return;
+        let start = snapshot.caret;
+        const count = Math.max(1, Math.min(5, Math.ceil(-deltaX / 46)));
+        for (let n = 0; n < count && start > 0; n++) {
+            const prefix = snapshot.value.slice(0, start);
+            const match = prefix.match(/\\s*\\S+\\s*$/);
+            start = match ? start - match[0].length : Math.max(0, start - 1);
+        }
+        this.setKeyboardText(snapshot.value.slice(0, start) + snapshot.value.slice(snapshot.caret), start, 'jamos-shortcut');
+        this.clearKeyboardCandidates();
+    }
+
+    handleKeyboardEscapeShortcut(code) {
+        if (!this.keyboardPreferences.getSnapshot().escShortcutsEnabled) return;
+        const snapshot = this.getKeyboardTextSnapshot();
+        const action = {
+            KeyA: () => { this.keyboardSelectionPending = true; },
+            KeyC: () => { this.keyboardClipboard = snapshot.value; },
+            KeyX: () => { this.keyboardClipboard = snapshot.value; this.setKeyboardText('', 0, 'jamos-shortcut'); },
+            KeyV: () => {
+                const text = this.keyboardSelectionPending ? this.keyboardClipboard : snapshot.value + this.keyboardClipboard;
+                this.keyboardSelectionPending = false;
+                this.setKeyboardText(text, text.length, 'jamos-shortcut');
+            },
+            KeyZ: () => {
+                const last = this.keyboardUndoHistory.pop();
+                if (!last || last.context !== snapshot.context) return;
+                this.keyboardRedoHistory.push(snapshot);
+                this.setKeyboardText(last.value, last.caret, 'jamos-undo');
+            },
+            KeyY: () => {
+                const last = this.keyboardRedoHistory.pop();
+                if (!last || last.context !== snapshot.context) return;
+                this.keyboardUndoHistory.push(snapshot);
+                this.setKeyboardText(last.value, last.caret, 'jamos-redo');
+            },
+            KeyT: () => { this.keyboardPage = KEYBOARD_PAGE.SYMBOLS; this.syncKeyboardPage(); },
+        };
+        action[code]?.();
+        this.clearKeyboardCandidates();
+    }
+    // #endregion
+
     activateVirtualKey(action, value, code) {
         if (!this.isOpen() || this.inputMode !== SEARCH_INPUT_MODE.JAMOS)
             return;
@@ -1958,6 +2154,9 @@ export class JamOSWebSearchCardRail {
     clearPressedKeys() {
         this.keyboard.querySelectorAll('.jamos-search-key.is-pressed').forEach((keyEl) => keyEl.classList.remove('is-pressed'));
         this.keyboardPointerGestures.clear();
+        this.keyboardLiquidVisuals?.clearTrail();
+        this.keyboardLiquidVisuals?.resetContact();
+        this.clearKeyboardCandidates();
         this.railPointerGestures.clear();
         this.railClickGesture = null;
     }
@@ -1999,6 +2198,8 @@ export class JamOSWebSearchCardRail {
     }
 
     dispose() {
+        this.unsubscribeKeyboardPreferences?.();
+        this.keyboardLiquidVisuals?.dispose();
         this.cancelClearHold();
         this.cancelLifecycleCompletion();
         this.cancelResultMotion();
