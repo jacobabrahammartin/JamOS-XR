@@ -947,7 +947,7 @@ body.jamos-search-interface-peek :is(#a11y-btn,#ops-btn) {
 }
 @keyframes jamos-keyboard-impact-wave {
   0% {opacity: var(--jamos-keyboard-liquid-ripple-alpha, .55); transform: translate(-50%,-50%) scale(.12);}
-  50% {opacity: calc(var(--jamos-keyboard-liquid-ripple-alpha, .55) * .66); transform: translate(-50%,-50%) scale(1.0);}
+  50% {opacity: .38; transform: translate(-50%,-50%) scale(1.0);}
   100% {opacity:0;transform:translate(-50%,-50%) scale(2.3);}
 }
 .jamos-web-search-card-rail .jamos-keyboard-liquid-trail {
