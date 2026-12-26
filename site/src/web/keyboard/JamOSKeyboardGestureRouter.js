@@ -35,15 +35,27 @@ export class JamOSKeyboardGestureRouter {
     /** @param {ReturnType<JamOSKeyboardGestureRouter['begin']>} session @param {PointerEvent} event */
     move(session, event) {
         if (session.status === 'cancelled') return session;
-        const events = event.getCoalescedEvents?.() ?? [];
-        const incoming = events.length ? events : [event];
-        for (const item of incoming) {
+        // Coalesced events can end before the dispatching PointerEvent.
+        // Always process the actual event; tiny duplicate samples are skipped.
+        const coalesced = event.getCoalescedEvents?.() ?? [];
+        const collect = item => {
             const point = this.sample(item);
-            if (distance(point, session.last) < 2) continue;
+            if (distance(point, session.points[session.points.length - 1]) < 2) {
+                session.last = point;
+                return;
+            }
             session.last = point;
-            if (session.points.length < MAX_POINTS) session.points.push(point);
-            else session.points[MAX_POINTS - 1] = point;
-        }
+            if (session.points.length >= MAX_POINTS) {
+                // Decimate older samples without losing the shape or endpoint.
+                const compact = [session.points[0]];
+                for (let i = 2; i < session.points.length; i += 2)
+                    compact.push(session.points[i]);
+                session.points = compact;
+            }
+            session.points.push(point);
+        };
+        for (const item of coalesced) collect(item);
+        collect(event);
         const traveled = distance(session.first, session.last);
         if (session.status === 'contact' && traveled > TAP_SLOP_PX) {
             const prefs = session.preferences;
@@ -61,6 +73,14 @@ export class JamOSKeyboardGestureRouter {
     /** @param {ReturnType<JamOSKeyboardGestureRouter['begin']>} session @param {PointerEvent} event */
     finish(session, event) {
         this.move(session, event);
+        // The lifted finger's exact endpoint matters for last-letter ranking,
+        // even when the final movement is shorter than the sampling distance.
+        const endpoint = this.sample(event);
+        session.last = endpoint;
+        if (distance(endpoint, session.points[session.points.length - 1]) > .01) {
+            if (session.points.length === MAX_POINTS) session.points[MAX_POINTS - 1] = endpoint;
+            else session.points.push(endpoint);
+        }
         const kind = session.status === 'contact' ? 'tap' : session.status;
         return Object.freeze({ kind, points: session.points.slice(), code: session.code, startKey: session.keyEl,
             deltaX: session.last.x - session.first.x, deltaY: session.last.y - session.first.y });
