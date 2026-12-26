@@ -768,8 +768,14 @@ body.jamos-search-interface-peek :is(#a11y-btn,#ops-btn) {
   transition: transform 340ms cubic-bezier(.2,.82,.25,1), opacity 230ms ease,
               box-shadow 240ms ease, border-color 240ms ease;
 }
+/* Grid has three visible rows. Its shorter frame keeps the outer rows
+   close to the curved ends without letting neighboring labels collide. */
+.jamos-web-search-card-rail[data-orientation="portrait"][data-interface-peek="false"][data-manual-wheel="true"][data-layout="grid"]:not([data-context="welcome"]) .jamos-search-rail-deck {
+  height: min(100%, var(--portrait-grid-frame-height, 390px));
+  border-radius: 32px / 84px;
+}
 .jamos-web-search-card-rail[data-orientation="portrait"][data-interface-peek="false"][data-manual-wheel="true"][data-layout="grid"]:not([data-context="welcome"]) .jamos-search-result-card {
-  width: calc(50% - 14px); height: clamp(72px, calc((var(--search-vh) - 270px) / 3), 110px);
+  width: calc(50% - 14px); height: clamp(72px, calc((var(--search-vh) - 270px) / 5), 90px);
   left: 10px; right: auto;
   transform: translate3d(0, calc(-50% + var(--portrait-wheel-y, 0px)), var(--portrait-wheel-z, 0px))
              rotateX(var(--portrait-wheel-tilt, 0deg))
