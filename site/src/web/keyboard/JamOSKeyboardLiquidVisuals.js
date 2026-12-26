@@ -10,6 +10,11 @@ export class JamOSKeyboardLiquidVisuals {
     #light;
     #preferences;
     #lastContactKey = null;
+    #bounds = null;
+    #pointPool;
+    #layers;
+    #state = 'idle';
+    #samples = 0;
 
     /** @param {HTMLElement} root
      *  @param {object} preferences
@@ -21,11 +26,13 @@ export class JamOSKeyboardLiquidVisuals {
         this.#svg = document.createElementNS(svgNS, 'svg');
         this.#svg.classList.add('jamos-keyboard-liquid-trail');
         this.#svg.setAttribute('aria-hidden', 'true');
-        this.#shadow = document.createElementNS(svgNS, 'path');
+        this.#shadow = document.createElementNS(svgNS, 'polyline');
         this.#shadow.setAttribute('class', 'jamos-keyboard-liquid-trail-depth');
-        this.#light = document.createElementNS(svgNS, 'path');
+        this.#light = document.createElementNS(svgNS, 'polyline');
         this.#light.setAttribute('class', 'jamos-keyboard-liquid-trail-light');
         this.#svg.append(this.#shadow, this.#light);
+        this.#layers = [this.#shadow, this.#light];
+        this.#pointPool = Array.from({ length: 160 }, () => [this.#svg.createSVGPoint(), this.#svg.createSVGPoint()]);
         root.append(this.#svg);
         this.configure(preferences);
     }
@@ -75,32 +82,50 @@ export class JamOSKeyboardLiquidVisuals {
             this.clearTrail();
             return;
         }
-        const r = this.#root.getBoundingClientRect();
+        const r = this.#bounds ?? this.#root.getBoundingClientRect();
         if (!r.width || !r.height) return;
-        this.#svg.setAttribute('viewBox', `0 0 ${r.width} ${r.height}`);
-        const limit = Math.min(points.length, 160);
-        const start = points.length - limit;
-        let d = '';
-        for (let i = start; i < points.length; i++) {
-            const p = points[i];
-            const x = (p.x - r.left).toFixed(1), y = (p.y - r.top).toFixed(1);
-            d += `${i === start ? 'M' : 'L'}${x} ${y} `;
-        }
-        this.#shadow.setAttribute('d', d);
-        this.#light.setAttribute('d', d);
+        const start = Math.max(0, points.length - this.#pointPool.length);
+        const count = points.length - start;
+        // Retain both polylines and their bounded point objects. Only positions
+        // change; no path strings, DOM nodes or geometry are rebuilt per move.
+        this.#layers.forEach((line, layer) => {
+            while (line.points.numberOfItems > count) line.points.removeItem(line.points.numberOfItems - 1);
+            points.forEach((point, index) => {
+                if (index < start) return;
+                const slot = index - start;
+                const item = slot < line.points.numberOfItems ? line.points.getItem(slot)
+                    : line.points.appendItem(this.#pointPool[slot][layer]);
+                item.x = point.x - r.left;
+                item.y = point.y - r.top;
+            });
+        });
         this.#svg.dataset.active = 'true';
+        this.#state = 'drawing';
+        this.#samples = count;
+    }
+
+    beginContact() {
+        this.#bounds = this.#root.getBoundingClientRect();
+        this.#svg.setAttribute('viewBox', `0 0 ${this.#bounds.width} ${this.#bounds.height}`);
+        this.#samples = 0;
+        this.clearTrail();
+        this.#state = 'contact';
+        this.resetContact();
     }
 
     clearTrail() {
         this.#svg.dataset.active = 'false';
+        this.#state = 'idle';
     }
+
+    report() { return Object.freeze({ state: this.#state, samples: this.#samples, material: this.#preferences.trailMaterial }); }
 
     resetContact() { this.#lastContactKey = null; }
 
     dispose() {
         this.clearTrail();
-        this.#shadow.removeAttribute('d');
-        this.#light.removeAttribute('d');
+        this.#shadow.points.clear();
+        this.#light.points.clear();
         this.#root.removeAttribute('data-liquid-material');
         this.#root.removeAttribute('data-swipe-enabled');
         this.#root.removeAttribute('data-trail-material');

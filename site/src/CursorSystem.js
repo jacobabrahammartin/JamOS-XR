@@ -1,4 +1,5 @@
 import { getDOMPresenterEventOwner, getDOMPresenterPauseResumeDetail, isOfficialDOMPresenterPauseResumeEvent, reportBlockedDOMPresenterPauseResumeEvent } from './DOMPresenterEventGuard.js';
+import { jamosInteractionSurface } from './input/JamOSInteractionSurface.js?v=keyboard-interaction-1';
 // src/CursorSystem.ts
 const PASS66_CURSOR_OWNER = 'dom-cursor-system';
 function pass66CursorOwnerPaused() { try {
@@ -1623,11 +1624,26 @@ export class JamOSCursor {
         const el = this.elementAt(this.mouse.x, this.mouse.y);
         this.applyInterfaceHoverState(this.isDebugInterfaceTarget(el));
     }
-    onPointerMove(e) { this.handleMove(e.clientX, e.clientY); }
+    onPointerMove(e) {
+        switch (jamosInteractionSurface.ownsKeyboard(e)) {
+            case true: this.trackInteractionPosition(e.clientX, e.clientY); return;
+        }
+        this.handleMove(e.clientX, e.clientY);
+    }
     onPointerDown(e) {
+        switch (jamosInteractionSurface.ownsKeyboard(e)) {
+            case true: this.trackInteractionPosition(e.clientX, e.clientY); return;
+        }
         this.handleClick(e.clientX, e.clientY);
         this.lastMouse = { x: e.clientX, y: e.clientY };
         this.mouse = { x: e.clientX, y: e.clientY };
+    }
+    trackInteractionPosition(x, y) {
+        this.mouse.x = x;
+        this.mouse.y = y;
+        this.lastMouse.x = x;
+        this.lastMouse.y = y;
+        this.cursorEl?.style.setProperty('transform', `translate(${x}px, ${y}px) translate(-50%, -50%)`);
     }
     onMouseMove(e) { this.handleMove(e.clientX, e.clientY); }
     onMouseDown(e) { this.handleClick(e.clientX, e.clientY); }

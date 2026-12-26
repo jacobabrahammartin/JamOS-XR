@@ -995,8 +995,8 @@ body.jamos-search-interface-peek :is(#a11y-btn,#ops-btn) {
   pointer-events:none;overflow:visible;z-index:3;opacity:0;
   transition:opacity var(--jamos-keyboard-liquid-trail-fade, 250ms) ease-out;
 }
-.jamos-keyboard-liquid-trail[data-active="true"] {opacity:1;}
-.jamos-keyboard-liquid-trail path {
+.jamos-keyboard-liquid-trail[data-active="true"] {opacity:1;transition-duration:45ms;}
+.jamos-keyboard-liquid-trail :is(path,polyline) {
   fill:none;stroke-linecap:round;stroke-linejoin:round;
 }
 .jamos-keyboard-liquid-trail-depth {

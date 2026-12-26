@@ -1,4 +1,5 @@
 import { getDOMPresenterEventOwner, getDOMPresenterPauseResumeDetail, isOfficialDOMPresenterPauseResumeEvent, reportBlockedDOMPresenterPauseResumeEvent } from './DOMPresenterEventGuard.js';
+import { jamosInteractionSurface } from './input/JamOSInteractionSurface.js?v=keyboard-interaction-1';
 import * as THREE from 'three';
 import { isXRPresentationMode, onXRPresentationModeChange } from "./XRModeHooks.js";
 const PASS66_WATER_RIPPLE_OWNER = 'dom-water-ripple';
@@ -705,6 +706,7 @@ export class MouseWaterRippleEffect {
         }
     };
     handlePointerDown = (event) => {
+        switch (jamosInteractionSurface.ownsKeyboard(event)) { case true: return; }
         if (!this.isInputActive() || this.disposed)
             return;
         if (!event.isPrimary)
@@ -718,6 +720,7 @@ export class MouseWaterRippleEffect {
         this.triggerClickRipple(event.clientX, event.clientY, this.options.clickStrength);
     };
     handlePointerMove = (event) => {
+        switch (jamosInteractionSurface.ownsKeyboard(event)) { case true: return; }
         if (!this.isInputActive() || this.disposed || !this.pointerIsDown)
             return;
         if (this.activePointerId !== null && event.pointerId !== this.activePointerId)

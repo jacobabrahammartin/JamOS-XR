@@ -1,4 +1,5 @@
 import { getDOMPresenterEventOwner, isOfficialDOMPresenterPauseResumeEvent, reportBlockedDOMPresenterPauseResumeEvent } from './DOMPresenterEventGuard.js';
+import { jamosInteractionSurface } from './input/JamOSInteractionSurface.js?v=keyboard-interaction-1';
 import { CrossOriginResourceInliner } from './CrossOriginResourceInliner.js';
 import { ElementCaptureProvider } from './ElementCaptureProvider.js';
 import { createDoubleBufferedLayer } from './DoubleBufferedSnapshotLayer.js';
@@ -505,7 +506,10 @@ export class JamOSMagnifyingGlassCursor {
     else {
         this.lockedWindowElement = null;
     } this.hoverState = this.inspectHoverStack(this.cursorX, this.cursorY, this.readingModeEnabled); this.invalidateLayers({ dom: true, focus: true, hover: true, text: true, composite: true }); };
-    onAutoCapturePointerDown = () => { void this.requestElementCaptureFromUserGesture(); };
+    onAutoCapturePointerDown = event => {
+        switch (jamosInteractionSurface.ownsKeyboard(event)) { case true: return; }
+        void this.requestElementCaptureFromUserGesture();
+    };
     attachRoot() {
         if (this.rootMounted)
             return;

@@ -13,7 +13,8 @@ import * as THREE from "three";
 import { homeCardPreferences } from "./home/HomeCardPreferences.js";
 import { mountHomeCardGraphicsPreferences } from "./home/HomeCardGraphicsPreferencesUI.js";
 import { mountProjectPresentationPreferences } from './projects/ProjectPresentationPreferences.js?v=project-media-1';
-import { mountKeyboardPreferences } from './web/keyboard/JamOSKeyboardPreferencesUI.js?v=pwa-liquid-keyboard-swipe-repair1';
+import { mountKeyboardPreferences } from './web/keyboard/JamOSKeyboardPreferencesUI.js?v=keyboard-interaction-1';
+import { jamosInteractionSurface } from './input/JamOSInteractionSurface.js?v=keyboard-interaction-1';
 import { mountPortraitLayoutTuningPreferences } from "./home/PortraitLayoutTuningPreferencesUI.js?v=grid-gap-1";
 import { getPortraitLayoutTuning } from "./web/portrait/PortraitLayoutTuning.js?v=grid-gap-1";
 import { resolvePortraitGridSpotlightBand } from "./web/portrait/PortraitGridSpotlight.js";
@@ -54,7 +55,7 @@ import { AgentScanningShield } from "./systems/AgentScanningShield.js";
 import { Router, isHome } from "./router.js";
 import { SECTIONS } from "./sections.js?v=project-media-1";
 import { buildJamOSSearchCardIndex, buildJamOSSearchSectionIndex } from "./search/JamOSSearchIndex.js?v=section-search-7";
-import { JamOSWebSearchCardRail, JAMOS_SEARCH_TX_EFFECT, JAMOS_SEARCH_SELECTION_DISPOSITION } from "./web/search-card-rail/JamOSWebSearchCardRail.js?v=keyboard-close-navigation-1";
+import { JamOSWebSearchCardRail, JAMOS_SEARCH_TX_EFFECT, JAMOS_SEARCH_SELECTION_DISPOSITION } from "./web/search-card-rail/JamOSWebSearchCardRail.js?v=keyboard-interaction-1";
 // Pass 69.19: web badge animation is atlas-owned, not direct GIF-owned.
 // Legacy GIF imports intentionally removed from runtime badge ownership.
 import { VoxelCloudSystem } from "./VoxelClouds.js";
@@ -73,9 +74,9 @@ import TypewriterTitle from "./TypewriterTitle.js";
 import { Timeline3D } from "./Timeline3D.js";
 import { ArcSpineSpatial3D } from "./ArcSpineSpatial3D.js";
 import { Timeline3DDebugPanel } from "./Timeline3DDebugPanel.js";
-import { JamOSCursor } from "./CursorSystem.js";
+import { JamOSCursor } from "./CursorSystem.js?v=keyboard-interaction-1";
 import { ENABLE_EXPERIMENTAL_MAGNIFIER, shouldAllowExperimentalMagnifierRuntimeForMode, shouldAllowMagnifierReadingModeForMode, shouldAllowStandardWebCursorDomEffectsForMode, } from "./experimental/magnifier/MagnifierOwnershipGate.js";
-import { MouseWaterRippleEffect } from "./MouseWaterRippleEffect.js";
+import { MouseWaterRippleEffect } from "./MouseWaterRippleEffect.js?v=keyboard-interaction-1";
 import { FlyingBadgeSystem } from "./FlyingBadgeSystem.js";
 import { JamosLogoZenithFX } from "./JamosLogoZenithFX.js?v=portrait-1";
 import { HelloAndWelcomeLogoZenithFX } from "./HelloAndWelcomeLogoZenithFX.js?v=portrait-1";
@@ -36950,7 +36951,8 @@ window.addEventListener("pointermove", (event) => {
         return;
     scheduleMagnifierHoverInspection(event.clientX, event.clientY);
 }, { passive: true });
-window.addEventListener("pointerdown", () => {
+window.addEventListener("pointerdown", (event) => {
+    switch (jamosInteractionSurface.ownsKeyboard(event)) { case true: return; }
     if (!shouldAllowMagnifierRuntime())
         return;
     if (!cursorParams.magnifierEnabled)
@@ -36976,7 +36978,7 @@ const canUseMagnifyingGlassCursor = () => {
 const loadMagnifierModule = () => {
     if (!shouldAllowMagnifierRuntime())
         return null;
-    magnifierModulePromise ??= import("./MagnifyingGlassCursor.js");
+    magnifierModulePromise ??= import("./MagnifyingGlassCursor.js?v=keyboard-interaction-1");
     return magnifierModulePromise;
 };
 const shouldRefreshMagnifierHoverInspection = (x, y) => {
