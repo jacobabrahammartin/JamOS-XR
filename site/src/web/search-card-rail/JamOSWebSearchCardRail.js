@@ -2029,9 +2029,13 @@ export class JamOSWebSearchCardRail {
             next.length > this.welcomeTarget.maxLength) return;
 
         this.setKeyboardText(next, start + incoming.length);
-        this.keyboardWordComposition = preferences.hybridEnabled && !trailing && combining ? {
+        this.keyboardWordComposition = preferences.hybridEnabled && !trailing ? {
             start: start + spacer.length, end: start + incoming.length,
-            value: next, context: snapshot.context, segments, pending: false,
+            value: next, context: snapshot.context,
+            // A completed standalone swipe can also start a longer hybrid
+            // word when automatic spacing is intentionally switched off.
+            segments: combining ? segments : [{ kind: 'swipe', points }],
+            pending: false,
         } : null;
         this.transitionModifier('consume');
         this.lastSwipeEdit = {
