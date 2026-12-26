@@ -1119,31 +1119,58 @@ export class JamOSWebSearchCardRail {
         this.syncPeekChrome();
     }
 
-    syncPeekChrome() {
+    syncPeekChrome(notify = true) {
         const surface = document.body.style;
         const properties = [
             '--jamos-search-peek-pill-top',
             '--jamos-search-peek-audio-top',
+            '--jamos-search-peek-playlist-min-top',
+            '--jamos-search-peek-title-min-top',
+            '--jamos-search-peek-badge-top',
             '--jamos-search-peek-keyboard-top',
         ];
-        switch (this.interfacePeek) {
-            case false:
-                properties.forEach(property => surface.removeProperty(property));
-                return;
-            default: {
-                const headerBottom = this.searchHeader.getBoundingClientRect().bottom;
-                const controlsHeight = this.controlsExpanded ? this.railControls.scrollHeight + 8 : 0;
-                const pillTop = Math.ceil(headerBottom + controlsHeight + 12);
-                const utilityHeight = Math.max(
-                    document.getElementById('a11y-btn')?.offsetHeight ?? 0,
-                    document.getElementById('ops-btn')?.offsetHeight ?? 0
-                );
-                const keyboardTop = this.keyboard.getBoundingClientRect().top;
-                surface.setProperty(properties[0], `${pillTop}px`);
-                surface.setProperty(properties[1], `${pillTop + utilityHeight + 10}px`);
-                surface.setProperty(properties[2], `${Math.ceil(keyboardTop)}px`);
-            }
+        if (!this.interfacePeek) {
+            properties.forEach(property => surface.removeProperty(property));
+            this.peekChromeSignature = '';
+            return;
         }
+
+        const headerBottom = this.searchHeader.getBoundingClientRect().bottom;
+        const controlsHeight = this.controlsExpanded ? this.railControls.scrollHeight + 8 : 0;
+        const pillTop = Math.ceil(headerBottom + controlsHeight + 12);
+        const utilityHeight = Math.max(
+            document.getElementById('a11y-btn')?.offsetHeight ?? 0,
+            document.getElementById('ops-btn')?.offsetHeight ?? 0
+        );
+        const audioTop = pillTop + utilityHeight + 10;
+        const player = document.getElementById('media-player-root');
+        const expanded = player?.dataset.mpState === 'expanded';
+        const audioControl = player?.querySelector(expanded ? '.mp-full-controls' : '.mp-mini-controls');
+        const audioHeight = Math.max(18, audioControl?.offsetHeight ?? 0);
+        const playlistTop = Math.ceil(audioTop + audioHeight + (expanded ? 4 : 2));
+        const playlist = document.getElementById('playlist-ui-root');
+        const handleHeight = playlist?.querySelector('.pl-handle')?.offsetHeight ?? 18;
+        const list = playlist?.querySelector('.pl-list-container');
+        const requestedListHeight = playlist?.classList.contains('expanded')
+            ? Number.parseFloat(list?.style.height) || list?.offsetHeight || 0 : 0;
+        const keyboardTop = Math.ceil(this.keyboard.getBoundingClientRect().top);
+        const availableListHeight = Math.max(0, keyboardTop - playlistTop - handleHeight - 64);
+        const titleTop = Math.ceil(playlistTop + handleHeight
+            + Math.min(requestedListHeight, availableListHeight) + 10);
+        const title = document.querySelector('.title');
+        const badge = document.getElementById('badge-gif');
+        // The GIF has transparent padding: the first visible pixels begin at 40%.
+        const badgeWidth = Number.parseFloat(badge?.style.width) || badge?.offsetWidth || 0;
+        const authoredBadgeTop = Number.parseFloat(badge?.style.top) || 0;
+        const badgeTop = Math.ceil(Math.max(authoredBadgeTop,
+            titleTop + (title?.offsetHeight ?? 24) + 10 - badgeWidth * .4));
+        const values = [pillTop, audioTop, playlistTop, titleTop, badgeTop, keyboardTop];
+        values.forEach((value, index) => surface.setProperty(properties[index], `${value}px`));
+        const signature = values.join('|');
+        const changed = signature !== this.peekChromeSignature;
+        this.peekChromeSignature = signature;
+        if (changed && notify)
+            window.dispatchEvent(new Event('jamos:search-peek-chrome-change'));
     }
 
     setInterfacePeek(active) {
