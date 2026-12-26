@@ -13,6 +13,7 @@ import * as THREE from "three";
 import { homeCardPreferences } from "./home/HomeCardPreferences.js";
 import { mountHomeCardGraphicsPreferences } from "./home/HomeCardGraphicsPreferencesUI.js";
 import { mountProjectPresentationPreferences } from './projects/ProjectPresentationPreferences.js?v=project-media-1';
+import { mountKeyboardPreferences } from './web/keyboard/JamOSKeyboardPreferencesUI.js?v=pwa-liquid-keyboard-pass1';
 import { mountPortraitLayoutTuningPreferences } from "./home/PortraitLayoutTuningPreferencesUI.js?v=grid-gap-1";
 import { getPortraitLayoutTuning } from "./web/portrait/PortraitLayoutTuning.js?v=grid-gap-1";
 import { resolvePortraitGridSpotlightBand } from "./web/portrait/PortraitGridSpotlight.js";
@@ -36063,6 +36064,8 @@ class SettingsUI {
         this.disposePortraitLayoutTuning = null;
         this.disposeProjectPresentation?.();
         this.disposeProjectPresentation = null;
+        this.disposeKeyboardPreferences?.();
+        this.disposeKeyboardPreferences = null;
         overlay.dataset.jamosSettingsState = "closing";
         overlay.classList.remove("active");
         overlay.querySelector(".settings-panel").inert = true;
@@ -36501,6 +36504,7 @@ class SettingsUI {
         this.disposeHomeGraphicsControls = mountHomeCardGraphicsPreferences(container);
         this.disposePortraitLayoutTuning = mountPortraitLayoutTuningPreferences(container);
         this.disposeProjectPresentation = mountProjectPresentationPreferences(container);
+        this.disposeKeyboardPreferences = mountKeyboardPreferences(container);
     }
     /*───────────────────────────────────────────────────────────────────────────
       ACCESSIBILITY SETTINGS (Unchanged)
