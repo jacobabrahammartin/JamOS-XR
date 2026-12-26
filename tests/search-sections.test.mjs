@@ -351,13 +351,23 @@ test('portrait manual wheel keeps a fixed center and bends visible rows around i
     view.updateResultSelectionVisuals();
     assert.equal(prop(2, '--portrait-wheel-y'), '0.0px');
     assert.equal(prop(3, '--portrait-wheel-y'), '0.0px');
-    assert.equal(prop(2, '--portrait-grid-turn'), '-5deg');
-    assert.equal(prop(3, '--portrait-grid-turn'), '5deg');
+    assert.equal(prop(2, '--portrait-grid-turn'), '-6deg');
+    assert.equal(prop(3, '--portrait-grid-turn'), '6deg');
     assert.ok(parseFloat(prop(0, '--portrait-wheel-y')) < -100);
     assert.ok(parseFloat(prop(4, '--portrait-wheel-y')) > 100);
     assert.ok(parseFloat(prop(4, '--portrait-wheel-z')) < parseFloat(prop(3, '--portrait-wheel-z')) - 40);
     assert.equal(prop(6, '--portrait-wheel-alpha'), '0');
     assert.equal(view.railDeck.style['--portrait-grid-frame-height'], '390px');
+    view.curvatureMode = 'original';
+    view.archButton = {setAttribute() {}};
+    view.syncDepthArch = () => undefined;
+    view.onSound = () => undefined;
+    view.toggleCurvature();
+    assert.equal(view.curvatureMode, 'arch');
+    assert.equal(view.root.dataset.curvature, 'arch');
+    assert.equal(prop(2, '--portrait-grid-turn'), '-10deg');
+    assert.equal(prop(3, '--portrait-grid-turn'), '10deg');
+    assert.equal(prop(2, '--portrait-wheel-y'), '0.0px');
 
     view.layoutMode = 'rail';
     view.manualSectionRoute = null;
