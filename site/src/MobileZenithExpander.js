@@ -220,10 +220,11 @@ export class MobileZenithExpander extends ZenithExpanderCore {
         }
         const vw = window.innerWidth;
         const vh = window.innerHeight;
+        const peek = this.opts.getPeekMaximizeBounds?.();
         const left = Math.max(this.mobileOpts.expandedInsetLeftPx, Math.round(vw * 0.02));
         const right = Math.max(this.mobileOpts.expandedInsetRightPx, Math.round(vw * 0.02));
-        const top = Math.max(this.mobileOpts.expandedInsetTopPx, Math.round(vh * 0.032));
-        const bottom = Math.max(2, Math.min(this.mobileOpts.expandedInsetBottomPx, Math.round(vh * 0.018)));
+        const top = Math.max(this.mobileOpts.expandedInsetTopPx, Math.round(vh * 0.032), peek?.top ?? 0);
+        const bottom = Math.max(2, Math.min(this.mobileOpts.expandedInsetBottomPx, Math.round(vh * 0.018)), vh - (peek?.bottom ?? vh));
         const availableWidth = Math.max(1, vw - left - right);
         const availableHeight = Math.max(1, vh - top - bottom);
         const maxWidth = Math.min(this.mobileOpts.maxExpandedWidthPx, Math.round(vw * this.mobileOpts.mobileExpandedWidthFrac), availableWidth);
@@ -238,6 +239,7 @@ export class MobileZenithExpander extends ZenithExpanderCore {
             y: Math.round(vh - bottom - height - maximizeLiftPx),
             width: Math.round(width),
             height: Math.round(height),
+            ...(peek ? { constraint: 'peek' } : {}),
         };
     }
     handleViewportResize() {

@@ -41,14 +41,14 @@ import badgeGifUrl from "./3dgifmaker82186.gif.js";
 import { XRJamosBadgePresenter } from "./XRJamosBadgePresenter.js";
 import { XRBadgeScaleAnimationController } from "./xr/badge/XRBadgeScaleAnimationController.js";
 import { JamOSXRPerformanceHotPath } from "./JamOSXRPerformanceHotPath.js";
-import { CardRail } from "./CardRail.js?v=nav-target-1";
+import { CardRail } from "./CardRail.js?v=peek-zenith-1";
 import { HandheldProjectRailGesture } from "./input/HandheldProjectRailGesture.js?v=portrait-6";
 import { matchesProjectDockPress } from "./projects/ProjectOverlayLayoutResolver.js?v=portrait-6.1";
 import { usesAboutWebLayout, resolveAboutLayout, fitAboutTimelineScale, fitAboutProjectedCard } from "./web/about/JamOSAboutLayout.js?v=about-layout-13";
 import { resolveAboutZenithProfile, buildAboutTimelineClip } from "./web/about/JamOSAboutZenith.js?v=about-zenith-14";
 import { ReverseDockElevator } from "./ReverseDockElevator.js";
-import { MobileZenithExpander } from "./MobileZenithExpander.js?v=portrait-6";
-import { DesktopZenithExpander } from "./DesktopZenithExpander.js?v=about-zenith-14";
+import { MobileZenithExpander } from "./MobileZenithExpander.js?v=peek-zenith-1";
+import { DesktopZenithExpander } from "./DesktopZenithExpander.js?v=peek-zenith-1";
 import { AgentInputShield } from "./AgentInputShield.js";
 import { AgentScanningShield } from "./systems/AgentScanningShield.js";
 import { Router, isHome } from "./router.js";
@@ -23111,6 +23111,20 @@ let webSearchPeekBaseScale = null;
 let webSearchPeekAppliedY = 0;
 let webSearchPeekOffsetY = 0;
 let webSearchPendingRestore = null;
+function getWebSearchPeekMaximizeBounds() {
+    const root = webSearchInterfacePeek && !isHandheldPortraitLayout() ? webSearchCardRail?.root : null;
+    if (!root || root.hidden) return null;
+    const keyboardTop = root.querySelector('.jamos-search-keyboard')?.getBoundingClientRect().top;
+    if (!Number.isFinite(keyboardTop)) return null;
+    const top = Math.max(
+        root.querySelector('.jamos-search-header')?.getBoundingClientRect().bottom ?? 0,
+        document.getElementById('a11y-btn')?.getBoundingClientRect().bottom ?? 0,
+        document.getElementById('ops-btn')?.getBoundingClientRect().bottom ?? 0,
+        root.dataset.controlsExpanded === 'true'
+            ? root.querySelector('.jamos-search-rail-controls')?.getBoundingClientRect().bottom ?? 0 : 0
+    ) + 8;
+    return { top: Math.round(top), bottom: Math.round(Math.max(top + 1, keyboardTop - 8)) };
+}
 let systemOverviewOverlay = null;
 let mobileZenithExpander = null;
 let desktopZenithExpander = null;
@@ -24493,8 +24507,15 @@ function ensureZenithExpanders(_activeRoute) {
         behaviorMode: ZENITH_BEHAVIOR_MODE,
         canExpandCard: canExpandZenithCard,
         renderContent: buildZenithContent,
+        getPeekMaximizeBounds: getWebSearchPeekMaximizeBounds,
+        onPeekExpandStart: (index) => {
+            if (webSearchInterfacePeek && route === 'about' && !isHandheldPortraitLayout())
+                rail.restartFocusedDescription?.(index);
+        },
         isInteractionBlocked: () => !!videoModalSystem?.isOpen,
         onExpandStart: (index) => {
+            if (webSearchInterfacePeek && route === 'about' && !isHandheldPortraitLayout())
+                rail.restartFocusedDescription?.(index);
             // Larger dock icon hover circumference while a card is maximized/zenith-expanded.
             // Keep minimize/home at 1.0 so the normal rail hover stays at the smaller baseline.
             setCursorDockHoverZenithScale(1.42);
@@ -44501,6 +44522,10 @@ function tick() {
         rail.object3d.position.y -= webSearchPeekAppliedY;
         webSearchPeekAppliedY = 0;
     }
+    // Zenith solves its own projected bounds. Never feed the prior Peek scale
+    // back into that solver; the scale below is presentation-only.
+    if (rail && webSearchPeekBaseScale && (webSearchInterfacePeek || webSearchPeekScale !== 1))
+        rail.object3d.scale.copy(webSearchPeekBaseScale);
     // Rail Logic
     if (rail) {
         if (layout === "grid") {
@@ -44593,12 +44618,14 @@ function tick() {
         const keyboardTop = peekRoot?.querySelector('.jamos-search-keyboard')?.getBoundingClientRect().top;
         const peekSpace = Number.isFinite(controlsBottom) && Number.isFinite(keyboardTop)
             ? Math.max(0, keyboardTop - controlsBottom - 24) : 0;
-        const frameBeforeScale = webSearchInterfacePeek
+        const zenithInPeek = webSearchInterfacePeek && !isHandheldPortraitLayout() &&
+            (mobileZenithExpander?.isExpandedLike?.() || desktopZenithExpander?.isExpandedLike?.());
+        const frameBeforeScale = webSearchInterfacePeek && !zenithInPeek
             ? rail.getCardFramePageRect(rail.getFocusedIndex(), camera)?.rect : null;
         const baselineFrameHeight = (frameBeforeScale?.h ?? 0) / Math.max(.001, webSearchPeekScale);
         const peekLimit = window.matchMedia('(orientation: landscape)').matches ? .76 : .88;
         const peekTarget = webSearchInterfacePeek
-            ? (baselineFrameHeight > 0 && peekSpace > 0
+            ? (zenithInPeek ? 1 : baselineFrameHeight > 0 && peekSpace > 0
                 ? Math.min(peekLimit, Math.max(.35, peekSpace / baselineFrameHeight))
                 : peekLimit)
             : 1;
@@ -44611,7 +44638,7 @@ function tick() {
             if (!webSearchInterfacePeek && webSearchPeekScale === 1)
                 webSearchPeekBaseScale = null;
         }
-        if (webSearchInterfacePeek && peekSpace > 0) {
+        if (webSearchInterfacePeek && !zenithInPeek && peekSpace > 0) {
             const frame = rail.getCardFramePageRect(rail.getFocusedIndex(), camera)?.rect;
             const canvasRect = renderer.domElement.getBoundingClientRect();
             camera.updateMatrixWorld(true);

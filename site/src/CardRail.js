@@ -701,6 +701,7 @@ export class CardRail {
     _aboutZenithInsets = null;
     _aboutZenithMaskIndex = -1;
     _aboutZenithCache = null;
+    _peekZenithCache = null;
     _aboutZenithMatrix = new THREE.Matrix4();
     _aboutZenithInverse = new THREE.Matrix4();
     _aboutZenithNear = new THREE.Vector3();
@@ -1757,8 +1758,12 @@ export class CardRail {
         const scale = resolveAboutZenithScale(cached.maximum, cached.fraction, custom);
         return { pos: cached.pos, scaleMul: scale / authoredScale, zLift };
     }
-    #solveAboutZenithProjection(matrix, key, dimensions, uv, z, width, height) {
-        const bounds = resolveAboutZenithBounds({
+    #solveAboutZenithProjection(matrix, key, dimensions, uv, z, width, height, fit = null) {
+        const bounds = fit ? {
+            left: fit.x, right: fit.x + fit.w, top: fit.y, bottom: fit.y + fit.h,
+            cx: fit.x + fit.w * .5, cy: fit.y + fit.h * .5,
+            fraction: .98, width, height,
+        } : resolveAboutZenithBounds({
             profile: this._aboutZenithProfile, layout: this.layout, width, height, insets: this._aboutZenithInsets ?? {},
         });
         const inverse = this._aboutZenithInverse.copy(matrix).invert();
@@ -1774,6 +1779,28 @@ export class CardRail {
                 .applyMatrix4(matrix)));
         const maximum = fitAboutZenithScale({ center, directions, bounds });
         return { key, matrix: matrix.clone(), pos: new THREE.Vector3(x, y, z), maximum, fraction: bounds.fraction };
+    }
+    #computePeekZenithTarget(i, base, cam, fit) {
+        const dimensions = this.#cards[i]?.plane?.geometry?.parameters;
+        const uv = this.getCardFrameUvRect();
+        const width = window.innerWidth, height = window.innerHeight;
+        const zLift = .035, z = base.z + zLift;
+        this.object3d.updateWorldMatrix(true, false);
+        cam.updateMatrixWorld(true);
+        const matrix = this._aboutZenithMatrix.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)
+            .multiply(this.object3d.matrixWorld);
+        const key = ['peek', this.layout, width, height, fit.x, fit.y, fit.w, fit.h, z,
+            dimensions.width, dimensions.height, uv.u0, uv.v0, uv.u1, uv.v1].join('|');
+        const previous = this._peekZenithCache;
+        const cached = previous?.key === key && previous.matrix.equals(matrix)
+            ? previous : this.#solveAboutZenithProjection(matrix, key, dimensions, uv, z, width, height, fit);
+        this._peekZenithCache = cached;
+        if (this._aboutZenithProfile) this._aboutZenithMaskIndex = i;
+        const authoredScale = Math.max(.0001, base.scale);
+        this._zenithDefaultScaleMul = cached.maximum * cached.fraction / authoredScale;
+        const custom = this.layout === 'rail' ? this._zenithCustomScaleMul : 1;
+        const scale = resolveAboutZenithScale(cached.maximum, cached.fraction, custom);
+        return { pos: cached.pos, scaleMul: scale / authoredScale, zLift };
     }
     // Actual rendered rounded outline, not the target pose or the padded texture.
     // The caller uses it only while an existing Zenith transition owns the card.
@@ -2441,6 +2468,7 @@ export class CardRail {
                     y: Number(fitRect.y ?? 0),
                     w: Number(fitRect.w ?? fitRect.width ?? 0),
                     h: Number(fitRect.h ?? fitRect.height ?? 0),
+                    constraint: fitRect.constraint === 'peek' ? 'peek' : null,
                 };
             }
             if (this.#shouldZenithFollowSpotlight()) {
@@ -5727,6 +5755,13 @@ export class CardRail {
         const full = c?.desc ?? "";
         return full ? String(full) : null;
     }
+    restartFocusedDescription(index = this.getFocusedIndex()) {
+        const card = this.#cards[index];
+        if (!card?.descSprite || !this.#items[index]?.desc) return;
+        card.typeProg = 0;
+        card.lastTypeChars = -1;
+        card.lastTypeRedraw = 0;
+    }
     /** Title text for the focused card. */
     getActiveRailTitleText() {
         const i = this.getFocusedIndex();
@@ -6958,6 +6993,8 @@ export class CardRail {
         const fit = this._zenithFitRect;
         const cam = this._zenithCamera || window.__JAMOS_CAMERA__ || null;
         if (this._portraitProfile && cam) return this.#computePortraitZenithTarget(i, baseTarget, cam);
+        if (fit?.constraint === 'peek' && cam)
+            return this.#computePeekZenithTarget(i, baseTarget, cam, fit);
         if (this._aboutZenithProfile && cam)
             return this.#computeAboutZenithTarget(i, baseTarget, cam);
         const mobileLike = this.#isTouchLikeDevice();

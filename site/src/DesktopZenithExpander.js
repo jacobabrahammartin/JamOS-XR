@@ -132,19 +132,21 @@ export class DesktopZenithExpander extends ZenithExpanderCore {
     computeExpandedRect() {
         const vw = window.innerWidth;
         const vh = window.innerHeight;
+        const peek = this.opts.getPeekMaximizeBounds?.();
         const left = this.desktopOpts.expandedInsetLeftPx;
         const right = this.desktopOpts.expandedInsetRightPx;
-        const top = this.desktopOpts.expandedInsetTopPx;
-        const bottom = this.desktopOpts.expandedInsetBottomPx;
+        const top = Math.max(this.desktopOpts.expandedInsetTopPx, peek?.top ?? 0);
+        const bottom = Math.max(this.desktopOpts.expandedInsetBottomPx, vh - (peek?.bottom ?? vh));
         const availableWidth = Math.max(1, vw - left - right);
         const availableHeight = Math.max(1, vh - top - bottom);
         const width = Math.min(this.desktopOpts.maxExpandedWidthPx, availableWidth);
         const height = Math.min(this.desktopOpts.maxExpandedHeightPx, availableHeight);
         return {
             x: Math.round((vw - width) * 0.5),
-            y: Math.round((vh - height) * 0.5),
+            y: Math.round(peek ? top + Math.max(0, (availableHeight - height) * 0.5) : (vh - height) * 0.5),
             width: Math.round(width),
             height: Math.round(height),
+            ...(peek ? { constraint: 'peek' } : {}),
         };
     }
     handleViewportResize() {
@@ -192,6 +194,7 @@ export class DesktopZenithExpander extends ZenithExpanderCore {
         const cardIndex = this.getFocusedCardIndex();
         if (!this.canExpandCard(cardIndex))
             return;
+        this.opts.onPeekExpandStart?.(cardIndex);
         try {
             this.rail?.setZenithExpanded?.(cardIndex, true, this.camera ?? undefined, this.computeDesktopZenithFitRect(), { blurPx: this.desktopOpts.blurPx });
         }
@@ -230,6 +233,7 @@ export class DesktopZenithExpander extends ZenithExpanderCore {
     computeDesktopZenithFitRect() {
         const vw = window.innerWidth;
         const vh = window.innerHeight;
+        const peek = this.opts.getPeekMaximizeBounds?.();
         // Rail mode gets a MUCH larger fit target; grid stays moderate
         const isRail = this.getCurrentLayoutMode() === "rail";
         const width = isRail
@@ -238,11 +242,14 @@ export class DesktopZenithExpander extends ZenithExpanderCore {
         const height = isRail
             ? Math.max(340, Math.min(1300, Math.round(vh * 0.88)))
             : Math.max(280, Math.min(1100, Math.round(vh * 0.78)));
+        const availableHeight = Math.max(1, (peek?.bottom ?? vh) - (peek?.top ?? 0));
+        const fittedHeight = Math.min(height, availableHeight);
         return {
             x: Math.round((vw - width) * 0.5),
-            y: Math.round((vh - height) * 0.5),
+            y: Math.round(peek ? peek.top + (availableHeight - fittedHeight) * 0.5 : (vh - height) * 0.5),
             width,
-            height,
+            height: fittedHeight,
+            ...(peek ? { constraint: 'peek' } : {}),
         };
     }
     syncButtonVisual(expanded) {
