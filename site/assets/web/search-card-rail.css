@@ -875,3 +875,137 @@ body.jamos-search-interface-peek :is(#a11y-btn,#ops-btn) {
   .jamos-search-rail-controls,
   body.jamos-search-interface-peek :is(#a11y-btn,#ops-btn) { transition: none !important; }
 }
+
+
+/* #region PWA Preview — optional liquid keyboard and authored theme key
+   The original, segmented JamOS layout, motion and hitboxes remain authoritative.
+   GPU screen ripple/magnifier/XR materials are NOT reused. */
+.jamos-web-search-card-rail .jamos-search-theme-control {
+  visibility: hidden; pointer-events: none;
+}
+.jamos-web-search-card-rail .jamos-search-key {
+  position: relative;
+  isolation: isolate;
+}
+.jamos-search-key .jamos-search-key-glyph {
+  position: relative;
+  z-index: 2;
+  pointer-events: none;
+}
+.jamos-web-search-card-rail .jamos-search-key[data-code="ThemeToggle"] .jamos-search-key-glyph {
+  display: inline-grid; place-items: center;
+  vertical-align: middle; width: 100%; height: 100%;
+}
+.jamos-web-search-card-rail .jamos-search-key[data-code="ThemeToggle"] .jamos-search-key-glyph svg {
+  display: block; width: clamp(18px, 4vw, 27px); height: clamp(18px, 4vw, 27px);
+  stroke: currentColor; stroke-width: 2; stroke-linecap: round;
+  stroke-linejoin: round; fill: none;
+}
+.jamos-search-keyboard[data-swipe-enabled="true"] .jamos-search-key[data-code^="Key"],
+.jamos-search-keyboard .jamos-search-key[data-code="Escape"],
+.jamos-search-keyboard .jamos-search-key[data-code="Space"],
+.jamos-search-keyboard .jamos-search-key[data-code="Backspace"] {
+  touch-action: none;
+}
+.jamos-search-keyboard[data-liquid-material="subtle"] .jamos-search-key,
+.jamos-search-keyboard[data-liquid-material="water"] .jamos-search-key,
+.jamos-search-keyboard[data-liquid-material="glass"] .jamos-search-key {
+  overflow: hidden;
+  background:
+    linear-gradient(165deg, rgba(227,250,255,.33), rgba(40,121,151,.17) 42%, rgba(5,32,54,.3) 75%, rgba(206,249,255,.2)),
+    var(--search-surface);
+  border: 1px solid rgba(154,226,247,.75);
+  box-shadow: inset 0 2px 5px rgba(255,255,255,.21), inset 0 -4px 7px rgba(3,21,35,.36), 0 1px 3px rgba(6,37,55,.24);
+}
+.jamos-search-keyboard[data-liquid-material="subtle"] .jamos-search-key {
+  background: linear-gradient(155deg, rgba(187,235,252,.18), rgba(12,51,69,.07)), var(--search-surface);
+  box-shadow: inset 0 1px 3px rgba(235,252,255,.25);
+}
+.jamos-search-keyboard[data-liquid-material="water"] .jamos-search-key {
+  background: linear-gradient(156deg, rgba(224,250,255,.49), rgba(108,205,231,.23) 35%, rgba(12,70,94,.20) 70%, rgba(235,250,255,.36)), var(--search-surface);
+}
+.jamos-search-keyboard[data-liquid-material="glass"] .jamos-search-key {
+  -webkit-backdrop-filter: blur(var(--jamos-keyboard-liquid-blur, 6px)) saturate(1.25);
+  backdrop-filter: blur(var(--jamos-keyboard-liquid-blur, 6px)) saturate(1.25);
+}
+.jamos-search-keyboard:not([data-liquid-material="original"]) .jamos-search-key::before {
+  content: ""; position: absolute; inset: 1px; z-index: 0; border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(172deg, rgba(244,255,255,.34), transparent 26%, transparent 65%, rgba(146,227,245,.20));
+}
+.jamos-search-keyboard:not([data-liquid-material="original"]) .jamos-search-key::after {
+  content: ""; position: absolute; z-index: 1; pointer-events: none;
+  left: var(--key-contact-x, 50%); top: var(--key-contact-y, 50%);
+  width: 48px; height: 48px; border-radius: 50%;
+  border: 1px solid rgba(223,253,255,.88);
+  background: radial-gradient(circle, rgba(236,254,255,.40) 0%, rgba(90,200,232,.08) 42%, transparent 70%);
+  box-shadow: 0 0 7px rgba(114,221,244,.32), inset 0 0 6px rgba(242,255,255,.6);
+  opacity: 0; transform: translate(-50%,-50%) scale(.12);
+}
+.jamos-search-keyboard:not([data-liquid-material="original"]) .jamos-search-key.jamos-keyboard-liquid-impact::after {
+  animation: jamos-keyboard-impact-wave var(--jamos-keyboard-liquid-impact-duration, 560ms) ease-out both;
+}
+@keyframes jamos-keyboard-impact-wave {
+  0% {opacity: var(--jamos-keyboard-liquid-ripple-alpha, .55); transform: translate(-50%,-50%) scale(.12);}
+  50% {opacity: calc(var(--jamos-keyboard-liquid-ripple-alpha, .55) * .66); transform: translate(-50%,-50%) scale(1.0);}
+  100% {opacity:0;transform:translate(-50%,-50%) scale(2.3);}
+}
+.jamos-web-search-card-rail .jamos-keyboard-liquid-trail {
+  position:absolute;inset:0;width:100%;height:100%;
+  pointer-events:none;overflow:visible;z-index:3;opacity:0;
+  transition:opacity var(--jamos-keyboard-liquid-trail-fade, 250ms) ease-out;
+}
+.jamos-keyboard-liquid-trail[data-active="true"] {opacity:1;}
+.jamos-keyboard-liquid-trail path {
+  fill:none;stroke-linecap:round;stroke-linejoin:round;
+}
+.jamos-keyboard-liquid-trail-depth {
+  stroke:rgba(20,100,136,.24);stroke-width:15;
+  filter:drop-shadow(0 2px 3px rgba(8,43,68,.38));
+}
+.jamos-keyboard-liquid-trail-light {stroke:rgba(199,251,255,.77);stroke-width:5;}
+.jamos-search-keyboard[data-trail-material="subtle"] .jamos-keyboard-liquid-trail-light {stroke-width:2;opacity:.55;}
+.jamos-search-keyboard[data-trail-material="glass"] .jamos-keyboard-liquid-trail-light {stroke-width:8;opacity:.64;}
+.jamos-search-keyboard[data-liquid-material="original"][data-trail-material="none"] .jamos-keyboard-liquid-trail {display:none;}
+.jamos-keyboard-candidate-bar {
+  position:absolute;left:0;right:0;bottom:calc(100% + 4px);z-index:7;
+  display:flex;gap:4px;align-items:center;justify-content:center;
+  pointer-events:auto;
+}
+.jamos-keyboard-candidate-bar[hidden] {display:none!important;}
+.jamos-web-search-card-rail .jamos-keyboard-candidate {
+  flex:1 1 0;min-width:0;max-width:190px;min-height:29px;padding:4px;
+  border-radius:9px;font-size:12px;font-weight:600;
+  background:var(--search-surface);color:var(--search-text);
+  border:1px solid var(--search-border);
+}
+/* Keep the settings group inside the existing System Config scroll container. */
+.jamos-keyboard-preferences-accordion,
+.jamos-keyboard-settings-group {
+  border:1px solid rgba(108,180,207,.42);
+  border-radius:16px;padding:12px;margin:12px 0;
+  background:rgba(4,22,38,.23);
+}
+.jamos-keyboard-preferences-accordion > summary,
+.jamos-keyboard-settings-group > summary {
+  cursor:pointer; font-weight:700; padding:6px 4px;
+}
+.jamos-keyboard-settings-group {margin:9px 0;border-radius:11px;}
+.jamos-keyboard-settings-row,
+.jamos-keyboard-settings-range {
+  display:grid;grid-template-columns:minmax(0,1fr) auto;
+  gap:10px;align-items:center;padding:9px 3px;
+}
+.jamos-keyboard-settings-range {grid-template-columns:minmax(0,1fr) minmax(75px, 1fr) 65px;}
+.jamos-keyboard-settings-row > span,
+.jamos-keyboard-settings-range > span {line-height:1.3;}
+.jamos-keyboard-settings-row select {max-width:165px;min-width:110px;}
+.jamos-keyboard-settings-range input[type="range"] {width:100%;min-width:0;}
+.jamos-keyboard-settings-range input[type="number"] {width:60px;box-sizing:border-box;}
+.jamos-keyboard-settings-hint {line-height:1.45;opacity:.80;margin:12px 3px;}
+.jamos-keyboard-settings-restore {margin:10px 3px;min-height:36px;}
+@media (prefers-reduced-motion: reduce) {
+  .jamos-keyboard-liquid-impact::after {animation:none!important;}
+  .jamos-keyboard-liquid-trail {transition:none!important;}
+}
+/* #endregion */
