@@ -306,14 +306,19 @@ export class JamOSSwipeDecoder {
         const context = String(options.precedingWord ?? '').toLowerCase();
         const scale = Math.max(12, this.#spacing);
         const ranked = [];
+        // Compute exact remaining-character constraints once per gesture.
+        const reservedAfter = new Uint16Array(valid.length);
+        let remaining = 0;
+        for (let i = valid.length - 1; i >= 0; i--) {
+            reservedAfter[i] = remaining;
+            remaining += valid[i].kind === 'tap' ? valid[i].text.length : 2;
+        }
 
         for (const model of this.#models) {
             const word = model.word;
             if (leading && !word.startsWith(leading)) continue;
             if (trailing && !word.endsWith(trailing)) continue;
-            const minimum = valid.reduce((total, part) =>
-                total + (part.kind === 'tap' ? part.text.length : 2), 0);
-            if (word.length < minimum) continue;
+            if (word.length < remaining) continue;
 
             // A small dynamic program explores where each stroke starts and
             // ends in this candidate word. Only the best path per offset lives.
@@ -330,9 +335,7 @@ export class JamOSSwipeDecoder {
                         continue;
                     }
 
-                    const reserved = valid.slice(step + 1).reduce((sum, item) =>
-                        sum + (item.kind === 'tap' ? item.text.length : 2), 0);
-                    const maxEnd = word.length - reserved;
+                    const maxEnd = word.length - reservedAfter[step];
                     for (let end = index + 2; end <= maxEnd; end++) {
                         for (const overlap of [0, 1]) {
                             // Overlap one previously typed/touched boundary
