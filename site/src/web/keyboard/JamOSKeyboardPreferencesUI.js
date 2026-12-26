@@ -1,5 +1,5 @@
 // @ts-check
-import { jamosKeyboardPreferences } from './JamOSKeyboardPreferences.js?v=pwa-liquid-keyboard-pass1';
+import { jamosKeyboardPreferences } from './JamOSKeyboardPreferences.js?v=pwa-liquid-keyboard-swipe-repair1';
 
 // #region Native JamOS System Config keyboard accordion
 const SECTIONS = Object.freeze([
