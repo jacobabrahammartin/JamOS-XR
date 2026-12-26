@@ -6,7 +6,7 @@
 import { buildJamOSSearchLandingEntries, JAMOS_SEARCH_ENTRY_KIND } from '../../search/JamOSSearchIndex.js?v=section-search-7';
 import { JAMOS_SEARCH_INPUT_EVENT, JamOSSearchController } from '../../search/JamOSSearchController.js?v=search-selection-10';
 import { jamosKeyboardPreferences } from '../keyboard/JamOSKeyboardPreferences.js?v=pwa-liquid-keyboard-pass1';
-import { JamOSSwipeDecoder, resolveKeyboardLetterGeometry } from '../keyboard/JamOSSwipeDecoder.js?v=pwa-liquid-keyboard-pass1';
+import { JamOSSwipeDecoder, resolveKeyboardLetterGeometry, getKeyboardNextWordCandidates, getKeyboardLiteralCorrection } from '../keyboard/JamOSSwipeDecoder.js?v=pwa-liquid-keyboard-pass1';
 import { JamOSKeyboardGestureRouter } from '../keyboard/JamOSKeyboardGestureRouter.js?v=pwa-liquid-keyboard-pass1';
 import { JamOSKeyboardLiquidVisuals } from '../keyboard/JamOSKeyboardLiquidVisuals.js?v=pwa-liquid-keyboard-pass1';
 import { JAMOS_SEARCH_STATUS } from '../../search/JamOSSearchResolver.js?v=section-search-7';
@@ -1883,6 +1883,50 @@ export class JamOSWebSearchCardRail {
         this.keyboardCandidates.hidden = !this.keyboardCandidates.childElementCount;
     }
 
+    showKeyboardNextWordPredictions() {
+        const preferences = this.keyboardPreferences.getSnapshot();
+        this.clearKeyboardCandidates();
+        if (!preferences.nextWordPrediction) return;
+        const snapshot = this.getKeyboardTextSnapshot();
+        const before = snapshot.value.slice(0, snapshot.caret);
+        if (!/\\s$/.test(before)) return; // Only predict after explicit word separation.
+        const last = before.trim().match(/([a-z]+)$/i)?.[1] ?? '';
+        const words = getKeyboardNextWordCandidates(last);
+        words.forEach(word => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'jamos-keyboard-candidate';
+            button.textContent = word;
+            button.addEventListener('click', () => {
+                const current = this.getKeyboardTextSnapshot();
+                if (current.value !== snapshot.value || current.caret !== snapshot.caret ||
+                    current.context !== snapshot.context) return;
+                const spacer = /\\s$/.test(current.value.slice(0,current.caret)) ? '' : ' ';
+                const inserted = spacer + word + (preferences.automaticSpacing ? ' ' : '');
+                this.setKeyboardText(current.value.slice(0,current.caret) + inserted +
+                    current.value.slice(current.caret), current.caret + inserted.length, 'jamos-swipe');
+                this.clearKeyboardCandidates();
+            });
+            this.keyboardCandidates.appendChild(button);
+        });
+        this.keyboardCandidates.hidden = words.length === 0;
+    }
+
+    applyOptionalKeyboardCorrection() {
+        if (!this.keyboardPreferences.getSnapshot().automaticCorrection) return;
+        const snapshot = this.getKeyboardTextSnapshot();
+        const before = snapshot.value.slice(0, snapshot.caret);
+        const word = before.match(/[A-Za-z]{4,}$/)?.[0] ?? '';
+        if (!word) return;
+        const candidate = getKeyboardLiteralCorrection(word);
+        if (!candidate) return;
+        const start = snapshot.caret - word.length;
+        const corrected = word[0] === word[0].toUpperCase()
+            ? candidate[0].toUpperCase() + candidate.slice(1) : candidate;
+        this.setKeyboardText(snapshot.value.slice(0,start) + corrected +
+            snapshot.value.slice(snapshot.caret), start + corrected.length, 'jamos-shortcut');
+    }
+
     commitKeyboardSwipe(points, gesture) {
         const preferences = this.keyboardPreferences.getSnapshot();
         if (!preferences.swipeEnabled || points.length < 2) return;
@@ -1926,7 +1970,8 @@ export class JamOSWebSearchCardRail {
             start: start + spacer.length, end: start + incoming.length,
             value: resolved.word + trailing, trailing, context: snapshot.context,
         };
-        this.showKeyboardCandidates(resolved.candidates);
+        if (preferences.visibleSuggestions) this.showKeyboardCandidates(resolved.candidates);
+        else this.showKeyboardNextWordPredictions();
         this.onSound('key');
     }
 
@@ -1988,7 +2033,9 @@ export class JamOSWebSearchCardRail {
         const source = { kind: 'jamos-keyboard' };
         const actions = Object.freeze({
             append: () => {
-                this.dispatchManualInput({ type: JAMOS_SEARCH_INPUT_EVENT.APPEND, value: this.resolveKeyValue(value, code), source });
+                const character = this.resolveKeyValue(value, code);
+                if (character === ' ') this.applyOptionalKeyboardCorrection();
+                this.dispatchManualInput({ type: JAMOS_SEARCH_INPUT_EVENT.APPEND, value: character, source });
                 this.transitionModifier('consume');
             },
             backspace: () => this.dispatchManualInput({ type: JAMOS_SEARCH_INPUT_EVENT.BACKSPACE, source }),
@@ -2010,6 +2057,7 @@ export class JamOSWebSearchCardRail {
             noop: () => undefined,
         });
         actions[action]?.();
+        if (action === 'append' || action === 'backspace') this.showKeyboardNextWordPredictions();
         this.pulseKeyVisual(code, value);
         if (action !== 'noop')
             this.onSound('key');
