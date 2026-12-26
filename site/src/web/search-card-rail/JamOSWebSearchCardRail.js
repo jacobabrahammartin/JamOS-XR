@@ -5,6 +5,10 @@
 
 import { buildJamOSSearchLandingEntries, JAMOS_SEARCH_ENTRY_KIND } from '../../search/JamOSSearchIndex.js?v=section-search-7';
 import { JAMOS_SEARCH_INPUT_EVENT, JamOSSearchController } from '../../search/JamOSSearchController.js?v=search-selection-10';
+import { jamosKeyboardPreferences } from '../keyboard/JamOSKeyboardPreferences.js?v=pwa-liquid-keyboard-pass1';
+import { JamOSSwipeDecoder, resolveKeyboardLetterGeometry } from '../keyboard/JamOSSwipeDecoder.js?v=pwa-liquid-keyboard-pass1';
+import { JamOSKeyboardGestureRouter } from '../keyboard/JamOSKeyboardGestureRouter.js?v=pwa-liquid-keyboard-pass1';
+import { JamOSKeyboardLiquidVisuals } from '../keyboard/JamOSKeyboardLiquidVisuals.js?v=pwa-liquid-keyboard-pass1';
 import { JAMOS_SEARCH_STATUS } from '../../search/JamOSSearchResolver.js?v=section-search-7';
 import { JAMOS_SEARCH_TX_EFFECT, JAMOS_SEARCH_SELECTION_DISPOSITION } from '../../search/JamOSSearchTransaction.js?v=search-selection-10';
 import { JamOSVoiceSearchSession, VOICE_STATE } from './JamOSVoiceSearchSession.js?v=voice-search-6';
@@ -41,7 +45,7 @@ function key(code, label, value = '', units = 1, action = 'append') {
 }
 
 const LEFT_ROWS = Object.freeze([
-    Object.freeze([key('Escape', 'ESC', '', 1.25, 'escape'), key('F1', 'F1', '', 1), key('F2', 'F2', '', 1), key('F3', 'F3', '', 1), key('F4', 'F4', '', 1)]),
+    Object.freeze([key('Escape', 'ESC', '', 1.0, 'escape'), THEME_KEY, key('F1', 'F1', '', 1), key('F2', 'F2', '', 1), key('F3', 'F3', '', 1), key('F4', 'F4', '', 1)]),
     Object.freeze([key('Backquote', '`', '`'), key('Digit1', '1', '1'), key('Digit2', '2', '2'), key('Digit3', '3', '3'), key('Digit4', '4', '4'), key('Digit5', '5', '5')]),
     Object.freeze([key('Tab', 'TAB', '', 1.3, 'noop'), key('KeyQ', 'Q', 'q'), key('KeyW', 'W', 'w'), key('KeyE', 'E', 'e'), key('KeyR', 'R', 'r'), key('KeyT', 'T', 't')]),
     Object.freeze([key('CapsLock', 'CAPS', '', 1.45, 'noop'), key('KeyA', 'A', 'a'), key('KeyS', 'S', 's'), key('KeyD', 'D', 'd'), key('KeyF', 'F', 'f'), key('KeyG', 'G', 'g')]),
@@ -101,23 +105,24 @@ const compact = (...codes) => Object.freeze(codes.map(code => Array.isArray(code
 const PAGE_ABC = pageKey(KEYBOARD_PAGE.LETTERS, 'ABC');
 const PAGE_NUM = pageKey(KEYBOARD_PAGE.SYMBOLS, '123');
 const PAGE_NAV = pageKey(KEYBOARD_PAGE.NAVIGATION, 'NAV');
+const THEME_KEY = key('ThemeToggle', '', '', .85, 'theme');
 // Four column groups retain the original left wing, left book half,
 // right book half, right wing. Every profile shares the fold lifecycle.
 const COMPACT_ROWS = Object.freeze({
     letters: Object.freeze([
-        [compact('KeyQ','KeyW','KeyE'),compact('KeyA','KeyS'),compact(['ShiftLeft','⇧',1.2],'KeyZ'),compact('Escape',PAGE_NUM)],
+        [compact('KeyQ','KeyW','KeyE'),compact('KeyA','KeyS'),compact(['ShiftLeft','⇧',1.2],'KeyZ'),compact('Escape',THEME_KEY,PAGE_NUM)],
         [compact('KeyR','KeyT'),compact('KeyD','KeyF','KeyG'),compact('KeyX','KeyC'),compact(['Space','SPACE',1])],
         [compact('KeyY','KeyU'),compact('KeyH','KeyJ'),compact('KeyV','KeyB'),compact('ArrowLeft','ArrowRight')],
         [compact('KeyI','KeyO','KeyP'),compact('KeyK','KeyL'),compact('KeyN','KeyM',['Backspace','⌫',1.3]),compact(['Enter','ENTER',1])],
     ]),
     symbols: Object.freeze([
-        [compact('Digit1','Digit2','Digit3'),compact('Backquote','Minus','Equal'),compact('CapsLock',symbolKey('!'),symbolKey('@')),compact(PAGE_ABC,PAGE_NAV)],
+        [compact('Digit1','Digit2','Digit3'),compact('Backquote','Minus','Equal'),compact('CapsLock',symbolKey('!'),symbolKey('@')),compact(PAGE_ABC,THEME_KEY,PAGE_NAV)],
         [compact('Digit4','Digit5'),compact('BracketLeft','BracketRight','Backslash'),compact(symbolKey('#'),symbolKey('$'),symbolKey('%')),compact(['Space','SPACE',1])],
         [compact('Digit6','Digit7'),compact('Semicolon','Quote','Slash'),compact(symbolKey('^'),symbolKey('&'),symbolKey('*')),compact('ArrowLeft','ArrowRight')],
         [compact('Digit8','Digit9','Digit0'),compact('Comma','Period',symbolKey('?')),compact(symbolKey('('),symbolKey(')'),['Backspace','⌫',1.3]),compact(['Enter','ENTER',1])],
     ]),
     navigation: Object.freeze([
-        [compact('Home','End'),compact('PageUp','PageDown'),compact('Escape','Tab'),compact(PAGE_ABC,PAGE_NUM)],
+        [compact('Home','End'),compact('PageUp','PageDown'),compact('Escape',THEME_KEY,'Tab'),compact(PAGE_ABC,PAGE_NUM)],
         [compact('ArrowUp','ArrowDown'),compact('ArrowLeft','ArrowRight'),compact('ShiftLeft','CapsLock'),compact(['Space','SPACE',1])],
         [compact('Numpad7','Numpad8','Numpad9'),compact('Numpad4','Numpad5','Numpad6'),compact('Numpad1','Numpad2','Numpad3'),compact('Numpad0','NumpadDecimal')],
         [compact('NumpadDivide','NumpadMultiply','NumpadSubtract'),compact('NumpadAdd','Delete'),compact(['Backspace','⌫',1.2]),compact(['Enter','ENTER',1])],
@@ -187,6 +192,14 @@ export class JamOSWebSearchCardRail {
         this.keyButtonsByValue = new Map();
         this.voiceError = '';
         this.keyboardPointerGestures = new Map();
+        this.keyboardPreferences = jamosKeyboardPreferences;
+        this.swipeDecoder = new JamOSSwipeDecoder();
+        this.gestureRouter = new JamOSKeyboardGestureRouter();
+        this.keyboardClipboard = '';
+        this.keyboardSelectionPending = false;
+        this.keyboardUndoHistory = [];
+        this.keyboardRedoHistory = [];
+        this.lastSwipeEdit = null;
         this.railPointerGestures = new Map();
         this.railClickGesture = null;
         this.keyboardPage = KEYBOARD_PAGE.LETTERS;
@@ -345,6 +358,16 @@ export class JamOSWebSearchCardRail {
         this.fullKeyboard = this.buildKeyboardProfile('full', [LEFT_ROWS,CENTER_LEFT_ROWS,CENTER_RIGHT_ROWS,RIGHT_ROWS]);
         this.compactKeyboards = new Map(Object.entries(COMPACT_ROWS).map(([page, groups]) => [page, this.buildKeyboardProfile('compact', groups, page)]));
         this.keyboard.append(this.fullKeyboard, ...this.compactKeyboards.values());
+        this.keyboardLiquidVisuals = new JamOSKeyboardLiquidVisuals(this.keyboard, this.keyboardPreferences.getSnapshot());
+        this.unsubscribeKeyboardPreferences = this.keyboardPreferences.subscribe(snapshot => {
+            this.keyboardLiquidVisuals.configure(snapshot);
+            this.root.dataset.keyboardSwipe = String(snapshot.swipeEnabled);
+            if (!snapshot.visibleSuggestions) this.clearKeyboardCandidates();
+        });
+        this.keyboardCandidates = document.createElement('div');
+        this.keyboardCandidates.className = 'jamos-keyboard-candidate-bar';
+        this.keyboardCandidates.hidden = true;
+        this.keyboard.appendChild(this.keyboardCandidates);
         this.root.dataset.keyboardProfile = 'full';
         this.root.dataset.keyboardPage = this.keyboardPage;
         this.syncModifierVisuals();
@@ -410,7 +433,11 @@ export class JamOSWebSearchCardRail {
             const button = document.createElement('button');
             button.type = 'button';
             button.className = 'jamos-search-key';
-            button.textContent = def.label;
+            const glyph = document.createElement('span');
+            glyph.className = 'jamos-search-key-glyph';
+            glyph.textContent = def.label;
+            if (def.code === 'ThemeToggle') glyph.innerHTML = this.themeMode === SEARCH_THEME.DARK ? SVG_MOON : SVG_SUN;
+            button.appendChild(glyph);
             button.dataset.code = def.code;
             button.dataset.action = DESKTOP_ACTIONS[def.code] ?? (/^F[0-9]+$/.test(def.code) ? 'noop' : def.action);
             button.dataset.value = def.value;
@@ -418,6 +445,7 @@ export class JamOSWebSearchCardRail {
             button.setAttribute('aria-label', def.code === 'Backspace' ? 'Backspace' : def.label);
             button.dataset.baseLabel = def.label;
             button.disabled = button.dataset.action === 'noop';
+            if (def.code === 'ThemeToggle') button.setAttribute('aria-label', this.themeMode === SEARCH_THEME.DARK ? 'Switch to light mode' : 'Switch to dark mode');
             this.keyDefinitions.set(button, def);
             row.appendChild(button);
             if (!this.keyButtonsByCode.has(def.code))
@@ -1105,6 +1133,11 @@ export class JamOSWebSearchCardRail {
         this.root.dataset.theme = this.themeMode;
         this.moonButton.setAttribute('aria-pressed', this.themeMode === SEARCH_THEME.DARK ? 'true' : 'false');
         this.sunButton.setAttribute('aria-pressed', this.themeMode === SEARCH_THEME.LIGHT ? 'true' : 'false');
+        (this.keyButtonsByCode.get('ThemeToggle') ?? []).forEach(button => {
+            const glyph = button.querySelector('.jamos-search-key-glyph');
+            if (glyph) glyph.innerHTML = this.themeMode === SEARCH_THEME.DARK ? SVG_MOON : SVG_SUN;
+            button.setAttribute('aria-label', this.themeMode === SEARCH_THEME.DARK ? 'Switch to light mode' : 'Switch to dark mode');
+        });
         this.onSound('theme');
     }
 
@@ -1731,7 +1764,8 @@ export class JamOSWebSearchCardRail {
             }
             if (action === 'append' && def.value.trim() && !def.code.startsWith('Symbol-')) {
                 const value = this.resolveKeyValue(def.value, def.code);
-                button.textContent = def.code.startsWith('Key') ? (value === value.toUpperCase() ? value : def.label) : value;
+                const glyph = button.querySelector('.jamos-search-key-glyph');
+                if (glyph) glyph.textContent = def.code.startsWith('Key') ? (value === value.toUpperCase() ? value : def.label) : value;
                 button.setAttribute('aria-label', value);
             }
         });
@@ -1768,6 +1802,7 @@ export class JamOSWebSearchCardRail {
             next: () => this.welcomeTarget ? this.moveWelcomeCaret(1) : this.moveResultSelection(1),
             first: () => this.welcomeTarget ? this.moveWelcomeCaret(-this.welcomeTarget.value.length) : this.selectBoundary(false),
             last: () => this.welcomeTarget ? this.moveWelcomeCaret(this.welcomeTarget.value.length) : this.selectBoundary(true),
+            theme: () => this.setTheme(this.themeMode === SEARCH_THEME.DARK ? SEARCH_THEME.LIGHT : SEARCH_THEME.DARK),
             shift: () => this.transitionModifier('shift'),
             caps: () => this.transitionModifier('caps'),
             tab: () => this.moveDialogFocus(1),
