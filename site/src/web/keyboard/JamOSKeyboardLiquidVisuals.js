@@ -44,6 +44,8 @@ export class JamOSKeyboardLiquidVisuals {
         this.#root.style.setProperty('--jamos-keyboard-liquid-wave-speed', String(snapshot.rippleSpeed));
         this.#root.style.setProperty('--jamos-keyboard-liquid-wave-damping', String(snapshot.waveDamping));
         this.#root.style.setProperty('--jamos-keyboard-liquid-ripple-alpha', String(snapshot.rippleAmplitude));
+        this.#root.style.setProperty('--jamos-keyboard-liquid-impact-duration', `${Math.round(320 + snapshot.elasticity * 350 + snapshot.waveDamping * 220)}ms`);
+        this.#root.style.setProperty('--jamos-keyboard-liquid-trail-fade', `${Math.round(120 + snapshot.viscosity * 480)}ms`);
         if (!snapshot.swipeEnabled || snapshot.trailMaterial === 'none') this.clearTrail();
     }
 
@@ -88,14 +90,14 @@ export class JamOSKeyboardLiquidVisuals {
 
     clearTrail() {
         this.#svg.dataset.active = 'false';
-        this.#shadow.removeAttribute('d');
-        this.#light.removeAttribute('d');
     }
 
     resetContact() { this.#lastContactKey = null; }
 
     dispose() {
         this.clearTrail();
+        this.#shadow.removeAttribute('d');
+        this.#light.removeAttribute('d');
         this.#root.removeAttribute('data-liquid-material');
         this.#root.removeAttribute('data-swipe-enabled');
         this.#root.removeAttribute('data-trail-material');
