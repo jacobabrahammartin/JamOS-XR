@@ -328,7 +328,10 @@ test('portrait manual wheel keeps a fixed center and bends visible rows around i
     const view = Object.assign(Object.create(JamOSWebSearchCardRail.prototype), {
         root: {dataset: {orientation: 'portrait', interfacePeek: 'false'}},
         controller: {getQuery: () => ''}, welcomeTarget: null,
-        railViewport: {clientHeight: 500}, railDeck: {querySelectorAll: () => nodes},
+        railViewport: {clientHeight: 500}, railDeck: {
+            querySelectorAll: () => nodes,
+            style: {setProperty(name, value) {this[name] = value;}, removeProperty(name) {delete this[name];}},
+        },
         layoutMode: 'rail', activeResultIndex: 3, manualSectionRoute: 'projects',
         manualCommittedByRoute: new Map(), visibleEntries: nodes,
     });
@@ -348,7 +351,13 @@ test('portrait manual wheel keeps a fixed center and bends visible rows around i
     view.updateResultSelectionVisuals();
     assert.equal(prop(2, '--portrait-wheel-y'), '0.0px');
     assert.equal(prop(3, '--portrait-wheel-y'), '0.0px');
-    assert.notEqual(prop(2, '--portrait-grid-turn'), prop(3, '--portrait-grid-turn'));
+    assert.equal(prop(2, '--portrait-grid-turn'), '-5deg');
+    assert.equal(prop(3, '--portrait-grid-turn'), '5deg');
+    assert.ok(parseFloat(prop(0, '--portrait-wheel-y')) < -100);
+    assert.ok(parseFloat(prop(4, '--portrait-wheel-y')) > 100);
+    assert.ok(parseFloat(prop(4, '--portrait-wheel-z')) < parseFloat(prop(3, '--portrait-wheel-z')) - 40);
+    assert.equal(prop(6, '--portrait-wheel-alpha'), '0');
+    assert.equal(view.railDeck.style['--portrait-grid-frame-height'], '390px');
 
     view.layoutMode = 'rail';
     view.manualSectionRoute = null;
@@ -358,4 +367,15 @@ test('portrait manual wheel keeps a fixed center and bends visible rows around i
     view.updateResultSelectionVisuals();
     assert.ok(parseFloat(prop(4, '--portrait-wheel-y')) < 0);
     assert.ok(parseFloat(prop(1, '--portrait-wheel-y')) > 0);
+
+    view.layoutMode = 'grid';
+    view.activeResultIndex = 2;
+    view.updateResultSelectionVisuals();
+    assert.equal(prop(4, '--portrait-grid-turn'), '0deg');
+    assert.equal(prop(4, '--portrait-wheel-alpha'), '1');
+    view.visibleEntries = nodes.slice(0, 2);
+    view.railDeck.querySelectorAll = () => nodes.slice(0, 2);
+    view.activeResultIndex = 0;
+    view.updateResultSelectionVisuals();
+    assert.equal(view.railDeck.style['--portrait-grid-frame-height'], '220px');
 });
