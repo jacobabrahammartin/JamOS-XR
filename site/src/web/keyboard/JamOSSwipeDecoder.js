@@ -221,17 +221,25 @@ export class JamOSSwipeDecoder {
             }
             geometricCost /= measured.length;
             directionCost /= Math.max(1, measured.length - 1);
-            const sequenceCost = bandedGestureDistance(measured, ideal, scale);
+            const sequenceCost = 0; // Refined only for the bounded shortlist.
             const expectedLength = prefix ? pathDistance(subset) : model.length;
             const lengthCost = Math.abs(Math.log((length + scale) / (expectedLength + scale)));
             const languageCost = Math.log2(model.rank + 2) * .009 -
                 ((PAIRS[precedingWord] ?? []).includes(model.word) ? .22 : 0);
             const score = geometricCost * .80 + sequenceCost * .65 +
                 directionCost * .20 + lengthCost * .29 + begin * .27 + end * .60 + languageCost;
-            ranked.push({ word: model.word, score, geometricCost, sequenceCost, languageCost });
+            ranked.push({ word: model.word, score, geometricCost, sequenceCost, languageCost, ideal });
         }
         ranked.sort((a, b) => a.score - b.score || a.word.localeCompare(b.word));
-        const top = ranked.slice(0, 3);
+        // Two-stage decode: run the costlier elastic alignment on a fixed-size
+        // geometric shortlist, never on the entire vocabulary per gesture.
+        const shortlist = ranked.slice(0, 36);
+        shortlist.forEach(candidate => {
+            candidate.sequenceCost = bandedGestureDistance(measured, candidate.ideal, scale);
+            candidate.score += candidate.sequenceCost * .65;
+        });
+        shortlist.sort((a, b) => a.score - b.score || a.word.localeCompare(b.word));
+        const top = shortlist.slice(0, 3).map(({ideal, ...candidate}) => candidate);
         const best = top[0];
         if (!best || best.score > MIN_CONFIDENT_COST) {
             return Object.freeze({ word: null, confidence: 0, disposition: 'unknown', candidates: Object.freeze(top) });
