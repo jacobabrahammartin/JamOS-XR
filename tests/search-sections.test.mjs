@@ -69,7 +69,7 @@ function render(resolution, values = {}) {
     }
     const view = {
         controller: { getQuery: () => resolution.query },
-        searchInput: {}, landingEntries: sections.filter(e => e.landing), entriesByRoute,
+        searchInput: {}, clearQueryButton: {}, landingEntries: sections.filter(e => e.landing), entriesByRoute,
         root: { dataset: {} }, setStatus() {}, renderVisibleEntries() {},
         ...values,
     };
@@ -255,7 +255,7 @@ test('portrait wheel browses without routing, selects explicitly, drills into se
         manualSectionRoute: null, manualBrowseByRoute: new Map(),
         manualCommittedByRoute: new Map(), wheelGridColumn: 0,
         root: {dataset: {orientation: 'portrait', interfacePeek: 'false', searchStatus: 'empty'}, hidden: false},
-        searchInput: {}, railViewport: {clientHeight: 500},
+        searchInput: {}, clearQueryButton: {}, railViewport: {clientHeight: 500},
         isOpen: () => true, voice: {cancel() {}}, onSound() {}, setStatus() {},
         railDeck: {
             style: deckStyle,
