@@ -314,3 +314,48 @@ test('portrait wheel browses without routing, selects explicitly, drills into se
     assert.equal(view.visibleEntries[view.activeResultIndex].route, 'skills');
     assert.ok(buttons.every(button => !button.classList.contains('is-browsing')));
 });
+
+test('portrait manual wheel keeps a fixed center and bends visible rows around it', () => {
+    const nodes = Array.from({length: 8}, (_, index) => {
+        const props = new Map();
+        return {
+            dataset: {entryId: `project-${index}`},
+            style: {setProperty(name, value) {props.set(name, value);}, getPropertyValue(name) {return props.get(name);}},
+            classList: {toggle() {}}, setAttribute(name, value) {this[name] = value;},
+            removeAttribute() {},
+        };
+    });
+    const view = Object.assign(Object.create(JamOSWebSearchCardRail.prototype), {
+        root: {dataset: {orientation: 'portrait', interfacePeek: 'false'}},
+        controller: {getQuery: () => ''}, welcomeTarget: null,
+        railViewport: {clientHeight: 500}, railDeck: {querySelectorAll: () => nodes},
+        layoutMode: 'rail', activeResultIndex: 3, manualSectionRoute: 'projects',
+        manualCommittedByRoute: new Map(), visibleEntries: nodes,
+    });
+    view.updateResultSelectionVisuals();
+    const prop = (index, name) => nodes[index].style.getPropertyValue(name);
+    assert.equal(prop(3, '--portrait-wheel-y'), '0.0px');
+    assert.equal(prop(3, '--portrait-wheel-tilt'), '0.0deg');
+    assert.ok(parseFloat(prop(2, '--portrait-wheel-y')) < 0);
+    assert.ok(parseFloat(prop(4, '--portrait-wheel-y')) > 0);
+    assert.ok(parseFloat(prop(2, '--portrait-wheel-z')) < parseFloat(prop(3, '--portrait-wheel-z')));
+    assert.equal(prop(7, '--portrait-wheel-alpha'), '0');
+    assert.equal(nodes[7].tabIndex, -1);
+    assert.equal(nodes[7]['aria-hidden'], 'true');
+
+    view.layoutMode = 'grid';
+    view.activeResultIndex = 3;
+    view.updateResultSelectionVisuals();
+    assert.equal(prop(2, '--portrait-wheel-y'), '0.0px');
+    assert.equal(prop(3, '--portrait-wheel-y'), '0.0px');
+    assert.notEqual(prop(2, '--portrait-grid-turn'), prop(3, '--portrait-grid-turn'));
+
+    view.layoutMode = 'rail';
+    view.manualSectionRoute = null;
+    view.visibleEntries = nodes.slice(0, 5);
+    view.activeResultIndex = 0;
+    view.railDeck.querySelectorAll = () => nodes.slice(0, 5);
+    view.updateResultSelectionVisuals();
+    assert.ok(parseFloat(prop(4, '--portrait-wheel-y')) < 0);
+    assert.ok(parseFloat(prop(1, '--portrait-wheel-y')) > 0);
+});
