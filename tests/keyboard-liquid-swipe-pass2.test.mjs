@@ -155,4 +155,46 @@ test('a stale target revision cannot receive a completed swipe', () => {
     });
     assert.equal(called, 0);
 });
+test('a completed swipe can continue with taps and another stroke when spacing is off', () => {
+    const positions = geometry();
+    const state = { value: '', caret: 0, context: 'search' };
+    const prefs = {
+        swipeEnabled: true, hybridEnabled: true, automaticSpacing: false,
+        contextualRecognition: true, visibleSuggestions: false,
+    };
+    const recorded = [];
+    const view = Object.create(Rail.prototype);
+    Object.assign(view, {
+        keyboardPreferences: { getSnapshot: () => prefs },
+        keyboard: { querySelectorAll: () => [] },
+        keyboardWordComposition: null,
+        swipeDecoder: {
+            updateGeometry: () => undefined,
+            decode: () => ({word:'hello', candidates:[{word:'hello'}]}),
+            decodeComposition: segments => {
+                recorded.push(segments.map(s => s.kind));
+                return {word:'hellosworld', disposition:'confident', candidates:[{word:'hellosworld'}]};
+            },
+        },
+        getKeyboardTextSnapshot: () => ({ ...state }),
+        setKeyboardText: (value, caret) => {state.value=value;state.caret=caret},
+        transitionModifier: () => undefined,
+        onSound: () => undefined,
+        clearKeyboardCandidates: () => undefined,
+        showKeyboardCandidates: () => undefined,
+        showKeyboardNextWordPredictions: () => undefined,
+    });
+    view.commitKeyboardSwipe(stroke('hello',positions), {textSnapshot:{...state}});
+    assert.equal(state.value, 'hello');
+    assert.equal(view.keyboardWordComposition.segments[0].kind, 'swipe');
+
+    const previous = {...state};
+    state.value='hellos';state.caret=6;
+    view.recordKeyboardCompositionTap('s', previous);
+    assert.deepEqual(view.keyboardWordComposition.segments.map(s=>s.kind), ['swipe','tap']);
+    view.commitKeyboardSwipe(stroke('world',positions), {textSnapshot:{...state}});
+    assert.equal(state.value,'hellosworld');
+    assert.deepEqual(recorded,[['swipe','tap','swipe']]);
+});
+
 // #endregion
