@@ -42908,6 +42908,8 @@ function get3DTimelineData() {
                 if (!titleEl)
                     return;
                 const mobileSystemOverviewActive = isMobile && __isSystemOverviewOverlayActiveNow();
+                const peekTitleMinimum = webSearchInterfacePeek
+                    ? Number.parseFloat(document.body.style.getPropertyValue('--jamos-search-peek-title-min-top')) || 0 : 0;
                 if (mobileSystemOverviewActive) {
                     applyTitlePs2Hidden();
                     titleEl.style.opacity = "0";
@@ -42927,7 +42929,7 @@ function get3DTimelineData() {
                     // but leave blur/opacity/transform to the PS2 classes.
                     if (playlistRootEl && playlistRootEl.style.display !== "none") {
                         const pr = playlistRootEl.getBoundingClientRect();
-                        const desired = Math.max(8, Math.round(pr.bottom + TITLE_GAP_EXPANDED_PX));
+                        const desired = Math.max(peekTitleMinimum, 8, Math.round(pr.bottom + TITLE_GAP_EXPANDED_PX));
                         titleEl.style.top = `${desired}px`;
                     }
                     return;
@@ -42937,13 +42939,13 @@ function get3DTimelineData() {
                 titleEl.style.pointerEvents = "auto";
                 if (!playlistRootEl || playlistRootEl.style.display === "none") {
                     titleEl.style.opacity = "0.88";
-                    titleEl.style.top = `${BASE_TITLE_TOP_PX}px`;
+                    titleEl.style.top = `${Math.max(peekTitleMinimum, BASE_TITLE_TOP_PX)}px`;
                     return;
                 }
                 const isExpanded = playlistRootEl.classList.contains("expanded");
                 const gap = isExpanded ? TITLE_GAP_EXPANDED_PX : TITLE_GAP_COLLAPSED_PX;
                 const pr = playlistRootEl.getBoundingClientRect();
-                const desired = Math.max(8, Math.round(pr.bottom + gap));
+                const desired = Math.max(peekTitleMinimum, 8, Math.round(pr.bottom + gap));
                 titleEl.style.top = `${desired}px`;
                 titleEl.style.opacity = "0.88";
             };
@@ -42954,6 +42956,7 @@ function get3DTimelineData() {
                 if (overlayRaf)
                     return;
                 const tick = () => {
+                    webSearchCardRail?.syncPeekChrome?.(false);
                     updatePlaylistPos();
                     updateTitleForPlaylist();
                     __captureHudVisibleTransform(playlistRootEl);
@@ -42981,6 +42984,7 @@ function get3DTimelineData() {
             __captureHudVisibleTransform(playlistRootEl);
             if (!window.__jamosPlaylistOverlayListenersBound) {
                 window.addEventListener("media-player-layout", () => trackOverlay(1100), { passive: true });
+                window.addEventListener("jamos:search-peek-chrome-change", () => trackOverlay(1100), { passive: true });
                 window.addEventListener("resize", () => trackOverlay(500), { passive: true });
                 if (playlistRootEl) {
                     playlistRootEl.addEventListener("click", () => {
@@ -44543,12 +44547,23 @@ function tick() {
         // Peek measures the actual space between search controls and keyboard.
         // Apply a presentation offset after CardRail updates; remove it before the next update.
         const peekRoot = webSearchInterfacePeek ? webSearchCardRail?.root : null;
+        const peekMedia = peekRoot ? document.getElementById('media-player-root') : null;
+        const peekAudioControl = peekMedia?.querySelector(
+            peekMedia.dataset.mpState === 'expanded' ? '.mp-full-controls' : '.mp-mini-controls');
+        const peekPlaylist = peekRoot ? document.getElementById('playlist-ui-root') : null;
+        const peekBadge = peekRoot && badgeImg?.style.display !== 'none'
+            ? badgeImg?.getBoundingClientRect() : null;
         const controlsBottom = peekRoot ? Math.max(
             peekRoot.querySelector('.jamos-search-header')?.getBoundingClientRect().bottom ?? 0,
             ...(peekRoot.dataset.controlsExpanded === 'true'
                 ? [peekRoot.querySelector('.jamos-search-rail-controls')?.getBoundingClientRect().bottom ?? 0] : []),
             document.getElementById('a11y-btn')?.getBoundingClientRect().bottom ?? 0,
-            document.getElementById('ops-btn')?.getBoundingClientRect().bottom ?? 0
+            document.getElementById('ops-btn')?.getBoundingClientRect().bottom ?? 0,
+            peekAudioControl?.getBoundingClientRect().bottom ?? 0,
+            peekPlaylist?.getBoundingClientRect().bottom ?? 0,
+            titleEl?.style.visibility !== 'hidden' && !titleEl?.classList.contains('ps2-blur-hidden')
+                ? titleEl?.getBoundingClientRect().bottom ?? 0 : 0,
+            peekBadge ? peekBadge.top + peekBadge.width * WEB_BADGE_ALPHA_BOTTOM : 0
         ) : undefined;
         const keyboardTop = peekRoot?.querySelector('.jamos-search-keyboard')?.getBoundingClientRect().top;
         const peekSpace = Number.isFinite(controlsBottom) && Number.isFinite(keyboardTop)
