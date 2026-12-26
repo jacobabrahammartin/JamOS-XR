@@ -231,3 +231,86 @@ test('projected Arch hit stack resolves recessed cards even when the transparent
         assert.deepEqual(hitCalls,[[125,50],[125,50]]);
     } finally { delete globalThis.document; }
 });
+
+test('portrait wheel browses without routing, selects explicitly, drills into section and preserves typed search', () => {
+    const effects = [];
+    let view;
+    const controller = new JamOSSearchController(all, {
+        getActiveRoute: () => 'home',
+        onEffects: batch => effects.push(...batch),
+        onResolution: result => view.renderResolution(result),
+    });
+    const landing = sections.filter(entry => entry.landing);
+    const entriesByRoute = new Map();
+    for (const entry of cards) {
+        const group = entriesByRoute.get(entry.route) ?? [];
+        group.push(entry);
+        entriesByRoute.set(entry.route, group);
+    }
+    let buttons = [];
+    const deckStyle = { setProperty() {}, removeProperty() {} };
+    view = Object.assign(Object.create(JamOSWebSearchCardRail.prototype), {
+        controller, landingEntries: landing, entriesByRoute, layoutMode: 'rail',
+        visibleEntries: landing.slice(), activeResultIndex: 0,
+        manualSectionRoute: null, manualBrowseByRoute: new Map(),
+        manualCommittedByRoute: new Map(), wheelGridColumn: 0,
+        root: {dataset: {orientation: 'portrait', interfacePeek: 'false', searchStatus: 'empty'}, hidden: false},
+        searchInput: {}, railViewport: {clientHeight: 500},
+        isOpen: () => true, voice: {cancel() {}}, onSound() {}, setStatus() {},
+        railDeck: {
+            style: deckStyle,
+            querySelectorAll: () => buttons,
+            querySelector: selector => buttons.find(button => selector.includes(`data-result-index="${button.dataset.resultIndex}"`)),
+        },
+        renderVisibleEntries() {
+            buttons = this.visibleEntries.map((entry, index) => {
+                const classes = new Set();
+                return {
+                    dataset: {entryId: entry.id, resultIndex: String(index)},
+                    offsetTop: index * 70, offsetHeight: 68,
+                    style: {setProperty() {}}, focus() {},
+                    classList: {
+                        toggle(name, enabled) {if (enabled) classes.add(name); else classes.delete(name);},
+                        remove(name) {classes.delete(name);},
+                        contains(name) {return classes.has(name);},
+                    },
+                    setAttribute(name, value) {this[name] = value;},
+                };
+            });
+            this.updateResultSelectionVisuals();
+        },
+    });
+    view.renderResolution({resolution: controller.getResolution()});
+    view.rollManualWheel(1);
+    assert.equal(view.visibleEntries[view.activeResultIndex].route, 'projects');
+    assert.equal(effects.length, 0);
+    assert.equal(controller.getQuery(), '');
+    assert.equal(buttons[1].classList.contains('is-browsing'), true);
+    assert.equal(buttons[1].classList.contains('is-active'), false);
+    assert.equal(buttons[1]['aria-current'], 'false');
+
+    view.activateResultCard(buttons[1]);
+    assert.equal(effects.at(-1).target.route, 'projects');
+    assert.equal(view.manualSectionRoute, 'projects');
+    assert.equal(view.visibleEntries[0].title, 'General Project Showreel');
+    assert.equal(view.manualCommittedByRoute.get('home'), section('projects').id);
+    view.rollManualWheel(1);
+    assert.equal(effects.length, 1);
+    assert.equal(buttons[0].classList.contains('is-active'), true);
+    assert.equal(buttons[1].classList.contains('is-browsing'), true);
+    assert.equal(buttons[1]['aria-current'], 'false');
+    const child = view.visibleEntries[1];
+    view.activateResultCard(buttons[1]);
+    assert.equal(effects.at(-1).target.entryId, child.id);
+    assert.equal(view.manualCommittedByRoute.get('projects'), child.id);
+    view.backFromManualSection();
+    assert.equal(view.manualSectionRoute, null);
+    assert.equal(view.visibleEntries[view.activeResultIndex].route, 'projects');
+    assert.equal(buttons[1].classList.contains('is-active'), true);
+
+    controller.dispatch({type: I.REPLACE, value: 'Skills'});
+    assert.equal(controller.getResolution().status, 'unique');
+    assert.equal(view.root.dataset.manualWheel, 'false');
+    assert.equal(view.visibleEntries[view.activeResultIndex].route, 'skills');
+    assert.ok(buttons.every(button => !button.classList.contains('is-browsing')));
+});
