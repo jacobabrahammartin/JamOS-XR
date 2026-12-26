@@ -1574,6 +1574,13 @@ export class JamOSWebSearchCardRail {
         const cards = this.railDeck.querySelectorAll('.jamos-search-result-card');
         const manual = this.isManualWheel();
         const committed = this.manualCommittedByRoute?.get(this.manualSectionRoute ?? 'home');
+        if (manual && this.layoutMode === SEARCH_LAYOUT.GRID) {
+            const rows = Math.ceil(this.visibleEntries.length / 2);
+            this.railDeck?.style?.setProperty?.('--portrait-grid-frame-height',
+                `${rows >= 3 ? 390 : rows === 2 ? 340 : 220}px`);
+        } else {
+            this.railDeck?.style?.removeProperty?.('--portrait-grid-frame-height');
+        }
         cards.forEach((card, index) => {
             const selected = manual ? committed === card.dataset.entryId : index === this.activeResultIndex;
             card.classList.toggle('is-active', selected);
@@ -1592,17 +1599,22 @@ export class JamOSWebSearchCardRail {
                 ? (directOffset + wrapBias + rowCount) % rowCount - wrapBias
                 : directOffset;
             const distance = Math.abs(offset);
-            const radius = Math.min(310, Math.max(185, (this.railViewport?.clientHeight ?? 500) * .54));
-            const angle = Math.max(-1.35, Math.min(1.35, offset * .32));
-            const visible = !manual || distance <= 3;
+            const viewportHeight = this.railViewport?.clientHeight ?? 500;
+            const radius = grid
+                ? Math.min(440, Math.max(350, viewportHeight * .75))
+                : Math.min(310, Math.max(185, viewportHeight * .54));
+            const angle = Math.max(-1.35, Math.min(1.35, offset * (grid ? .30 : .32)));
+            const visible = !manual || distance <= (grid ? 1 : 3);
+            const depth = (Math.cos(angle) - 1) * radius * (grid ? 2.8 : 1);
+            const fullWidthGridRow = grid && index === this.visibleEntries.length - 1 && index % 2 === 0;
             card.style?.setProperty?.('--portrait-wheel-y', `${(Math.sin(angle) * radius).toFixed(1)}px`);
-            card.style?.setProperty?.('--portrait-wheel-z', `${(48 + (Math.cos(angle) - 1) * radius).toFixed(1)}px`);
+            card.style?.setProperty?.('--portrait-wheel-z', `${(48 + depth).toFixed(1)}px`);
             card.style?.setProperty?.('--portrait-wheel-tilt', `${(-angle * 180 / Math.PI).toFixed(1)}deg`);
-            card.style?.setProperty?.('--portrait-wheel-scale', (1 - Math.min(distance, 3) * .018).toFixed(3));
+            card.style?.setProperty?.('--portrait-wheel-scale', (1 - Math.min(distance, 3) * (grid ? .028 : .018)).toFixed(3));
             card.style?.setProperty?.('--portrait-wheel-alpha', visible ? '1' : '0');
             card.style?.setProperty?.('--portrait-wheel-hit', visible ? 'auto' : 'none');
             card.style?.setProperty?.('--portrait-wheel-layer', String(10 - Math.min(distance, 9)));
-            card.style?.setProperty?.('--portrait-grid-turn', `${index % 2 === 0 ? 3 : -3}deg`);
+            card.style?.setProperty?.('--portrait-grid-turn', `${fullWidthGridRow ? 0 : index % 2 === 0 ? -5 : 5}deg`);
             if (manual) {
                 card.tabIndex = visible ? 0 : -1;
                 card.setAttribute('aria-hidden', visible ? 'false' : 'true');
