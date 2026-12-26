@@ -200,6 +200,7 @@ export class JamOSWebSearchCardRail {
         this.keyboardUndoHistory = [];
         this.keyboardRedoHistory = [];
         this.lastSwipeEdit = null;
+        this.keyboardWordComposition = null;
         this.railPointerGestures = new Map();
         this.railClickGesture = null;
         this.keyboardPage = KEYBOARD_PAGE.LETTERS;
@@ -967,6 +968,7 @@ export class JamOSWebSearchCardRail {
         target.blur();
         target.closest('.boot-controls-wrap')?.style.removeProperty('--welcome-input-shift');
         this.welcomeTarget = null;
+        this.keyboardWordComposition = null;
         delete this.root.dataset.context;
         this.root.setAttribute('aria-label', 'JamOS Search Card Rail');
         this.root.setAttribute('aria-modal', 'true');
@@ -981,6 +983,8 @@ export class JamOSWebSearchCardRail {
             JAMOS_SEARCH_INPUT_EVENT.CLEAR, JAMOS_SEARCH_INPUT_EVENT.REPLACE,
         ]);
         const origin = String(event?.source?.kind ?? '');
+        if (origin !== 'jamos-swipe' && origin !== 'jamos-keyboard')
+            this.keyboardWordComposition = null;
         if (mutationTypes.has(event?.type) && ['jamos-keyboard','jamos-swipe','jamos-shortcut','physical-keyboard'].includes(origin)) {
             const previous = this.getKeyboardTextSnapshot();
             this.keyboardUndoHistory.push(previous);
@@ -1927,6 +1931,41 @@ export class JamOSWebSearchCardRail {
             snapshot.value.slice(snapshot.caret), start + corrected.length, 'jamos-shortcut');
     }
 
+    // #region Live keyboard composition across taps and swipe strokes
+    /**
+     * The search/Welcome target remains authoritative. Carry a provisional
+     * composition forward only when the actual text, context and caret still
+     * match the previous input. Never retain it across a foreign edit.
+     * @param {string} character
+     * @param {{value:string, caret:number, context:string}} previous
+     */
+    recordKeyboardCompositionTap(character, previous) {
+        const session = this.keyboardWordComposition;
+        const preferences = this.keyboardPreferences.getSnapshot();
+        if (!session || !preferences.hybridEnabled || !preferences.swipeEnabled ||
+            !/^[a-z]$/i.test(character) ||
+            session.value !== previous.value || session.end !== previous.caret ||
+            session.context !== previous.context) {
+            this.keyboardWordComposition = null;
+            return;
+        }
+        const current = this.getKeyboardTextSnapshot();
+        const expected = previous.value.slice(0, previous.caret) + character +
+            previous.value.slice(previous.caret);
+        if (current.value !== expected || current.caret !== previous.caret + character.length ||
+            current.context !== previous.context) {
+            this.keyboardWordComposition = null;
+            return;
+        }
+        this.keyboardWordComposition = {
+            ...session,
+            value: current.value,
+            end: current.caret,
+            segments: session.segments.concat({ kind: 'tap', text: character.toLowerCase() }),
+        };
+    }
+    // #endregion
+
     commitKeyboardSwipe(points, gesture) {
         const preferences = this.keyboardPreferences.getSnapshot();
         if (!preferences.swipeEnabled || points.length < 2) return;
@@ -1941,20 +1980,45 @@ export class JamOSWebSearchCardRail {
         const prior = beforePrefix.match(/([a-z]+)[^a-z]*$/i)?.[1] ?? '';
         const context = preferences.contextualRecognition ? prior : '';
 
-        const hybrid = preferences.hybridEnabled && typed.length > 0
+        // An unfinished stroke may be followed by taps and more strokes.
+        // Keep the sequence only while the real target is unchanged.
+        const live = this.keyboardWordComposition;
+        const extending = preferences.hybridEnabled && live &&
+            live.value === snapshot.value && live.end === snapshot.caret &&
+            live.context === snapshot.context;
+        const segments = extending ? live.segments.concat({ kind: 'swipe', points }) :
+            typed && preferences.hybridEnabled
+                ? [{ kind: 'tap', text: typed }, { kind: 'swipe', points }]
+                : [{ kind: 'swipe', points }];
+        const composed = preferences.hybridEnabled && (typed || extending)
+            ? this.swipeDecoder.decodeComposition(segments, { precedingWord: context })
+            : null;
+        const legacyHybrid = !extending && preferences.hybridEnabled && typed.length > 0
             ? this.swipeDecoder.decode(points, { prefix: typed, precedingWord: context })
             : null;
+        const hybrid = composed?.disposition === 'confident' ? composed
+            : legacyHybrid?.word ? legacyHybrid : composed?.word ? composed : null;
         const resolved = hybrid?.word ? hybrid : this.swipeDecoder.decode(points, {
             precedingWord: preferences.contextualRecognition ? typed : '',
         });
         if (!resolved.word) {
+            // Preserve the unfinished evidence, not invented characters.
+            // A later tap or swipe can complete this word without affecting
+            // the search field until there is a valid dictionary match.
+            this.keyboardWordComposition = preferences.hybridEnabled ? {
+                start: extending ? live.start : snapshot.caret - (typed.length || 0),
+                end: snapshot.caret, value: snapshot.value,
+                context: snapshot.context, segments, pending: true,
+            } : null;
             this.lastSwipeEdit = null;
             this.clearKeyboardCandidates();
-            return; // No forced autocorrect or fabricated crossed-key text.
+            return;
         }
 
-        const combining = hybrid?.word === resolved.word;
-        const start = combining ? snapshot.caret - typed.length : snapshot.caret;
+        const combining = !!hybrid?.word;
+        const start = combining
+            ? extending && hybrid === composed ? live.start : snapshot.caret - typed.length
+            : snapshot.caret;
         const body = snapshot.value.slice(0, start);
         const suffix = snapshot.value.slice(snapshot.caret);
         const spacer = !combining && body && !/[\s('"/-]$/.test(body) ? ' ' : '';
@@ -1965,6 +2029,10 @@ export class JamOSWebSearchCardRail {
             next.length > this.welcomeTarget.maxLength) return;
 
         this.setKeyboardText(next, start + incoming.length);
+        this.keyboardWordComposition = preferences.hybridEnabled && !trailing && combining ? {
+            start: start + spacer.length, end: start + incoming.length,
+            value: next, context: snapshot.context, segments, pending: false,
+        } : null;
         this.transitionModifier('consume');
         this.lastSwipeEdit = {
             start: start + spacer.length, end: start + incoming.length,
@@ -2033,12 +2101,17 @@ export class JamOSWebSearchCardRail {
         const source = { kind: 'jamos-keyboard' };
         const actions = Object.freeze({
             append: () => {
+                const previous = this.getKeyboardTextSnapshot();
                 const character = this.resolveKeyValue(value, code);
                 if (character === ' ') this.applyOptionalKeyboardCorrection();
                 this.dispatchManualInput({ type: JAMOS_SEARCH_INPUT_EVENT.APPEND, value: character, source });
+                this.recordKeyboardCompositionTap(character, previous);
                 this.transitionModifier('consume');
             },
-            backspace: () => this.dispatchManualInput({ type: JAMOS_SEARCH_INPUT_EVENT.BACKSPACE, source }),
+            backspace: () => {
+                this.keyboardWordComposition = null;
+                this.dispatchManualInput({ type: JAMOS_SEARCH_INPUT_EVENT.BACKSPACE, source });
+            },
             commit: () => this.welcomeTarget ? this.closeWelcomeKeyboard('name-confirm') : this.commitActiveResult(),
             escape: () => this.backFromManualSection(),
             previous: () => this.welcomeTarget ? this.moveWelcomeCaret(-1) : this.moveResultSelection(-1),
@@ -2056,6 +2129,7 @@ export class JamOSWebSearchCardRail {
             },
             noop: () => undefined,
         });
+        if (action !== 'append' && action !== 'backspace') this.keyboardWordComposition = null;
         actions[action]?.();
         if (action === 'append' || action === 'backspace') this.showKeyboardNextWordPredictions();
         this.pulseKeyVisual(code, value);
@@ -2202,6 +2276,7 @@ export class JamOSWebSearchCardRail {
     clearPressedKeys() {
         this.keyboard.querySelectorAll('.jamos-search-key.is-pressed').forEach((keyEl) => keyEl.classList.remove('is-pressed'));
         this.keyboardPointerGestures.clear();
+        this.keyboardWordComposition = null;
         this.keyboardLiquidVisuals?.clearTrail();
         this.keyboardLiquidVisuals?.resetContact();
         this.clearKeyboardCandidates();
