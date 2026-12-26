@@ -901,6 +901,13 @@ body.jamos-search-interface-peek :is(#a11y-btn,#ops-btn) {
   stroke: currentColor; stroke-width: 2; stroke-linecap: round;
   stroke-linejoin: round; fill: none;
 }
+/* A swipe may cross hinges, gaps and neighboring key surfaces. Once enabled,
+   its entire keyboard input region owns touch movement from pointerdown.
+   Search results, Settings scrolling, and all non-keyboard surfaces are
+   outside this scope and keep their existing touch behavior. */
+.jamos-search-keyboard[data-swipe-enabled="true"] {
+  touch-action: none;
+}
 .jamos-search-keyboard[data-swipe-enabled="true"] .jamos-search-key[data-code^="Key"],
 .jamos-search-keyboard .jamos-search-key[data-code="Escape"],
 .jamos-search-keyboard .jamos-search-key[data-code="Space"],
