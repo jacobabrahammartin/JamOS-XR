@@ -254,6 +254,168 @@ export class JamOSSwipeDecoder {
         });
     }
 
+
+    // #region Segment-aware multi-stroke composition
+    /**
+     * Match arbitrary ordered taps and swipe segments against the same offline
+     * lexicon as decode(). Taps are exact evidence, not speculative key crossings.
+     * Adjacent strokes can share a boundary letter without duplicating it.
+     *
+     * @param {readonly (
+     *  {kind:'tap', text:string} |
+     *  {kind:'swipe', points:readonly {x:number,y:number,t?:number}[]}
+     * )[]} segments
+     * @param {{precedingWord?:string}} options
+     */
+    decodeComposition(segments, options = {}) {
+        const unknown = () => Object.freeze({
+            word: null, confidence: 0, disposition: 'unknown',
+            candidates: Object.freeze([]),
+        });
+        if (!Array.isArray(segments) || segments.length === 0 ||
+            segments.length > 12 || this.#models.length === 0) return unknown();
+
+        const valid = [];
+        let strokes = 0;
+        for (const segment of segments) {
+            if (segment.kind === 'tap') {
+                const text = String(segment.text ?? '').toLowerCase();
+                if (!/^[a-z]+$/.test(text)) return unknown();
+                const previous = valid[valid.length - 1];
+                if (previous?.kind === 'tap') previous.text += text;
+                else valid.push({ kind: 'tap', text });
+            } else if (segment.kind === 'swipe') {
+                if (!Array.isArray(segment.points) || segment.points.length < 2) return unknown();
+                const points = segment.points.slice(0, 160).filter(
+                    point => Number.isFinite(point.x) && Number.isFinite(point.y));
+                if (points.length < 2) return unknown();
+                valid.push({
+                    kind: 'swipe',
+                    points,
+                    measured: resampleGesture(points),
+                    length: pathDistance(points),
+                });
+                strokes++;
+            } else return unknown();
+        }
+        if (!strokes || valid.length > 12) return unknown();
+
+        const leading = valid[0].kind === 'tap' ? valid[0].text : '';
+        const trailing = valid[valid.length - 1].kind === 'tap'
+            ? valid[valid.length - 1].text : '';
+        const context = String(options.precedingWord ?? '').toLowerCase();
+        const scale = Math.max(12, this.#spacing);
+        const ranked = [];
+
+        for (const model of this.#models) {
+            const word = model.word;
+            if (leading && !word.startsWith(leading)) continue;
+            if (trailing && !word.endsWith(trailing)) continue;
+            const minimum = valid.reduce((total, part) =>
+                total + (part.kind === 'tap' ? part.text.length : 2), 0);
+            if (word.length < minimum) continue;
+
+            // A small dynamic program explores where each stroke starts and
+            // ends in this candidate word. Only the best path per offset lives.
+            let states = new Map([[0, { cost: 0, parts: [] }]]);
+            for (let step = 0; step < valid.length && states.size; step++) {
+                const part = valid[step], next = new Map();
+                for (const [index, state] of states) {
+                    if (part.kind === 'tap') {
+                        if (!word.startsWith(part.text, index)) continue;
+                        const end = index + part.text.length;
+                        const previous = next.get(end);
+                        if (!previous || state.cost < previous.cost)
+                            next.set(end, state);
+                        continue;
+                    }
+
+                    const reserved = valid.slice(step + 1).reduce((sum, item) =>
+                        sum + (item.kind === 'tap' ? item.text.length : 2), 0);
+                    const maxEnd = word.length - reserved;
+                    for (let end = index + 2; end <= maxEnd; end++) {
+                        for (const overlap of [0, 1]) {
+                            // Overlap one previously typed/touched boundary
+                            // letter without consuming it a second time.
+                            if (overlap && index === 0) continue;
+                            const fragment = word.slice(index - overlap, end)
+                                .replace(/(.)\1+/g, '$1');
+                            const anchors = [...fragment].map(letter => this.#geometry.get(letter));
+                            if (anchors.length < 2 || anchors.some(point => !point)) continue;
+                            const first = distance(part.points[0], anchors[0]) / scale;
+                            const last = distance(part.points[part.points.length - 1], anchors[anchors.length - 1]) / scale;
+                            if (first > 1.55 || last > 1.75) continue;
+                            const ideal = resampleGesture(anchors);
+                            let shape = 0, direction = 0;
+                            for (let i = 0; i < part.measured.length; i++) {
+                                shape += distance(part.measured[i], ideal[i]) / scale;
+                                if (i) {
+                                    const a = part.measured[i], b = part.measured[i-1];
+                                    const c = ideal[i], d = ideal[i-1];
+                                    const dot = (a.x-b.x)*(c.x-d.x) + (a.y-b.y)*(c.y-d.y);
+                                    const magnitude = Math.max(.001,
+                                        Math.hypot(a.x-b.x,a.y-b.y)*Math.hypot(c.x-d.x,c.y-d.y));
+                                    direction += 1 - clamp(dot / magnitude, -1, 1);
+                                }
+                            }
+                            shape /= part.measured.length;
+                            direction /= Math.max(1, part.measured.length - 1);
+                            const relativeLength = Math.abs(Math.log(
+                                (part.length + scale) / (pathDistance(anchors) + scale)));
+                            const cost = state.cost + shape * .78 + direction * .16 +
+                                relativeLength * .24 + first * .24 + last * .45 + overlap * .035;
+                            if (cost > 5 * strokes) continue;
+                            const previous = next.get(end);
+                            if (!previous || cost < previous.cost) {
+                                next.set(end, { cost, parts: state.parts.concat({
+                                    measured: part.measured, ideal,
+                                }) });
+                            }
+                        }
+                    }
+                }
+                states = next;
+            }
+
+            const finished = states.get(word.length);
+            if (!finished) continue;
+            const geometryCost = finished.cost / strokes;
+            const languageCost = Math.log2(model.rank + 2) * .009 -
+                ((PAIRS[context] ?? []).includes(word) ? .22 : 0);
+            ranked.push({
+                word, geometricCost: geometryCost, languageCost,
+                score: geometryCost + languageCost, parts: finished.parts,
+            });
+        }
+        ranked.sort((a, b) => a.score - b.score || a.word.localeCompare(b.word));
+
+        // Elastic alignment only runs on a fixed, small finalist shortlist.
+        const shortlist = ranked.slice(0, 24);
+        for (const candidate of shortlist) {
+            let sequenceCost = 0;
+            for (const part of candidate.parts)
+                sequenceCost += bandedGestureDistance(part.measured, part.ideal, scale);
+            candidate.sequenceCost = sequenceCost / strokes;
+            candidate.score += candidate.sequenceCost * .55;
+        }
+        shortlist.sort((a, b) => a.score - b.score || a.word.localeCompare(b.word));
+        const best = shortlist[0];
+        const candidates = Object.freeze(shortlist.slice(0, 3).map(
+            ({ parts, ...candidate }) => Object.freeze(candidate)));
+        if (!best || best.score > 1.28) return Object.freeze({
+            word: null, confidence: 0, disposition: 'unknown', candidates,
+        });
+        const margin = (shortlist[1]?.score ?? best.score + 1) - best.score;
+        const confidence = clamp(1 - best.score / 2.56 + margin * .25, 0, 1);
+        return Object.freeze({
+            word: best.word,
+            confidence,
+            disposition: margin < .10 ? 'ambiguous' : 'confident',
+            candidates,
+        });
+    }
+    // #endregion
+
     // Cached geometry is used when decoding a prefix-specific suffix.
     /** @param {string} key */
     #lookup(key) { return this.#geometry.get(key); }
