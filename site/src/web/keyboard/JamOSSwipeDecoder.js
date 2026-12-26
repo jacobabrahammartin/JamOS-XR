@@ -170,13 +170,24 @@ export class JamOSSwipeDecoder {
             .map(([key, center]) => `${key}:${Math.round(center.x)}:${Math.round(center.y)}`).join('|');
         if (this.#signature === signature) return;
         this.#signature = signature;
+        // A single unusually close pair of keys is not representative of a
+        // segmented keyboard's touch scale. That used to shrink every endpoint
+        // tolerance, silently rejecting otherwise legible phone swipes.
         const pts = [...geometry.values()];
-        let spacing = Infinity;
-        for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) {
-            const d = distance(pts[i], pts[j]);
-            if (d > 5) spacing = Math.min(spacing, d);
+        const neighbors = [];
+        for (let i = 0; i < pts.length; i++) {
+            let nearest = Infinity;
+            for (let j = 0; j < pts.length; j++) {
+                if (i === j) continue;
+                const d = distance(pts[i], pts[j]);
+                if (d > 3 && d < nearest) nearest = d;
+            }
+            if (Number.isFinite(nearest)) neighbors.push(nearest);
         }
-        this.#spacing = Number.isFinite(spacing) ? spacing : 32;
+        neighbors.sort((a, b) => a - b);
+        const median = neighbors.length
+            ? neighbors[Math.floor(neighbors.length / 2)] : 32;
+        this.#spacing = clamp(median, 20, 72);
         this.#models = WORDS.map((word, rank) => {
             const coords = [...word.replace(/(.)\1+/g, '$1')].map(key => geometry.get(key));
             if (coords.some(point => !point)) return null;
