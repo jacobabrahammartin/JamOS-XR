@@ -340,7 +340,7 @@ export class MobileZenithExpander extends ZenithExpanderCore {
                 zIndex: "10095",
                 opacity: "0",
                 transform: "translate3d(-9999px,-9999px,0) scale(0.96)",
-                transition: "opacity 180ms ease, transform 180ms ease",
+                transition: "opacity 240ms ease, filter 240ms ease, transform 180ms ease",
                 pointerEvents: "none",
                 touchAction: "manipulation",
             });

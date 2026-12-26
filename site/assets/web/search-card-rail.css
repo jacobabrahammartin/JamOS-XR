@@ -51,6 +51,16 @@ body.jamos-search-card-rail-active:not(.jamos-search-interface-peek) :is(#main-h
   .jamos-mobile-zenith-expand-btn,.jamos-desktop-zenith-expand-btn,.zenith-btn-hitbox-guard) * {
   visibility: hidden !important; pointer-events: none !important;
 }
+/* Defer card maximize/minimize while the search keyboard owns input, including Peek.
+   The existing button transitions reveal it again after keyboard release. */
+body.jamos-search-card-rail-active :is(
+  .jamos-mobile-zenith-expand-btn, .jamos-desktop-zenith-expand-btn,
+  .zenith-btn-hitbox-guard
+) {
+  opacity: 0 !important;
+  filter: blur(6px) !important;
+  pointer-events: none !important;
+}
 .jamos-web-search-card-rail {
   --search-vw: 100vw; --search-vh: 100dvh; --search-left: 0px; --search-top: 0px;
   --search-gap: 8px; --key-gap: 4px; --key-height: 38px;
