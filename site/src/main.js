@@ -54,7 +54,7 @@ import { AgentScanningShield } from "./systems/AgentScanningShield.js";
 import { Router, isHome } from "./router.js";
 import { SECTIONS } from "./sections.js?v=project-media-1";
 import { buildJamOSSearchCardIndex, buildJamOSSearchSectionIndex } from "./search/JamOSSearchIndex.js?v=section-search-7";
-import { JamOSWebSearchCardRail, JAMOS_SEARCH_TX_EFFECT, JAMOS_SEARCH_SELECTION_DISPOSITION } from "./web/search-card-rail/JamOSWebSearchCardRail.js?v=pwa-liquid-keyboard-swipe-repair1";
+import { JamOSWebSearchCardRail, JAMOS_SEARCH_TX_EFFECT, JAMOS_SEARCH_SELECTION_DISPOSITION } from "./web/search-card-rail/JamOSWebSearchCardRail.js?v=keyboard-close-navigation-1";
 // Pass 69.19: web badge animation is atlas-owned, not direct GIF-owned.
 // Legacy GIF imports intentionally removed from runtime badge ownership.
 import { VoxelCloudSystem } from "./VoxelClouds.js";
@@ -27147,6 +27147,26 @@ function resolveWebSearchActiveRoute() {
     const requested = String(window.location.hash || '').replace(/^#\/?/, '') || active;
     return path === active && requested === active ? active : '';
 }
+function navigateWebSearchBack() {
+    const snapshot = webSearchPresentationSnapshot;
+    const path = String(router.path || route || 'home').replace(/^\/+|\/+$/g, '');
+    const segments = path.split('/').filter(Boolean);
+    if (!snapshot || !segments.length || path === 'home')
+        return false;
+    const parentPath = segments.length > 1 ? segments.slice(0, -1).join('/') : 'home';
+    // A deliberate Back is navigation, not a disposable search preview. Closing
+    // later must restore this destination instead of the route saved at open.
+    webSearchPresentationSnapshot = Object.freeze({
+        ...snapshot,
+        railPath: parentPath,
+        railRoute: parentPath.split('/')[0],
+        railIndex: 0,
+        gridRow: null,
+        railVisibility: 'visible',
+    });
+    router.goPath(parentPath);
+    return true;
+}
 function retainWebSearchDestination(effect) {
     const snapshot = webSearchPresentationSnapshot;
     const target = effect?.target;
@@ -27370,6 +27390,7 @@ function ensureWebSearchCardRail() {
         onPresentationReleaseStart: (reason) => beginWebSearchCardRailPresentationRelease(reason),
         onPresentationReleased: (reason) => completeWebSearchCardRailPresentationRelease(reason),
         onInterfacePeekChange: (active) => setWebSearchInterfacePeek(active),
+        onNavigateBack: () => navigateWebSearchBack(),
         onSound: () => { try { sfx.playSelect(); } catch { } },
         canOpen: () => {
             try { return !pass682IsImmersiveRuntimeMode() && !webSearchPendingRestore; }

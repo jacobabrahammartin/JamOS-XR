@@ -112,13 +112,25 @@ body.jamos-search-card-rail-active:not(.jamos-search-interface-peek) :is(#main-h
   display: flex; align-items: center; gap: 5px; min-width: 0;
 }
 .jamos-search-prefix { flex: none; padding: 0 2px; }
-.jamos-search-bar input { flex: 1 1 0; width: 0; min-width: 0; }
+.jamos-search-input-field { position: relative; flex: 1 1 0; min-width: 0; }
+.jamos-search-bar input { display: block; width: 100%; min-width: 0; padding-inline-end: 38px; }
 .jamos-search-bar input::-webkit-search-cancel-button { display: none; }
+.jamos-web-search-card-rail .jamos-search-input-clear {
+  position: absolute; inset-inline-end: 3px; top: 50%; transform: translateY(-50%);
+  display: grid; place-items: center; width: 32px; height: 32px;
+  min-width: 32px; min-height: 32px; padding: 0 !important;
+  border: 0; background: transparent;
+}
+.jamos-web-search-card-rail .jamos-search-input-clear[hidden] { display: none; }
+.jamos-search-input-clear span {
+  display: grid; place-items: center; width: 19px; height: 19px;
+  border: 1px solid currentColor; border-radius: 50%; font-size: 15px; line-height: 1;
+}
 .jamos-search-inline-btn, .jamos-search-back-control, .jamos-search-theme-btn, .jamos-search-small-control:not(.jamos-search-arch-control) {
   flex: none; display: grid; place-items: center; width: 34px; height: 34px;
   padding: 4px !important;
 }
-.jamos-search-clear span { font-size: 20px; line-height: 1; }
+.jamos-search-close span { font-size: 20px; line-height: 1; }
 .jamos-search-rail-controls {
   display: grid; grid-template-columns: 1fr auto 1fr;
   align-items: center; gap: 5px; min-width: 0;

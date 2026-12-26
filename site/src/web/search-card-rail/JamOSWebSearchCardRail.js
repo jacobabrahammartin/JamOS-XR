@@ -159,7 +159,9 @@ export class JamOSWebSearchCardRail {
         this.onPresentationReleaseStart = options.onPresentationReleaseStart ?? (() => undefined);
         this.onPresentationReleased = options.onPresentationReleased ?? (() => undefined);
         this.onInterfacePeekChange = options.onInterfacePeekChange ?? (() => undefined);
+        this.onNavigateBack = options.onNavigateBack ?? (() => false);
         this.interfacePeek = false;
+        this.preferredInterfacePeek = true;
         this.controlsExpanded = true;
         this.onSound = options.onSound ?? (() => undefined);
         this.canOpen = options.canOpen ?? (() => true);
@@ -211,9 +213,6 @@ export class JamOSWebSearchCardRail {
         this.resultMotion = new Map();
         this.retiringCards = new Set();
         this.closeReason = 'close';
-        this.clearHoldTimer = 0;
-        this.clearHoldPointerId = null;
-        this.clearHoldConsumed = false;
         this.returnFocus = null;
         this.welcomeTarget = null;
         this.welcomeCaret = 0;
@@ -282,11 +281,16 @@ export class JamOSWebSearchCardRail {
         this.searchInput.setAttribute('aria-readonly', 'true');
         this.searchInput.placeholder = 'Search JamOS';
         this.searchInput.setAttribute('aria-label', 'Search JamOS');
-        searchBar.appendChild(this.searchInput);
+        const inputField = document.createElement('div');
+        inputField.className = 'jamos-search-input-field';
+        this.clearQueryButton = createButton('jamos-search-input-clear', 'Clear search text', '<span aria-hidden="true">×</span>');
+        this.clearQueryButton.hidden = true;
+        inputField.append(this.searchInput, this.clearQueryButton);
+        searchBar.appendChild(inputField);
         this.micButton = createButton('jamos-search-inline-btn jamos-search-mic', 'Voice search', SVG_MIC);
         this.systemKeyboardButton = createButton('jamos-search-inline-btn jamos-search-system-keyboard', 'Use system keyboard', SVG_KEYBOARD);
-        this.clearButton = createButton('jamos-search-inline-btn jamos-search-clear', 'Clear search input', '<span aria-hidden="true">×</span>');
-        searchBar.append(this.micButton, this.systemKeyboardButton, this.clearButton);
+        this.closeButton = createButton('jamos-search-inline-btn jamos-search-close', 'Close keyboard', '<span aria-hidden="true">×</span>');
+        searchBar.append(this.micButton, this.systemKeyboardButton, this.closeButton);
         const header = document.createElement('div');
         header.className = 'jamos-search-header';
         this.voiceNotice = document.createElement('div');
@@ -380,8 +384,8 @@ export class JamOSWebSearchCardRail {
         // Motion roles affect presentation only, never control size or layout.
         [
             [searchBar.querySelector('.jamos-search-prefix'), 'prefix'],
-            [this.searchInput, 'field'], [this.micButton, 'mic'],
-            [this.systemKeyboardButton, 'system'], [this.clearButton, 'clear'],
+            [inputField, 'field'], [this.micButton, 'mic'],
+            [this.systemKeyboardButton, 'system'], [this.closeButton, 'clear'],
             [this.backButton, 'back'], [this.previousButton, 'previous'],
             [this.layoutButton, 'layout'], [this.nextButton, 'next'], [this.peekButton, 'peek'],
             [this.archButton, 'arch'], [this.moonButton, 'moon'],
@@ -465,36 +469,10 @@ export class JamOSWebSearchCardRail {
     installEvents() {
         this.activator.addEventListener('click', () => this.open('activator'));
         this.backButton.addEventListener('click', () => this.backFromManualSection());
-        // A tap clears only the query; a sustained press uses the same close path as Back.
-        // Consume the click synthesized after a hold so it never clears the next query.
-        this.clearButton.title = 'Tap to clear search; press and hold to go back';
-        this.clearButton.setAttribute('aria-label', 'Clear search input; press and hold to go back');
-        this.clearButton.addEventListener('click', (event) => {
-            if (this.clearHoldConsumed) {
-                this.clearHoldConsumed = false;
-                event.preventDefault();
-                return;
-            }
+        this.closeButton.addEventListener('click', () => this.close('close-control'));
+        this.clearQueryButton.addEventListener('click', () => {
             this.dispatchManualInput({ type: JAMOS_SEARCH_INPUT_EVENT.CLEAR, source: { kind: 'clear-control' } });
         });
-        this.clearButton.addEventListener('pointerdown', (event) => {
-            if (!event.isPrimary || event.button !== 0) return;
-            this.cancelClearHold();
-            this.clearHoldConsumed = false;
-            this.clearHoldPointerId = event.pointerId;
-            this.clearHoldTimer = window.setTimeout(() => {
-                this.clearHoldTimer = 0;
-                this.clearHoldConsumed = true;
-                this.close('back-control');
-            }, 550);
-        });
-        const endClearHold = (event) => {
-            if (event.pointerId === this.clearHoldPointerId) this.cancelClearHold();
-        };
-        this.clearButton.addEventListener('pointerup', endClearHold);
-        this.clearButton.addEventListener('pointercancel', endClearHold);
-        this.clearButton.addEventListener('pointerleave', endClearHold);
-        this.clearButton.addEventListener('contextmenu', (event) => event.preventDefault());
         this.controlsHandle.addEventListener('click', () => this.setControlsExpanded(!this.controlsExpanded));
         this.previousButton.addEventListener('click', () => this.moveResultSelection(-1));
         this.nextButton.addEventListener('click', () => this.moveResultSelection(1));
@@ -1006,12 +984,6 @@ export class JamOSWebSearchCardRail {
     }
     // #endregion
 
-    cancelClearHold() {
-        if (this.clearHoldTimer) window.clearTimeout(this.clearHoldTimer);
-        this.clearHoldTimer = 0;
-        this.clearHoldPointerId = null;
-    }
-
     open(reason = 'open') {
         if (this.welcomeTarget || !this.canOpen())
             return Object.freeze({ accepted: false, reason: 'surface-not-eligible' });
@@ -1052,7 +1024,7 @@ export class JamOSWebSearchCardRail {
                 this.inputMode = SEARCH_INPUT_MODE.JAMOS;
                 this.syncInputMode();
                 if (!this.welcomeTarget) this.onPresentationAcquire(reason);
-                if (!this.welcomeTarget) this.setInterfacePeek(true);
+                if (!this.welcomeTarget) this.setInterfacePeek(this.preferredInterfacePeek);
                 void this.root.offsetWidth;
             },
             [WEB_SEARCH_RAIL_EFFECT.ACTIVATE]: () => {
@@ -1060,7 +1032,7 @@ export class JamOSWebSearchCardRail {
                 const reversing = this.root.classList.contains('is-closing');
                 this.root.dataset.lifecycle = WEB_SEARCH_RAIL_LIFECYCLE.OPENING;
                 if (reversing && !this.welcomeTarget) {
-                    this.setInterfacePeek(true);
+                    this.setInterfacePeek(this.preferredInterfacePeek);
                     this.voiceNotice.hidden = true;
                     this.voice.setState(VOICE_STATE.IDLE);
                     this.renderResolution({ resolution: this.controller.getResolution() });
@@ -1072,9 +1044,7 @@ export class JamOSWebSearchCardRail {
             },
             [WEB_SEARCH_RAIL_EFFECT.BEGIN_CLOSE]: () => {
                 this.closeReason = reason;
-                this.cancelClearHold();
                 this.root.dataset.lifecycle = WEB_SEARCH_RAIL_LIFECYCLE.CLOSING;
-                this.setInterfacePeek(false);
                 this.cancelResultMotion();
                 this.root.classList.add('is-closing');
                 this.root.classList.remove('is-deployed');
@@ -1091,12 +1061,13 @@ export class JamOSWebSearchCardRail {
             [WEB_SEARCH_RAIL_EFFECT.UNMOUNT]: () => {
                 this.cancelLifecycleCompletion();
                 this.cancelResultMotion();
+                this.root.hidden = true;
+                this.root.dataset.lifecycle = WEB_SEARCH_RAIL_LIFECYCLE.CLOSED;
+                this.setInterfacePeek(false);
                 try { if (!this.welcomeTarget) this.onPresentationReleaseStart(this.closeReason); }
                 catch (error) { console.warn("[JamOS Search] presentation release", error); }
-                this.root.hidden = true;
                 this.root.inert = false;
                 this.root.classList.remove('is-closing', 'is-deployed');
-                this.root.dataset.lifecycle = WEB_SEARCH_RAIL_LIFECYCLE.CLOSED;
                 document.body.classList.remove('jamos-search-card-rail-active', 'jamos-search-interface-peek');
                 this.searchInput.blur();
                 try { if (!this.welcomeTarget) this.onPresentationReleased(this.closeReason); }
@@ -1259,8 +1230,11 @@ export class JamOSWebSearchCardRail {
     }
 
     setInterfacePeek(active) {
+        const state = this.lifecycle.getState();
         const next = active === true && !this.welcomeTarget
-            && [WEB_SEARCH_RAIL_LIFECYCLE.OPENING, WEB_SEARCH_RAIL_LIFECYCLE.READY].includes(this.lifecycle.getState());
+            && [WEB_SEARCH_RAIL_LIFECYCLE.OPENING, WEB_SEARCH_RAIL_LIFECYCLE.READY].includes(state);
+        if ([WEB_SEARCH_RAIL_LIFECYCLE.OPENING, WEB_SEARCH_RAIL_LIFECYCLE.READY].includes(state))
+            this.preferredInterfacePeek = next;
         if (next === this.interfacePeek) return;
         this.interfacePeek = next;
         this.root.dataset.interfacePeek = String(next);
@@ -1377,6 +1351,7 @@ export class JamOSWebSearchCardRail {
             return;
         const resolution = result?.resolution ?? this.controller.getResolution();
         this.searchInput.value = this.controller.getQuery();
+        this.clearQueryButton.hidden = !this.searchInput.value || !!this.welcomeTarget;
         const status = resolution?.status ?? JAMOS_SEARCH_STATUS.EMPTY;
         if (this.root.dataset.searchStatus === JAMOS_SEARCH_STATUS.EMPTY && status !== JAMOS_SEARCH_STATUS.EMPTY)
             this.manualBrowseByRoute?.set(this.manualSectionRoute ?? 'home', this.activeResultIndex);
@@ -1585,6 +1560,10 @@ export class JamOSWebSearchCardRail {
         if (this.manualSectionRoute && !this.controller.getQuery()) {
             this.manualSectionRoute = null;
             this.renderResolution({ resolution: this.controller.getResolution() });
+            this.onSound('navigate');
+            return;
+        }
+        if (this.interfacePeek && !this.controller.getQuery() && this.onNavigateBack()) {
             this.onSound('navigate');
             return;
         }
@@ -2195,15 +2174,11 @@ export class JamOSWebSearchCardRail {
         }
         if (event.key === 'Escape') {
             event.preventDefault();
-            if (this.isManualWheel() && this.manualSectionRoute) {
-                this.backFromManualSection();
-                return;
-            }
             if (document.fullscreenElement === document.documentElement) {
                 document.exitFullscreen?.().catch(() => undefined);
                 return;
             }
-            this.close('physical-escape');
+            this.backFromManualSection();
             return;
         }
         if (systemTyping) {
@@ -2327,7 +2302,6 @@ export class JamOSWebSearchCardRail {
     dispose() {
         this.unsubscribeKeyboardPreferences?.();
         this.keyboardLiquidVisuals?.dispose();
-        this.cancelClearHold();
         this.cancelLifecycleCompletion();
         this.cancelResultMotion();
         this.setInterfacePeek(false);
