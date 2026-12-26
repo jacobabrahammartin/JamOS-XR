@@ -45,6 +45,44 @@ const PAIRS = Object.freeze({
     the: ['keyboard', 'world', 'system'], i: ['am', 'have', 'want'],
 });
 
+/**
+ * Optional predictive UI; never involved in mandatory swipe recognition.
+ * @param {string} precedingWord
+ * @returns {readonly string[]}
+ */
+export function getKeyboardNextWordCandidates(precedingWord) {
+    return Object.freeze((PAIRS[String(precedingWord).toLowerCase()] ?? []).slice(0, 3));
+}
+
+/**
+ * Optional, conservative spelling correction at an explicit word boundary.
+ * A single unambiguous edit-distance-one match is required.
+ * Unknown names and technical tokens are not modified by default.
+ * @param {string} input
+ * @returns {string|null}
+ */
+export function getKeyboardLiteralCorrection(input) {
+    const word = String(input).toLowerCase();
+    if (!/^[a-z]{4,}$/.test(word) || WORDS.includes(word)) return null;
+    let result = null;
+    for (const candidate of WORDS) {
+        if (Math.abs(candidate.length - word.length) > 1) continue;
+        let i = 0, j = 0, edits = 0;
+        while (i < word.length && j < candidate.length && edits < 2) {
+            if (word[i] === candidate[j]) { i++; j++; continue; }
+            edits++;
+            if (word.length > candidate.length) i++;
+            else if (candidate.length > word.length) j++;
+            else { i++; j++; }
+        }
+        edits += (word.length - i) + (candidate.length - j);
+        if (edits !== 1) continue;
+        if (result !== null) return null; // Ambiguous: preserve literal input.
+        result = candidate;
+    }
+    return result;
+}
+
 const SAMPLE_COUNT = 28;
 const MIN_CONFIDENT_COST = 1.28;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
