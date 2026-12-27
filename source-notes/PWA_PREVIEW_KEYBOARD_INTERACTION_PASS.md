@@ -73,3 +73,9 @@ silently. The same captured points are resolved against the visible key centers
 and committed as a literal key path. This keeps unknown names, technical terms
 and words outside the starter lexicon typeable without fabricating characters;
 every fallback character came from a key physically crossed by that gesture.
+
+The literal resolver first simplifies the captured trajectory and retains only
+destination anchors where the path changes direction. A straight glide across
+several key centers therefore contributes its start and end keys, while a
+deliberate turn at a destination can contribute another anchor. Intermediate
+keys crossed at constant velocity are not emitted as text.

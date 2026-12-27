@@ -80,6 +80,15 @@ test('an inconclusive word still emits the physical key path as literal input', 
         tap('a'), swipe('qz', positions),
     ], positions), 'aqz');
 });
+
+test('a straight glide keeps only its destination keys', () => {
+    const positions = geometry();
+    const points = Array.from({ length: 20 }, (_, index) => ({
+        x: positions.get('q').x + (positions.get('p').x - positions.get('q').x) * index / 19,
+        y: positions.get('q').y,
+    }));
+    assert.equal(resolveKeyboardGestureLiteral(points, positions), 'qp');
+});
 // #endregion
 
 // #region Real browser keyboard composition ownership

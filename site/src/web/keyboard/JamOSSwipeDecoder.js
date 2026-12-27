@@ -174,8 +174,9 @@ export function resolveKeyboardGestureLiteral(points, geometry) {
     const centers = [...geometry.entries()];
     const spacing = resolveGeometrySpacing(centers);
     const simplified = simplifyGesture(points, Math.max(8, Math.min(24, spacing * .28)));
+    const destinations = resolveDestinationPoints(simplified, spacing);
     let text = '', previous = '';
-    for (const point of simplified) {
+    for (const point of destinations) {
         let key = '', nearest = Infinity;
         for (const [candidate, center] of centers) {
             const distance = Math.hypot(point.x - center.x, point.y - center.y);
@@ -190,6 +191,24 @@ export function resolveKeyboardGestureLiteral(points, geometry) {
         }
     }
     return text;
+}
+
+function resolveDestinationPoints(points, spacing) {
+    if (points.length < 3) return points;
+    const destinations = [points[0]];
+    const turnThreshold = Math.PI / 6;
+    for (let index = 1; index < points.length - 1; index++) {
+        const previous = points[index - 1], current = points[index], next = points[index + 1];
+        const incoming = Math.hypot(current.x - previous.x, current.y - previous.y);
+        const outgoing = Math.hypot(next.x - current.x, next.y - current.y);
+        if (incoming < spacing * .28 || outgoing < spacing * .28) continue;
+        const cosine = ((current.x - previous.x) * (next.x - current.x) +
+            (current.y - previous.y) * (next.y - current.y)) / (incoming * outgoing);
+        if (Math.acos(Math.max(-1, Math.min(1, cosine))) >= turnThreshold)
+            destinations.push(current);
+    }
+    destinations.push(points.at(-1));
+    return destinations;
 }
 
 function resolveGeometrySpacing(centers) {
