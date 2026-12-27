@@ -13,7 +13,7 @@ const fixture = `<!doctype html><html><head><meta name="viewport" content="width
 <button id="outside">Outside</button><div id="preferences"></div><input id="welcome" maxlength="30" hidden>
 <script type="module">
 import {JamOSWebSearchCardRail} from '/site/src/web/search-card-rail/JamOSWebSearchCardRail.js';
-import {mountKeyboardPreferences} from '/site/src/web/keyboard/JamOSKeyboardPreferencesUI.js?v=keyboard-trail-surface-2';
+import {mountKeyboardPreferences} from '/site/src/web/keyboard/JamOSKeyboardPreferencesUI.js?v=keyboard-responsive-layout-1';
 import {JamOSCursor} from '/site/src/CursorSystem.js';
 import {MouseWaterRippleEffect} from '/site/src/MouseWaterRippleEffect.js';
 window.cursor = new JamOSCursor({skin:{enabled:false},boot:{startInteractive:true,startVisible:true}});
@@ -49,6 +49,58 @@ async function main() {
             await page.evaluate(()=>Promise.allSettled(rail.keyboard.getAnimations({subtree:true}).map(animation=>animation.finished)));
             assert.equal(await page.evaluate(()=>rail.getDiagnostics().keyboardSwipeEnabled),true,
                 'A fresh keyboard profile starts with swipe typing available');
+            const responsiveLayout=await page.evaluate(()=>{
+                const profile=rail.keyboard.querySelector('.jamos-search-keyboard-profile[data-page="letters"]:not([hidden])');
+                const bottom=profile?.querySelector('.jamos-search-key-row:last-child');
+                const codes=[...(bottom?.querySelectorAll('.jamos-search-key')??[])].map(key=>key.dataset.code);
+                const space=bottom?.querySelector('[data-code="Space"]')?.getBoundingClientRect();
+                const keyboard=rail.keyboard.getBoundingClientRect();
+                const standard=[...profile?.querySelectorAll('.jamos-search-key-row:first-child .jamos-search-key')??[]].map(key=>key.getBoundingClientRect().width);
+                const handle=rail.keyboardResizeHandle?.getBoundingClientRect();
+                const maxRight=Math.max(...[...(profile?.querySelectorAll('.jamos-search-key')??[])].map(key=>key.getBoundingClientRect().right),keyboard.right);
+                return {profile:!!profile,codes,spaceCenter:space?space.left+space.width/2:null,keyboardCenter:keyboard.left+keyboard.width/2,
+                    standard,keyboardHeight:keyboard.height,viewportHeight:innerHeight,handleHeight:handle?.height??0,
+                    maxRight,keyboardRight:keyboard.right,axis:rail.getDiagnostics().keyboardNavigationAxis};
+            });
+            if (responsiveLayout.profile) {
+                assert.deepEqual(responsiveLayout.codes,['Escape','ThemeToggle','Page-symbols','ArrowLeft','Space','ArrowRight','Enter'],
+                    'Compact bottom row keeps the approved semantic order');
+                assert.ok(Math.abs(responsiveLayout.spaceCenter-responsiveLayout.keyboardCenter)<2,
+                    `Spacebar must be centered: ${JSON.stringify(responsiveLayout)}`);
+                assert.ok(Math.max(...responsiveLayout.standard)-Math.min(...responsiveLayout.standard)<1,
+                    `Standard keys must share one width: ${JSON.stringify(responsiveLayout.standard)}`);
+                assert.ok(responsiveLayout.maxRight<=responsiveLayout.keyboardRight+1,
+                    `Responsive keys must not overflow the keyboard surface: ${JSON.stringify(responsiveLayout)}`);
+                assert.ok(responsiveLayout.keyboardHeight<=responsiveLayout.viewportHeight*.42+2,
+                    `Keyboard must stay inside its authored orientation cap: ${JSON.stringify(responsiveLayout)}`);
+                assert.ok(responsiveLayout.handleHeight>=12,'Keyboard resize handle must retain a usable hit target');
+                await page.evaluate(()=>{
+                    rail.setKeyboardText('ab',2);
+                    rail.activateVirtualKey('previous','', 'ArrowLeft');
+                });
+                assert.equal(await page.evaluate(()=>rail.getDiagnostics().keyboardCaret),1,
+                    'Left arrow moves the JamOS text caret');
+                await page.evaluate(()=>rail.activateVirtualKey('next','', 'ArrowRight'));
+                assert.equal(await page.evaluate(()=>rail.getDiagnostics().keyboardCaret),2,
+                    'Right arrow moves the JamOS text caret');
+                await page.evaluate(()=>rail.toggleLayout());
+                assert.deepEqual(await page.evaluate(()=>[
+                    rail.keyboard.querySelector('.jamos-search-keyboard-profile[data-page="letters"]:not([hidden]) [data-code="ArrowLeft"] .jamos-search-key-glyph')?.textContent,
+                    rail.keyboard.querySelector('.jamos-search-keyboard-profile[data-page="letters"]:not([hidden]) [data-code="ArrowRight"] .jamos-search-key-glyph')?.textContent,
+                ]),['↑','↓'],'Grid mode rotates the two keyboard navigation arrows');
+                await page.evaluate(()=>rail.toggleLayout());
+                const resize=await page.evaluate(()=>{
+                    const before=rail.getDiagnostics().keyboardHeightRatio;
+                    rail.beginKeyboardResize({pointerId:77,pointerType:'touch',button:0,clientY:400,preventDefault(){}});
+                    rail.moveKeyboardResize({pointerId:77,clientY:360,preventDefault(){}});
+                    rail.finishKeyboardResize({pointerId:77});
+                    return {before,after:rail.getDiagnostics().keyboardHeightRatio,height:rail.getDiagnostics().keyboardHeight};
+                });
+                assert.notEqual(resize.before,resize.after,'Keyboard height handle must change the authored height state');
+                assert.ok(resize.height<=responsiveLayout.viewportHeight*.36+2,
+                    `Keyboard height handle must honor landscape/portrait caps: ${JSON.stringify(resize)}`);
+                await page.evaluate(()=>rail.setKeyboardText('',0));
+            }
             // Exercise the real Settings binding, including its versioned singleton.
             await page.evaluate(()=>document.getElementById('preferences').style.display='block');
             await page.locator('.jamos-keyboard-preferences-accordion > summary').click();

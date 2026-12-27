@@ -1,5 +1,5 @@
 // @ts-check
-import { jamosKeyboardPreferences } from './JamOSKeyboardPreferences.js?v=keyboard-trail-surface-2';
+import { jamosKeyboardPreferences } from './JamOSKeyboardPreferences.js?v=keyboard-responsive-layout-1';
 
 // #region Native JamOS System Config keyboard accordion
 const SECTIONS = Object.freeze([

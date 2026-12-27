@@ -215,6 +215,35 @@ body.jamos-search-card-rail-active :is(
   transform: scaleX(.06); opacity: 0;
   transition: transform .18s ease-in .44s, opacity .18s ease-in .44s;
 }
+.jamos-search-keyboard-dock {
+  width: 100%; min-width: 0; min-height: 0; display: flex;
+  flex-direction: column; align-items: stretch; gap: 2px;
+  pointer-events: auto; position: relative; z-index: 4;
+}
+.jamos-keyboard-resize-handle {
+  position: relative; display: block; flex: 0 0 16px; width: 100%; height: 16px;
+  min-width: 0 !important; min-height: 16px !important; padding: 0 !important;
+  border: 0 !important; border-radius: 8px !important; background: transparent !important;
+  color: var(--search-text); touch-action: none; cursor: ns-resize; opacity: 0;
+  transform: translateY(6px);
+  transition: color 180ms ease, opacity 180ms ease, transform 220ms cubic-bezier(.22,1,.36,1);
+}
+.jamos-web-search-card-rail.is-deployed .jamos-keyboard-resize-handle { opacity: .88; transform: none; }
+.jamos-keyboard-resize-track {
+  position: absolute; left: 2%; right: 2%; top: 7px; height: 2px;
+  border-radius: 999px; background: linear-gradient(90deg, transparent, var(--search-border) 12%, #77dff5 50%, var(--search-border) 88%, transparent);
+  box-shadow: 0 0 8px #2edaf45e; pointer-events: none;
+}
+.jamos-keyboard-resize-chevron {
+  position: absolute; left: 50%; top: -1px; width: 20px; height: 16px;
+  display: grid; place-items: center; transform: translateX(-50%);
+  font-size: 13px; line-height: 1; text-shadow: 0 0 7px #6feeff;
+  pointer-events: none;
+}
+.jamos-keyboard-resize-handle:hover,
+.jamos-keyboard-resize-handle:focus-visible { color: #bdf8ff; opacity: 1; }
+.jamos-web-search-card-rail[data-input-mode="system"] .jamos-keyboard-resize-handle { display: none !important; }
+.jamos-web-search-card-rail[data-keyboard-resize="active"] .jamos-keyboard-resize-handle { opacity: 1; }
 .jamos-web-search-card-rail.is-deployed .jamos-search-keyboard {
   transform: scaleX(1); opacity: 1;
   transition: transform .22s ease-out, opacity .16s ease-out;
@@ -222,6 +251,11 @@ body.jamos-search-card-rail-active :is(
 .jamos-search-keyboard-profile {
   display: flex; align-items: stretch; justify-content: center;
   gap: var(--key-gap); width: 100%; min-width: 0; transform-style: preserve-3d;
+  transform: rotateY(78deg); transform-origin: center center;
+  transition: transform .24s ease-in .22s;
+}
+.jamos-web-search-card-rail.is-deployed .jamos-search-keyboard-profile {
+  transform: rotateY(0); transition: transform .24s ease-out;
 }
 .jamos-search-keyboard-book-leaf {
   flex: 1 1 0; min-width: 0; display: flex; align-items: stretch;
@@ -270,6 +304,37 @@ body.jamos-search-card-rail-active :is(
   padding: max(5px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-right))
            max(5px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left));
 }
+.jamos-web-search-card-rail:is([data-keyboard-profile="compact"],[data-keyboard-profile="full"]) .jamos-search-keyboard {
+  height: var(--jamos-keyboard-height, clamp(132px, 28dvh, 35dvh));
+  box-sizing: border-box;
+  transition: height 220ms cubic-bezier(.22,1,.36,1), transform .22s ease-out, opacity .16s ease-out;
+}
+.jamos-web-search-card-rail[data-orientation="landscape"] .jamos-search-keyboard {
+  height: var(--jamos-keyboard-height, clamp(102px, 28dvh, 36dvh));
+}
+.jamos-web-search-card-rail:is([data-keyboard-profile="compact"],[data-keyboard-profile="full"])[data-keyboard-resize="active"] .jamos-search-keyboard {
+  transition-property: transform, opacity;
+}
+.jamos-web-search-card-rail:is([data-keyboard-profile="compact"],[data-keyboard-profile="full"]) .jamos-search-keyboard-profile:is([data-profile="compact"],[data-profile="full"]) {
+  display: block; width: 100%; height: 100%;
+}
+.jamos-search-keyboard-compact-layout {
+  display: grid; grid-template-rows: repeat(4, minmax(0, 1fr));
+  gap: var(--key-gap); width: 100%; height: 100%; min-height: 0;
+}
+.jamos-search-keyboard-compact-layout .jamos-search-key-row {
+  display: grid; grid-template-columns: repeat(20, minmax(0, 1fr));
+  align-items: stretch; gap: var(--key-gap); min-height: 0;
+}
+.jamos-search-keyboard-compact-layout .jamos-search-key-row[data-row-index="3"] {
+  grid-template-columns: repeat(22, minmax(0, 1fr));
+}
+.jamos-search-keyboard-compact-layout .jamos-search-key {
+  grid-column: span var(--key-span, 2); flex: none;
+}
+.jamos-search-keyboard-compact-layout .jamos-search-key-row[data-centered="true"] .jamos-search-key:first-child {
+  grid-column: 2 / span var(--key-span, 2);
+}
 .jamos-web-search-card-rail[data-keyboard-profile="compact"] .jamos-search-key {
   font-size: clamp(10px,1.65vw,14px);
 }
@@ -295,7 +360,7 @@ body.jamos-search-card-rail-active :is(
   .jamos-web-search-card-rail .jamos-search-key { padding-inline: 1px; font-size: 10px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .jamos-search-keyboard, .jamos-search-keyboard-book-leaf, .jamos-search-keyboard-wing,
+  .jamos-search-keyboard, .jamos-search-keyboard-profile, .jamos-search-keyboard-book-leaf, .jamos-search-keyboard-wing,
   .is-deployed .jamos-search-keyboard, .is-deployed .jamos-search-keyboard-book-leaf,
   .is-deployed .jamos-search-keyboard-wing { transition: none !important; }
 }
@@ -359,6 +424,9 @@ body.booting > #jamos-search-card-rail-open { display: none !important; }
   flex: 0 0 auto; pointer-events: auto; background: #03111ef5;
   border: 1px solid #49849b; border-radius: 10px; padding: 4px;
   box-sizing: border-box;
+}
+.jamos-web-search-card-rail[data-context="welcome"] .jamos-search-keyboard-dock {
+  flex: 0 0 auto; pointer-events: auto;
 }
 .jamos-web-search-card-rail[data-context="welcome"] .jamos-welcome-system-key {
   pointer-events: auto; align-self: flex-end; display: flex; align-items: center;
@@ -900,8 +968,9 @@ body.jamos-search-interface-peek :is(#a11y-btn,#ops-btn) {
 }
 
 
-/* #region PWA Preview — optional liquid keyboard and authored theme key
-   The original, segmented JamOS layout, motion and hitboxes remain authoritative.
+/* #region PWA Preview — responsive liquid keyboard and authored theme key
+   Shared key definitions and motion remain authoritative; only the visible
+   portrait/landscape geometry is normalized into one deterministic surface.
    GPU screen ripple/magnifier/XR materials are NOT reused. */
 .jamos-web-search-card-rail .jamos-search-theme-control {
   visibility: hidden; pointer-events: none;

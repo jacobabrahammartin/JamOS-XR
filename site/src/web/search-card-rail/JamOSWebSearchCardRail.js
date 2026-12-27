@@ -5,7 +5,7 @@
 
 import { buildJamOSSearchLandingEntries, JAMOS_SEARCH_ENTRY_KIND } from '../../search/JamOSSearchIndex.js?v=section-search-7';
 import { JAMOS_SEARCH_INPUT_EVENT, JamOSSearchController } from '../../search/JamOSSearchController.js?v=search-selection-10';
-import { jamosKeyboardPreferences } from '../keyboard/JamOSKeyboardPreferences.js?v=keyboard-trail-surface-2';
+import { jamosKeyboardPreferences } from '../keyboard/JamOSKeyboardPreferences.js?v=keyboard-responsive-layout-1';
 import { JamOSSwipeDecoder, resolveKeyboardLetterGeometry, resolveKeyboardCompositionLiteral, getKeyboardNextWordCandidates, getKeyboardLiteralCorrection } from '../keyboard/JamOSSwipeDecoder.js?v=keyboard-trail-surface-3';
 import { JamOSKeyboardGestureRouter } from '../keyboard/JamOSKeyboardGestureRouter.js?v=keyboard-interaction-1';
 import { JamOSKeyboardLiquidVisuals } from '../keyboard/JamOSKeyboardLiquidVisuals.js?v=keyboard-interaction-1';
@@ -102,37 +102,42 @@ function compactKey(code, label, units) {
     const source = PHYSICAL_CODES.get(code);
     return key(code, label ?? source?.label ?? code, source?.value ?? '', units ?? source?.units ?? 1, DESKTOP_ACTIONS[code] ?? source?.action ?? 'noop');
 }
-const pageKey = (page, label) => key('Page-' + page, label, page, 1.25, 'page');
+const pageKey = (page, label) => key('Page-' + page, label, page, 1, 'page');
 const symbolKey = (value) => key('Symbol-' + value, value, value, 1, 'append');
 const compact = (...codes) => Object.freeze(codes.map(code => Array.isArray(code) ? compactKey(...code) : typeof code === 'string' ? compactKey(code) : code));
 const PAGE_ABC = pageKey(KEYBOARD_PAGE.LETTERS, 'ABC');
 const PAGE_NUM = pageKey(KEYBOARD_PAGE.SYMBOLS, '123');
 const PAGE_NAV = pageKey(KEYBOARD_PAGE.NAVIGATION, 'NAV');
-// Four column groups retain the original left wing, left book half,
-// right book half, right wing. Every profile shares the fold lifecycle.
+// Compact profiles use a shared, flat four-row geometry. The final row is
+// authored once per page so its spacebar and navigation keys stay centered in
+// both orientations without duplicating the input controller.
+const compactBottomRow = pageToggle => compact(
+    'Escape', THEME_KEY, pageToggle, 'ArrowLeft',
+    ['Space', 'SPACE', 3], 'ArrowRight', ['Enter', 'ENTER', 3],
+);
 const COMPACT_ROWS = Object.freeze({
     letters: Object.freeze([
-        [compact('KeyQ','KeyW','KeyE'),compact('KeyA','KeyS'),compact(['ShiftLeft','⇧',1.2],'KeyZ'),compact('Escape',THEME_KEY,PAGE_NUM)],
-        [compact('KeyR','KeyT'),compact('KeyD','KeyF','KeyG'),compact('KeyX','KeyC'),compact(['Space','SPACE',1])],
-        [compact('KeyY','KeyU'),compact('KeyH','KeyJ'),compact('KeyV','KeyB'),compact('ArrowLeft','ArrowRight')],
-        [compact('KeyI','KeyO','KeyP'),compact('KeyK','KeyL'),compact('KeyN','KeyM',['Backspace','⌫',1.3]),compact(['Enter','ENTER',1])],
+        compact('KeyQ','KeyW','KeyE','KeyR','KeyT','KeyY','KeyU','KeyI','KeyO','KeyP'),
+        compact('KeyA','KeyS','KeyD','KeyF','KeyG','KeyH','KeyJ','KeyK','KeyL'),
+        compact(['ShiftLeft','⇧',1.5],'KeyZ','KeyX','KeyC','KeyV','KeyB','KeyN','KeyM',['Backspace','⌫',1.5]),
+        compactBottomRow(PAGE_NUM),
     ]),
     symbols: Object.freeze([
-        [compact('Digit1','Digit2','Digit3'),compact('Backquote','Minus','Equal'),compact('CapsLock',symbolKey('!'),symbolKey('@')),compact(PAGE_ABC,THEME_KEY,PAGE_NAV)],
-        [compact('Digit4','Digit5'),compact('BracketLeft','BracketRight','Backslash'),compact(symbolKey('#'),symbolKey('$'),symbolKey('%')),compact(['Space','SPACE',1])],
-        [compact('Digit6','Digit7'),compact('Semicolon','Quote','Slash'),compact(symbolKey('^'),symbolKey('&'),symbolKey('*')),compact('ArrowLeft','ArrowRight')],
-        [compact('Digit8','Digit9','Digit0'),compact('Comma','Period',symbolKey('?')),compact(symbolKey('('),symbolKey(')'),['Backspace','⌫',1.3]),compact(['Enter','ENTER',1])],
+        compact('Digit1','Digit2','Digit3','Digit4','Digit5','Digit6','Digit7','Digit8','Digit9','Digit0'),
+        compact('Backquote','Minus','Equal','BracketLeft','BracketRight','Backslash','Semicolon','Quote','Comma','Period'),
+        compact('Slash',symbolKey('!'),symbolKey('@'),symbolKey('#'),symbolKey('$'),symbolKey('%'),symbolKey('^'),symbolKey('&'),symbolKey('*'),['Backspace','⌫',1]),
+        compactBottomRow(PAGE_ABC),
     ]),
     navigation: Object.freeze([
-        [compact('Home','End'),compact('PageUp','PageDown'),compact('Escape',THEME_KEY,'Tab'),compact(PAGE_ABC,PAGE_NUM)],
-        [compact('ArrowUp','ArrowDown'),compact('ArrowLeft','ArrowRight'),compact('ShiftLeft','CapsLock'),compact(['Space','SPACE',1])],
-        [compact('Numpad7','Numpad8','Numpad9'),compact('Numpad4','Numpad5','Numpad6'),compact('Numpad1','Numpad2','Numpad3'),compact('Numpad0','NumpadDecimal')],
-        [compact('NumpadDivide','NumpadMultiply','NumpadSubtract'),compact('NumpadAdd','Delete'),compact(['Backspace','⌫',1.2]),compact(['Enter','ENTER',1])],
+        compact('Home','End','PageUp','PageDown','Numpad7','Numpad8','Numpad9','Delete'),
+        compact('ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Numpad4','Numpad5','Numpad6','NumpadAdd'),
+        compact('NumpadDivide','NumpadMultiply','NumpadSubtract','Numpad1','Numpad2','Numpad3','Numpad0','NumpadDecimal'),
+        compactBottomRow(PAGE_NUM),
     ]),
 });
 const WORKSPACE_TRANSITION_LIMIT_MS = 760;
 const RESULT_MOTION_MS = 180;
-const WORKSPACE_TRANSITION_TARGETS = '[data-search-motion], .jamos-search-scrim, .jamos-search-keyboard, .jamos-search-keyboard-book-leaf, .jamos-search-keyboard-wing, .jamos-search-result-card';
+const WORKSPACE_TRANSITION_TARGETS = '[data-search-motion], .jamos-search-scrim, .jamos-search-keyboard, .jamos-search-keyboard-profile, .jamos-search-keyboard-book-leaf, .jamos-search-keyboard-wing, .jamos-search-result-card';
 // #endregion
 
 function createButton(className, label, html) {
@@ -210,6 +215,10 @@ export class JamOSWebSearchCardRail {
         this.railClickGesture = null;
         this.keyboardPage = KEYBOARD_PAGE.LETTERS;
         this.keyboardModifier = KEYBOARD_MODIFIER.BASE;
+        this.keyboardCaret = 0;
+        this.keyboardCandidateIndex = -1;
+        this.keyboardHeightRatio = null;
+        this.keyboardResizeGesture = null;
         this.keyDefinitions = new Map();
         this.transitionEpoch = 0;
         this.transitionTimer = 0;
@@ -362,12 +371,14 @@ export class JamOSWebSearchCardRail {
         this.keyboard.dataset.jamosInteractionSurface = 'keyboard';
         this.searchInput.dataset.jamosInteractionSurface = 'keyboard';
         this.keyboard.setAttribute('aria-label', 'JamOS segmented search keyboard');
-        // The center book hinge owns two leaves. Each leaf carries its already-folded
-        // outer wing, so the second-stage book close genuinely folds the complete
-        // compact keyboard package around the invisible vertical center line.
-        this.fullKeyboard = this.buildKeyboardProfile('full', [LEFT_ROWS,CENTER_LEFT_ROWS,CENTER_RIGHT_ROWS,RIGHT_ROWS]);
-        this.compactKeyboards = new Map(Object.entries(COMPACT_ROWS).map(([page, groups]) => [page, this.buildKeyboardProfile('compact', groups, page)]));
-        this.keyboard.append(this.fullKeyboard, ...this.compactKeyboards.values());
+        // Full and compact viewports share the same authored four-row geometry;
+        // only the responsive sizing policy changes. The former segmented PC
+        // layout remains represented by the shared physical definitions above,
+        // while the visible surface stays deterministic across orientations.
+        this.fullKeyboards = new Map(Object.entries(COMPACT_ROWS).map(([page, rows]) => [page, this.buildCompactKeyboardProfile('full', rows, page)]));
+        this.fullKeyboard = this.fullKeyboards.get(KEYBOARD_PAGE.LETTERS);
+        this.compactKeyboards = new Map(Object.entries(COMPACT_ROWS).map(([page, rows]) => [page, this.buildCompactKeyboardProfile('compact', rows, page)]));
+        this.keyboard.append(...this.fullKeyboards.values(), ...this.compactKeyboards.values());
         this.keyboardLiquidVisuals = new JamOSKeyboardLiquidVisuals(this.keyboard, this.keyboardPreferences.getSnapshot());
         this.unsubscribeKeyboardPreferences = this.keyboardPreferences.subscribe(snapshot => {
             this.keyboardPointerSession?.cancel('preferences-changed');
@@ -377,12 +388,29 @@ export class JamOSWebSearchCardRail {
         });
         this.keyboardCandidates = document.createElement('div');
         this.keyboardCandidates.className = 'jamos-keyboard-candidate-bar';
+        this.keyboardCandidates.setAttribute('role', 'listbox');
+        this.keyboardCandidates.setAttribute('aria-label', 'Keyboard suggestions');
         this.keyboardCandidates.hidden = true;
         this.keyboard.appendChild(this.keyboardCandidates);
         this.root.dataset.keyboardProfile = 'full';
         this.root.dataset.keyboardPage = this.keyboardPage;
         this.syncModifierVisuals();
-        shell.appendChild(this.keyboard);
+        this.keyboardDock = document.createElement('div');
+        this.keyboardDock.className = 'jamos-search-keyboard-dock';
+        this.keyboardResizeHandle = createButton(
+            'jamos-keyboard-resize-handle',
+            'Adjust keyboard height',
+            '<span class="jamos-keyboard-resize-track" aria-hidden="true"></span>'
+            + '<span class="jamos-keyboard-resize-chevron" aria-hidden="true">⌃</span>',
+        );
+        this.keyboardResizeHandle.setAttribute('role', 'slider');
+        this.keyboardResizeHandle.setAttribute('aria-orientation', 'vertical');
+        this.keyboardResizeHandle.setAttribute('aria-valuemin', '0');
+        this.keyboardResizeHandle.setAttribute('aria-valuemax', '100');
+        this.keyboardResizeHandle.setAttribute('aria-valuenow', '0');
+        this.keyboardResizeHandle.tabIndex = 0;
+        this.keyboardDock.append(this.keyboardResizeHandle, this.keyboard);
+        shell.appendChild(this.keyboardDock);
         this.welcomeSystemKey = createButton('jamos-welcome-system-key', 'Use system keyboard', SVG_KEYBOARD + '<span>System keyboard</span>');
         this.welcomeSystemKey.hidden = true;
         shell.appendChild(this.welcomeSystemKey);
@@ -408,6 +436,26 @@ export class JamOSWebSearchCardRail {
         node.dataset.profile = profile;
         node.dataset.page = page;
         node.append(this.buildBookLeaf('left', groups[1], groups[0]), this.buildBookLeaf('right', groups[2], groups[3]));
+        return node;
+    }
+
+    buildCompactKeyboardProfile(profile, rows, page = '') {
+        const node = document.createElement('div');
+        node.className = 'jamos-search-keyboard-profile';
+        node.dataset.profile = profile;
+        node.dataset.page = page;
+        const layout = document.createElement('div');
+        layout.className = 'jamos-search-keyboard-compact-layout';
+        rows.forEach((row, index) => {
+            const keyRow = this.buildKeyRow(row, 'compact');
+            keyRow.dataset.rowIndex = String(index);
+            // The second letter/punctuation row is one key shorter. One
+            // half-track on either side preserves the authored standard key
+            // width instead of stretching those keys to fill the row.
+            keyRow.dataset.centered = row.length === 9 && row[0]?.code === 'KeyA' ? 'true' : 'false';
+            layout.appendChild(keyRow);
+        });
+        node.appendChild(layout);
         return node;
     }
 
@@ -437,9 +485,10 @@ export class JamOSWebSearchCardRail {
         return leaf;
     }
 
-    buildKeyRow(keys) {
+    buildKeyRow(keys, layout = 'book') {
         const row = document.createElement('div');
         row.className = 'jamos-search-key-row';
+        row.dataset.keyboardLayout = layout;
         for (const def of keys) {
             const button = document.createElement('button');
             button.type = 'button';
@@ -453,6 +502,8 @@ export class JamOSWebSearchCardRail {
             button.dataset.action = DESKTOP_ACTIONS[def.code] ?? (/^F[0-9]+$/.test(def.code) ? 'noop' : def.action);
             button.dataset.value = def.value;
             button.style.setProperty('--key-units', String(def.units));
+            if (layout === 'compact')
+                button.style.setProperty('--key-span', String(Math.max(1, Math.round(Number(def.units) * 2))));
             button.setAttribute('aria-label', def.code === 'Backspace' ? 'Backspace' : def.label);
             button.dataset.baseLabel = def.label;
             button.disabled = button.dataset.action === 'noop';
@@ -490,6 +541,11 @@ export class JamOSWebSearchCardRail {
         this.systemKeyboardButton.addEventListener('click', () => this.toggleInputMode());
         this.welcomeSystemKey.addEventListener('click', () => this.toggleInputMode());
         this.micButton.addEventListener('click', () => this.toggleVoice());
+        this.keyboardResizeHandle.addEventListener('pointerdown', event => this.beginKeyboardResize(event));
+        this.keyboardResizeHandle.addEventListener('keydown', event => this.handleKeyboardResizeKey(event));
+        window.addEventListener('pointermove', event => this.moveKeyboardResize(event), { passive: false, signal: this.windowEvents.signal });
+        window.addEventListener('pointerup', event => this.finishKeyboardResize(event), { signal: this.windowEvents.signal });
+        window.addEventListener('pointercancel', event => this.finishKeyboardResize(event), { signal: this.windowEvents.signal });
         this.voiceFallback.addEventListener('click', () => {
             this.voice.cancel();
             this.inputMode = SEARCH_INPUT_MODE.SYSTEM;
@@ -506,6 +562,9 @@ export class JamOSWebSearchCardRail {
         this.searchInput.addEventListener('input', () => {
             if (this.inputMode !== SEARCH_INPUT_MODE.SYSTEM)
                 return;
+            this.keyboardCaret = Number.isFinite(this.searchInput.selectionStart)
+                ? this.searchInput.selectionStart : this.searchInput.value.length;
+            if (this.searchInput?.dataset) this.searchInput.dataset.keyboardCaret = String(this.keyboardCaret);
             this.dispatchManualInput({ type: JAMOS_SEARCH_INPUT_EVENT.REPLACE, value: this.searchInput.value, source: { kind: 'system-keyboard' } });
         });
         this.searchInput.addEventListener('search', () => this.dispatchManualInput({ type: JAMOS_SEARCH_INPUT_EVENT.REPLACE, value: this.searchInput.value, source: { kind: 'system-search' } }));
@@ -689,6 +748,122 @@ export class JamOSWebSearchCardRail {
         this.archObserver?.observe(this.railDeck);
     }
 
+    // #region Responsive keyboard geometry and semantic navigation
+    resolveKeyboardHeightBounds() {
+        const height = Math.max(1, Number.parseFloat(this.root.style.getPropertyValue('--search-vh')) || window.visualViewport?.height || window.innerHeight);
+        const portrait = this.root.dataset.orientation === 'portrait';
+        const minRatio = portrait ? .24 : .22;
+        const maxRatio = portrait ? .35 : .36;
+        const minimum = Math.max(portrait ? 132 : 102, Math.round(height * minRatio));
+        const maximum = Math.max(minimum, Math.round(height * maxRatio));
+        return Object.freeze({ height, minRatio, maxRatio, minimum, maximum });
+    }
+
+    syncKeyboardResizeGeometry() {
+        const bounds = this.resolveKeyboardHeightBounds();
+        const authoredDefault = .28;
+        const ratio = Math.min(bounds.maxRatio, Math.max(bounds.minRatio, this.keyboardHeightRatio ?? authoredDefault));
+        this.keyboardHeightRatio = ratio;
+        const height = Math.round(Math.min(bounds.maximum, Math.max(bounds.minimum, bounds.height * ratio)));
+        this.root.style.setProperty('--jamos-keyboard-height', `${height}px`);
+        this.root.style.setProperty('--jamos-keyboard-height-ratio', ratio.toFixed(4));
+        const percent = Math.round(((height - bounds.minimum) / Math.max(1, bounds.maximum - bounds.minimum)) * 100);
+        this.keyboardResizeHandle?.setAttribute('aria-valuenow', String(Math.max(0, Math.min(100, percent))));
+        this.root.dataset.keyboardResizeState = ratio >= (bounds.minRatio + bounds.maxRatio) * .5 ? 'expanded' : 'compact';
+        this.keyboardResizeHandle?.querySelector('.jamos-keyboard-resize-chevron')?.replaceChildren(
+            document.createTextNode(this.root.dataset.keyboardResizeState === 'expanded' ? '⌄' : '⌃'),
+        );
+        if (this.keyboardResizeHandle)
+            this.keyboardResizeHandle.hidden = this.inputMode === SEARCH_INPUT_MODE.SYSTEM;
+    }
+
+    setKeyboardHeightRatio(ratio, reason = 'keyboard-height') {
+        const bounds = this.resolveKeyboardHeightBounds();
+        const next = Math.min(bounds.maxRatio, Math.max(bounds.minRatio, Number(ratio) || bounds.minRatio));
+        this.keyboardHeightRatio = next;
+        const height = Math.round(Math.min(bounds.maximum, Math.max(bounds.minimum, bounds.height * next)));
+        this.root.style.setProperty('--jamos-keyboard-height', `${height}px`);
+        this.root.style.setProperty('--jamos-keyboard-height-ratio', next.toFixed(4));
+        const percent = Math.round(((height - bounds.minimum) / Math.max(1, bounds.maximum - bounds.minimum)) * 100);
+        this.keyboardResizeHandle?.setAttribute('aria-valuenow', String(Math.max(0, Math.min(100, percent))));
+        this.root.dataset.keyboardResizeState = next >= (bounds.minRatio + bounds.maxRatio) * .5 ? 'expanded' : 'compact';
+        this.keyboardResizeHandle?.querySelector('.jamos-keyboard-resize-chevron')?.replaceChildren(
+            document.createTextNode(this.root.dataset.keyboardResizeState === 'expanded' ? '⌄' : '⌃'),
+        );
+        this.fitWelcomeInputAboveKeyboard();
+        this.syncPeekChrome(false);
+        this.root.dataset.keyboardResizeReason = String(reason);
+    }
+
+    beginKeyboardResize(event) {
+        if (this.keyboardResizeHandle.hidden || (event.pointerType !== 'touch' && event.button !== 0))
+            return;
+        event.preventDefault();
+        this.keyboardResizeGesture = {
+            pointerId: event.pointerId,
+            startY: event.clientY,
+            startHeight: this.keyboard.getBoundingClientRect().height,
+        };
+        this.root.dataset.keyboardResize = 'active';
+        try { this.keyboardResizeHandle.setPointerCapture(event.pointerId); } catch { }
+    }
+
+    moveKeyboardResize(event) {
+        const gesture = this.keyboardResizeGesture;
+        if (!gesture || gesture.pointerId !== event.pointerId)
+            return;
+        event.preventDefault();
+        const bounds = this.resolveKeyboardHeightBounds();
+        const height = Math.min(bounds.maximum, Math.max(bounds.minimum, gesture.startHeight - (event.clientY - gesture.startY)));
+        this.setKeyboardHeightRatio(height / bounds.height, 'keyboard-height-drag');
+    }
+
+    finishKeyboardResize(event) {
+        const gesture = this.keyboardResizeGesture;
+        if (!gesture || gesture.pointerId !== event.pointerId)
+            return;
+        this.keyboardResizeGesture = null;
+        try { this.keyboardResizeHandle.releasePointerCapture(event.pointerId); } catch { }
+        const bounds = this.resolveKeyboardHeightBounds();
+        const stops = this.root.dataset.orientation === 'portrait' ? [.24, .28, .32, .35] : [.28, .32, .37, .42];
+        const current = this.keyboardHeightRatio ?? .3;
+        const nearest = stops.reduce((best, stop) => Math.abs(stop - current) < Math.abs(best - current) ? stop : best, stops[0]);
+        this.root.dataset.keyboardResize = 'settling';
+        this.setKeyboardHeightRatio(Math.min(bounds.maxRatio, Math.max(bounds.minRatio, nearest)), 'keyboard-height-snap');
+        this.root.dataset.keyboardResize = 'idle';
+    }
+
+    handleKeyboardResizeKey(event) {
+        if (this.keyboardResizeHandle.hidden)
+            return;
+        const bounds = this.resolveKeyboardHeightBounds();
+        const current = this.keyboardHeightRatio ?? .3;
+        const step = .02;
+        const next = { ArrowUp: current + step, ArrowDown: current - step, Home: bounds.minRatio, End: bounds.maxRatio }[event.key];
+        if (next === undefined)
+            return;
+        event.preventDefault();
+        this.setKeyboardHeightRatio(next, 'keyboard-height-keyboard');
+    }
+
+    syncKeyboardNavigationGlyphs() {
+        const vertical = this.layoutMode === SEARCH_LAYOUT.GRID;
+        this.root.dataset.keyboardNavigationAxis = vertical ? 'vertical' : 'horizontal';
+        const glyphs = vertical ? ['↑', '↓'] : ['←', '→'];
+        const labels = vertical ? ['Previous result (up)', 'Next result (down)'] : ['Move caret left or previous result', 'Move caret right or next result'];
+        ['ArrowLeft', 'ArrowRight'].forEach((code, index) => {
+            (this.keyButtonsByCode.get(code) ?? []).forEach(button => {
+                if (button.closest('.jamos-search-keyboard-profile[data-profile]') == null)
+                    return;
+                const glyph = button.querySelector('.jamos-search-key-glyph');
+                if (glyph) glyph.textContent = glyphs[index];
+                button.dataset.navigationLabel = glyphs[index];
+                button.setAttribute('aria-label', labels[index]);
+            });
+        });
+    }
+    // #endregion
+
     // Resolve the visible viewport only on mount, native keyboard changes or
     // viewport/orientation events. No frame loop or independent animation clock.
     syncWorkspaceGeometry() {
@@ -706,6 +881,8 @@ export class JamOSWebSearchCardRail {
         this.root.dataset.keyboardProfile = width < 900 || height < 480 ? 'compact' : 'full';
         this.root.dataset.short = height < 340 ? 'true' : 'false';
         this.syncKeyboardPage();
+        this.syncKeyboardNavigationGlyphs();
+        this.syncKeyboardResizeGeometry();
         if (!this.welcomeTarget) this.syncDepthArch();
         else this.fitWelcomeInputAboveKeyboard();
         this.syncPeekChrome();
@@ -716,7 +893,9 @@ export class JamOSWebSearchCardRail {
     syncKeyboardPage() {
         this.root.dataset.keyboardPage = this.keyboardPage;
         const compact = this.root.dataset.keyboardProfile === 'compact';
-        this.fullKeyboard.hidden = compact;
+        this.fullKeyboards?.forEach((node, page) => {
+            node.hidden = compact || page !== this.keyboardPage;
+        });
         this.compactKeyboards.forEach((node, page) => {
             node.hidden = !compact || page !== this.keyboardPage;
         });
@@ -893,7 +1072,7 @@ export class JamOSWebSearchCardRail {
             case 'input': {
                 const field = this.welcomeTarget.closest('.boot-input-wrapper');
                 const viewportBottom = (window.visualViewport?.offsetTop || 0) + (window.visualViewport?.height || window.innerHeight);
-                const panelHeight = (this.inputMode === SEARCH_INPUT_MODE.JAMOS ? this.keyboard.offsetHeight : 0)
+                const panelHeight = (this.inputMode === SEARCH_INPUT_MODE.JAMOS ? (this.keyboardDock?.offsetHeight ?? this.keyboard.offsetHeight) : 0)
                     + this.welcomeSystemKey.offsetHeight + 14;
                 // Use the field's untransformed layout bottom. Repeated geometry
                 // events during the CSS transition must resolve the same target.
@@ -906,7 +1085,7 @@ export class JamOSWebSearchCardRail {
         const bounds = controls.getBoundingClientRect();
         const previous = Number.parseFloat(controls.style.getPropertyValue('--welcome-input-shift')) || 0;
         const viewportBottom = (window.visualViewport?.offsetTop || 0) + (window.visualViewport?.height || window.innerHeight);
-        const panelHeight = (this.inputMode === SEARCH_INPUT_MODE.JAMOS ? this.keyboard.offsetHeight : 0)
+        const panelHeight = (this.inputMode === SEARCH_INPUT_MODE.JAMOS ? (this.keyboardDock?.offsetHeight ?? this.keyboard.offsetHeight) : 0)
             + this.welcomeSystemKey.offsetHeight + 14;
         const availableBottom = viewportBottom - panelHeight;
         const shift = Math.min(0, availableBottom - (bounds.bottom - previous) - 6);
@@ -916,6 +1095,15 @@ export class JamOSWebSearchCardRail {
     moveWelcomeCaret(direction) {
         this.welcomeCaret = Math.max(0, Math.min(this.welcomeTarget.value.length, this.welcomeCaret + direction));
         try { this.welcomeTarget.setSelectionRange(this.welcomeCaret, this.welcomeCaret); } catch { }
+    }
+
+    moveKeyboardCaret(direction) {
+        const value = this.controller.getQuery();
+        this.keyboardCaret = Math.max(0, Math.min(value.length, this.keyboardCaret + direction));
+        if (this.searchInput?.dataset) this.searchInput.dataset.keyboardCaret = String(this.keyboardCaret);
+        if (this.inputMode === SEARCH_INPUT_MODE.SYSTEM && document.activeElement === this.searchInput) {
+            try { this.searchInput.setSelectionRange(this.keyboardCaret, this.keyboardCaret); } catch { }
+        }
     }
 
     releaseWelcomeContext() {
@@ -956,6 +1144,30 @@ export class JamOSWebSearchCardRail {
                 : { ...event, type: JAMOS_SEARCH_INPUT_EVENT.CLEAR };
         }
         if (this.welcomeTarget) return this.editWelcomeName(event);
+        // JamOS mode owns its own caret. Convert semantic edits into one
+        // authoritative replacement so left/right arrows remain useful even
+        // though the browser input is intentionally read-only.
+        if (this.inputMode === SEARCH_INPUT_MODE.JAMOS &&
+            [JAMOS_SEARCH_INPUT_EVENT.APPEND, JAMOS_SEARCH_INPUT_EVENT.BACKSPACE,
+                JAMOS_SEARCH_INPUT_EVENT.CLEAR, JAMOS_SEARCH_INPUT_EVENT.REPLACE].includes(event.type)) {
+            const current = this.controller.getQuery();
+            const caret = Math.max(0, Math.min(current.length, this.keyboardCaret));
+            const next = event.type === JAMOS_SEARCH_INPUT_EVENT.APPEND
+                ? current.slice(0, caret) + String(event.value ?? '') + current.slice(caret)
+                : event.type === JAMOS_SEARCH_INPUT_EVENT.BACKSPACE
+                    ? current.slice(0, Math.max(0, caret - 1)) + current.slice(caret)
+                    : event.type === JAMOS_SEARCH_INPUT_EVENT.CLEAR
+                        ? '' : String(event.value ?? '');
+            const nextCaret = event.type === JAMOS_SEARCH_INPUT_EVENT.APPEND
+                ? caret + String(event.value ?? '').length
+                : event.type === JAMOS_SEARCH_INPUT_EVENT.BACKSPACE
+                    ? Math.max(0, caret - 1)
+                    : event.type === JAMOS_SEARCH_INPUT_EVENT.CLEAR
+                        ? 0 : Number.isFinite(event.caret) ? Number(event.caret) : next.length;
+            this.keyboardCaret = Math.max(0, Math.min(next.length, nextCaret));
+            if (this.searchInput?.dataset) this.searchInput.dataset.keyboardCaret = String(this.keyboardCaret);
+            return this.controller.dispatch({ ...event, type: JAMOS_SEARCH_INPUT_EVENT.REPLACE, value: next });
+        }
         // Explicit typing/clearing supersedes pending recognition. Late speech
         // callbacks must not overwrite a manual correction or cleared query.
         this.voice.cancel();
@@ -1000,6 +1212,8 @@ export class JamOSWebSearchCardRail {
                     this.manualCommittedByRoute.clear();
                     this.wheelDelta = 0;
                     this.controller.reset({ kind: 'search-open' });
+                    this.keyboardCaret = 0;
+                    if (this.searchInput?.dataset) this.searchInput.dataset.keyboardCaret = '0';
                 }
                 this.inputMode = SEARCH_INPUT_MODE.JAMOS;
                 this.syncInputMode();
@@ -1189,7 +1403,7 @@ export class JamOSWebSearchCardRail {
         const list = playlist?.querySelector('.pl-list-container');
         const requestedListHeight = playlist?.classList.contains('expanded')
             ? Number.parseFloat(list?.style.height) || list?.offsetHeight || 0 : 0;
-        const keyboardTop = Math.ceil(this.keyboard.getBoundingClientRect().top);
+        const keyboardTop = Math.ceil((this.keyboardDock ?? this.keyboard).getBoundingClientRect().top);
         const availableListHeight = Math.max(0, keyboardTop - playlistTop - handleHeight - 64);
         const titleTop = Math.ceil(playlistTop + handleHeight
             + Math.min(requestedListHeight, availableListHeight) + 10);
@@ -1240,6 +1454,7 @@ export class JamOSWebSearchCardRail {
         const label = this.layoutMode === SEARCH_LAYOUT.RAIL ? 'Switch to Grid' : 'Switch to Rail';
         this.layoutButton.querySelector('span').textContent = label;
         this.layoutButton.setAttribute('aria-label', `${label} search results`);
+        this.syncKeyboardNavigationGlyphs();
         this.syncDepthArch();
         this.updateResultSelectionVisuals();
         this.revealSelectedResult();
@@ -1314,10 +1529,14 @@ export class JamOSWebSearchCardRail {
         this.systemKeyboardButton.setAttribute('aria-pressed', system ? 'true' : 'false');
         this.systemKeyboardButton.setAttribute('aria-label', system ? 'Use JamOS keyboard' : 'Use system keyboard');
         if (system) {
+            this.keyboardCaret = this.controller.getQuery().length;
             this.searchInput.focus({ preventScroll: true });
             try { this.searchInput.setSelectionRange(this.searchInput.value.length, this.searchInput.value.length); } catch { }
         }
         else {
+            this.keyboardCaret = Math.max(0, Math.min(this.controller.getQuery().length,
+                Number.isFinite(this.searchInput.selectionStart) ? this.searchInput.selectionStart : this.controller.getQuery().length));
+            if (this.searchInput?.dataset) this.searchInput.dataset.keyboardCaret = String(this.keyboardCaret);
             this.searchInput.blur();
             this.root.focus?.({ preventScroll: true });
         }
@@ -1331,6 +1550,10 @@ export class JamOSWebSearchCardRail {
             return;
         const resolution = result?.resolution ?? this.controller.getResolution();
         this.searchInput.value = this.controller.getQuery();
+        if (!this.welcomeTarget) {
+            this.keyboardCaret = Math.max(0, Math.min(this.controller.getQuery().length, this.keyboardCaret));
+            if (this.searchInput?.dataset) this.searchInput.dataset.keyboardCaret = String(this.keyboardCaret);
+        }
         this.clearQueryButton.hidden = !this.searchInput.value || !!this.welcomeTarget;
         const status = resolution?.status ?? JAMOS_SEARCH_STATUS.EMPTY;
         if (this.root.dataset.searchStatus === JAMOS_SEARCH_STATUS.EMPTY && status !== JAMOS_SEARCH_STATUS.EMPTY)
@@ -1802,17 +2025,21 @@ export class JamOSWebSearchCardRail {
         const target = this.welcomeTarget;
         return target
             ? { value: target.value, caret: this.welcomeCaret, context: 'welcome' }
-            : { value: this.controller.getQuery(), caret: this.controller.getQuery().length, context: 'search' };
+            : { value: this.controller.getQuery(), caret: Math.max(0, Math.min(this.controller.getQuery().length, this.keyboardCaret)), context: 'search' };
     }
 
     setKeyboardText(value, caret, kind = 'jamos-swipe') {
         this.dispatchManualInput({
-            type: JAMOS_SEARCH_INPUT_EVENT.REPLACE, value,
+            type: JAMOS_SEARCH_INPUT_EVENT.REPLACE, value, caret,
             source: { kind },
         });
         if (this.welcomeTarget) {
             this.welcomeCaret = Math.max(0, Math.min(this.welcomeTarget.value.length, caret));
             try { this.welcomeTarget.setSelectionRange(this.welcomeCaret, this.welcomeCaret); } catch { }
+        }
+        else {
+            this.keyboardCaret = Math.max(0, Math.min(this.controller.getQuery().length, caret));
+            if (this.searchInput?.dataset) this.searchInput.dataset.keyboardCaret = String(this.keyboardCaret);
         }
     }
 
@@ -1820,6 +2047,47 @@ export class JamOSWebSearchCardRail {
         if (!this.keyboardCandidates) return;
         this.keyboardCandidates.replaceChildren();
         this.keyboardCandidates.hidden = true;
+        this.keyboardCandidateIndex = -1;
+    }
+
+    syncKeyboardCandidateSelection() {
+        const buttons = Array.from(this.keyboardCandidates?.querySelectorAll('.jamos-keyboard-candidate') ?? []);
+        buttons.forEach((button, index) => {
+            const active = index === this.keyboardCandidateIndex;
+            button.classList.toggle('is-active', active);
+            button.setAttribute('aria-selected', String(active));
+        });
+    }
+
+    moveKeyboardCandidate(delta) {
+        const buttons = Array.from(this.keyboardCandidates?.querySelectorAll('.jamos-keyboard-candidate') ?? []);
+        if (this.keyboardCandidates?.hidden || !buttons.length)
+            return false;
+        const start = this.keyboardCandidateIndex < 0
+            ? delta > 0 ? 0 : buttons.length - 1 : this.keyboardCandidateIndex;
+        this.keyboardCandidateIndex = Math.max(0, Math.min(buttons.length - 1, start + (this.keyboardCandidateIndex < 0 ? 0 : delta)));
+        this.syncKeyboardCandidateSelection();
+        this.onSound('navigate');
+        return true;
+    }
+
+    commitKeyboardCandidate() {
+        const button = this.keyboardCandidates?.querySelectorAll('.jamos-keyboard-candidate')?.[this.keyboardCandidateIndex];
+        if (!button)
+            return false;
+        button.click();
+        return true;
+    }
+
+    moveKeyboardDirectionalAction(delta) {
+        if (this.moveKeyboardCandidate(delta))
+            return;
+        const axis = this.root.dataset.keyboardNavigationAxis ?? 'horizontal';
+        if (this.welcomeTarget)
+            return this.moveWelcomeCaret(delta);
+        if (axis === 'horizontal' && this.controller.getQuery().length)
+            return this.moveKeyboardCaret(delta);
+        return this.isManualWheel() ? this.rollManualWheel(delta) : this.moveResultSelection(delta);
     }
 
     showKeyboardCandidates(candidates) {
@@ -1830,6 +2098,8 @@ export class JamOSWebSearchCardRail {
             button.type = 'button';
             button.className = 'jamos-keyboard-candidate';
             button.textContent = candidate.word;
+            button.setAttribute('role', 'option');
+            button.setAttribute('aria-selected', 'false');
             button.addEventListener('click', () => {
                 const range = this.lastSwipeEdit;
                 const snapshot = this.getKeyboardTextSnapshot();
@@ -1844,6 +2114,7 @@ export class JamOSWebSearchCardRail {
             this.keyboardCandidates.appendChild(button);
         });
         this.keyboardCandidates.hidden = !this.keyboardCandidates.childElementCount;
+        this.syncKeyboardCandidateSelection();
     }
 
     showKeyboardNextWordPredictions() {
@@ -1860,6 +2131,8 @@ export class JamOSWebSearchCardRail {
             button.type = 'button';
             button.className = 'jamos-keyboard-candidate';
             button.textContent = word;
+            button.setAttribute('role', 'option');
+            button.setAttribute('aria-selected', 'false');
             button.addEventListener('click', () => {
                 const current = this.getKeyboardTextSnapshot();
                 if (current.value !== snapshot.value || current.caret !== snapshot.caret ||
@@ -1873,6 +2146,7 @@ export class JamOSWebSearchCardRail {
             this.keyboardCandidates.appendChild(button);
         });
         this.keyboardCandidates.hidden = words.length === 0;
+        this.syncKeyboardCandidateSelection();
     }
 
     applyOptionalKeyboardCorrection() {
@@ -2100,10 +2374,11 @@ export class JamOSWebSearchCardRail {
                 this.keyboardWordComposition = null;
                 this.dispatchManualInput({ type: JAMOS_SEARCH_INPUT_EVENT.BACKSPACE, source });
             },
-            commit: () => this.welcomeTarget ? this.closeWelcomeKeyboard('name-confirm') : this.commitActiveResult(),
+            commit: () => this.commitKeyboardCandidate()
+                || (this.welcomeTarget ? this.closeWelcomeKeyboard('name-confirm') : this.commitActiveResult()),
             escape: () => this.backFromManualSection(),
-            previous: () => this.welcomeTarget ? this.moveWelcomeCaret(-1) : this.moveResultSelection(-1),
-            next: () => this.welcomeTarget ? this.moveWelcomeCaret(1) : this.moveResultSelection(1),
+            previous: () => this.moveKeyboardDirectionalAction(-1),
+            next: () => this.moveKeyboardDirectionalAction(1),
             first: () => this.welcomeTarget ? this.moveWelcomeCaret(-this.welcomeTarget.value.length) : this.selectBoundary(false),
             last: () => this.welcomeTarget ? this.moveWelcomeCaret(this.welcomeTarget.value.length) : this.selectBoundary(true),
             theme: () => this.setTheme(this.themeMode === SEARCH_THEME.DARK ? SEARCH_THEME.LIGHT : SEARCH_THEME.DARK),
@@ -2189,7 +2464,7 @@ export class JamOSWebSearchCardRail {
         if (systemTyping) {
             if (event.key === 'Enter' && !event.isComposing) {
                 event.preventDefault();
-                this.commitActiveResult();
+                this.commitKeyboardCandidate() || this.commitActiveResult();
             }
             return;
         }
@@ -2207,11 +2482,11 @@ export class JamOSWebSearchCardRail {
         const handlers = Object.freeze({
             Backspace: () => this.dispatchManualInput({ type: JAMOS_SEARCH_INPUT_EVENT.BACKSPACE, source }),
             Delete: () => this.dispatchManualInput({ type: JAMOS_SEARCH_INPUT_EVENT.BACKSPACE, source }),
-            Enter: () => this.commitActiveResult(),
-            ArrowLeft: () => this.moveResultSelection(-1),
-            ArrowRight: () => this.moveResultSelection(1),
-            ArrowUp: () => this.isManualWheel() ? this.rollManualWheel(-1) : this.moveResultSelection(-1),
-            ArrowDown: () => this.isManualWheel() ? this.rollManualWheel(1) : this.moveResultSelection(1),
+            Enter: () => this.commitKeyboardCandidate() || this.commitActiveResult(),
+            ArrowLeft: () => this.moveKeyboardDirectionalAction(-1),
+            ArrowRight: () => this.moveKeyboardDirectionalAction(1),
+            ArrowUp: () => this.moveKeyboardCandidate(-1) || (this.isManualWheel() ? this.rollManualWheel(-1) : this.moveResultSelection(-1)),
+            ArrowDown: () => this.moveKeyboardCandidate(1) || (this.isManualWheel() ? this.rollManualWheel(1) : this.moveResultSelection(1)),
             Home: () => this.selectBoundary(false),
             End: () => this.selectBoundary(true),
             PageUp: () => this.moveResultSelection(-1),
@@ -2290,6 +2565,10 @@ export class JamOSWebSearchCardRail {
             keyboardProfile: this.root.dataset.keyboardProfile,
             keyboardPage: this.keyboardPage,
             keyboardModifier: this.keyboardModifier,
+            keyboardCaret: this.keyboardCaret,
+            keyboardNavigationAxis: this.root.dataset.keyboardNavigationAxis ?? 'horizontal',
+            keyboardHeightRatio: this.keyboardHeightRatio,
+            keyboardHeight: this.keyboard.getBoundingClientRect?.().height ?? 0,
             keyboardInteraction: this.keyboardPointerSession?.report(),
             keyboardSwipeEnabled: this.keyboardPreferences.getSnapshot().swipeEnabled,
             keyboardTrailMaterial: this.keyboardPreferences.getSnapshot().trailMaterial,
