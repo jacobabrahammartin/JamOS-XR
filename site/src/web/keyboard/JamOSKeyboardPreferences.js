@@ -10,7 +10,7 @@ const clamp01 = value => Math.max(0, Math.min(1, Number.isFinite(Number(value)) 
 export const DEFAULT_KEYBOARD_PREFERENCES = Object.freeze({
     version: 1,
     appearance: 'original',
-    swipeEnabled: false,
+    swipeEnabled: true,
     hybridEnabled: true,
     automaticSpacing: true,
     contextualRecognition: true,

@@ -25,7 +25,7 @@ not depend on the custom cursor being enabled or visible.
   capture mode, terminal reason, sample counts, preference state, trail state
   and recognition disposition. These added fields do not contain typed text.
 - Versioned entry/module URLs refresh this pass together, including the shared
-  preferences singleton. Existing saved preferences and defaults are retained.
+  preferences singleton. Existing saved preferences and visual defaults are retained.
 
 ## Verification
 
@@ -48,3 +48,22 @@ and release entered `hello ` into the actual welcome input.
 These browser checks emulate input; they do not replace testing on the user's
 physical Android device. Existing optional screen effects are preserved. This
 pass makes no claim of a measured GPU or frame-rate improvement.
+
+## Trail surface correction
+
+The shared icon selector used `:is(#jamos-search-card-rail-open,
+.jamos-web-search-card-rail) svg`. Its ID specificity also applied to the rail
+branch, overriding the later 100% size on the swipe trail SVG. On a 400 by 160
+pixel keyboard, Chromium measured a 21 by 21 pixel trail despite active path
+samples and full opacity. The selector now targets the search launcher and
+actual rail icon containers. The trail element has an explicit block display
+and keeps its existing visual layers. The browser acceptance test checks the
+rendered trail against all four keyboard edges during a visible swipe and
+skips that geometry check when the user chooses the hidden trail material.
+
+The integrated keyboard's fresh-profile `swipeEnabled` default was false,
+unlike the working standalone keyboard. It now defaults to true for both
+Welcome and search. A persisted explicit `false` still wins during preference
+normalization, and the Settings toggle can turn it off and back on. The
+entry-point and shared preferences imports are versioned together so both
+keyboard locations use the same live preference authority after deployment.

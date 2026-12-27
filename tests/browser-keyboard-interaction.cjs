@@ -13,7 +13,7 @@ const fixture = `<!doctype html><html><head><meta name="viewport" content="width
 <button id="outside">Outside</button><div id="preferences"></div><input id="welcome" maxlength="30" hidden>
 <script type="module">
 import {JamOSWebSearchCardRail} from '/site/src/web/search-card-rail/JamOSWebSearchCardRail.js';
-import {mountKeyboardPreferences} from '/site/src/web/keyboard/JamOSKeyboardPreferencesUI.js?v=keyboard-interaction-1';
+import {mountKeyboardPreferences} from '/site/src/web/keyboard/JamOSKeyboardPreferencesUI.js?v=keyboard-trail-surface-2';
 import {JamOSCursor} from '/site/src/CursorSystem.js';
 import {MouseWaterRippleEffect} from '/site/src/MouseWaterRippleEffect.js';
 window.cursor = new JamOSCursor({skin:{enabled:false},boot:{startInteractive:true,startVisible:true}});
@@ -40,18 +40,32 @@ async function main() {
     const browser = await chromium.launch({ executablePath: process.env.JAMOS_CHROMIUM,
         args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
     try {
-        for (const viewport of [{width:412,height:915},{width:805,height:393},{width:1280,height:800}]) {
+        for (const viewport of [{width:412,height:915},{width:805,height:393},{width:1280,height:800}]
+            .filter(({width})=>!process.env.JAMOS_TEST_VIEWPORT || Number(process.env.JAMOS_TEST_VIEWPORT)===width)) {
             const page = await browser.newPage({ viewport, hasTouch:true, isMobile:viewport.width<1000 });
             const errors=[]; page.on('pageerror', error=>errors.push(error.message));
             await page.goto(url);
             await page.waitForFunction(()=>window.rail?.getDiagnostics().lifecycle==='ready');
             await page.evaluate(()=>Promise.allSettled(rail.keyboard.getAnimations({subtree:true}).map(animation=>animation.finished)));
+            assert.equal(await page.evaluate(()=>rail.getDiagnostics().keyboardSwipeEnabled),true,
+                'A fresh keyboard profile starts with swipe typing available');
             // Exercise the real Settings binding, including its versioned singleton.
             await page.evaluate(()=>document.getElementById('preferences').style.display='block');
             await page.locator('.jamos-keyboard-preferences-accordion > summary').click();
+            await page.locator('[data-keyboard-setting="swipeEnabled"]').uncheck();
+            assert.equal(await page.evaluate(()=>rail.getDiagnostics().keyboardSwipeEnabled),false);
             await page.locator('[data-keyboard-setting="swipeEnabled"]').check();
             await page.evaluate(()=>document.getElementById('preferences').style.display='none');
             assert.equal(await page.evaluate(()=>rail.getDiagnostics().keyboardSwipeEnabled),true);
+            const trailBounds=()=>page.evaluate(()=>{
+                const keyboard=rail.keyboard.getBoundingClientRect();
+                const trail=rail.keyboard.querySelector('.jamos-keyboard-liquid-trail').getBoundingClientRect();
+                return {width:Math.abs(keyboard.width-trail.width),height:Math.abs(keyboard.height-trail.height),
+                    left:Math.abs(keyboard.left-trail.left),top:Math.abs(keyboard.top-trail.top)};
+            });
+            const initialBounds=await trailBounds();
+            assert.ok(Object.values(initialBounds).every(delta=>delta<1),
+                `Trail surface must fill the keyboard: ${JSON.stringify(initialBounds)}`);
             const cdp=await page.context().newCDPSession(page);
             const send=(type,p)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:p?[{...p,id:1}]:[]});
             const centers=()=>page.evaluate(()=>Object.fromEntries([...rail.keyboard.querySelectorAll('.jamos-search-key')]
@@ -81,7 +95,12 @@ async function main() {
                 await page.waitForTimeout(70);
                 const during=await page.evaluate(()=>({report:rail.getDiagnostics(),opacity:Number(getComputedStyle(rail.keyboard.querySelector('.jamos-keyboard-liquid-trail')).opacity),points:rail.keyboard.querySelector('polyline').points.numberOfItems}));
                 assert.equal(during.report.keyboardInteraction.active,'word');
-                if(!options.hidden){assert.ok(during.opacity>.9);assert.ok(during.points>2);}
+                if(!options.hidden){
+                    assert.ok(during.opacity>.9);assert.ok(during.points>2);
+                    const bounds=await trailBounds();
+                    assert.ok(Object.values(bounds).every(delta=>delta<1),
+                        `Visible swipe trail must fill the keyboard: ${JSON.stringify(bounds)}`);
+                }
                 const after=await baseline();
                 assert.equal(after.click,before.click,'keyboard contacts cannot emit global water ripples');
                 assert.equal(after.drag,before.drag,'keyboard motion cannot emit global water trails');
@@ -114,7 +133,9 @@ async function main() {
             await send('touchStart',letters.h);await send('touchMove',outsidePoint);
             assert.equal((await baseline()).drag,before.drag);
             await cdp.send('Input.dispatchTouchEvent',{type:'touchCancel',touchPoints:[]});
-            assert.equal(await page.evaluate(()=>rail.keyboardPointerGestures.size),0);
+            assert.equal(await page.evaluate(()=>rail.keyboardPointerGestures.size),0,
+                JSON.stringify(await page.evaluate(point=>({interaction:rail.getDiagnostics().keyboardInteraction,
+                    capture:rail.keyboard.hasPointerCapture(1),hit:document.elementFromPoint(point.x,point.y)?.id}),outsidePoint),null,2));
             // An ordinary outside contact remains functional while the keyboard is open.
             await send('touchStart',outsidePoint);await send('touchEnd');
             assert.equal(await page.evaluate(()=>outsideClicks),1);

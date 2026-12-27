@@ -5,7 +5,7 @@
 
 import { buildJamOSSearchLandingEntries, JAMOS_SEARCH_ENTRY_KIND } from '../../search/JamOSSearchIndex.js?v=section-search-7';
 import { JAMOS_SEARCH_INPUT_EVENT, JamOSSearchController } from '../../search/JamOSSearchController.js?v=search-selection-10';
-import { jamosKeyboardPreferences } from '../keyboard/JamOSKeyboardPreferences.js?v=keyboard-interaction-1';
+import { jamosKeyboardPreferences } from '../keyboard/JamOSKeyboardPreferences.js?v=keyboard-trail-surface-2';
 import { JamOSSwipeDecoder, resolveKeyboardLetterGeometry, getKeyboardNextWordCandidates, getKeyboardLiteralCorrection } from '../keyboard/JamOSSwipeDecoder.js?v=keyboard-interaction-1';
 import { JamOSKeyboardGestureRouter } from '../keyboard/JamOSKeyboardGestureRouter.js?v=keyboard-interaction-1';
 import { JamOSKeyboardLiquidVisuals } from '../keyboard/JamOSKeyboardLiquidVisuals.js?v=keyboard-interaction-1';

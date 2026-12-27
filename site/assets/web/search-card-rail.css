@@ -20,7 +20,8 @@
     transform: translateX(-50%);
   }
 }
-:is(#jamos-search-card-rail-open,.jamos-web-search-card-rail) svg {
+#jamos-search-card-rail-open > svg,
+.jamos-web-search-card-rail :is(button,.jamos-search-prefix,.jamos-search-status) svg {
   display: block; width: 21px; height: 21px; stroke: currentColor;
   stroke-width: 1.8; fill: none; flex: none;
 }
@@ -991,7 +992,7 @@ body.jamos-search-interface-peek :is(#a11y-btn,#ops-btn) {
   100% {opacity:0;transform:translate(-50%,-50%) scale(2.3);}
 }
 .jamos-web-search-card-rail .jamos-keyboard-liquid-trail {
-  position:absolute;inset:0;width:100%;height:100%;
+  display:block;position:absolute;inset:0;width:100%;height:100%;
   pointer-events:none;overflow:visible;z-index:3;opacity:0;
   transition:opacity var(--jamos-keyboard-liquid-trail-fade, 250ms) ease-out;
 }

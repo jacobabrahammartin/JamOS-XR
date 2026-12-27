@@ -33,9 +33,9 @@ function fakePointer(x, y, pointerId = 7) {
 function fakeKey(code, action = 'append') { return { dataset: { code, action } }; }
 // #endregion
 
-test('original keyboard remains the safe default and saved false survives normalization', () => {
+test('original appearance and swipe default preserve an explicit saved off choice', () => {
     assert.equal(DEFAULT_KEYBOARD_PREFERENCES.appearance, 'original');
-    assert.equal(DEFAULT_KEYBOARD_PREFERENCES.swipeEnabled, false);
+    assert.equal(DEFAULT_KEYBOARD_PREFERENCES.swipeEnabled, true);
     const saved = normalizeKeyboardPreferences({ appearance: 'glass', swipeEnabled: false, volume: 0, trailMaterial: 'water' });
     assert.equal(saved.appearance, 'glass');
     assert.equal(saved.swipeEnabled, false);
