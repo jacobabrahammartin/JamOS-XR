@@ -47243,6 +47243,7 @@ function commitXRBrowserWebFocus(index, source = 'focus-commit') {
         );
         return 'legacy';
     }
+    ensureXRBrowserNavigationAuthority('focus-commit');
     const result = xrBrowserNavigationAuthority.commitExact(index, source);
     switch (result.status) {
         case 'rejected':
@@ -48266,6 +48267,8 @@ function setXRWebControllerInputEnabled(enabled) {
     if (nextEnabled) {
         installXRWebDomPointerFallback();
         if (changed) {
+            const focus = syncXRBrowserNavigationAuthority('input-director-enabled');
+            applyXRBrowserWebFocusPresentation(focus.focusIndex, 'input-director-enabled');
             suppressXRBrowserWebRailNavigation(XR_WEB_ENABLE_RAIL_SUPPRESS_MS, 'input-director-enabled');
             seedXRBrowserWebCursorBridge('input-director-enabled');
         }
