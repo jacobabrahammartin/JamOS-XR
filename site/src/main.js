@@ -38,6 +38,7 @@ import { getJamOSMediaProxyAuthority } from "./JamOSMediaProxyAuthority.js";
 import { JamOSWebGifBadgeRuntime } from "./badge/JamOSWebGifBadgeRuntime.js?v=boot-viewport-21";
 import { JamOSInputOwnershipDirector } from "./input/JamOSInputOwnershipDirector.js";
 import { resolveXRBrowserWebRailStep } from "./input/XRBrowserWebRailNavigation.js";
+import { XRBrowserNavigationAuthority } from "./input/XRBrowserNavigationAuthority.js";
 import badgeGifUrl from "./3dgifmaker82186.gif.js";
 import { XRJamosBadgePresenter } from "./XRJamosBadgePresenter.js";
 import { XRBadgeScaleAnimationController } from "./xr/badge/XRBadgeScaleAnimationController.js";
@@ -7381,6 +7382,7 @@ let tutorialInputTakeoverActive = false;
 let tutorialRuntimeBootPromise = null;
 let operatingInstructionsController = null;
 const xrModeGate = new ModeGate();
+const xrBrowserNavigationAuthority = new XRBrowserNavigationAuthority();
 const xrCore = new JamOSCore();
 const xrSystemGates = new XRSystemGateRegistry();
 let xrWebAdapter = null;
@@ -27637,6 +27639,12 @@ function buildRailForRoute(r) {
         badgeDock.animateToRoute(r, false);
         scrollState.targetRow = 0;
         rail?.setGridFocusIndex?.(0);
+        try {
+            syncXRBrowserNavigationAuthority('route-build-reset', 0);
+            if (isXRBrowserWebRuntimeMode())
+                applyXRBrowserWebFocusPresentation(0, 'route-build-reset');
+        }
+        catch { }
         syncLayoutNavigationButtons();
         // The browser projection commits after the route/path and HUD settle.
         syncBrowserRouteAnchors();
@@ -27733,6 +27741,21 @@ function commitBrowserProjectsPath(sub, current) {
 }
 
 // #endregion
+function resolveBrowserBackPath() {
+    const path = String(router?.path ?? route ?? 'home')
+        .replace(/^#\/?/, '')
+        .replace(/^\/+/, '');
+    const parent = path.split('/').filter(Boolean).slice(0, -1).join('/');
+    return parent || 'home';
+}
+function navigateBrowserBack(reason = 'browser-back') {
+    const destination = resolveBrowserBackPath();
+    try {
+        document.body.dataset.jamosBrowserBackReason = String(reason);
+    }
+    catch { }
+    router?.goPath?.(destination);
+}
 function updateBackVisibility() {
     const home = String(route || 'home').replace(/^\/+/, '') === 'home';
     backBtn.style.display = home ? 'none' : 'inline-flex';
@@ -27742,6 +27765,7 @@ function updateBackVisibility() {
     backBtn.setAttribute('aria-hidden', home ? 'true' : 'false');
     backBtn.tabIndex = home ? -1 : 0;
     backBtn.dataset.jamosHomeHidden = home ? 'true' : 'false';
+    backBtn.href = home ? '#/home' : `#/${resolveBrowserBackPath()}`;
     // Accessibility: make Back speak + highlight on hover/focus.
     try {
         backBtn.setAttribute("data-tts", "true");
@@ -27775,7 +27799,7 @@ function reassertBrowserBackButtonForRoute(reason = 'browser-back-route-reassert
             el.style.pointerEvents = 'auto';
             el.removeAttribute('aria-hidden');
             el.tabIndex = 0;
-            el.href = '#/home';
+            el.href = `#/${resolveBrowserBackPath()}`;
         }
         catch { }
     }
@@ -35448,6 +35472,7 @@ function setLayout(next) {
     // the owner resolver is allowed to hide or reveal either presenter.
     const spatialLayoutPreparation = prepareConfiguredSpatialLayoutForCommit(next, `layout-precommit:${layout}-to-${next}`);
     const portraitFocus = isHandheldPortraitLayout() && rail ? rail.getFocusedIndex() : null;
+    const xrBrowserFocus = isXRBrowserWebRuntimeMode() && rail ? getXRWebRailFocusIndex() : null;
     try { handheldProjectGesture && clearBrowserCardRailPointerSession("layout-change"); } catch { }
     layout = next;
     syncHandheldProjectGestureSurface();
@@ -35494,6 +35519,7 @@ function setLayout(next) {
     if (rail) {
         rail.setLayout(next);
         portraitFocus !== null && (next === "grid" ? rail.setGridFocusIndex(portraitFocus) : rail.setIndex(portraitFocus));
+        xrBrowserFocus !== null && applyXRBrowserWebFocusPresentation(xrBrowserFocus, 'layout-transition');
     }
     try {
         immersiveCardRailXR?.setLayout?.(next, false);
@@ -35557,7 +35583,7 @@ function setLayout(next) {
     // GRID MODE: Preserve context (rail index -> grid row) + reset scroll accumulators
     if (next === "grid" && rail) {
         // Preserve where we were in the rail
-        const activeIndex = portraitFocus ?? Math.round(rail.index);
+        const activeIndex = xrBrowserFocus ?? portraitFocus ?? Math.round(rail.index);
         const cols = Math.max(1, rail.gridCols || 1);
         scrollState.targetRow = Math.floor(activeIndex / cols);
         // Compute bounds + clamp + compute target world Y
@@ -41272,6 +41298,8 @@ function applyBrowserCardRailHoverFromHit(hit, clientX, clientY) {
         return;
     }
     hoveredIndex = Number.isFinite(hit.cardIndex) && hit.cardIndex >= 0 ? hit.cardIndex : null;
+    if (isXRBrowserWebRuntimeMode() && Number.isInteger(hoveredIndex))
+        commitXRBrowserWebFocus(hoveredIndex, 'dom-pointer-hover');
     if (hit.kind === "submenu" && hit.key) {
         hoveredSubIcon = { key: String(hit.key), label: String(hit.label ?? hit.key), cardIndex: Number(hit.cardIndex ?? -1) };
         __applyMoreMenuHoverState(hoveredSubIcon.key, hoveredSubIcon.cardIndex);
@@ -41475,6 +41503,8 @@ function navigateGrid(rowDelta, colDelta) {
 // ─── ROBUST INPUT HANDLING (Window-Level Listeners) ──────────────────────
 // 1. Pointer Down
 renderer.domElement.addEventListener("pointerdown", (e) => {
+    if (isXRBrowserWebRuntimeMode() && isXRBrowserWebControllerPointerType(e))
+        return;
     switch (handheldProjectGesture !== null || (ownsHandheldSemanticGesture() && e.isPrimary === false)) { case true: return; }
 
     if (!shouldAllowBrowserShellInput()) {
@@ -41559,6 +41589,8 @@ renderer.domElement.addEventListener("pointerdown", (e) => {
 });
 // 2. Pointer Move
 renderer.domElement.addEventListener("pointermove", (e) => {
+    if (isXRBrowserWebRuntimeMode() && isXRBrowserWebControllerPointerType(e))
+        return;
     switch (handheldProjectGesture !== null) {
         case true: {
             const session = handheldProjectGesture;
@@ -41714,7 +41746,9 @@ renderer.domElement.addEventListener("pointermove", (e) => {
     browserCardRailPointerSession.lastHitCardIndex = semanticHit.cardIndex;
     applyBrowserCardRailHoverFromHit(semanticHit, e.clientX, e.clientY);
 });
-renderer.domElement.addEventListener("pointerleave", () => {
+renderer.domElement.addEventListener("pointerleave", (e) => {
+    if (isXRBrowserWebRuntimeMode() && isXRBrowserWebControllerPointerType(e))
+        return;
     if (!shouldAllowBrowserShellInput()) {
         resetBrowserShellInputStateForModeBoundary();
         return;
@@ -41729,6 +41763,8 @@ window.addEventListener("blur", () => {
 });
 // 3. Pointer Up
 renderer.domElement.addEventListener("pointerup", (e) => {
+    if (isXRBrowserWebRuntimeMode() && isXRBrowserWebControllerPointerType(e))
+        return;
     switch (handheldProjectGesture !== null) {
         case true: {
             const session = handheldProjectGesture;
@@ -41851,6 +41887,8 @@ renderer.domElement.addEventListener("lostpointercapture", e => {
     handheldProjectGesture?.pointerId === e.pointerId && clearBrowserCardRailPointerSession("lost-pointer-capture");
 });
 renderer.domElement.addEventListener("pointercancel", (e) => {
+    if (isXRBrowserWebRuntimeMode() && isXRBrowserWebControllerPointerType(e))
+        return;
     switch (handheldProjectGesture !== null) {
         case true:
             handheldProjectGesture.pointerId === e.pointerId && clearBrowserCardRailPointerSession("project-pointercancel");
@@ -42114,7 +42152,7 @@ window.addEventListener("keydown", (e) => {
             handleCardClick(Math.round(rail.index));
     }
     if (e.key === "Escape" && route !== "home")
-        router.go("home");
+        navigateBrowserBack('keyboard-escape');
 });
 /* #endregion */
 /* #region Resize — Pass 16: one committed CSS viewport revision */
@@ -43666,6 +43704,7 @@ function get3DTimelineData() {
                         ensureSystemOverviewOverlay();
                     r === "projects" && presentBrowserProjectsPath(params?.subdir);
                     requestWebPresentation();
+                    updateBackVisibility();
                     try {
                         flushWebSearchPendingRestore(_path);
                         if (resolveWebSearchActiveRoute() === r)
@@ -46078,6 +46117,8 @@ function applySpatialHoverParity(railBridge, hit, allowOutsideImmersive = false)
     if (!xrModeGate.isXR() && !allowOutsideImmersive)
         return;
     const cardIndex = typeof hit.cardIndex === 'number' ? Math.round(hit.cardIndex) : -1;
+    if (isXRBrowserWebRuntimeMode() && cardIndex >= 0)
+        commitXRBrowserWebFocus(cardIndex, 'controller-ray-hover');
     try {
         railBridge.setXRHover?.(hit);
     }
@@ -46180,6 +46221,8 @@ function resolveXRWebBufferedHover(rawHover, now, source = 'unknown') {
 function resolveXRWebCommittedCardIndex() {
     if (!rail)
         return -1;
+    if (isXRBrowserWebRuntimeMode())
+        return getXRWebRailFocusIndex();
     const maxIndex = Math.max(0, rail.length - 1);
     const candidates = [
         rail?.targetIndex,
@@ -46232,7 +46275,9 @@ function activateXRCardRouteAction(railBridge, cardIndex, sourceKind = 'controll
     const requestedIndex = cardIndex;
     const activeIndex = (() => {
         try {
-            const value = railBridge.getFocusedIndex?.() ?? railBridge.getActiveIndex?.();
+            const value = isXRBrowserWebRuntimeMode()
+                ? getXRWebRailFocusIndex()
+                : (railBridge.getFocusedIndex?.() ?? railBridge.getActiveIndex?.());
             return Number.isInteger(value) ? value : -1;
         }
         catch {
@@ -47082,7 +47127,10 @@ function resolveXRWebNavigationController(states) {
         ? connected.find((state) => state.hand === xrWebControllerInputRuntime.navHand)
         : null;
     const existingMagnitude = existing ? Math.max(Math.abs(existing.axesX), Math.abs(existing.axesY)) : 0;
-    if (existing && existingMagnitude > 0.14)
+    const retentionDeadzone = layout === 'grid'
+        ? XR_WEB_GRID_STICK_DEADZONE
+        : XR_WEB_RAIL_STICK_DEADZONE;
+    if (existing && existingMagnitude >= retentionDeadzone)
         return existing;
     const strongest = connected
         .slice()
@@ -47128,9 +47176,90 @@ function resolveXRWebNavigationIntent(controller, layoutMode) {
         railSourceValue: 0,
     };
 }
+function syncXRBrowserNavigationAuthority(source = 'navigation-sync', focusIndex = null) {
+    const length = Math.max(0, Number(rail?.length) || 0);
+    const snapshot = xrBrowserNavigationAuthority.getSnapshot();
+    const maxIndex = Math.max(0, length - 1);
+    const preservedIndex = Number.isInteger(snapshot.focusIndex) ? snapshot.focusIndex : 0;
+    const requestedIndex = Number.isInteger(focusIndex) ? focusIndex : preservedIndex;
+    return xrBrowserNavigationAuthority.configure({
+        route: route ?? 'home',
+        layout,
+        length,
+        focusIndex: Math.min(maxIndex, Math.max(0, requestedIndex)),
+        source,
+    });
+}
+function ensureXRBrowserNavigationAuthority(source = 'navigation-sync') {
+    return syncXRBrowserNavigationAuthority(source);
+}
+function applyXRBrowserWebFocusPresentation(index, source = 'focus-presentation') {
+    if (!rail)
+        return;
+    const maxIndex = Math.max(0, rail.length - 1);
+    const targetIndex = Math.min(maxIndex, Math.max(0, Number.isInteger(index) ? index : 0));
+    hoveredIndex = targetIndex;
+    switch (layout) {
+        case 'grid':
+            try {
+                rail.setGridFocusIndex?.(targetIndex);
+            }
+            catch { }
+            try {
+                scrollState.targetRow = Math.floor(targetIndex / Math.max(1, railOpts.gridCols | 0));
+                scrollState.lastScrollTime = performance.now();
+                updateWorldTarget();
+            }
+            catch { }
+            break;
+        default:
+            try {
+                rail.setIndex(targetIndex);
+            }
+            catch { }
+            break;
+    }
+    try {
+        xrCore.setActiveCardIndex(targetIndex);
+    }
+    catch { }
+    try {
+        syncLayoutNavigationButtons();
+    }
+    catch { }
+    try {
+        document.body.dataset.jamosXRBrowserWebFocusSource = String(source);
+        document.body.dataset.jamosXRBrowserWebFocusIndex = String(targetIndex);
+    }
+    catch { }
+}
+function commitXRBrowserWebFocus(index, source = 'focus-commit') {
+    if (!rail)
+        return 'rejected';
+    if (!isXRBrowserWebRuntimeMode()) {
+        applyXRBrowserWebFocusPresentation(
+            THREE.MathUtils.clamp(Math.round(index), 0, Math.max(0, rail.length - 1)),
+            source,
+        );
+        return 'legacy';
+    }
+    const result = xrBrowserNavigationAuthority.commitExact(index, source);
+    switch (result.status) {
+        case 'rejected':
+            return result.status;
+        case 'unchanged':
+            hoveredIndex = result.index;
+            return result.status;
+        default:
+            applyXRBrowserWebFocusPresentation(result.index, source);
+            return result.status;
+    }
+}
 function getXRWebRailFocusIndex() {
     if (!rail)
         return 0;
+    if (isXRBrowserWebRuntimeMode())
+        return ensureXRBrowserNavigationAuthority('focus-read').focusIndex;
     const maxIndex = Math.max(0, rail.length - 1);
     const rawTarget = Number(rail?.targetIndex);
     const rawIndex = Number(rail?.index);
@@ -47140,19 +47269,8 @@ function getXRWebRailFocusIndex() {
         : (Number.isFinite(rawIndex) ? rawIndex : (Number.isFinite(rawHovered) ? rawHovered : 0));
     return THREE.MathUtils.clamp(Math.round(focus), 0, maxIndex);
 }
-function setXRWebRailFocusIndex(index) {
-    if (!rail)
-        return;
-    const targetIndex = THREE.MathUtils.clamp(Math.round(index), 0, Math.max(0, rail.length - 1));
-    hoveredIndex = targetIndex;
-    try {
-        rail.setIndex(targetIndex);
-    }
-    catch { }
-    try {
-        xrCore.setActiveCardIndex(targetIndex);
-    }
-    catch { }
+function setXRWebRailFocusIndex(index, source = 'focus-set') {
+    return commitXRBrowserWebFocus(index, source);
 }
 function moveXRWebGridFocusByColumn(delta) {
     if (!rail || layout !== 'grid')
@@ -47750,6 +47868,18 @@ function shouldSuppressXRBrowserWebRailNavigation(states, now) {
     }
     return false;
 }
+const XR_BROWSER_WEB_RAIL_INPUT_BLOCKERS = Object.freeze([
+    ['rail-missing', () => !rail],
+    ['cardrail-interaction-lock', () => __shouldLockRailInputNow()],
+    ['cardrail-input-locked', () => !!rail?.isInputLocked?.()],
+    ['settings-panel-open', () => __isSettingsPanelOpenNow()],
+    ['system-overview-open', () => __isSystemOverviewOverlayActiveNow()],
+]);
+function resolveXRBrowserWebRailInputBlockReason(modalActive) {
+    return modalActive
+        ? ''
+        : (XR_BROWSER_WEB_RAIL_INPUT_BLOCKERS.find(([, predicate]) => predicate())?.[0] ?? '');
+}
 function pollXRWebControllerInput(dt, now) {
     xrBrowserWebInputDiagnosticsRuntime.pollTickCount++;
     xrBrowserWebInputDiagnosticsRuntime.lastPollAt = now;
@@ -47804,18 +47934,15 @@ function pollXRWebControllerInput(dt, now) {
     else if (consumeModalCloseEdges) {
         xrBrowserWebModalRuntime._pendingPostCloseFrame = false;
     }
-    if (!xrWebControllerInputRuntime.enabled || !shouldAllowXRBrowserControllerInput() || videoModalSystem?.isOpen || (!modalActive && (!rail || __shouldLockRailInputNow()))) {
+    const railBlockReason = resolveXRBrowserWebRailInputBlockReason(modalActive);
+    if (!xrWebControllerInputRuntime.enabled || !shouldAllowXRBrowserControllerInput() || videoModalSystem?.isOpen || railBlockReason) {
         const blockedReason = !xrWebControllerInputRuntime.enabled
             ? 'xr-browser-web-runtime-disabled'
             : !shouldAllowXRBrowserControllerInput()
                 ? 'ownership-gate-blocked'
                 : videoModalSystem?.isOpen
                     ? 'video-modal-open'
-                    : !rail
-                        ? 'rail-missing'
-                        : __shouldLockRailInputNow()
-                            ? 'cardrail-interaction-lock'
-                            : 'unknown-block';
+                    : railBlockReason || 'unknown-block';
         xrBrowserWebInputDiagnosticsRuntime.lastPollBlockedReason = blockedReason;
         if (!xrWebControllerInputRuntime.enabled || !shouldAllowXRBrowserControllerInput())
             clearXRWebControllerInputState();
@@ -47988,7 +48115,10 @@ function pollXRWebControllerInput(dt, now) {
             && state.trigger.value < XR_WEB_TRIGGER_CLICK_VALUE;
         if (triggerSwipeActive)
             swipeHand = state.hand;
-        const triggerClickPressed = state.trigger.justPressed && state.trigger.pressed && !triggerSwipeActive;
+        const triggerClickPressed = state.trigger.justPressed
+            && state.trigger.pressed
+            && !triggerSwipeActive
+            && !domPointerHandled;
         if (triggerClickPressed) {
             const raycaster = domPointerHandled ? xrWebDomPointerRuntime.raycaster : xrWebControllerInputRuntime.pointers[state.hand].raycaster;
             submitXRBrowserCursorInputFromHover(railBridge, raycaster, hover, 'press-start', state.hand);
