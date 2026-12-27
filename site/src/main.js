@@ -39672,6 +39672,7 @@ const xrWebDomPointerRuntime = {
     hover: null,
     pressed: false,
     justPressed: false,
+    lastSelectionConsumedAtMs: 0,
     lastInteractionMs: 0,
 };
 // Pass 69.38.43 — Quest browser raycast hover is intentionally less twitchy
@@ -47742,6 +47743,7 @@ function clearXRWebDomPointerFallbackState() {
     xrWebDomPointerRuntime.active = false;
     xrWebDomPointerRuntime.pressed = false;
     xrWebDomPointerRuntime.justPressed = false;
+    xrWebDomPointerRuntime.lastSelectionConsumedAtMs = 0;
     xrWebDomPointerRuntime.hover = null;
 }
 /**
@@ -47761,6 +47763,7 @@ function pollXRWebDomPointerFallback(now) {
     }
     if (!xrWebDomPointerRuntime.active)
         return false;
+    xrWebDomPointerRuntime.lastSelectionConsumedAtMs = 0;
     // Decay activity if no recent pointer interaction
     const idleMs = now - xrWebDomPointerRuntime.lastInteractionMs;
     if (idleMs > 2500) {
@@ -47790,6 +47793,7 @@ function pollXRWebDomPointerFallback(now) {
     if (xrWebDomPointerRuntime.justPressed) {
         xrWebDomPointerRuntime.justPressed = false;
         if (hover) {
+            xrWebDomPointerRuntime.lastSelectionConsumedAtMs = now;
             submitXRBrowserCursorInputFromHover(railBridge, xrWebDomPointerRuntime.raycaster, hover, 'press-start', null);
             triggerXRWebCommittedSlotSelection(railBridge, hover, 'controller-committed-slot');
             submitXRBrowserCursorInputFromHover(railBridge, xrWebDomPointerRuntime.raycaster, hover, 'press-end', null);
@@ -48030,6 +48034,7 @@ function pollXRWebControllerInput(dt, now) {
     const domPointerHandled = joystickLeaseActive
         ? false
         : (domPointerPreHandled || pollXRWebDomPointerFallback(now));
+    const domPointerSelectionHandled = xrWebDomPointerRuntime.lastSelectionConsumedAtMs === now;
     if (!domPointerHandled) {
         for (const state of states)
             updateXRWebControllerPointer(state, railBridge, now, !joystickLeaseActive);
@@ -48119,7 +48124,7 @@ function pollXRWebControllerInput(dt, now) {
         const triggerClickPressed = state.trigger.justPressed
             && state.trigger.pressed
             && !triggerSwipeActive
-            && !domPointerHandled;
+            && !domPointerSelectionHandled;
         if (triggerClickPressed) {
             const raycaster = domPointerHandled ? xrWebDomPointerRuntime.raycaster : xrWebControllerInputRuntime.pointers[state.hand].raycaster;
             submitXRBrowserCursorInputFromHover(railBridge, raycaster, hover, 'press-start', state.hand);
