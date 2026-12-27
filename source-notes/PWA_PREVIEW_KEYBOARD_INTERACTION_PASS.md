@@ -67,3 +67,9 @@ Welcome and search. A persisted explicit `false` still wins during preference
 normalization, and the Settings toggle can turn it off and back on. The
 entry-point and shared preferences imports are versioned together so both
 keyboard locations use the same live preference authority after deployment.
+
+When dictionary recognition is inconclusive, the gesture no longer disappears
+silently. The same captured points are resolved against the visible key centers
+and committed as a literal key path. This keeps unknown names, technical terms
+and words outside the starter lexicon typeable without fabricating characters;
+every fallback character came from a key physically crossed by that gesture.

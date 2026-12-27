@@ -13,7 +13,7 @@ import * as THREE from "three";
 import { homeCardPreferences } from "./home/HomeCardPreferences.js";
 import { mountHomeCardGraphicsPreferences } from "./home/HomeCardGraphicsPreferencesUI.js";
 import { mountProjectPresentationPreferences } from './projects/ProjectPresentationPreferences.js?v=project-media-1';
-import { mountKeyboardPreferences } from './web/keyboard/JamOSKeyboardPreferencesUI.js?v=keyboard-trail-surface-2';
+import { mountKeyboardPreferences } from './web/keyboard/JamOSKeyboardPreferencesUI.js?v=keyboard-trail-surface-3';
 import { jamosInteractionSurface } from './input/JamOSInteractionSurface.js?v=keyboard-interaction-1';
 import { mountPortraitLayoutTuningPreferences } from "./home/PortraitLayoutTuningPreferencesUI.js?v=grid-gap-1";
 import { getPortraitLayoutTuning } from "./web/portrait/PortraitLayoutTuning.js?v=grid-gap-1";
@@ -55,7 +55,7 @@ import { AgentScanningShield } from "./systems/AgentScanningShield.js";
 import { Router, isHome } from "./router.js";
 import { SECTIONS } from "./sections.js?v=project-media-1";
 import { buildJamOSSearchCardIndex, buildJamOSSearchSectionIndex } from "./search/JamOSSearchIndex.js?v=section-search-7";
-import { JamOSWebSearchCardRail, JAMOS_SEARCH_TX_EFFECT, JAMOS_SEARCH_SELECTION_DISPOSITION } from "./web/search-card-rail/JamOSWebSearchCardRail.js?v=keyboard-trail-surface-2";
+import { JamOSWebSearchCardRail, JAMOS_SEARCH_TX_EFFECT, JAMOS_SEARCH_SELECTION_DISPOSITION } from "./web/search-card-rail/JamOSWebSearchCardRail.js?v=keyboard-trail-surface-3";
 // Pass 69.19: web badge animation is atlas-owned, not direct GIF-owned.
 // Legacy GIF imports intentionally removed from runtime badge ownership.
 import { VoxelCloudSystem } from "./VoxelClouds.js";

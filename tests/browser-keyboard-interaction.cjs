@@ -79,6 +79,14 @@ async function main() {
                     cursor.setVisible(!options.cursorOff);
                     if(options.fallback)rail.keyboard.setPointerCapture=()=>{throw Error('test capture fallback')};
                     else delete rail.keyboard.setPointerCapture;
+                    if(options.forceUnknown){
+                        const unknown=()=>({word:null,confidence:0,disposition:'unknown',candidates:[]});
+                        rail.swipeDecoder.decode=unknown;
+                        rail.swipeDecoder.decodeComposition=unknown;
+                    } else {
+                        delete rail.swipeDecoder.decode;
+                        delete rail.swipeDecoder.decodeComposition;
+                    }
                 },options);
                 const letters=await centers(), before=await baseline();
                 await send('touchStart',letters.h);
@@ -106,11 +114,13 @@ async function main() {
                 assert.equal(after.drag,before.drag,'keyboard motion cannot emit global water trails');
                 assert.ok(after.cursorRipples<=before.cursorRipples,'keyboard motion cannot create cursor ripples');
                 await send('touchEnd');
-                assert.equal(await page.evaluate(()=>rail.getKeyboardTextSnapshot().value),'hello ',JSON.stringify(await page.evaluate(()=>rail.getDiagnostics()),null,2));
+                const expectedText=options.forceUnknown?'helo ':'hello ';
+                assert.equal(await page.evaluate(()=>rail.getKeyboardTextSnapshot().value),expectedText,JSON.stringify(await page.evaluate(()=>rail.getDiagnostics()),null,2));
                 assert.equal(await page.evaluate(()=>rail.getDiagnostics().keyboardSwipeResult),'committed');
                 assert.equal(await page.evaluate(()=>rail.keyboardPointerGestures.size),0);
             }
             await swipe();
+            await swipe({forceUnknown:true});
             await swipe({cursorOff:true});
             await swipe({hidden:true});
             await swipe({fallback:true});

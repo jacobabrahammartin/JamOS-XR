@@ -6,7 +6,7 @@
 import { buildJamOSSearchLandingEntries, JAMOS_SEARCH_ENTRY_KIND } from '../../search/JamOSSearchIndex.js?v=section-search-7';
 import { JAMOS_SEARCH_INPUT_EVENT, JamOSSearchController } from '../../search/JamOSSearchController.js?v=search-selection-10';
 import { jamosKeyboardPreferences } from '../keyboard/JamOSKeyboardPreferences.js?v=keyboard-trail-surface-2';
-import { JamOSSwipeDecoder, resolveKeyboardLetterGeometry, getKeyboardNextWordCandidates, getKeyboardLiteralCorrection } from '../keyboard/JamOSSwipeDecoder.js?v=keyboard-interaction-1';
+import { JamOSSwipeDecoder, resolveKeyboardLetterGeometry, resolveKeyboardCompositionLiteral, getKeyboardNextWordCandidates, getKeyboardLiteralCorrection } from '../keyboard/JamOSSwipeDecoder.js?v=keyboard-trail-surface-3';
 import { JamOSKeyboardGestureRouter } from '../keyboard/JamOSKeyboardGestureRouter.js?v=keyboard-interaction-1';
 import { JamOSKeyboardLiquidVisuals } from '../keyboard/JamOSKeyboardLiquidVisuals.js?v=keyboard-interaction-1';
 import { JamOSKeyboardPointerSession } from '../keyboard/JamOSKeyboardPointerSession.js?v=keyboard-interaction-1';
@@ -1949,7 +1949,8 @@ export class JamOSWebSearchCardRail {
         if (snapshot.value !== gesture.textSnapshot?.value || snapshot.caret !== gesture.textSnapshot?.caret ||
             snapshot.context !== gesture.textSnapshot?.context) { this.keyboardSwipeResult = 'target-changed'; return; }
 
-        this.swipeDecoder.updateGeometry(resolveKeyboardLetterGeometry(this.keyboard));
+        const geometry = resolveKeyboardLetterGeometry(this.keyboard);
+        this.swipeDecoder.updateGeometry(geometry);
         const left = snapshot.value.slice(0, snapshot.caret);
         const typed = left.match(/[a-z]+$/i)?.[0] ?? '';
         const beforePrefix = left.slice(0, left.length - typed.length);
@@ -1974,27 +1975,32 @@ export class JamOSWebSearchCardRail {
             : null;
         const hybrid = composed?.disposition === 'confident' ? composed
             : legacyHybrid?.word ? legacyHybrid : composed?.word ? composed : null;
-        const resolved = hybrid?.word ? hybrid : this.swipeDecoder.decode(points, {
+        let resolved = hybrid?.word ? hybrid : this.swipeDecoder.decode(points, {
             precedingWord: preferences.contextualRecognition ? typed : '',
         });
+        let literalFallback = false;
         if (!resolved.word) {
-            this.keyboardSwipeResult = 'unrecognized';
-            // Preserve the unfinished evidence, not invented characters.
-            // A later tap or swipe can complete this word without affecting
-            // the search field until there is a valid dictionary match.
-            this.keyboardWordComposition = preferences.hybridEnabled ? {
-                start: extending ? live.start : snapshot.caret - (typed.length || 0),
-                end: snapshot.caret, value: snapshot.value,
-                context: snapshot.context, segments, pending: true,
-            } : null;
-            this.lastSwipeEdit = null;
-            this.clearKeyboardCandidates();
-            return;
+            const literal = resolveKeyboardCompositionLiteral(segments, geometry);
+            if (literal) {
+                resolved = Object.freeze({ word: literal, confidence: 0, disposition: 'literal', candidates: Object.freeze([]) });
+                literalFallback = true;
+            }
+            else {
+                this.keyboardSwipeResult = 'unrecognized';
+                this.keyboardWordComposition = preferences.hybridEnabled ? {
+                    start: extending ? live.start : snapshot.caret - (typed.length || 0),
+                    end: snapshot.caret, value: snapshot.value,
+                    context: snapshot.context, segments, pending: true,
+                } : null;
+                this.lastSwipeEdit = null;
+                this.clearKeyboardCandidates();
+                return;
+            }
         }
 
-        const combining = !!hybrid?.word;
+        const combining = !!hybrid?.word || literalFallback;
         const start = combining
-            ? extending && hybrid === composed ? live.start : snapshot.caret - typed.length
+            ? extending && (hybrid === composed || literalFallback) ? live.start : snapshot.caret - typed.length
             : snapshot.caret;
         const body = snapshot.value.slice(0, start);
         const suffix = snapshot.value.slice(snapshot.caret);

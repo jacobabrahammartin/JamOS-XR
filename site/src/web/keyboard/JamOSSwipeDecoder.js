@@ -159,6 +159,107 @@ export function resolveKeyboardLetterGeometry(keyboardRoot) {
     return geometry;
 }
 
+/**
+ * Resolve a physical swipe to the ordered key centers it actually crossed.
+ * This is the deterministic literal path used when dictionary recognition is
+ * inconclusive. It never invents a character: every emitted letter belongs to
+ * a visible keyboard key and consecutive duplicates are collapsed.
+ * @param {readonly {x:number,y:number}[]} points
+ * @param {Map<string,{x:number,y:number}>} geometry
+ * @returns {string}
+ */
+export function resolveKeyboardGestureLiteral(points, geometry) {
+    if (!Array.isArray(points) || points.length === 0 || !(geometry instanceof Map) || geometry.size === 0)
+        return '';
+    const centers = [...geometry.entries()];
+    const spacing = resolveGeometrySpacing(centers);
+    const simplified = simplifyGesture(points, Math.max(8, Math.min(24, spacing * .28)));
+    let text = '', previous = '';
+    for (const point of simplified) {
+        let key = '', nearest = Infinity;
+        for (const [candidate, center] of centers) {
+            const distance = Math.hypot(point.x - center.x, point.y - center.y);
+            if (distance < nearest) {
+                nearest = distance;
+                key = candidate;
+            }
+        }
+        if (key && key !== previous) {
+            text += key;
+            previous = key;
+        }
+    }
+    return text;
+}
+
+function resolveGeometrySpacing(centers) {
+    const neighbors = [];
+    for (let index = 0; index < centers.length; index++) {
+        let nearest = Infinity;
+        for (let next = 0; next < centers.length; next++) {
+            if (index === next) continue;
+            const distance = Math.hypot(centers[index][1].x - centers[next][1].x,
+                centers[index][1].y - centers[next][1].y);
+            if (distance > 3 && distance < nearest) nearest = distance;
+        }
+        if (Number.isFinite(nearest)) neighbors.push(nearest);
+    }
+    neighbors.sort((a, b) => a - b);
+    return neighbors.length ? neighbors[Math.floor(neighbors.length / 2)] : 32;
+}
+
+function perpendicularDistance(point, start, end) {
+    const dx = end.x - start.x, dy = end.y - start.y;
+    if (Math.abs(dx) < .001 && Math.abs(dy) < .001) return Math.hypot(point.x - start.x, point.y - start.y);
+    return Math.abs(dy * point.x - dx * point.y + end.x * start.y - end.y * start.x) /
+        Math.hypot(dx, dy);
+}
+
+function simplifyGesture(points, tolerance) {
+    if (points.length < 3) return points;
+    const keep = new Uint8Array(points.length);
+    keep[0] = 1;
+    keep[points.length - 1] = 1;
+    const pending = [[0, points.length - 1]];
+    while (pending.length) {
+        const [startIndex, endIndex] = pending.pop();
+        let furthest = -1, distance = tolerance;
+        for (let index = startIndex + 1; index < endIndex; index++) {
+            const candidate = perpendicularDistance(points[index], points[startIndex], points[endIndex]);
+            if (candidate > distance) {
+                distance = candidate;
+                furthest = index;
+            }
+        }
+        if (furthest < 0) continue;
+        keep[furthest] = 1;
+        pending.push([startIndex, furthest], [furthest, endIndex]);
+    }
+    return points.filter((_, index) => keep[index] === 1);
+}
+
+/**
+ * Resolve mixed tap/swipe composition without consulting the dictionary.
+ * Adjacent segments that share a boundary key are joined once.
+ * @param {readonly ({kind:'tap',text:string}|{kind:'swipe',points:readonly {x:number,y:number}[]})[]} segments
+ * @param {Map<string,{x:number,y:number}>} geometry
+ * @returns {string}
+ */
+export function resolveKeyboardCompositionLiteral(segments, geometry) {
+    if (!Array.isArray(segments)) return '';
+    let text = '';
+    for (const segment of segments) {
+        const next = segment?.kind === 'tap'
+            ? String(segment.text ?? '').toLowerCase().replace(/[^a-z]/g, '')
+            : segment?.kind === 'swipe'
+                ? resolveKeyboardGestureLiteral(segment.points, geometry)
+                : '';
+        if (!next) continue;
+        text += text && text.at(-1) === next[0] ? next.slice(1) : next;
+    }
+    return text;
+}
+
 export class JamOSSwipeDecoder {
     #signature = '';
     #models = [];

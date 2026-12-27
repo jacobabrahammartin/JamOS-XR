@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { JamOSSwipeDecoder } from '../site/src/web/keyboard/JamOSSwipeDecoder.js';
+import { JamOSSwipeDecoder, resolveKeyboardGestureLiteral, resolveKeyboardCompositionLiteral } from '../site/src/web/keyboard/JamOSSwipeDecoder.js';
 import { JamOSWebSearchCardRail as Rail } from '../site/src/web/search-card-rail/JamOSWebSearchCardRail.js';
 
 // #region Deterministic physical-layout and ordered gesture fixtures
@@ -70,6 +70,15 @@ test('single-stroke decoder keeps its established path unchanged', () => {
         assert.equal(decoder.decode(stroke(word, positions)).word, word);
     }
     assert.equal(decoder.decode(stroke('elop', positions), { prefix: 'dev' }).word, 'develop');
+});
+
+test('an inconclusive word still emits the physical key path as literal input', () => {
+    const positions = geometry();
+    const points = stroke('qz', positions);
+    assert.equal(resolveKeyboardGestureLiteral(points, positions), 'qz');
+    assert.equal(resolveKeyboardCompositionLiteral([
+        tap('a'), swipe('qz', positions),
+    ], positions), 'aqz');
 });
 // #endregion
 
