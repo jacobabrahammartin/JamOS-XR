@@ -4997,7 +4997,8 @@ class JamOSWebTypingTitleAuthority {
         };
         this.lastRestoreVerification = verification;
         return verification;
-    }    // Lightweight per-frame refresh of the post-verify snapshot from the real DOM
+    }
+    // Lightweight per-frame refresh of the post-verify snapshot from the real DOM
     // so the report reflects the settled title even on normal navigation.
     update(_deltaSeconds) {
         if (!this.activeWitness)
@@ -9996,7 +9997,8 @@ function setXRProjectsSubsectionActive(key, reason = 'projects-subsection-state'
     }
     catch { }
     try {
-        document.body.dataset.jamosXRProjectsSubsectionReason = reason;    }
+        document.body.dataset.jamosXRProjectsSubsectionReason = reason;
+    }
     catch { }
     try {
         syncXRBackButtonAvailability(reason);
@@ -14995,7 +14997,8 @@ function getActiveImmersiveRailCardPlane(index = getActiveImmersiveRailIndex()) 
     const active = getActiveImmersiveRailPresenter();
     try {
         return active?.getCardPlane?.(index) ?? null;
-    }    catch {
+    }
+    catch {
         return null;
     }
 }
@@ -19994,7 +19997,8 @@ catch { }
 function dispatchManualHover(detail) {
     // Some systems listen on `window`, others on `document`. Fire both for compatibility.
     try {
-        window.dispatchEvent(new CustomEvent("a11y:manual-hover", { detail }));    }
+        window.dispatchEvent(new CustomEvent("a11y:manual-hover", { detail }));
+    }
     catch { }
     try {
         document.dispatchEvent(new CustomEvent("a11y:manual-hover", { detail }));
@@ -24993,7 +24997,8 @@ function setXRProjectSpotlitVideoPlayback(index, desired, reason = 'explicit-pro
         video.loop = true;
         video.preload = 'auto';
     }
-    catch { }    if (shouldPlay) {
+    catch { }
+    if (shouldPlay) {
         try {
             if (video.currentTime > 0.05 || video.ended)
                 video.currentTime = 0;
@@ -29992,7 +29997,8 @@ class BootVisuals {
                 });
                 queueTask(complete, 1600);
             };
-            const loads = images.map(item => new Promise(resolve => {                item.image.onload = () => resolve(item);
+            const loads = images.map(item => new Promise(resolve => {
+                item.image.onload = () => resolve(item);
                 item.image.onerror = () => resolve(null);
                 item.image.src = item.url;
             }));
@@ -34991,7 +34997,8 @@ function getAboutWebBands(mode) {
         return (Number.parseFloat(el.style.top) || el.offsetTop || 0) + Math.max(minimumHeight, el.offsetHeight);
     };
     const media = document.getElementById("media-player-root");
-    const playlist = document.getElementById("playlist-ui-root");    const temporaryMediaOverlay = media?.dataset.mpState === "expanded" || playlist?.classList.contains("expanded");
+    const playlist = document.getElementById("playlist-ui-root");
+    const temporaryMediaOverlay = media?.dataset.mpState === "expanded" || playlist?.classList.contains("expanded");
     const compactAudio = media?.querySelector(".mp-mini-controls");
     const audioBottom = media ? (Number.parseFloat(media.style.top) || media.offsetTop || 0)
         + (compactAudio?.offsetHeight || 22) : 24;
@@ -39990,7 +39997,8 @@ try {
             modalEffectiveActive: (() => { try {
                 return isXRBrowserWebExperienceModalEffectivelyActive();
             }
-            catch {                return null;
+            catch {
+                return null;
             } })(),
             staleModalClearReason: xrBrowserWebInputDiagnosticsRuntime.lastModalStaleClearReason,
             cardRailLocked: (() => { try {
@@ -44989,7 +44997,8 @@ function __registerXRConflictSystems() {
         try {
             mobileZenithExpander?.setEnabled(false);
         }
-        catch { }        try {
+        catch { }
+        try {
             desktopZenithExpander?.setEnabled(false);
         }
         catch { }
@@ -49988,7 +49997,8 @@ function ensureXRFoundationInstalled() {
                         document.body.dataset.jamosXRVisibilityFocusState = 'visible-focus-restored-no-ownership-repair';
                     }
                     catch { }
-                    return;                }
+                    return;
+                }
                 if (hidden) {
                     pass69389RunXRSessionVisibilityStage(tx, 'contact-web-snapshot-suspend', () => {
                         xrContactWebSnapshotPresenter?.handleVisibilitySuspended?.(`xr-session-${state}`);
