@@ -220,24 +220,35 @@ body.jamos-search-card-rail-active :is(
   flex-direction: column; align-items: stretch; gap: 2px;
   pointer-events: auto; position: relative; z-index: 4;
 }
+/* The visible resize bar occupies exactly one Chevron-height; the invisible
+   extension above it gives touch users a larger grip without covering keys. */
 .jamos-keyboard-resize-handle {
-  position: relative; display: block; flex: 0 0 16px; width: 100%; height: 16px;
-  min-width: 0 !important; min-height: 16px !important; padding: 0 !important;
-  border: 0 !important; border-radius: 8px !important; background: transparent !important;
+  --jamos-keyboard-chevron-height: 12px;
+  position: relative; display: block;
+  flex: 0 0 var(--jamos-keyboard-chevron-height);
+  width: 100%; height: var(--jamos-keyboard-chevron-height);
+  min-width: 0 !important; min-height: var(--jamos-keyboard-chevron-height) !important;
+  padding: 0 !important; box-sizing: border-box !important;
+  border: 0 !important; border-radius: 6px !important; background: transparent !important;
   color: var(--search-text); touch-action: none; cursor: ns-resize; opacity: 0;
-  transform: translateY(6px);
+  overflow: visible !important; transform: translateY(6px);
   transition: color 180ms ease, opacity 180ms ease, transform 220ms cubic-bezier(.22,1,.36,1);
+}
+.jamos-keyboard-resize-handle::before {
+  content: ''; position: absolute; left: 0; right: 0;
+  top: -18px; bottom: 0; background: transparent;
 }
 .jamos-web-search-card-rail.is-deployed .jamos-keyboard-resize-handle { opacity: .88; transform: none; }
 .jamos-keyboard-resize-track {
-  position: absolute; left: 2%; right: 2%; top: 7px; height: 2px;
+  position: absolute; left: 2%; right: 2%; top: 5px; height: 2px;
   border-radius: 999px; background: linear-gradient(90deg, transparent, var(--search-border) 12%, #77dff5 50%, var(--search-border) 88%, transparent);
   box-shadow: 0 0 8px #2edaf45e; pointer-events: none;
 }
 .jamos-keyboard-resize-chevron {
-  position: absolute; left: 50%; top: -1px; width: 20px; height: 16px;
+  position: absolute; left: 50%; top: 0; width: 20px;
+  height: var(--jamos-keyboard-chevron-height);
   display: grid; place-items: center; transform: translateX(-50%);
-  font-size: 13px; line-height: 1; text-shadow: 0 0 7px #6feeff;
+  font-size: 12px; line-height: 1; text-shadow: 0 0 7px #6feeff;
   pointer-events: none;
 }
 .jamos-keyboard-resize-handle:hover,
