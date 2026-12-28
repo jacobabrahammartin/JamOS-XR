@@ -54,6 +54,32 @@ test("perimeter recognition is centered on the physical viewport edges", () => {
     assert.equal(rect.band, 24);
 });
 
+test("clockwise recognition accepts a complete loop from any side", () => {
+    const rect = createPerimeterRect(1000, 600);
+    const loop = [
+        [(rect.left + rect.right) / 2, rect.top],
+        [rect.right, rect.top],
+        [rect.right, (rect.top + rect.bottom) / 2],
+        [rect.right, rect.bottom],
+        [(rect.left + rect.right) / 2, rect.bottom],
+        [rect.left, rect.bottom],
+        [rect.left, (rect.top + rect.bottom) / 2],
+        [rect.left, rect.top],
+    ];
+
+    [0, 2, 4, 6].forEach((startIndex) => {
+        const completed = [];
+        const recognizer = new JamOSPerimeterGestureRecognizer({
+            viewportProvider: () => ({ width: 1000, height: 600 }),
+            onComplete: (gesture) => completed.push(gesture),
+        });
+        const rotated = loop.slice(startIndex).concat(loop.slice(0, startIndex));
+        trace(recognizer, [...rotated, rotated[0]]);
+        assert.equal(completed.length, 1);
+        assert.equal(completed[0].direction, "clockwise");
+    });
+});
+
 test("clockwise perimeter traces produce a start direction", () => {
     const completed = [];
     const recognizer = new JamOSPerimeterGestureRecognizer({
