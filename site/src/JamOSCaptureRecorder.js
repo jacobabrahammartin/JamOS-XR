@@ -138,14 +138,16 @@ export function createPerimeterRect(viewportWidth, viewportHeight) {
     const width = finitePositive(viewportWidth);
     const height = finitePositive(viewportHeight);
     const shortestEdge = Math.min(width, height);
-    const inset = clamp(Math.round(shortestEdge * 0.035), 16, 48);
-    const band = clamp(Math.round(shortestEdge * 0.022), 12, 32);
+    // The gesture is drawn on the physical viewport edge. The band extends
+    // inward so a finger or mouse can remain slightly inside the browser
+    // boundary without requiring an invisible inset rectangle.
+    const band = clamp(Math.round(shortestEdge * 0.04), 24, 64);
 
     return Object.freeze({
-        left: inset,
-        top: inset,
-        right: Math.max(inset + 2, width - inset),
-        bottom: Math.max(inset + 2, height - inset),
+        left: 0,
+        top: 0,
+        right: Math.max(2, width - 1),
+        bottom: Math.max(2, height - 1),
         band,
         width,
         height,
