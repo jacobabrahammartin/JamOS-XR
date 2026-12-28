@@ -21,6 +21,7 @@ const JAMOS_CAPTURE_PRESET = "1080p"; // Change privately to "4k" for UHD captur
 const JAMOS_CAPTURE_FRAME_RATE = 60;
 const JAMOS_CAPTURE_AUDIO_ENABLED = false;
 const JAMOS_CAPTURE_STRICT_SOURCE_DIMENSIONS = true;
+const JAMOS_CAPTURE_GUIDE_ENABLED = true;
 
 export const JAMOS_CAPTURE_PRESETS = Object.freeze({
     "1080p": Object.freeze({
@@ -155,6 +156,77 @@ export function createPerimeterRect(viewportWidth, viewportHeight) {
         height,
     });
 }
+
+//#region Temporary perimeter guide
+
+class JamOSPerimeterGuide {
+    constructor(options = {}) {
+        this.viewportProvider = options.viewportProvider ?? (() => readViewportSize());
+        this.documentRef = options.documentRef ?? globalThis.document;
+        this.attachedTarget = null;
+        this.element = null;
+        this.listenerOptions = Object.freeze({ passive: true });
+    }
+
+    attach(target = globalThis.window) {
+        if (this.element || !target || !this.documentRef?.createElement)
+            return this;
+        const parent = this.documentRef.body ?? this.documentRef.documentElement;
+        if (!parent)
+            return this;
+
+        const element = this.documentRef.createElement("div");
+        element.setAttribute("aria-hidden", "true");
+        element.dataset.jamosCaptureGuide = "perimeter";
+        Object.assign(element.style, {
+            position: "fixed",
+            display: "block",
+            boxSizing: "border-box",
+            border: "2px dashed rgba(81, 231, 255, 0.95)",
+            borderRadius: "0",
+            background: "transparent",
+            pointerEvents: "none",
+            userSelect: "none",
+            touchAction: "none",
+            zIndex: "2147483647",
+            filter: "drop-shadow(0 0 5px rgba(81, 231, 255, 0.7))",
+        });
+
+        parent.appendChild(element);
+        this.element = element;
+        this.attachedTarget = target;
+        this.update();
+        target.addEventListener("resize", this.handleViewportChange, this.listenerOptions);
+        target.addEventListener("orientationchange", this.handleViewportChange, this.listenerOptions);
+        return this;
+    }
+
+    detach() {
+        const target = this.attachedTarget;
+        if (target) {
+            target.removeEventListener("resize", this.handleViewportChange, this.listenerOptions);
+            target.removeEventListener("orientationchange", this.handleViewportChange, this.listenerOptions);
+        }
+        this.element?.remove();
+        this.element = null;
+        this.attachedTarget = null;
+    }
+
+    handleViewportChange = () => {
+        this.update();
+    };
+
+    update() {
+        if (!this.element)
+            return;
+        const viewport = this.viewportProvider();
+        const rect = createPerimeterRect(viewport.width, viewport.height);
+        const inset = Math.max(12, Math.round(rect.band / 2));
+        this.element.style.inset = `${inset}px`;
+    }
+}
+
+//#endregion
 
 function perimeterLength(rect) {
     return 2 * ((rect.right - rect.left) + (rect.bottom - rect.top));
@@ -573,6 +645,9 @@ export class JamOSCaptureRecorder {
             isBlockedTarget: options.isBlockedTarget,
             onComplete: (gesture) => this.handleGesture(gesture),
         });
+        this.guide = JAMOS_CAPTURE_GUIDE_ENABLED
+            ? new JamOSPerimeterGuide({ viewportProvider: options.viewportProvider })
+            : null;
         this.stream = null;
         this.videoTrack = null;
         this.mediaRecorder = null;
@@ -590,11 +665,13 @@ export class JamOSCaptureRecorder {
         if (this.state !== JAMOS_CAPTURE_STATES.DORMANT)
             return this;
         this.gesture.attach();
+        this.guide?.attach();
         return this;
     }
 
     dispose() {
         this.gesture.detach();
+        this.guide?.detach();
         void this.stop("dispose");
         this.state = JAMOS_CAPTURE_STATES.DISABLED;
     }
