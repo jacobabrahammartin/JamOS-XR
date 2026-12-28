@@ -20,7 +20,8 @@ const JAMOS_CAPTURE_FEATURE_ENABLED = true;
 const JAMOS_CAPTURE_PRESET = "1080p"; // Change privately to "4k" for UHD capture.
 const JAMOS_CAPTURE_FRAME_RATE = 60;
 const JAMOS_CAPTURE_AUDIO_ENABLED = false;
-const JAMOS_CAPTURE_STRICT_SOURCE_DIMENSIONS = false;\nconst JAMOS_CAPTURE_SURFACE = "monitor";
+const JAMOS_CAPTURE_STRICT_SOURCE_DIMENSIONS = false;
+const JAMOS_CAPTURE_SURFACE = "monitor";
 const JAMOS_CAPTURE_GUIDE_ENABLED = true;
 
 export const JAMOS_CAPTURE_PRESETS = Object.freeze({
