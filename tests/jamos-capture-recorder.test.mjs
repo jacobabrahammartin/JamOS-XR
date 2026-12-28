@@ -45,6 +45,15 @@ test("capture dimensions preserve the active aspect ratio", () => {
     assert.equal(portrait.aspectRatio, 9 / 16);
 });
 
+test("perimeter recognition is centered on the physical viewport edges", () => {
+    const rect = createPerimeterRect(1000, 600);
+    assert.equal(rect.left, 0);
+    assert.equal(rect.top, 0);
+    assert.equal(rect.right, 999);
+    assert.equal(rect.bottom, 599);
+    assert.equal(rect.band, 24);
+});
+
 test("clockwise perimeter traces produce a start direction", () => {
     const completed = [];
     const recognizer = new JamOSPerimeterGestureRecognizer({
