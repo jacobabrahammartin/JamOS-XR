@@ -239,6 +239,7 @@ export class JamOSPerimeterGestureRecognizer {
         this.state = "dormant";
         this.pointerId = null;
         this.pointerType = "";
+        this.pointerTarget = null;
         this.startedAt = 0;
         this.rect = null;
         this.pointsX = new Float32Array(this.maxPoints);
@@ -253,6 +254,7 @@ export class JamOSPerimeterGestureRecognizer {
         this.traceLength = 0;
         this.attachedTarget = null;
         this.listenerOptions = Object.freeze({ capture: true, passive: true });
+        this.tracingMoveListenerOptions = Object.freeze({ capture: true, passive: false });
     }
 
     attach(target = globalThis.window) {
@@ -275,6 +277,7 @@ export class JamOSPerimeterGestureRecognizer {
             return;
         target.removeEventListener("pointerdown", this.handlePointerDown, this.listenerOptions);
         target.removeEventListener("pointermove", this.handlePointerMove, this.listenerOptions);
+        target.removeEventListener("pointermove", this.handlePointerMove, this.tracingMoveListenerOptions);
         target.removeEventListener("pointerup", this.handlePointerUp, this.listenerOptions);
         target.removeEventListener("pointercancel", this.handlePointerCancel, this.listenerOptions);
         target.removeEventListener("gotpointercapture", this.handlePointerCapture, this.listenerOptions);
@@ -286,9 +289,12 @@ export class JamOSPerimeterGestureRecognizer {
 
     reset(reason = "reset") {
         const wasTracing = this.state === "tracing";
+        if (wasTracing)
+            this.setTracingMoveListener(false);
         this.state = "dormant";
         this.pointerId = null;
         this.pointerType = "";
+        this.pointerTarget = null;
         this.startedAt = 0;
         this.rect = null;
         this.pointCount = 0;
@@ -324,6 +330,8 @@ export class JamOSPerimeterGestureRecognizer {
         this.pointerType = event.pointerType ?? "";
         this.startedAt = Number(event.timeStamp) || performance.now();
         this.rect = rect;
+        this.pointerTarget = event.target ?? null;
+        this.setTracingMoveListener(true);
         this.recordPoint(x, y);
     };
 
@@ -341,6 +349,8 @@ export class JamOSPerimeterGestureRecognizer {
             this.reset("invalid-point");
             return;
         }
+        if (this.pointerType === "touch" && this.sideSequence.length >= 2)
+            event.preventDefault?.();
         this.recordPoint(x, y);
     };
 
@@ -360,7 +370,9 @@ export class JamOSPerimeterGestureRecognizer {
     };
 
     handlePointerCapture = (event) => {
-        if (this.state === "tracing" && event?.pointerId === this.pointerId)
+        if (this.state === "tracing"
+            && event?.pointerId === this.pointerId
+            && event?.target !== this.pointerTarget)
             this.reset("competing-pointer-capture");
     };
 
@@ -413,6 +425,19 @@ export class JamOSPerimeterGestureRecognizer {
             this.sideMin[nearbySide] = Math.min(this.sideMin[nearbySide], coordinate);
             this.sideMax[nearbySide] = Math.max(this.sideMax[nearbySide], coordinate);
         }
+    }
+
+    setTracingMoveListener(tracing) {
+        const target = this.attachedTarget;
+        if (!target)
+            return;
+        target.removeEventListener("pointermove", this.handlePointerMove, this.listenerOptions);
+        target.removeEventListener("pointermove", this.handlePointerMove, this.tracingMoveListenerOptions);
+        target.addEventListener(
+            "pointermove",
+            this.handlePointerMove,
+            tracing ? this.tracingMoveListenerOptions : this.listenerOptions,
+        );
     }
 
     validateTrace(endedAt) {
