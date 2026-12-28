@@ -62,8 +62,9 @@ const PERIMETER_SIDES = Object.freeze({
 
 const MAX_TRACE_POINTS = 512;
 const MIN_TRACE_POINT_DISTANCE_PX = 3;
-const MIN_SIDE_COVERAGE = 0.58;
-const MIN_PERIMETER_LENGTH_RATIO = 0.62;
+// Deliberate traces may be imperfect at corners, especially on touchscreens.
+const MIN_SIDE_COVERAGE = 0.36;
+const MIN_PERIMETER_LENGTH_RATIO = 0.48;
 // A portrait touch trace can cover several thousand CSS pixels. Keep the
 // recognizer bounded, but give a deliberate mobile trace enough time to close.
 const MAX_GESTURE_DURATION_MS = 30_000;
@@ -72,7 +73,7 @@ const MAX_SIDE_TRANSITIONS = 8;
 const CAPTURE_GUIDE_COLORS = Object.freeze({
     dormant: "rgba(81, 231, 255, 0.98)",
     starting: "rgba(255, 207, 92, 0.98)",
-    recording: "rgba(91, 255, 166, 0.98)",
+    recording: "rgba(190, 118, 255, 0.98)",
     finalizing: "rgba(255, 72, 82, 0.98)",
     flash: "rgba(255, 35, 48, 1)",
 });
@@ -992,18 +993,23 @@ export class JamOSCaptureRecorder {
     }
 
     handleGesture(gesture) {
+        const direction = gesture?.direction;
         const recording = this.state === JAMOS_CAPTURE_STATES.RECORDING
             || this.state === JAMOS_CAPTURE_STATES.STARTING
             || this.state === JAMOS_CAPTURE_STATES.FINALIZING;
-        const expectedDirection = recording
-            ? JAMOS_CAPTURE_GESTURE_DIRECTIONS.COUNTERCLOCKWISE
-            : JAMOS_CAPTURE_GESTURE_DIRECTIONS.CLOCKWISE;
-        if (gesture.direction !== expectedDirection)
-            return;
-        if (recording)
-            void this.stop("inverse-perimeter");
-        else
+
+        // Counterclockwise is exclusively the inverse stop gesture. While idle,
+        // it is intentionally a no-op and cannot open the picker or alter UI.
+        if (!recording) {
+            if (direction !== JAMOS_CAPTURE_GESTURE_DIRECTIONS.CLOCKWISE)
+                return;
             void this.start("clockwise-perimeter");
+            return;
+        }
+
+        if (direction !== JAMOS_CAPTURE_GESTURE_DIRECTIONS.COUNTERCLOCKWISE)
+            return;
+        void this.stop("inverse-perimeter");
     }
 
     async start(reason = "manual") {
