@@ -81,12 +81,16 @@ const CAPTURE_GUIDE_FLASH_DURATION_MS = 560;
 const CAPTURE_GUIDE_MIN_HIT_SIZE_PX = 44;
 
 const MP4_MIME_CANDIDATES = Object.freeze([
+    // STRATA's proven browser order: baseline H.264 first, then the generic
+    // MP4 declaration for browsers that do not expose codec details.
+    "video/mp4;codecs=avc1.42001f,mp4a.40.2",
+    "video/mp4;codecs=avc1.42001f",
+    "video/mp4",
     "video/mp4;codecs=avc1.640034,mp4a.40.2",
     "video/mp4;codecs=avc1.640028,mp4a.40.2",
     "video/mp4;codecs=avc1.4d002a,mp4a.40.2",
     "video/mp4;codecs=avc1.640034",
     "video/mp4;codecs=avc1.640028",
-    "video/mp4",
 ]);
 
 const AVC_CODEC_CANDIDATES = Object.freeze([
@@ -855,6 +859,36 @@ function createDisplayMediaConstraints(target) {
     };
 }
 
+async function requestDisplayMedia(target) {
+    const mediaDevices = globalThis.navigator?.mediaDevices;
+    if (typeof mediaDevices?.getDisplayMedia !== "function")
+        throw new Error("Screen Capture API unavailable");
+
+    const preferred = createDisplayMediaConstraints(target);
+    try {
+        return await mediaDevices.getDisplayMedia(preferred);
+    }
+    catch (error) {
+        // Some browsers implement monitor capture but reject one of the
+        // optional surface-hint constraints before opening the native picker.
+        // Retry only for constraint-shape failures; permission cancellation and
+        // user denial remain terminal and are never silently retried.
+        const retryable = error?.name === "TypeError"
+            || error?.name === "OverconstrainedError";
+        if (!retryable)
+            throw error;
+
+        return mediaDevices.getDisplayMedia({
+            video: {
+                frameRate: { ideal: target.frameRate },
+                width: { ideal: target.width },
+                height: { ideal: target.height },
+            },
+            audio: JAMOS_CAPTURE_AUDIO_ENABLED,
+        });
+    }
+}
+
 function buildCaptureFilename(target, mode = "tab") {
     const now = new Date();
     const pad = (value) => String(value).padStart(2, "0");
@@ -989,9 +1023,7 @@ export class JamOSCaptureRecorder {
         try {
             // This call intentionally occurs directly inside the gesture-triggered
             // start path so the browser can associate permission with user intent.
-            const stream = await navigator.mediaDevices.getDisplayMedia(
-                createDisplayMediaConstraints(target),
-            );
+            const stream = await requestDisplayMedia(target);
             this.stream = stream;
             this.videoTrack = stream.getVideoTracks?.()[0] ?? null;
             if (!this.videoTrack)
