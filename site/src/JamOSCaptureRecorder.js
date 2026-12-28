@@ -393,7 +393,7 @@ class JamOSPerimeterGuide {
             return;
         const hidden = this.captureVisibility === "hidden"
             || this.state === JAMOS_CAPTURE_STATES.DISABLED;
-        this.element.style.visibility = hidden ? "hidden" : "visible";
+        this.element.style.visibility = this.state === JAMOS_CAPTURE_STATES.DISABLED ? "hidden" : "visible";
         this.element.style.opacity = hidden ? "0" : "1";
     }
 
