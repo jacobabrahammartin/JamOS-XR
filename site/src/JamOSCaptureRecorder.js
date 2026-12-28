@@ -68,6 +68,17 @@ const MIN_PERIMETER_LENGTH_RATIO = 0.62;
 const MAX_GESTURE_DURATION_MS = 12_000;
 const MAX_SIDE_TRANSITIONS = 8;
 
+const CAPTURE_GUIDE_COLORS = Object.freeze({
+    dormant: "rgba(81, 231, 255, 0.98)",
+    starting: "rgba(255, 207, 92, 0.98)",
+    recording: "rgba(91, 255, 166, 0.98)",
+    finalizing: "rgba(255, 72, 82, 0.98)",
+    flash: "rgba(255, 35, 48, 1)",
+});
+
+const CAPTURE_GUIDE_FLASH_DURATION_MS = 560;
+const CAPTURE_GUIDE_MIN_HIT_SIZE_PX = 44;
+
 const MP4_MIME_CANDIDATES = Object.freeze([
     "video/mp4;codecs=avc1.640034,mp4a.40.2",
     "video/mp4;codecs=avc1.640028,mp4a.40.2",
@@ -145,6 +156,7 @@ export function createPerimeterRect(viewportWidth, viewportHeight) {
     // inward so a finger or mouse can remain slightly inside the browser
     // boundary without requiring an invisible inset rectangle.
     const band = clamp(Math.round(shortestEdge * 0.04), 24, 64);
+    const traceBand = Math.max(band + 16, Math.round(band * 1.45));
 
     return Object.freeze({
         left: 0,
@@ -152,6 +164,7 @@ export function createPerimeterRect(viewportWidth, viewportHeight) {
         right: Math.max(2, width - 1),
         bottom: Math.max(2, height - 1),
         band,
+        traceBand,
         width,
         height,
     });
@@ -165,13 +178,22 @@ class JamOSPerimeterGuide {
         this.documentRef = options.documentRef ?? globalThis.document;
         this.attachedTarget = null;
         this.element = null;
+        this.edgeElements = [];
         this.listenerOptions = Object.freeze({ passive: true });
+        this.edgeListenerOptions = Object.freeze({ passive: false });
+        this.state = JAMOS_CAPTURE_STATES.DORMANT;
+        this.captureVisibility = "visible";
+        this.flashAnimation = null;
+        this.flashTimer = null;
     }
 
     attach(target = globalThis.window) {
         if (this.element || !target || !this.documentRef?.createElement)
             return this;
-        const parent = this.documentRef.body ?? this.documentRef.documentElement;
+        // Keep the guide outside <body>. When RestrictionTarget is available,
+        // the recorder can restrict the capture stream to body and exclude this
+        // interaction surface without changing the authored page layout.
+        const parent = this.documentRef.documentElement ?? this.documentRef.body;
         if (!parent)
             return this;
 
@@ -182,20 +204,71 @@ class JamOSPerimeterGuide {
             position: "fixed",
             display: "block",
             boxSizing: "border-box",
-            border: "2px dashed rgba(81, 231, 255, 0.95)",
+            border: "5px dashed " + CAPTURE_GUIDE_COLORS.dormant,
             borderRadius: "0",
             background: "transparent",
             pointerEvents: "none",
+            overflow: "visible",
             userSelect: "none",
             touchAction: "none",
             zIndex: "2147483647",
-            filter: "drop-shadow(0 0 5px rgba(81, 231, 255, 0.7))",
+            filter: "drop-shadow(0 0 8px " + CAPTURE_GUIDE_COLORS.dormant + ")",
+        });
+
+        const edgeDefinitions = [
+            ["top", {
+                top: "calc(var(--jamos-capture-guide-hit-size) * -0.5)",
+                left: "0",
+                width: "100%",
+                height: "var(--jamos-capture-guide-hit-size)",
+            }],
+            ["right", {
+                top: "0",
+                right: "calc(var(--jamos-capture-guide-hit-size) * -0.5)",
+                width: "var(--jamos-capture-guide-hit-size)",
+                height: "100%",
+            }],
+            ["bottom", {
+                bottom: "calc(var(--jamos-capture-guide-hit-size) * -0.5)",
+                left: "0",
+                width: "100%",
+                height: "var(--jamos-capture-guide-hit-size)",
+            }],
+            ["left", {
+                top: "0",
+                left: "calc(var(--jamos-capture-guide-hit-size) * -0.5)",
+                width: "var(--jamos-capture-guide-hit-size)",
+                height: "100%",
+            }],
+        ];
+
+        this.edgeElements = edgeDefinitions.map(([side, styles]) => {
+            const edge = this.documentRef.createElement("div");
+            edge.setAttribute("aria-hidden", "true");
+            edge.dataset.jamosCaptureGuideEdge = side;
+            Object.assign(edge.style, {
+                position: "absolute",
+                boxSizing: "border-box",
+                background: "transparent",
+                border: "0",
+                pointerEvents: "auto",
+                touchAction: "none",
+                userSelect: "none",
+                ...styles,
+            });
+            edge.addEventListener("pointerdown", this.handleEdgePointerDown, this.edgeListenerOptions);
+            edge.addEventListener("pointermove", this.handleEdgePointerMove, this.edgeListenerOptions);
+            edge.addEventListener("pointerup", this.handleEdgePointerUp, this.edgeListenerOptions);
+            edge.addEventListener("pointercancel", this.handleEdgePointerUp, this.edgeListenerOptions);
+            element.appendChild(edge);
+            return edge;
         });
 
         parent.appendChild(element);
         this.element = element;
         this.attachedTarget = target;
         this.update();
+        this.setState(JAMOS_CAPTURE_STATES.DORMANT);
         target.addEventListener("resize", this.handleViewportChange, this.listenerOptions);
         target.addEventListener("orientationchange", this.handleViewportChange, this.listenerOptions);
         return this;
@@ -207,6 +280,18 @@ class JamOSPerimeterGuide {
             target.removeEventListener("resize", this.handleViewportChange, this.listenerOptions);
             target.removeEventListener("orientationchange", this.handleViewportChange, this.listenerOptions);
         }
+        this.flashAnimation?.cancel?.();
+        this.flashAnimation = null;
+        if (this.flashTimer !== null)
+            globalThis.clearTimeout?.(this.flashTimer);
+        this.flashTimer = null;
+        this.edgeElements.forEach((edge) => {
+            edge.removeEventListener("pointerdown", this.handleEdgePointerDown, this.edgeListenerOptions);
+            edge.removeEventListener("pointermove", this.handleEdgePointerMove, this.edgeListenerOptions);
+            edge.removeEventListener("pointerup", this.handleEdgePointerUp, this.edgeListenerOptions);
+            edge.removeEventListener("pointercancel", this.handleEdgePointerUp, this.edgeListenerOptions);
+        });
+        this.edgeElements.length = 0;
         this.element?.remove();
         this.element = null;
         this.attachedTarget = null;
@@ -216,16 +301,102 @@ class JamOSPerimeterGuide {
         this.update();
     };
 
+    handleEdgePointerDown = (event) => {
+        event.preventDefault?.();
+        event.stopPropagation?.();
+        try {
+            event.currentTarget?.setPointerCapture?.(event.pointerId);
+        }
+        catch { }
+    };
+
+    handleEdgePointerMove = (event) => {
+        event.preventDefault?.();
+        event.stopPropagation?.();
+    };
+
+    handleEdgePointerUp = (event) => {
+        event.preventDefault?.();
+        event.stopPropagation?.();
+    };
+
     update() {
         if (!this.element)
             return;
         const viewport = this.viewportProvider();
         const rect = createPerimeterRect(viewport.width, viewport.height);
         const inset = Math.max(12, Math.round(rect.band / 2));
-        this.element.style.inset = `${inset}px`;
+        const hitSize = Math.max(CAPTURE_GUIDE_MIN_HIT_SIZE_PX, Math.round(rect.band * 1.5));
+        this.element.style.inset = String(inset) + "px";
+        this.element.style.setProperty("--jamos-capture-guide-hit-size", String(hitSize) + "px");
+    }
+
+    applyVisibility() {
+        if (!this.element)
+            return;
+        const hidden = this.captureVisibility === "hidden"
+            || this.state === JAMOS_CAPTURE_STATES.DISABLED;
+        this.element.style.visibility = hidden ? "hidden" : "visible";
+        this.element.style.opacity = hidden ? "0" : "1";
+    }
+
+    setCaptureExcluded(excluded) {
+        this.captureVisibility = excluded ? "hidden" : "visible";
+        this.applyVisibility();
+    }
+
+    setState(nextState) {
+        const state = String(nextState ?? JAMOS_CAPTURE_STATES.DORMANT);
+        this.state = state;
+        if (state !== "flash") {
+            this.flashAnimation?.cancel?.();
+            this.flashAnimation = null;
+            if (this.flashTimer !== null)
+                globalThis.clearTimeout?.(this.flashTimer);
+            this.flashTimer = null;
+        }
+        const color = CAPTURE_GUIDE_COLORS[state] ?? CAPTURE_GUIDE_COLORS.dormant;
+        if (this.element) {
+            this.element.dataset.jamosCaptureState = state;
+            this.element.style.borderColor = color;
+            this.element.style.filter = "drop-shadow(0 0 8px " + color + ")";
+        }
+        this.applyVisibility();
+    }
+
+    flashRed() {
+        if (!this.element)
+            return;
+        this.setCaptureExcluded(false);
+        this.setState("flash");
+        const idle = CAPTURE_GUIDE_COLORS.dormant;
+        const red = CAPTURE_GUIDE_COLORS.flash;
+        const idleFilter = "drop-shadow(0 0 8px " + idle + ")";
+        const redFilter = "drop-shadow(0 0 14px " + red + ")";
+        const finish = () => {
+            this.flashAnimation = null;
+            if (this.flashTimer !== null)
+                globalThis.clearTimeout?.(this.flashTimer);
+            this.flashTimer = null;
+            this.setState(JAMOS_CAPTURE_STATES.DORMANT);
+        };
+        this.flashAnimation = this.element.animate?.([
+            { borderColor: red, filter: redFilter, offset: 0 },
+            { borderColor: idle, filter: idleFilter, offset: 0.17 },
+            { borderColor: red, filter: redFilter, offset: 0.34 },
+            { borderColor: idle, filter: idleFilter, offset: 0.51 },
+            { borderColor: red, filter: redFilter, offset: 0.68 },
+            { borderColor: idle, filter: idleFilter, offset: 0.85 },
+            { borderColor: red, filter: redFilter, offset: 1 },
+        ], {
+            duration: CAPTURE_GUIDE_FLASH_DURATION_MS,
+            easing: "steps(1, end)",
+            fill: "forwards",
+        }) ?? null;
+        this.flashAnimation?.addEventListener?.("finish", finish, { once: true });
+        this.flashTimer = globalThis.setTimeout?.(finish, CAPTURE_GUIDE_FLASH_DURATION_MS + 80) ?? null;
     }
 }
-
 //#endregion
 
 function perimeterLength(rect) {
@@ -242,10 +413,10 @@ function sideLength(rect, side) {
         : rect.bottom - rect.top;
 }
 
-export function classifyPerimeterSide(x, y, rect) {
+export function classifyPerimeterSide(x, y, rect, tolerance = rect.band) {
     const distances = perimeterSideDistances(x, y, rect);
     const nearestDistance = Math.min(...distances);
-    if (nearestDistance > rect.band)
+    if (nearestDistance > tolerance)
         return -1;
     return distances.indexOf(nearestDistance);
 }
@@ -259,9 +430,9 @@ function perimeterSideDistances(x, y, rect) {
     ];
 }
 
-function collectNearbyPerimeterSides(x, y, rect) {
+function collectNearbyPerimeterSides(x, y, rect, tolerance = rect.band) {
     const distances = perimeterSideDistances(x, y, rect);
-    return [0, 1, 2, 3].filter((side) => distances[side] <= rect.band);
+    return [0, 1, 2, 3].filter((side) => distances[side] <= tolerance);
 }
 
 //#endregion
@@ -329,7 +500,7 @@ export class JamOSPerimeterGestureRecognizer {
         this.sideMax = [-Infinity, -Infinity, -Infinity, -Infinity];
         this.traceLength = 0;
         this.attachedTarget = null;
-        this.listenerOptions = Object.freeze({ capture: true, passive: true });
+        this.listenerOptions = Object.freeze({ capture: true, passive: false });
         this.tracingMoveListenerOptions = Object.freeze({ capture: true, passive: false });
     }
 
@@ -367,6 +538,10 @@ export class JamOSPerimeterGestureRecognizer {
         const wasTracing = this.state === "tracing";
         if (wasTracing)
             this.setTracingMoveListener(false);
+        try {
+            this.pointerTarget?.releasePointerCapture?.(this.pointerId);
+        }
+        catch { }
         this.state = "dormant";
         this.pointerId = null;
         this.pointerType = "";
@@ -407,6 +582,11 @@ export class JamOSPerimeterGestureRecognizer {
         this.startedAt = Number(event.timeStamp) || performance.now();
         this.rect = rect;
         this.pointerTarget = event.target ?? null;
+        event.preventDefault?.();
+        try {
+            this.pointerTarget?.setPointerCapture?.(this.pointerId);
+        }
+        catch { }
         this.setTracingMoveListener(true);
         this.recordPoint(x, y);
     };
@@ -425,7 +605,7 @@ export class JamOSPerimeterGestureRecognizer {
             this.reset("invalid-point");
             return;
         }
-        if (this.pointerType === "touch" && this.sideSequence.length >= 2)
+        if (this.pointerType === "touch")
             event.preventDefault?.();
         this.recordPoint(x, y);
     };
@@ -433,6 +613,7 @@ export class JamOSPerimeterGestureRecognizer {
     handlePointerUp = (event) => {
         if (this.state !== "tracing" || event?.pointerId !== this.pointerId)
             return;
+        event.preventDefault?.();
         this.recordPoint(Number(event?.clientX), Number(event?.clientY));
         const result = this.validateTrace(Number(event?.timeStamp) || performance.now());
         this.reset("completed");
@@ -460,7 +641,10 @@ export class JamOSPerimeterGestureRecognizer {
     recordPoint(x, y) {
         if (!Number.isFinite(x) || !Number.isFinite(y) || !this.rect)
             return;
-        const side = classifyPerimeterSide(x, y, this.rect);
+        const tolerance = this.pointCount > 0
+            ? (this.rect.traceBand ?? this.rect.band)
+            : this.rect.band;
+        const side = classifyPerimeterSide(x, y, this.rect, tolerance);
         if (side < 0) {
             this.reset("left-perimeter");
             return;
@@ -493,7 +677,7 @@ export class JamOSPerimeterGestureRecognizer {
             this.lastSide = side;
         }
 
-        for (const nearbySide of collectNearbyPerimeterSides(x, y, this.rect)) {
+        for (const nearbySide of collectNearbyPerimeterSides(x, y, this.rect, this.rect.traceBand ?? this.rect.band)) {
             const coordinate = nearbySide === PERIMETER_SIDES.TOP
                 || nearbySide === PERIMETER_SIDES.BOTTOM
                 ? x
@@ -659,6 +843,23 @@ export class JamOSCaptureRecorder {
         this.stopRequested = false;
         this.nativeError = null;
         this.webCodecs = null;
+        this.captureRestrictionTarget = null;
+        this.captureRestrictionState = "inactive";
+    }
+
+    getDiagnostics() {
+        return Object.freeze({
+            state: this.state,
+            preset: this.preset,
+            captureMethod: this.captureMethod,
+            captureRestrictionState: this.captureRestrictionState,
+            gestureState: this.gesture.state,
+            pointerType: this.gesture.pointerType,
+            sideSequence: this.gesture.sideSequence.slice(),
+            traceLength: this.gesture.traceLength,
+            guideState: this.guide?.state ?? "unavailable",
+            guideVisible: this.guide?.captureVisibility !== "hidden",
+        });
     }
 
     install() {
@@ -666,11 +867,14 @@ export class JamOSCaptureRecorder {
             return this;
         this.gesture.attach();
         this.guide?.attach();
+        this.guide?.setState(JAMOS_CAPTURE_STATES.DORMANT);
         return this;
     }
 
     dispose() {
         this.gesture.detach();
+        this.guide?.setCaptureExcluded(false);
+        this.guide?.setState(JAMOS_CAPTURE_STATES.DISABLED);
         this.guide?.detach();
         void this.stop("dispose");
         this.state = JAMOS_CAPTURE_STATES.DISABLED;
@@ -694,10 +898,12 @@ export class JamOSCaptureRecorder {
     async start(reason = "manual") {
         if (this.state !== JAMOS_CAPTURE_STATES.DORMANT)
             return false;
-        if (!globalThis.navigator?.mediaDevices?.getDisplayMedia)
-            return this.fail(new Error("Screen Capture API unavailable"));
 
         this.state = JAMOS_CAPTURE_STATES.STARTING;
+        this.guide?.setCaptureExcluded(false);
+        this.guide?.setState(JAMOS_CAPTURE_STATES.STARTING);
+        if (!globalThis.navigator?.mediaDevices?.getDisplayMedia)
+            return this.fail(new Error("Screen Capture API unavailable"));
         this.stopRequested = false;
         const viewport = readViewportSize();
         const target = resolveCaptureDimensions(viewport.width, viewport.height, this.preset);
@@ -714,6 +920,8 @@ export class JamOSCaptureRecorder {
             if (!this.videoTrack)
                 throw new Error("Screen capture returned no video track");
 
+            this.captureRestrictionState = await this.restrictCaptureToBody();
+            this.guide?.setCaptureExcluded(this.captureRestrictionState !== "active");
             this.captureSettings = readTrackDimensions(this.videoTrack, target);
             if (JAMOS_CAPTURE_STRICT_SOURCE_DIMENSIONS
                 && !hasRequestedDimensions(this.captureSettings, target)) {
@@ -729,6 +937,7 @@ export class JamOSCaptureRecorder {
             if (!nativeStarted)
                 await this.startWebCodecsRecorder(target);
             this.state = JAMOS_CAPTURE_STATES.RECORDING;
+            this.guide?.setState(JAMOS_CAPTURE_STATES.RECORDING);
             if (this.stopRequested)
                 await this.stop("inverse-during-start");
             return true;
@@ -746,6 +955,7 @@ export class JamOSCaptureRecorder {
         if (this.state !== JAMOS_CAPTURE_STATES.RECORDING)
             return false;
         this.state = JAMOS_CAPTURE_STATES.FINALIZING;
+        this.guide?.setState(JAMOS_CAPTURE_STATES.FINALIZING);
         try {
             if (this.captureMethod === "media-recorder")
                 await this.stopNativeRecorder();
@@ -755,10 +965,32 @@ export class JamOSCaptureRecorder {
                 throw new Error("No capture backend is active");
             this.cleanupStream();
             this.state = JAMOS_CAPTURE_STATES.DORMANT;
+            this.guide?.setCaptureExcluded(false);
+            this.guide?.flashRed();
             return true;
         }
         catch (error) {
             return this.fail(error);
+        }
+    }
+
+    async restrictCaptureToBody() {
+        const track = this.videoTrack;
+        const restrictionTarget = globalThis.RestrictionTarget;
+        const body = globalThis.document?.body;
+        if (!track || typeof track.restrictTo !== "function"
+            || typeof restrictionTarget?.fromElement !== "function"
+            || !body)
+            return "unavailable";
+        try {
+            const target = await restrictionTarget.fromElement(body);
+            await track.restrictTo(target);
+            this.captureRestrictionTarget = target;
+            return "active";
+        }
+        catch {
+            this.captureRestrictionTarget = null;
+            return "unavailable";
         }
     }
 
@@ -980,6 +1212,12 @@ export class JamOSCaptureRecorder {
     }
 
     cleanupStream() {
+        if (this.videoTrack?.restrictTo && this.captureRestrictionState === "active") {
+            try {
+                void this.videoTrack.restrictTo(null);
+            }
+            catch { }
+        }
         if (this.videoTrack)
             this.videoTrack.removeEventListener("ended", this.handleTrackEnded);
         for (const track of this.stream?.getTracks?.() ?? [])
@@ -994,6 +1232,8 @@ export class JamOSCaptureRecorder {
         this.captureMethod = "";
         this.nativeError = null;
         this.webCodecs = null;
+        this.captureRestrictionTarget = null;
+        this.captureRestrictionState = "inactive";
     }
 
     fail(error) {
@@ -1004,6 +1244,10 @@ export class JamOSCaptureRecorder {
             ? JAMOS_CAPTURE_STATES.DISABLED
             : JAMOS_CAPTURE_STATES.DORMANT;
         this.stopRequested = false;
+        this.guide?.setCaptureExcluded(false);
+        this.state === JAMOS_CAPTURE_STATES.DISABLED
+            ? this.guide?.setState(JAMOS_CAPTURE_STATES.DISABLED)
+            : this.guide?.flashRed();
         return false;
     }
 }
@@ -1017,6 +1261,11 @@ export function installJamOSCaptureRecorder() {
         return null;
     const recorder = new JamOSCaptureRecorder();
     recorder.install();
+    try {
+        window.__JAMOS_CAPTURE_RECORDER__ = recorder;
+        window.__JAMOS_CAPTURE_REPORT__ = () => recorder.getDiagnostics();
+    }
+    catch { }
     return recorder;
 }
 
