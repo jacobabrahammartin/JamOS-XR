@@ -111,3 +111,27 @@ test("incomplete traces are ignored without completing the gesture", () => {
     assert.equal(completed.length, 0);
     assert.equal(recognizer.state, "dormant");
 });
+
+test("implicit touch capture is tolerated but competing capture aborts", () => {
+    const recognizer = new JamOSPerimeterGestureRecognizer({
+        viewportProvider: () => ({ width: 1000, height: 600 }),
+    });
+    const rect = createPerimeterRect(1000, 600);
+    const pointerTarget = { closest: () => null };
+    const down = pointer(rect.left, rect.top);
+    down.pointerType = "touch";
+    down.target = pointerTarget;
+
+    recognizer.handlePointerDown(down);
+    recognizer.handlePointerCapture({
+        pointerId: 1,
+        target: pointerTarget,
+    });
+    assert.equal(recognizer.state, "tracing");
+
+    recognizer.handlePointerCapture({
+        pointerId: 1,
+        target: { closest: () => null },
+    });
+    assert.equal(recognizer.state, "dormant");
+});
