@@ -54,6 +54,31 @@ test("perimeter recognition is centered on the physical viewport edges", () => {
     assert.equal(rect.band, 24);
 });
 
+test("tracing tolerance accepts travel inside the thicker tactile guide band", () => {
+    const completed = [];
+    const recognizer = new JamOSPerimeterGestureRecognizer({
+        viewportProvider: () => ({ width: 1000, height: 600 }),
+        onComplete: (gesture) => completed.push(gesture),
+    });
+    const rect = createPerimeterRect(1000, 600);
+    const inset = rect.traceBand - 2;
+
+    trace(recognizer, [
+        [(rect.left + rect.right) / 2, rect.band - 1],
+        [rect.right - inset, rect.band - 1],
+        [rect.right - inset, (rect.top + rect.bottom) / 2],
+        [rect.right - inset, rect.bottom - inset],
+        [(rect.left + rect.right) / 2, rect.bottom - inset],
+        [inset, rect.bottom - inset],
+        [inset, (rect.top + rect.bottom) / 2],
+        [inset, rect.band - 1],
+        [(rect.left + rect.right) / 2, rect.band - 1],
+    ]);
+
+    assert.equal(completed.length, 1);
+    assert.equal(completed[0].direction, "clockwise");
+}); 
+
 test("clockwise recognition accepts a complete loop from any side", () => {
     const rect = createPerimeterRect(1000, 600);
     const loop = [
