@@ -62,7 +62,9 @@ const MAX_TRACE_POINTS = 512;
 const MIN_TRACE_POINT_DISTANCE_PX = 3;
 const MIN_SIDE_COVERAGE = 0.58;
 const MIN_PERIMETER_LENGTH_RATIO = 0.62;
-const MAX_GESTURE_DURATION_MS = 4_500;
+// A portrait touch trace can cover several thousand CSS pixels. Keep the
+// recognizer bounded, but give a deliberate mobile trace enough time to close.
+const MAX_GESTURE_DURATION_MS = 12_000;
 const MAX_SIDE_TRANSITIONS = 8;
 
 const MP4_MIME_CANDIDATES = Object.freeze([
