@@ -20,7 +20,7 @@ const JAMOS_CAPTURE_FEATURE_ENABLED = true;
 const JAMOS_CAPTURE_PRESET = "1080p"; // Change privately to "4k" for UHD capture.
 const JAMOS_CAPTURE_FRAME_RATE = 60;
 const JAMOS_CAPTURE_AUDIO_ENABLED = false;
-const JAMOS_CAPTURE_STRICT_SOURCE_DIMENSIONS = true;
+const JAMOS_CAPTURE_STRICT_SOURCE_DIMENSIONS = false;\nconst JAMOS_CAPTURE_SURFACE = "monitor";
 const JAMOS_CAPTURE_GUIDE_ENABLED = true;
 
 export const JAMOS_CAPTURE_PRESETS = Object.freeze({
@@ -839,14 +839,17 @@ function hasRequestedDimensions(actual, requested) {
 function createDisplayMediaConstraints(target) {
     return {
         video: {
-            displaySurface: "browser",
+            // Prefer the complete monitor. The browser must still show its
+            // native picker; a web app cannot silently choose an OS surface.
+            displaySurface: JAMOS_CAPTURE_SURFACE,
             frameRate: { ideal: target.frameRate, max: target.frameRate },
-            width: { ideal: target.width, max: target.width },
-            height: { ideal: target.height, max: target.height },
+            width: { ideal: target.width },
+            height: { ideal: target.height },
         },
         audio: JAMOS_CAPTURE_AUDIO_ENABLED,
-        preferCurrentTab: true,
-        selfBrowserSurface: "include",
+        monitorTypeSurfaces: "include",
+        preferCurrentTab: false,
+        selfBrowserSurface: "exclude",
         surfaceSwitching: "exclude",
     };
 }
@@ -993,8 +996,11 @@ export class JamOSCaptureRecorder {
             if (!this.videoTrack)
                 throw new Error("Screen capture returned no video track");
 
-            this.captureRestrictionState = await this.restrictCaptureToBody();
-            this.guide?.setCaptureExcluded(this.captureRestrictionState !== "active");
+            // Keep the full monitor capture. RestrictionTarget would reduce the
+            // recording to the JamOS page and would violate the OS-workflow scope.
+            // The guide is hidden before the recorder backend starts instead.
+            this.captureRestrictionState = "monitor";
+            this.guide?.setCaptureExcluded(true);
             this.captureSettings = readTrackDimensions(this.videoTrack, target);
             if (JAMOS_CAPTURE_STRICT_SOURCE_DIMENSIONS
                 && !hasRequestedDimensions(this.captureSettings, target)) {
@@ -1139,9 +1145,146 @@ export class JamOSCaptureRecorder {
         return blob;
     }
 
+    appendWebCodecsChunk(chunk) {
+        const state = this.webCodecs;
+        if (!state)
+            return;
+        try {
+            if (!state.trackId && !chunk.description)
+                throw new Error("H.264 decoder configuration missing");
+            if (!state.trackId) {
+                state.trackId = state.mp4File.addTrack({
+                    timescale: state.timescale,
+                    width: state.width,
+                    height: state.height,
+                    codec: state.codec,
+                    isAvc: true,
+                    brands: ["isom", "iso2", "avc1"],
+                    avcDecoderConfigRecord: chunk.description,
+                });
+            }
+            const timestamp = Number.isFinite(chunk.timestamp)
+                ? chunk.timestamp
+                : state.frameIndex * state.frameDuration;
+            const duration = Number.isFinite(chunk.duration)
+                ? chunk.duration
+                : state.frameDuration;
+            state.mp4File.addSample(state.trackId, new Uint8Array(chunk.buffer), {
+                dts: timestamp,
+                cts: timestamp,
+                duration,
+                is_sync: chunk.isSync === true,
+            });
+            state.frameIndex += 1;
+        }
+        catch (error) {
+            state.error = error instanceof Error ? error : new Error(String(error));
+        }
+    }
+
+    handleWebCodecsWorkerMessage = (event) => {
+        const state = this.webCodecs;
+        const message = event.data ?? {};
+        if (!state?.worker || message.type === "ready" && state.worker !== event.target)
+            return;
+        if (message.type === "ready") {
+            state.codec = message.codec;
+            state.resolveReady();
+            return;
+        }
+        if (message.type === "chunk") {
+            this.appendWebCodecsChunk(message);
+            return;
+        }
+        if (message.type === "done") {
+            state.resolveDone();
+            return;
+        }
+        if (message.type === "error") {
+            const error = new Error(message.message || "Capture worker failed");
+            state.error = error;
+            state.rejectReady(error);
+            state.rejectDone(error);
+        }
+    };
+
+    handleWebCodecsWorkerError = (event) => {
+        const state = this.webCodecs;
+        if (!state?.worker)
+            return;
+        const error = new Error(event?.message || "Capture worker failed");
+        state.error = error;
+        state.rejectReady(error);
+        state.rejectDone(error);
+    };
+
+    async startWorkerWebCodecsRecorder(target, width, height, mp4File) {
+        if (typeof globalThis.Worker !== "function")
+            throw new Error("Dedicated Worker capture is unavailable");
+        if (typeof this.videoTrack?.clone !== "function")
+            throw new Error("Display track cannot be transferred to capture worker");
+
+        const track = this.videoTrack.clone();
+        const worker = new Worker(
+            new URL("./JamOSCaptureWebCodecsWorker.js?v=worker-1", import.meta.url),
+            { type: "module" },
+        );
+        let resolveReady;
+        let rejectReady;
+        let resolveDone;
+        let rejectDone;
+        const readyPromise = new Promise((resolve, reject) => {
+            resolveReady = resolve;
+            rejectReady = reject;
+        });
+        const donePromise = new Promise((resolve, reject) => {
+            resolveDone = resolve;
+            rejectDone = reject;
+        });
+
+        this.captureMethod = "webcodecs";
+        this.webCodecs = {
+            mode: "worker",
+            worker,
+            mp4File,
+            trackId: null,
+            frameIndex: 0,
+            frameDuration: Math.round(1_000_000 / target.frameRate),
+            timescale: 1_000_000,
+            width,
+            height,
+            codec: "",
+            error: null,
+            readyPromise,
+            donePromise,
+            resolveReady,
+            rejectReady,
+            resolveDone,
+            rejectDone,
+        };
+        worker.addEventListener("message", this.handleWebCodecsWorkerMessage);
+        worker.addEventListener("error", this.handleWebCodecsWorkerError);
+
+        try {
+            worker.postMessage({
+                type: "start",
+                track,
+                width,
+                height,
+                frameRate: target.frameRate,
+                bitrate: target.videoBitsPerSecond,
+            }, [track]);
+            await readyPromise;
+        }
+        catch (error) {
+            worker.removeEventListener("message", this.handleWebCodecsWorkerMessage);
+            worker.removeEventListener("error", this.handleWebCodecsWorkerError);
+            worker.terminate();
+            throw error;
+        }
+    }
+
     async startWebCodecsRecorder(target) {
-        if (!globalThis.VideoEncoder || !globalThis.MediaStreamTrackProcessor)
-            throw new Error("No browser MP4 encoder is available");
         if (!this.videoTrack)
             throw new Error("WebCodecs capture track missing");
 
@@ -1163,36 +1306,25 @@ export class JamOSCaptureRecorder {
         const mp4File = createFile();
         const timescale = 1_000_000;
         const frameDuration = Math.round(timescale / target.frameRate);
+
+        const canRunOnPageThread = typeof globalThis.VideoEncoder === "function"
+            && typeof globalThis.MediaStreamTrackProcessor === "function";
+        if (!canRunOnPageThread) {
+            await this.startWorkerWebCodecsRecorder(target, width, height, mp4File);
+            return;
+        }
+
         const encoder = new VideoEncoder({
             output: (chunk, metadata) => {
                 const data = new ArrayBuffer(chunk.byteLength);
                 chunk.copyTo(data);
-                const description = metadata?.decoderConfig?.description;
-                if (!this.webCodecs.trackId && !description)
-                    throw new Error("H.264 decoder configuration missing");
-                if (!this.webCodecs.trackId) {
-                    this.webCodecs.trackId = mp4File.addTrack({
-                        timescale,
-                        width,
-                        height,
-                        codec,
-                        brands: ["isom", "iso2", "avc1"],
-                        avcDecoderConfigRecord: description,
-                    });
-                }
-                const timestamp = Number.isFinite(chunk.timestamp)
-                    ? chunk.timestamp
-                    : this.webCodecs.frameIndex * frameDuration;
-                const duration = Number.isFinite(chunk.duration)
-                    ? chunk.duration
-                    : frameDuration;
-                mp4File.addSample(this.webCodecs.trackId, new Uint8Array(data), {
-                    dts: timestamp,
-                    cts: timestamp,
-                    duration,
-                    is_sync: chunk.type === "key",
+                this.appendWebCodecsChunk({
+                    buffer: data,
+                    timestamp: chunk.timestamp,
+                    duration: chunk.duration,
+                    isSync: chunk.type === "key",
+                    description: metadata?.decoderConfig?.description,
                 });
-                this.webCodecs.frameIndex += 1;
             },
             error: (error) => {
                 this.webCodecs.error = error;
@@ -1205,17 +1337,22 @@ export class JamOSCaptureRecorder {
             bitrate: target.videoBitsPerSecond,
             framerate: target.frameRate,
             hardwareAcceleration: "prefer-hardware",
-            avc: { format: "annexb" },
+            avc: { format: "avc" },
         });
 
         this.captureMethod = "webcodecs";
         this.webCodecs = {
+            mode: "main",
             reader,
             encoder,
             mp4File,
             trackId: null,
             frameIndex: 0,
             frameDuration,
+            timescale,
+            width,
+            height,
+            codec,
             error: null,
             readPromise: null,
         };
@@ -1231,7 +1368,7 @@ export class JamOSCaptureRecorder {
                     height,
                     bitrate: resolvePreset(this.preset).videoBitsPerSecond,
                     framerate: frameRate,
-                    avc: { format: "annexb" },
+                    avc: { format: "avc" },
                 });
                 if (support?.supported)
                     return codec;
@@ -1272,10 +1409,22 @@ export class JamOSCaptureRecorder {
         const state = this.webCodecs;
         if (!state)
             throw new Error("WebCodecs recorder missing");
-        await state.reader.cancel();
-        await state.readPromise;
-        await state.encoder.flush();
-        state.encoder.close();
+        if (state.mode === "worker") {
+            try {
+                await state.donePromise;
+            }
+            finally {
+                state.worker.removeEventListener("message", this.handleWebCodecsWorkerMessage);
+                state.worker.removeEventListener("error", this.handleWebCodecsWorkerError);
+                state.worker.terminate();
+            }
+        }
+        else {
+            await state.reader.cancel();
+            await state.readPromise;
+            await state.encoder.flush();
+            state.encoder.close();
+        }
         if (state.error)
             throw state.error;
         if (!state.trackId || state.frameIndex <= 0)
@@ -1285,6 +1434,11 @@ export class JamOSCaptureRecorder {
     }
 
     cleanupStream() {
+        if (this.webCodecs?.worker) {
+            this.webCodecs.worker.removeEventListener("message", this.handleWebCodecsWorkerMessage);
+            this.webCodecs.worker.removeEventListener("error", this.handleWebCodecsWorkerError);
+            this.webCodecs.worker.terminate();
+        }
         if (this.videoTrack?.restrictTo && this.captureRestrictionState === "active") {
             try {
                 void this.videoTrack.restrictTo(null);
