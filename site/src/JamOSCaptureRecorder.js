@@ -81,6 +81,15 @@ const CAPTURE_GUIDE_COLORS = Object.freeze({
 const CAPTURE_GUIDE_FLASH_DURATION_MS = 560;
 const CAPTURE_GUIDE_MIN_HIT_SIZE_PX = 44;
 
+const CAPTURE_GESTURE_ACTIONS = Object.freeze({
+    [JAMOS_CAPTURE_STATES.DORMANT]: Object.freeze({
+        [JAMOS_CAPTURE_GESTURE_DIRECTIONS.CLOCKWISE]: "start",
+    }),
+    [JAMOS_CAPTURE_STATES.RECORDING]: Object.freeze({
+        [JAMOS_CAPTURE_GESTURE_DIRECTIONS.COUNTERCLOCKWISE]: "stop",
+    }),
+});
+
 const MP4_MIME_CANDIDATES = Object.freeze([
     // STRATA's proven browser order: baseline H.264 first, then the generic
     // MP4 declaration for browsers that do not expose codec details.
@@ -993,23 +1002,18 @@ export class JamOSCaptureRecorder {
     }
 
     handleGesture(gesture) {
-        const direction = gesture?.direction;
-        const recording = this.state === JAMOS_CAPTURE_STATES.RECORDING
-            || this.state === JAMOS_CAPTURE_STATES.STARTING
-            || this.state === JAMOS_CAPTURE_STATES.FINALIZING;
+        const action = CAPTURE_GESTURE_ACTIONS[this.state]?.[gesture?.direction] ?? "";
 
-        // Counterclockwise is exclusively the inverse stop gesture. While idle,
-        // it is intentionally a no-op and cannot open the picker or alter UI.
-        if (!recording) {
-            if (direction !== JAMOS_CAPTURE_GESTURE_DIRECTIONS.CLOCKWISE)
-                return;
+        // Only the explicit state-table transitions below are actionable.
+        // Counterclockwise is absent from DORMANT and STARTING by design.
+        if (action === "start") {
             void this.start("clockwise-perimeter");
             return;
         }
 
-        if (direction !== JAMOS_CAPTURE_GESTURE_DIRECTIONS.COUNTERCLOCKWISE)
-            return;
-        void this.stop("inverse-perimeter");
+        if (action === "stop") {
+            void this.stop("inverse-perimeter");
+        }
     }
 
     async start(reason = "manual") {
