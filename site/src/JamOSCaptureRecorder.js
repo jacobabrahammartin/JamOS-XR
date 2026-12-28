@@ -65,7 +65,7 @@ const MIN_SIDE_COVERAGE = 0.58;
 const MIN_PERIMETER_LENGTH_RATIO = 0.62;
 // A portrait touch trace can cover several thousand CSS pixels. Keep the
 // recognizer bounded, but give a deliberate mobile trace enough time to close.
-const MAX_GESTURE_DURATION_MS = 12_000;
+const MAX_GESTURE_DURATION_MS = 30_000;
 const MAX_SIDE_TRANSITIONS = 8;
 
 const CAPTURE_GUIDE_COLORS = Object.freeze({
@@ -156,7 +156,7 @@ export function createPerimeterRect(viewportWidth, viewportHeight) {
     // inward so a finger or mouse can remain slightly inside the browser
     // boundary without requiring an invisible inset rectangle.
     const band = clamp(Math.round(shortestEdge * 0.04), 24, 64);
-    const traceBand = Math.max(band + 16, Math.round(band * 1.45));
+    const traceBand = Math.max(56, band * 2);
 
     return Object.freeze({
         left: 0,
@@ -185,6 +185,8 @@ class JamOSPerimeterGuide {
         this.captureVisibility = "visible";
         this.flashAnimation = null;
         this.flashTimer = null;
+        this.segments = [];
+        this.progressIndex = null;
     }
 
     attach(target = globalThis.window) {
@@ -199,12 +201,18 @@ class JamOSPerimeterGuide {
 
         const element = this.documentRef.createElement("div");
         element.setAttribute("aria-hidden", "true");
+        element.setAttribute("popover", "manual");
         element.dataset.jamosCaptureGuide = "perimeter";
         Object.assign(element.style, {
             position: "fixed",
+            margin: "0",
+            padding: "0",
+            width: "auto",
+            height: "auto",
             display: "block",
             boxSizing: "border-box",
-            border: "5px dashed " + CAPTURE_GUIDE_COLORS.dormant,
+            border: "0",
+            color: CAPTURE_GUIDE_COLORS.dormant,
             borderRadius: "0",
             background: "transparent",
             pointerEvents: "none",
@@ -264,8 +272,13 @@ class JamOSPerimeterGuide {
             return edge;
         });
 
+        const svg = this.documentRef.createElementNS("http://www.w3.org/2000/svg", "svg");
+        Object.assign(svg.style, { position: "absolute", inset: "0", width: "100%", height: "100%", overflow: "visible", pointerEvents: "none" });
+        element.appendChild(svg);
+        this.svg = svg;
         parent.appendChild(element);
         this.element = element;
+        try { element.showPopover?.(); } catch { }
         this.attachedTarget = target;
         this.update();
         this.setState(JAMOS_CAPTURE_STATES.DORMANT);
@@ -328,7 +341,51 @@ class JamOSPerimeterGuide {
         const inset = Math.max(12, Math.round(rect.band / 2));
         const hitSize = Math.max(CAPTURE_GUIDE_MIN_HIT_SIZE_PX, Math.round(rect.band * 1.5));
         this.element.style.inset = String(inset) + "px";
-        this.element.style.setProperty("--jamos-capture-guide-hit-size", String(hitSize) + "px");
+        this.element.style.setProperty("--jamos-capture-guide-hit-size", String(Math.max(hitSize, rect.traceBand * 2)) + "px");
+        const width = viewport.width - inset * 2;
+        const height = viewport.height - inset * 2;
+        const length = 2 * (width + height);
+        const count = Math.ceil(length / 20);
+        const point = (distance) => {
+            const d = ((distance % length) + length) % length;
+            return d < width ? [d, 0] : d < width + height ? [width, d - width]
+                : d < width * 2 + height ? [width * 2 + height - d, height] : [0, length - d];
+        };
+        this.svg?.replaceChildren();
+        this.segments = Array.from({ length: count }, (_, index) => {
+            const line = this.documentRef.createElementNS("http://www.w3.org/2000/svg", "line");
+            const a = point(index * length / count);
+            const b = point((index + 0.62) * length / count);
+            [["x1", a[0]], ["y1", a[1]], ["x2", b[0]], ["y2", b[1]], ["stroke", "currentColor"], ["stroke-width", 5]].forEach(([key, value]) => line.setAttribute(key, String(value)));
+            this.svg?.appendChild(line);
+            return line;
+        });
+        this.progressIndex = null;
+    }
+
+    clearProgress() {
+        this.segments.forEach((segment) => segment.setAttribute("stroke", "currentColor"));
+        this.progressIndex = null;
+    }
+
+    tracePoint(x, y) {
+        const viewport = this.viewportProvider();
+        const rect = createPerimeterRect(viewport.width, viewport.height);
+        const inset = Math.max(12, Math.round(rect.band / 2));
+        const width = viewport.width - inset * 2;
+        const height = viewport.height - inset * 2;
+        const px = clamp(x - inset, 0, width);
+        const py = clamp(y - inset, 0, height);
+        const side = [py, width - px, height - py, px].indexOf(Math.min(py, width - px, height - py, px));
+        const distance = [px, width + py, width * 2 + height - px, width * 2 + height * 2 - py][side];
+        const count = this.segments.length;
+        const index = Math.min(count - 1, Math.floor(distance / (2 * (width + height)) * count));
+        const previous = this.progressIndex ?? index;
+        const raw = index - previous;
+        const delta = raw > count / 2 ? raw - count : raw < -count / 2 ? raw + count : raw;
+        Array.from({ length: Math.abs(delta) + 1 }, (_, offset) => (previous + Math.sign(delta) * offset + count) % count)
+            .forEach((position) => this.segments[position]?.setAttribute("stroke", "white"));
+        this.progressIndex = index;
     }
 
     applyVisibility() {
@@ -350,6 +407,7 @@ class JamOSPerimeterGuide {
         this.state = state;
         if (state !== "flash") {
             this.flashAnimation?.cancel?.();
+            this.flashAnimation?.cancel?.();
             this.flashAnimation = null;
             if (this.flashTimer !== null)
                 globalThis.clearTimeout?.(this.flashTimer);
@@ -358,7 +416,7 @@ class JamOSPerimeterGuide {
         const color = CAPTURE_GUIDE_COLORS[state] ?? CAPTURE_GUIDE_COLORS.dormant;
         if (this.element) {
             this.element.dataset.jamosCaptureState = state;
-            this.element.style.borderColor = color;
+            this.element.style.color = color;
             this.element.style.filter = "drop-shadow(0 0 8px " + color + ")";
         }
         this.applyVisibility();
@@ -381,13 +439,13 @@ class JamOSPerimeterGuide {
             this.setState(JAMOS_CAPTURE_STATES.DORMANT);
         };
         this.flashAnimation = this.element.animate?.([
-            { borderColor: red, filter: redFilter, offset: 0 },
-            { borderColor: idle, filter: idleFilter, offset: 0.17 },
-            { borderColor: red, filter: redFilter, offset: 0.34 },
-            { borderColor: idle, filter: idleFilter, offset: 0.51 },
-            { borderColor: red, filter: redFilter, offset: 0.68 },
-            { borderColor: idle, filter: idleFilter, offset: 0.85 },
-            { borderColor: red, filter: redFilter, offset: 1 },
+            { color: red, filter: redFilter, offset: 0 },
+            { color: idle, filter: idleFilter, offset: 0.17 },
+            { color: red, filter: redFilter, offset: 0.34 },
+            { color: idle, filter: idleFilter, offset: 0.51 },
+            { color: red, filter: redFilter, offset: 0.68 },
+            { color: idle, filter: idleFilter, offset: 0.85 },
+            { color: red, filter: redFilter, offset: 1 },
         ], {
             duration: CAPTURE_GUIDE_FLASH_DURATION_MS,
             easing: "steps(1, end)",
@@ -480,6 +538,7 @@ export class JamOSPerimeterGestureRecognizer {
     constructor(options = {}) {
         this.onComplete = options.onComplete ?? (() => {});
         this.onAbort = options.onAbort ?? (() => {});
+        this.onPoint = options.onPoint ?? (() => {});
         this.viewportProvider = options.viewportProvider ?? (() => readViewportSize());
         this.isBlockedTarget = options.isBlockedTarget ?? isInteractiveTarget;
         this.maxPoints = options.maxPoints ?? MAX_TRACE_POINTS;
@@ -573,7 +632,7 @@ export class JamOSPerimeterGestureRecognizer {
         const rect = createPerimeterRect(viewport.width, viewport.height);
         const x = Number(event?.clientX);
         const y = Number(event?.clientY);
-        if (!Number.isFinite(x) || !Number.isFinite(y) || classifyPerimeterSide(x, y, rect) < 0)
+        if (!Number.isFinite(x) || !Number.isFinite(y) || classifyPerimeterSide(x, y, rect, event.pointerType === "mouse" ? Math.max(32, rect.band) : rect.traceBand) < 0)
             return;
 
         this.state = "tracing";
@@ -643,7 +702,7 @@ export class JamOSPerimeterGestureRecognizer {
             return;
         const tolerance = this.pointCount > 0
             ? (this.rect.traceBand ?? this.rect.band)
-            : this.rect.band;
+            : this.rect.traceBand;
         const side = classifyPerimeterSide(x, y, this.rect, tolerance);
         if (side < 0) {
             this.reset("left-perimeter");
@@ -656,8 +715,9 @@ export class JamOSPerimeterGestureRecognizer {
             this.traceLength += distance;
         }
         if (this.pointCount >= this.maxPoints) {
-            this.reset("trace-capacity");
-            return;
+            this.pointsX.copyWithin(1, 2);
+            this.pointsY.copyWithin(1, 2);
+            this.pointCount = this.maxPoints - 1;
         }
 
         this.pointsX[this.pointCount] = x;
@@ -665,6 +725,7 @@ export class JamOSPerimeterGestureRecognizer {
         this.pointCount += 1;
         this.lastX = x;
         this.lastY = y;
+        this.onPoint(x, y);
 
         if (side !== this.lastSide) {
             if (this.sideSequence.length > 0 && this.sideSequence[this.sideSequence.length - 1] === side)
@@ -711,6 +772,11 @@ export class JamOSPerimeterGestureRecognizer {
         if (this.traceLength < perimeterLength(this.rect) * MIN_PERIMETER_LENGTH_RATIO)
             return null;
 
+        const stable = this.sideSequence.reduce((result, side) => {
+            const previous = result.at(-2);
+            return previous === side ? result.slice(0, -1) : [...result, side];
+        }, []);
+        this.sideSequence = stable;
         const sequence = this.sideSequence.slice(0, 4);
         if (this.sideSequence.length > 4 && this.sideSequence[4] === sequence[0])
             this.sideSequence.length = 4;
@@ -828,6 +894,8 @@ export class JamOSCaptureRecorder {
             viewportProvider: options.viewportProvider,
             isBlockedTarget: options.isBlockedTarget,
             onComplete: (gesture) => this.handleGesture(gesture),
+            onPoint: (x, y) => this.guide?.tracePoint(x, y),
+            onAbort: (reason) => { this.lastGestureResult = reason; this.guide?.clearProgress(); },
         });
         this.guide = JAMOS_CAPTURE_GUIDE_ENABLED
             ? new JamOSPerimeterGuide({ viewportProvider: options.viewportProvider })
@@ -845,11 +913,15 @@ export class JamOSCaptureRecorder {
         this.webCodecs = null;
         this.captureRestrictionTarget = null;
         this.captureRestrictionState = "inactive";
+        this.lastError = "";
     }
 
     getDiagnostics() {
         return Object.freeze({
             state: this.state,
+            error: this.lastError,
+            screenCaptureAvailable: typeof globalThis.navigator?.mediaDevices?.getDisplayMedia === "function",
+            lastGestureResult: this.lastGestureResult,
             preset: this.preset,
             captureMethod: this.captureMethod,
             captureRestrictionState: this.captureRestrictionState,
@@ -1238,6 +1310,7 @@ export class JamOSCaptureRecorder {
 
     fail(error) {
         const normalized = error instanceof Error ? error : new Error(String(error));
+        this.lastError = normalized.message;
         console.warn("[JamOSCapture] Capture unavailable or failed:", normalized.message);
         this.cleanupStream();
         this.state = this.state === JAMOS_CAPTURE_STATES.DISABLED
