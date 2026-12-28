@@ -432,6 +432,7 @@ class JamOSPerimeterGuide {
         const idleFilter = "drop-shadow(0 0 8px " + idle + ")";
         const redFilter = "drop-shadow(0 0 14px " + red + ")";
         const finish = () => {
+            this.flashAnimation?.cancel?.();
             this.flashAnimation = null;
             if (this.flashTimer !== null)
                 globalThis.clearTimeout?.(this.flashTimer);
