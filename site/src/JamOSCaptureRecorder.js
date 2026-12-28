@@ -1185,7 +1185,7 @@ export class JamOSCaptureRecorder {
     handleWebCodecsWorkerMessage = (event) => {
         const state = this.webCodecs;
         const message = event.data ?? {};
-        if (!state?.worker || message.type === "ready" && state.worker !== event.target)
+        if (!state?.worker)
             return;
         if (message.type === "ready") {
             state.codec = message.codec;
@@ -1297,12 +1297,6 @@ export class JamOSCaptureRecorder {
         const settings = this.captureSettings ?? target;
         const width = settings.width;
         const height = settings.height;
-        const codec = await this.selectVideoCodec(width, height, target.frameRate);
-        if (!codec)
-            throw new Error("No supported H.264 WebCodecs profile");
-
-        const processor = new MediaStreamTrackProcessor({ track: this.videoTrack });
-        const reader = processor.readable.getReader();
         const mp4File = createFile();
         const timescale = 1_000_000;
         const frameDuration = Math.round(timescale / target.frameRate);
@@ -1314,6 +1308,12 @@ export class JamOSCaptureRecorder {
             return;
         }
 
+        const codec = await this.selectVideoCodec(width, height, target.frameRate);
+        if (!codec)
+            throw new Error("No supported H.264 WebCodecs profile");
+
+        const processor = new MediaStreamTrackProcessor({ track: this.videoTrack });
+        const reader = processor.readable.getReader();
         const encoder = new VideoEncoder({
             output: (chunk, metadata) => {
                 const data = new ArrayBuffer(chunk.byteLength);
