@@ -30222,7 +30222,7 @@ class BootVisuals {
                 return;
             try {
                 ripple = new DigitalRippleScene({
-                    impactSoundUrl: publicUrl("system_sounds/firstdrop.mp3"),
+                    impactSoundUrl: publicUrl("system_sounds/helloandwelcomestartscreentone.mp3"),
                     impactSoundVolume: 1.0,
                 }, {
                     autoStartLoop: false,
