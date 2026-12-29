@@ -1,19 +1,20 @@
 import { sharedJamOSXRSemanticSoundEvents, } from './JamOSXRSemanticSoundEvents.js';
 const NOOP = () => undefined;
 const NOOP_REACTION = (_event) => undefined;
+const systemSoundUrl = (filename) => new URL(`../../../system_sounds/${filename}`, import.meta.url).href;
 const XR_SOUND_ASSET_URLS = new Map([
-    ['click', '/system_sounds/click.mp3'],
-    ['swipe-left', '/system_sounds/swipe_left.mp3'],
-    ['swipe-right', '/system_sounds/swipe_right.mp3'],
-    ['section-selected', '/system_sounds/section_selected.mp3'],
-    ['folder-open', '/system_sounds/DigitaldropEchoe.mp3'],
-    ['folder-close', '/system_sounds/firstdrop.mp3'],
-    ['card-maximize', '/system_sounds/card_maximize.mp3'],
-    ['card-minimize', '/system_sounds/card_minimize.mp3'],
-    ['window-open', '/system_sounds/window_open.mp3'],
-    ['window-close', '/system_sounds/window_close.mp3'],
-    ['immersion-vr', '/system_sounds/vr%20immersion%20initiated.mp3'],
-    ['immersion-ar', '/system_sounds/ar%20immersion%20initiated.mp3'],
+    ['click', systemSoundUrl('click.mp3')],
+    ['swipe-left', systemSoundUrl('swipe_left.mp3')],
+    ['swipe-right', systemSoundUrl('swipe_right.mp3')],
+    ['section-selected', systemSoundUrl('section_selected.mp3')],
+    ['folder-open', systemSoundUrl('DigitaldropEchoe.mp3')],
+    ['folder-close', systemSoundUrl('firstdrop.mp3')],
+    ['card-maximize', systemSoundUrl('card_maximize.mp3')],
+    ['card-minimize', systemSoundUrl('card_minimize.mp3')],
+    ['window-open', systemSoundUrl('window_open.mp3')],
+    ['window-close', systemSoundUrl('window_close.mp3')],
+    ['immersion-vr', systemSoundUrl('vr immersion initiated.mp3')],
+    ['immersion-ar', systemSoundUrl('ar immersion initiated.mp3')],
 ]);
 const XR_SOUND_CUE_GAINS = new Map([
     ['click', 0.18],
