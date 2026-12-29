@@ -12,8 +12,8 @@ const XR_SOUND_ASSET_URLS = new Map([
     ['card-minimize', '/system_sounds/card_minimize.mp3'],
     ['window-open', '/system_sounds/window_open.mp3'],
     ['window-close', '/system_sounds/window_close.mp3'],
-    ['immersion-vr', '/system_sounds/xr_vr_immersion_initiated.mp3'],
-    ['immersion-ar', '/system_sounds/xr_ar_immersion_initiated.mp3'],
+    ['immersion-vr', '/system_sounds/vr%20immersion%20initiated.mp3'],
+    ['immersion-ar', '/system_sounds/ar%20immersion%20initiated.mp3'],
 ]);
 const XR_SOUND_CUE_GAINS = new Map([
     ['click', 0.18],
