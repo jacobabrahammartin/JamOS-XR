@@ -25903,12 +25903,15 @@ function beginSpatialCardRailVoiceAudioIsolation(detail = {}) {
         return spatialCardRailVoiceAudioIsolationToken;
     const speechTransport = (() => {
         try {
-            return isImmersiveXRMode()
+            const nativeXR = xrVoiceSessionCoordinator?.sessionActive === true || isImmersiveXRMode();
+            return nativeXR
                 ? (xrVoiceSessionCoordinator?.outputTransport ?? null)
                 : ttsTransport;
         }
         catch {
-            return ttsTransport;
+            return xrVoiceSessionCoordinator?.sessionActive === true
+                ? (xrVoiceSessionCoordinator?.outputTransport ?? null)
+                : ttsTransport;
         }
     })();
     const ttsSnapshot = (() => { try { return speechTransport?.getSnapshot?.() ?? null; } catch { return null; } })();
