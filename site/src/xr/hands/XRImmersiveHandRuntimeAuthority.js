@@ -5,6 +5,8 @@ import { XRPhysicalPokeSystem } from "./XRPhysicalPokeSystem.js";
 import { XRImmersiveCardRailHandInteraction } from "./XRImmersiveCardRailHandInteraction.js";
 import { XRHolographicHandRenderer } from "./XRHolographicHandRenderer.js";
 import { XRHandSprawlGestureResolver, XR_HAND_MANUAL_SPRAWL_CONTACT, XR_HAND_MANUAL_SPRAWL_CONTACT_PHASE, XR_HAND_SPRAWL_GESTURE_PHASE } from "./XRHandSprawlGestureResolver.js";
+import { XRHandSurfaceProxyRig, XR_HAND_SURFACE_PROXY_KIND, XR_SURFACE_PROXY_CONTACT, XR_SURFACE_PROXY_ELIGIBILITY } from "./XRHandSurfaceProxyRig.js";
+import { XRWristControlPresenter } from "./XRWristControlPresenter.js";
 import { XRHandPresentationAuthority } from "./XRHandPresentationAuthority.js";
 import { XRHandMaterializationEffect } from "./XRHandMaterializationEffect.js";
 import { XRHandDematerializationEffect } from "./XRHandDematerializationEffect.js";
@@ -364,7 +366,7 @@ function createHandLaneRecord(handedness) {
 }
 
 export class XRImmersiveHandRuntimeAuthority {
-    constructor({ renderer, scene, input, arbiter, gestureContext = {} }) {
+    constructor({ renderer, scene, input, arbiter, gestureContext = {}, wristControlContext = {} }) {
         this.renderer = renderer;
         this.scene = scene;
         this.input = input;
@@ -381,7 +383,15 @@ export class XRImmersiveHandRuntimeAuthority {
             materializationEffect: this.handMaterializationEffect,
             dematerializationEffect: this.handDematerializationEffect,
         });
-        this.handSprawlGesture = new XRHandSprawlGestureResolver();
+        this.handSurfaceProxyRig = new XRHandSurfaceProxyRig({ scene });
+        this.handSprawlGesture = new XRHandSprawlGestureResolver({ surfaceProxyRig: this.handSurfaceProxyRig });
+        this.wristControlPresenter = new XRWristControlPresenter({
+            scene,
+            surfaceProxyRig: this.handSurfaceProxyRig,
+            onModeSelected: wristControlContext.onModeSelected ?? wristControlContext.onARVRAction,
+            getCurrentMode: wristControlContext.getCurrentMode,
+        });
+        this.surfaceProxyEvents = [];
         this.manualSprawlContactDebug = this.createManualSprawlContactDebug(scene);
         this.debugPresentationPhase = XR_HAND_DEBUG_PRESENTATION_PHASE.DORMANT;
         this.holographicHands = new XRHolographicHandRenderer({
@@ -426,6 +436,14 @@ export class XRImmersiveHandRuntimeAuthority {
             ["right", createHandLaneRecord("right")],
         ]);
         this.gestureHandsScratch = [];
+        this.materializationProxyContactEnabledBound = (handedness, hand) => this.isMaterializationProxyContactEnabled(handedness, hand);
+        this.wristProxyContactEnabledBound = (wristHandedness, pressingHandedness, pressingHand) => this.isWristProxyContactEnabled(wristHandedness, pressingHandedness, pressingHand);
+        this.surfaceProxyEligibilityForSideBound = (handedness, hand) => this.getSurfaceProxyEligibility(handedness, hand);
+        this.surfaceProxyObservationPolicy = Object.freeze({
+            materializationContactEnabled: this.materializationProxyContactEnabledBound,
+            wristContactEnabled: this.wristProxyContactEnabledBound,
+            eligibilityForSide: this.surfaceProxyEligibilityForSideBound,
+        });
         this.controllerPhysicalStateBySide = new Map([
             ["left", "unknown"],
             ["right", "unknown"],
@@ -452,6 +470,8 @@ export class XRImmersiveHandRuntimeAuthority {
         }
         this.confirmGesture.reset?.();
         this.handSprawlGesture.reset?.();
+        this.handSurfaceProxyRig.reset?.("session-start");
+        this.wristControlPresenter.dematerialize?.(performance.now());
         this.handPresentation.reset?.(performance.now());
         this.limbMotion.reset?.();
         // PASS69.500 — session coordinates are not reusable evidence. Reset the
@@ -572,6 +592,8 @@ export class XRImmersiveHandRuntimeAuthority {
         // Reset the manual gesture transaction, but never rewrite either hand's
         // independent automatic/manual materialization target.
         this.handSprawlGesture.reset?.();
+        this.handSurfaceProxyRig.suspendForVisibility?.(nowMs);
+        this.wristControlPresenter.reconcile?.(nowMs);
         this.hideManualSprawlContactDebugHands();
         void nowMs;
     }
@@ -634,6 +656,31 @@ export class XRImmersiveHandRuntimeAuthority {
         if (nextPhase === XR_HAND_MANUAL_PRESENTATION_COMMAND_LANE_PHASE.OWNED)
             this.releaseCompetingHandInteractionsForManualPresentation(handedness, nowMs, lane.lastReason);
         return nextPhase;
+    }
+
+    getSurfaceProxyEligibility(handedness, hand) {
+        if (this.handSessionPresentationPhase === XR_HAND_SESSION_PRESENTATION_PHASE.SUSPENDED)
+            return XR_SURFACE_PROXY_ELIGIBILITY.VISIBILITY_SUSPENDED;
+        const lane = this.input?.sourceRegistry?.getLane?.(handedness) ?? null;
+        return lane?.ownerKind === "hand" && hand?.sourcePresent === true
+            ? XR_SURFACE_PROXY_ELIGIBILITY.HAND_OWNED
+            : hand
+                ? XR_SURFACE_PROXY_ELIGIBILITY.CONTROLLER_OWNED
+                : XR_SURFACE_PROXY_ELIGIBILITY.SOURCE_UNAVAILABLE;
+    }
+
+    isMaterializationProxyContactEnabled(handedness, hand) {
+        return this.handSessionPresentationPhase === XR_HAND_SESSION_PRESENTATION_PHASE.ACTIVE
+            && this.getSurfaceProxyEligibility(handedness, hand) === XR_SURFACE_PROXY_ELIGIBILITY.HAND_OWNED
+            && this.isManualPresentationGestureLaneOwned(handedness) !== true;
+    }
+
+    isWristProxyContactEnabled(wristHandedness, pressingHandedness, pressingHand) {
+        const wristHand = this.getHandStates().find((hand) => hand?.handedness === wristHandedness) ?? null;
+        return this.handSessionPresentationPhase === XR_HAND_SESSION_PRESENTATION_PHASE.ACTIVE
+            && this.getSurfaceProxyEligibility(wristHandedness, wristHand) === XR_SURFACE_PROXY_ELIGIBILITY.HAND_OWNED
+            && this.getSurfaceProxyEligibility(pressingHandedness, pressingHand) === XR_SURFACE_PROXY_ELIGIBILITY.HAND_OWNED
+            && this.isManualPresentationGestureLaneOwned(pressingHandedness) !== true;
     }
 
     createManualSprawlContactDebug(scene) {
@@ -738,6 +785,8 @@ export class XRImmersiveHandRuntimeAuthority {
             pointerLifecycle: this.pointerLifecycle.getDiagnostics?.() ?? [],
             precisionConfirm: this.confirmGesture.getDiagnostics?.() ?? [],
             manualSprawlGesture: this.handSprawlGesture.getDiagnostics?.() ?? [],
+            handSurfaceProxies: this.handSurfaceProxyRig.getDiagnostics?.() ?? [],
+            wristControl: this.wristControlPresenter.getDiagnostics?.() ?? null,
             handPresentation: this.handPresentation.getDiagnostics?.(performance.now()) ?? [],
             limbMotion: this.limbMotion.getDiagnostics?.() ?? [],
             sourceRegistry: this.input?.sourceRegistry?.getLaneDiagnostics?.() ?? null,
@@ -989,6 +1038,15 @@ export class XRImmersiveHandRuntimeAuthority {
                 continue;
             gestureHands.push(hand);
         }
+
+        this.handSurfaceProxyRig.observeCurrentSample?.(hands, nowMs, this.surfaceProxyObservationPolicy);
+        this.surfaceProxyEvents.length = 0;
+        this.handSurfaceProxyRig.consumeActivationEvents?.(this.surfaceProxyEvents);
+        for (let i = 0; i < this.surfaceProxyEvents.length; i++) {
+            const event = this.surfaceProxyEvents[i];
+            this.wristControlPresenter.requestWrist?.(event?.wristHandedness, event?.atMs ?? nowMs);
+        }
+        this.wristControlPresenter.reconcile?.(nowMs);
 
         // Visual presentation is downstream of committed physical/ownership truth.
         // PASS69.513 still owns atomic COMPLETE_CURRENT skeleton authorization.
@@ -1648,6 +1706,7 @@ export class XRImmersiveHandRuntimeAuthority {
         this.structuralPointerFrame.setDebugVisible?.(nextVisible);
         this.handRay.setDebugVisible?.(nextVisible && this.handDistancePointerPolicy?.enabled === true);
         this.gestures.setDebugVisible?.(nextVisible);
+        this.handSurfaceProxyRig.setDebugVisible?.(nextVisible);
         if (this.manualSprawlContactDebug?.root)
             this.manualSprawlContactDebug.root.visible = nextVisible;
     }
@@ -1673,6 +1732,8 @@ export class XRImmersiveHandRuntimeAuthority {
         }
         this.confirmGesture.reset?.();
         this.handSprawlGesture.reset?.();
+        this.wristControlPresenter.dispose?.();
+        this.handSurfaceProxyRig.dispose?.();
         this.disposeManualSprawlContactDebug();
         this.dispatchHandSessionPresentationEvent(
             XR_HAND_SESSION_PRESENTATION_EVENT.SESSION_STOPPED,
