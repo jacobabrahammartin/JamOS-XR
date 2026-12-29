@@ -20,6 +20,11 @@ export class XRExperienceModeSessionAuthority {
     configuration = null;
     sessionCounter = 0;
     generation = 0;
+    // The chooser is a first-entry XR experience gate, not a per-session prompt.
+    // Once any immersive session has begun, AR/VR handoffs and later re-entry remain silent.
+    sessionLifetimeStarted = false;
+    sessionLifetimeStartedAt = 0;
+    sessionLifetimeStartReason = 'not-started';
     transitionRevision = 0;
     delayHandle = null;
     presenter = null;
@@ -46,6 +51,17 @@ export class XRExperienceModeSessionAuthority {
         });
     }
     beginSession(sessionRevision, reason) {
+        if (this.sessionLifetimeStarted) {
+            this.counters.reentryRejectedCount += 1;
+            return Object.freeze({
+                accepted: false,
+                state: this.state,
+                reason: 'experience-mode-session-already-consumed',
+            });
+        }
+        this.sessionLifetimeStarted = true;
+        this.sessionLifetimeStartedAt = this.now();
+        this.sessionLifetimeStartReason = String(reason ?? 'immersive-entry');
         if (this.state.kind !== 'outside-session')
             this.endSession(this.state.sessionRevision, `${reason}:replace-active-session`);
         this.clearDelay();
@@ -163,8 +179,11 @@ export class XRExperienceModeSessionAuthority {
     }
     getDiagnostics() {
         return Object.freeze({
-            contract: 'one-literal-HOME-final-E-visible-event-one-1s-delay-one-hidden-prepare-one-aqua-presentation-per-xr-session',
-            lifecycleAuthority: 'XRExperienceModeSessionAuthority-PASS69.270',
+            contract: 'one-literal-HOME-final-E-visible-event-one-1s-delay-one-hidden-prepare-one-aqua-presentation-for-first-xr-entry-only',
+            lifecycleAuthority: 'XRExperienceModeSessionAuthority-PASS69.270-first-xr-entry-gate',
+            sessionLifetimeStarted: this.sessionLifetimeStarted,
+            sessionLifetimeStartedAt: this.sessionLifetimeStartedAt,
+            sessionLifetimeStartReason: this.sessionLifetimeStartReason,
             visibilityWriters: 1,
             interactionArbitrationSeparateFromLifecycle: true,
             state: this.state,
@@ -175,6 +194,7 @@ export class XRExperienceModeSessionAuthority {
             focusWhenPresented: this.focusWhenPresented,
             counters: Object.freeze({ ...this.counters }),
             lastError: this.lastError,
+            reentryRejectedCount: this.counters.reentryRejectedCount,
             presenter: this.presenter?.getReport?.() ?? null,
         });
     }
@@ -361,6 +381,7 @@ export class XRExperienceModeSessionAuthority {
             illegalTransitionCount: 0,
             staleSessionResultCount: 0,
             invariantFailureCount: 0,
+            reentryRejectedCount: 0,
         };
     }
 }
