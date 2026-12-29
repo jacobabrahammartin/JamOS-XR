@@ -58,17 +58,19 @@ export function createGLTFLoader() {
     const nativeLoad = loader.load.bind(loader);
     loader.load = (source, onLoad, onProgress, onError) => {
         const primaryUrl = resolveJamOSAssetUrl(source);
+        const attemptedUrls = [primaryUrl];
         nativeLoad(primaryUrl, onLoad, onProgress, (error) => {
             void getJamOSAssetFallbackUrls(primaryUrl).then((fallbackUrls) => {
                 const fallbackUrl = fallbackUrls[0];
                 if (!fallbackUrl) {
-                    onError?.(error);
+                    onError?.(error, attemptedUrls.slice());
                     return;
                 }
+                attemptedUrls.push(fallbackUrl);
                 nativeLoad(fallbackUrl, onLoad, onProgress, (fallbackError) => {
-                    onError?.(fallbackError);
+                    onError?.(fallbackError, attemptedUrls.slice());
                 });
-            }).catch(() => onError?.(error));
+            }).catch(() => onError?.(error, attemptedUrls.slice()));
         });
         return loader;
     };
