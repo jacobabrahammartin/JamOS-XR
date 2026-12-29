@@ -183,7 +183,9 @@ void main() {
 }
 `;
 const DEFAULT_AUDIO = {
-    impactSoundUrl: '/system_sounds/HelloAndWelcomeStartScreenTone.mp3',
+    // Keep the welcome impact on an authored file that exists in both Netlify
+    // root deployments and GitHub Pages project-path deployments.
+    impactSoundUrl: './system_sounds/firstdrop.mp3',
     impactSoundVolume: 1.0
 };
 export class DigitalRippleScene {
@@ -220,6 +222,7 @@ export class DigitalRippleScene {
     audioConfig;
     impactAudio = null;
     hasPlayedImpactSound = false;
+    impactAudioPlaybackState = "idle";
     options;
     raf = 0;
     entranceState = 'idle';
@@ -300,30 +303,16 @@ export class DigitalRippleScene {
      * Call this from a user gesture (startDrop) to reduce the chance of autoplay blocking
      * later playback when the orb lands.
      */
-    primeAudioForLater(a) {
+    primeAudioForLater(a = this.impactAudio) {
         if (!a)
             return;
         const originalVolume = a.volume;
+        const originalMuted = a.muted;
+        a.muted = true;
         a.volume = 0;
         try {
             const p = a.play();
-            if (p && typeof p.then === 'function') {
-                p
-                    .then(() => {
-                    a.pause();
-                    try {
-                        a.currentTime = 0;
-                    }
-                    catch {
-                        // ignore
-                    }
-                    a.volume = originalVolume;
-                })
-                    .catch(() => {
-                    a.volume = originalVolume;
-                });
-            }
-            else {
+            const restore = () => {
                 a.pause();
                 try {
                     a.currentTime = 0;
@@ -331,32 +320,62 @@ export class DigitalRippleScene {
                 catch {
                     // ignore
                 }
+                a.muted = originalMuted;
                 a.volume = originalVolume;
+                this.impactAudioPlaybackState =
+                    this.hasImpacted && !this.hasPlayedImpactSound ? "idle" : this.impactAudioPlaybackState;
+                if (this.hasImpacted && !this.hasPlayedImpactSound)
+                    this.playImpactSoundOnce();
+            };
+            if (p && typeof p.then === 'function') {
+                void p.then(restore).catch(() => {
+                    a.muted = originalMuted;
+                    a.volume = originalVolume;
+                    this.impactAudioPlaybackState = "blocked";
+                });
+                return;
             }
+            restore();
         }
         catch {
+            a.muted = originalMuted;
             a.volume = originalVolume;
+            this.impactAudioPlaybackState = "blocked";
         }
     }
     playImpactSoundOnce() {
-        if (this.hasPlayedImpactSound)
+        if (this.hasPlayedImpactSound || this.impactAudioPlaybackState === "attempting")
             return;
-        this.hasPlayedImpactSound = true;
+        if (this.impactAudioPlaybackState === "blocked")
+            return;
         const a = this.impactAudio;
-        if (!a)
+        if (!a) {
+            this.impactAudioPlaybackState = "blocked";
             return;
+        }
+        this.impactAudioPlaybackState = "attempting";
         try {
             a.currentTime = 0;
         }
         catch {
             // ignore
         }
-        const p = a.play();
-        if (p && typeof p.catch === 'function') {
-            p.catch(() => {
-                // Autoplay restrictions can block playback if no user gesture.
-                // Preserve the one-shot contract and never retry after the impact moment.
-            });
+        try {
+            const p = a.play();
+            const markStarted = () => {
+                this.hasPlayedImpactSound = true;
+                this.impactAudioPlaybackState = "played";
+            };
+            if (p && typeof p.then === 'function') {
+                void p.then(markStarted).catch(() => {
+                    this.impactAudioPlaybackState = "blocked";
+                });
+                return;
+            }
+            markStarted();
+        }
+        catch {
+            this.impactAudioPlaybackState = "blocked";
         }
     }
     setupScene() {
