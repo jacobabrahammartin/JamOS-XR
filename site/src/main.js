@@ -43029,11 +43029,29 @@ function get3DTimelineData() {
             // isolated so a single rejected media operation cannot bubble back into
             // JamOSXRAdapter as "XR session visibility handler failed" and leave input
             // ownership cleanup half-complete.
-            if (hidden) {
+            const immersiveNativeVoice = (() => {
                 try {
-                    ttsTransport.pause({ reason: "visibility", source });
+                    return isImmersiveXRMode() || xrVoiceSessionCoordinator?.sessionActive === true;
+                }
+                catch {
+                    return xrVoiceSessionCoordinator?.sessionActive === true;
+                }
+            })();
+            if (immersiveNativeVoice) {
+                try {
+                    // The browser transport is retired at the XR ownership boundary;
+                    // XR voice has its own transport and visibility lifecycle.
+                    ttsTransport.stop({ reason: "xr-native-voice-authority", source });
                 }
                 catch { }
+            }
+            if (hidden) {
+                if (!immersiveNativeVoice) {
+                    try {
+                        ttsTransport.pause({ reason: "visibility", source });
+                    }
+                    catch { }
+                }
                 try {
                     music.setSpeechDucked(false);
                 }
@@ -43045,10 +43063,12 @@ function get3DTimelineData() {
                 return;
             }
             let resumedSpeech = false;
-            try {
-                resumedSpeech = !!ttsTransport.resume({ reason: "visibility", source });
+            if (!immersiveNativeVoice) {
+                try {
+                    resumedSpeech = !!ttsTransport.resume({ reason: "visibility", source });
+                }
+                catch { }
             }
-            catch { }
             try {
                 if (audioParams.enabled)
                     music.resumeBg();
