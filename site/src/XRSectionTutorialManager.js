@@ -74,6 +74,10 @@ export class XRSectionTutorialManager extends THREE.Group {
         this.guide.setStep(null);
         this.onComplete?.(this.currentSection);
     }
+    getCurrentStep() {
+        const sequence = this.sequences.get(this.currentSection);
+        return sequence?.[this.currentIndex] ?? null;
+    }
     update(dt, camera) {
         if (!this.running)
             return;
