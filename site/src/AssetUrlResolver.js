@@ -28,9 +28,11 @@ export function resolveJamOSAssetUrl(source) {
 
 function getSiteRelativeAssetPath(source) {
     const raw = String(source ?? '').trim();
-    if (!raw || EXTERNAL_URL_PATTERN.test(raw))
+    if (!raw)
         return null;
-    const resolved = new URL(resolveJamOSAssetUrl(raw));
+    const resolved = EXTERNAL_URL_PATTERN.test(raw)
+        ? new URL(raw)
+        : new URL(resolveJamOSAssetUrl(raw));
     if (resolved.origin !== JAM_OS_SITE_ROOT_URL.origin
         || !resolved.pathname.startsWith(JAM_OS_SITE_ROOT_URL.pathname))
         return null;
@@ -59,7 +61,7 @@ async function getJamOSPreviewInfo() {
 
 export async function getJamOSAssetFallbackUrls(source) {
     const relativePath = getSiteRelativeAssetPath(source);
-    if (!relativePath.startsWith('assets/xr/'))
+    if (!relativePath?.startsWith('assets/xr/'))
         return [];
     const previewInfo = await getJamOSPreviewInfo();
     if (!previewInfo)
