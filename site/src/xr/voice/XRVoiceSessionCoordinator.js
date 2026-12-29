@@ -120,6 +120,12 @@ export class XRVoiceSessionCoordinator {
                 catch { }
             },
             onBeforeStart: () => {
+                try {
+                    options.onBeforeRecognitionStart?.();
+                }
+                catch (error) {
+                    this.onError({ phase: 'microphone-ownership', error });
+                }
                 this.outputTransport.stop('microphone-start');
                 return Object.freeze({ sessionRevision: this.sessionRevision });
             },
