@@ -185,7 +185,7 @@ void main() {
 const DEFAULT_AUDIO = {
     // Keep the welcome impact on an authored file that exists in both Netlify
     // root deployments and GitHub Pages project-path deployments.
-    impactSoundUrl: './system_sounds/firstdrop.mp3',
+    impactSoundUrl: './system_sounds/helloandwelcomestartscreentone.mp3',
     impactSoundVolume: 1.0
 };
 export class DigitalRippleScene {
