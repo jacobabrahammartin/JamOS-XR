@@ -5947,6 +5947,10 @@ function syncXRAccessibilityOwnership(reason = 'unspecified') {
     }
     catch { }
     try {
+        xrVoiceSessionCoordinator?.setAccessibilityMode?.(active, reason);
+    }
+    catch { }
+    try {
         syncXRTopUtilityControlVisualStates(`accessibility-ownership:${reason}`);
     }
     catch { }
@@ -10550,6 +10554,12 @@ function ensureXRSettingsAccessibilityPresenterForRequest() {
                 document.body.dataset.jamosXRLastAuthoredSettingsControl = `${intent.panelKind}:${intent.controlId}:${intent.controlType}`;
             }
             catch { }
+            if (intent.panelKind === 'accessibility' && intent.controlType === 'toggle') {
+                if (intent.controlId === 'accessibility-mode' && typeof intent.toggleValue === 'boolean')
+                    setXRAccessibilityFromVoice(intent.toggleValue, 'authored-settings-accessibility-mode');
+                if (intent.controlId === 'voice-assistance' && typeof intent.toggleValue === 'boolean')
+                    ensureXRVoiceSessionCoordinator()?.setVoiceAssistanceEnabled(intent.toggleValue, 'authored-settings-voice-assistance');
+            }
             if (intent.panelKind === 'settings'
                 && intent.controlType === 'toggle'
                 && (intent.controlId === 'developer-panel' || intent.controlId === 'error-panel')
@@ -49422,7 +49432,8 @@ function pass69123ReconcilePresenterActivities(source, reason) {
         reason,
     );
     const environmentBrainActive = immersive && (tutorialActive || agentActive);
-    const guidanceActive = immersive && environmentBrainActive;
+    const accessibilityActive = immersive && getNativeXRAccessibilityEnabled();
+    const guidanceActive = immersive && (environmentBrainActive || accessibilityActive);
     const panelOpen = immersive && (
         xrImmersiveOverlayKind === 'experience-mode'
         || pass69389SafeBoolean(
@@ -49771,7 +49782,7 @@ function pass69123InstallEventBridges() {
             }
             catch { }
             syncXRAccessibilityOwnership(`utility-event:${detail.source}:${detail.reason}`);
-            pass69123WakeXRPresenters(['controls-media-presenter', 'panels-storage-presenter', 'rail-presenter', 'ownership-readmodel-presenter'], 'accessibility-state', `utility-event:${detail.source}:${detail.reason}`);
+            pass69123WakeXRPresenters(['guidance-presenter', 'controls-media-presenter', 'panels-storage-presenter', 'rail-presenter', 'ownership-readmodel-presenter'], 'accessibility-state', `utility-event:${detail.source}:${detail.reason}`);
             pass69123BumpRailWork(`utility-event:${detail.source}:${detail.reason}`);
             pass69123ReconcilePresenterActivities('accessibility-state', `utility-event:${detail.source}:${detail.reason}`);
         }));
@@ -50215,10 +50226,13 @@ function tickXR(dt, now, xrInput) {
             const immersive = pass69123IsImmersiveMode();
             const tutorialActive = isExplicitTutorialEnvironmentRuntimeActive();
             const agentActive = isExplicitAutonomousEnvironmentRuntimeActive();
-            const guidanceActive = immersive && (tutorialActive || agentActive);
+            const accessibilityActive = getNativeXRAccessibilityEnabled();
+            const guidanceActive = immersive && (tutorialActive || agentActive || accessibilityActive);
             runtime.setVisible(guidanceActive);
             if (!guidanceActive)
                 return;
+            runtime.setAccessibilityMode(accessibilityActive, 'tickXR-guidance');
+            runtime.setVoiceSnapshot(xrVoiceSessionCoordinator?.getSnapshot?.() ?? null);
             if (guidanceRun === 'wake-event') {
                 runtime.setPresentationMode(xrModeGate.getMode() === 'xr-ar' ? 'ar' : 'vr');
                 runtime.setRoute(String(route || 'home'));
@@ -50359,6 +50373,10 @@ function ensureXRFoundationInstalled() {
             if (!isCurrentXRManagerSessionDetail(_detail))
                 return;
             const state = String(visibilityState ?? 'visible');
+            try {
+                xrVoiceSessionCoordinator?.handleVisibilityState(state);
+            }
+            catch { }
             const previousState = lastXRSessionVisibilityState;
             const wasInterrupted = isXRSessionInterruptedVisibilityState(previousState);
             const hidden = isXRSessionInterruptedVisibilityState(state);
@@ -50827,6 +50845,14 @@ function ensureXRFoundationInstalled() {
             xrEnvironmentalModePanelSessionStartedAt = performance.now();
             sharedXRExperienceModeSessionAuthority.beginSession(xrImmersiveSessionRevision, `immersive-enter:${String(kind)}`);
             sharedXRAccessibilitySessionAuthority.beginSession(`immersive-enter:${String(kind)}`);
+            try {
+                ensureXRVoiceSessionCoordinator().beginSession({
+                    session: _session,
+                    kind: kind === 'ar' ? 'ar' : 'vr',
+                    environmentMode: desiredExperienceMode,
+                });
+            }
+            catch { }
             let xrHomeInitialChildrenReady = false;
             try {
                 setXRFrontStageRootEntryVisibility(false, 'adapter-onImmersiveEnter:begin-hidden');
@@ -51083,6 +51109,10 @@ function ensureXRFoundationInstalled() {
             catch { }
         },
         onImmersiveExit: () => {
+            try {
+                xrVoiceSessionCoordinator?.endSession('immersive-exit');
+            }
+            catch { }
             try {
                 xrFrontStageAscensionAuthority?.setAboutWanted(false, 'immersive-exit', true);
             }
