@@ -19,15 +19,14 @@
 //   decompressing the large authored panels does not introduce a frame hitch in
 //   desktop, mobile, XR-browser, AR or VR.
 //
-//   The decoder binaries live at /draco/ (root-absolute, matching the project's
-//   existing /assets and /xr_ui GLB URL convention). They are only fetched the
-//   first time a Draco primitive is encountered.
+//   The decoder binaries are served from the same Three.js release already used
+//   by the import map. Keeping this URL external avoids a missing /draco/ directory
+//   on the GitHub Pages preview while preserving the shared worker pool.
 // ────────────────────────────────────────────────────────────────────────────
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
-// Root-absolute path so it resolves the same way the runtime resolves its other
-// GLB assets (e.g. "/assets/xr/..."), independent of the current hash route.
-const DRACO_DECODER_PATH = '/draco/';
+// Three.js 0.160.1 is already the runtime import-map dependency.
+const DRACO_DECODER_PATH = 'https://cdn.jsdelivr.net/npm/three@0.160.1/examples/jsm/libs/draco/';
 let sharedDracoLoader = null;
 /**
  * One DRACOLoader (one worker pool) shared across the whole app. Created lazily
