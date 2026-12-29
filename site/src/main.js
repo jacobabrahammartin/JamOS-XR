@@ -12902,6 +12902,13 @@ function handleXRVoiceCommand(intent) {
             case XR_VOICE_COMMAND.ACCESSIBILITY_OFF:
                 setXRAccessibilityFromVoice(false, 'xr-voice-accessibility-off');
                 break;
+            case XR_VOICE_COMMAND.ACCESSIBILITY_VOICE_ON:
+                xrVoiceSessionCoordinator?.setVoiceAssistanceEnabled?.(true, 'xr-voice-voice-assistance-on');
+                announceXRVoiceAccessibilityFocus(true);
+                break;
+            case XR_VOICE_COMMAND.ACCESSIBILITY_VOICE_OFF:
+                xrVoiceSessionCoordinator?.setVoiceAssistanceEnabled?.(false, 'xr-voice-voice-assistance-off');
+                break;
             default:
                 break;
         }
