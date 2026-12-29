@@ -3,7 +3,7 @@ import { HomeCardGraphicSlot } from '../home/HomeCardGraphics.js';
 import { homeCardPreferences, resolveHomeGraphicBounds, resolveHomeCardIdentity } from '../home/HomeCardPreferences.js';
 import { XR_IMMERSIVE_RAIL_SPACING_BASELINE, XR_IMMERSIVE_RAIL_SPACING_MAX, XR_IMMERSIVE_RAIL_SPACING_MIN, XR_IMMERSIVE_RAIL_SPACING_STEP, XR_IMMERSIVE_GRID_GAP_X_BASELINE, XR_IMMERSIVE_GRID_GAP_Y_BASELINE, } from '../XRLayoutRuntime.js';
 import { createGLTFLoader, preloadDracoDecoder } from "../gltf/createGLTFLoader.js";
-import { resolveJamOSAssetUrl } from "../AssetUrlResolver.js";
+import { loadGLTFWithJamOSAssetFallback } from "../AssetUrlResolver.js";
 import { detachXRInteractionTarget, replaceXRInteractionTargetGroup, XR_INTERACTION_LAYER, } from '../XRInteractionTargets.js';
 import { markXRRouteCardAuthority, resolveRouteCardDimensionFamily } from './surfaces/XRFrontStagePanelAuthority.js';
 import { sharedXRSectionSpotlightStateAuthority } from './XRSectionSpotlightStateAuthority.js';
@@ -1678,7 +1678,7 @@ class ImmersiveSectionRailLiveHierarchyCache {
         };
         this.records.set(key, record);
         record.promise = new Promise((resolve, reject) => {
-            this.loader.load(resolveJamOSAssetUrl(url), (gltf) => {
+            loadGLTFWithJamOSAssetFallback(this.loader, url, (gltf) => {
                 const scene = (gltf.scene || new THREE.Group());
                 scene.name = `ImmersiveSectionRailLiveHierarchy_${key}`;
                 const roots = collectImmersiveSectionCardRoots(scene);
@@ -1784,7 +1784,7 @@ class ImmersiveSectionRailLiveHierarchyCache {
         record.failed = false;
         record.error = undefined;
         record.promise = new Promise((resolve) => {
-            this.loader.load(resolveJamOSAssetUrl(record.url), (gltf) => {
+            loadGLTFWithJamOSAssetFallback(this.loader, record.url, (gltf) => {
                 const scene = (gltf.scene || new THREE.Group());
                 scene.name = kind === 'dock' ? 'XRProjectsIconDockAccessoryDecoded' : 'XRProjectsFolderAccessoryDecoded_Unbound';
                 scene.visible = true;
@@ -5827,7 +5827,7 @@ export class ImmersiveCardRailXR {
         state.lastError = null;
         const loadRevision = ++state.revision;
         const loadPromise = new Promise((resolve) => {
-            this.projectsMoreMenuLoader.load(resolveJamOSAssetUrl(XR_PROJECTS_MORE_ICONS_URL), (gltf) => {
+            loadGLTFWithJamOSAssetFallback(this.projectsMoreMenuLoader, XR_PROJECTS_MORE_ICONS_URL, (gltf) => {
                 const loadedRoot = (gltf.scene || new THREE.Group());
                 if (state.revision !== loadRevision) {
                     this.disposeUnacceptedProjectsMoreMenuRoot(loadedRoot);
