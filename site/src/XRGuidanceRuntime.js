@@ -256,6 +256,7 @@ export class XRGuidanceRuntime extends THREE.Group {
             this.tutorialManager.finish();
             this.lastTutorialRoute = '';
         }
+        this.syncVoiceControlPresentation();
     }
     setAgentActive(active) {
         this.agentActive = !!active;
@@ -263,6 +264,57 @@ export class XRGuidanceRuntime extends THREE.Group {
             this.agent.stop();
             this.lastAgentRoute = '';
         }
+        this.syncVoiceControlPresentation();
+    }
+    setAccessibilityMode(active, reason = 'accessibility-mode-change') {
+        this.accessibilityMode = !!active;
+        this.userData.jamosXRAccessibilityMode = this.accessibilityMode;
+        this.userData.jamosXRAccessibilityReason = String(reason);
+        this.syncVoiceControlPresentation();
+    }
+    setVoiceSnapshot(snapshot) {
+        this.voiceSnapshot = snapshot ?? null;
+        this.syncVoiceControlPresentation();
+    }
+    advanceTutorial() {
+        if (!this.tutorialActive)
+            return false;
+        this.tutorialManager.next();
+        const step = this.tutorialManager.getCurrentStep?.();
+        if (step) {
+            this.lastSpeechKey = '';
+            this.speakOnce('tutorial', this.route + ':tutorial:' + step.id, [step.title, step.body].filter(Boolean).join('. '));
+        }
+        return true;
+    }
+    advanceAgent() {
+        if (!this.agentActive)
+            return false;
+        this.agent.next();
+        if (!this.agent.active) {
+            this.setAgentActive(false);
+            this.options.onStopAgent?.();
+            return true;
+        }
+        const step = this.agent.getCurrentStep?.();
+        if (step) {
+            this.lastSpeechKey = '';
+            this.speakOnce('agent', this.route + ':agent:' + step.title, [step.title, step.body].filter(Boolean).join('. '));
+        }
+        return true;
+    }
+    repeatCurrentGuidance() {
+        const step = this.tutorialActive
+            ? this.tutorialManager.getCurrentStep?.()
+            : this.agentActive
+                ? this.agent.getCurrentStep?.()
+                : null;
+        if (!step)
+            return false;
+        this.lastSpeechKey = '';
+        const owner = this.tutorialActive ? 'tutorial' : 'agent';
+        this.speakOnce(owner, owner + ':' + this.route + ':repeat:' + (step.id ?? step.title), [step.title, step.body].filter(Boolean).join('. '));
+        return true;
     }
     setTTSMuted(muted) {
         this.ttsMuted = !!muted;
@@ -392,6 +444,24 @@ export class XRGuidanceRuntime extends THREE.Group {
             this.agent.start();
             this.lastAgentRoute = this.route;
             this.speakOnce('agent', `${this.route}:agent`, steps[0]?.body ?? 'XR agent active.');
+        }
+    }
+    syncVoiceControlPresentation() {
+        const snapshot = this.voiceSnapshot ?? {};
+        const microphone = snapshot.microphone ?? {};
+        const microphoneState = String(microphone.state ?? '');
+        const listening = microphone.activeSessionId != null
+            || microphoneState === 'starting'
+            || microphoneState === 'listening'
+            || microphoneState === 'finalizing';
+        const available = microphone.available === true;
+        this.voiceModeActive = this.tutorialActive || this.agentActive || this.accessibilityMode;
+        this.voiceButton?.setText?.(listening ? 'STOP' : available ? 'MIC' : 'MIC OFF');
+        this.voiceButton?.setDisabled?.(!available && !listening);
+        if (this.voiceButton?.root) {
+            this.voiceButton.root.visible = !!this.visibleWanted
+                && !!this.visible
+                && this.voiceModeActive;
         }
     }
     syncTTSOrb(target) {
