@@ -25901,13 +25901,23 @@ function publishSpatialCardRailSearchRouteReady(activeRoute = route) {
 function beginSpatialCardRailVoiceAudioIsolation(detail = {}) {
     if (spatialCardRailVoiceAudioIsolationToken)
         return spatialCardRailVoiceAudioIsolationToken;
-    const ttsSnapshot = (() => { try { return ttsTransport?.getSnapshot?.() ?? null; } catch { return null; } })();
+    const speechTransport = (() => {
+        try {
+            return isImmersiveXRMode()
+                ? (xrVoiceSessionCoordinator?.outputTransport ?? null)
+                : ttsTransport;
+        }
+        catch {
+            return ttsTransport;
+        }
+    })();
+    const ttsSnapshot = (() => { try { return speechTransport?.getSnapshot?.() ?? null; } catch { return null; } })();
     const musicOwner = String(music?.transportOwner ?? "immersive");
     const musicWasPlaying = !!music?.isPlaying;
     const musicWasDesired = !!music?.desiredPlaying;
     let ttsPausedByVoice = false;
     try {
-        ttsPausedByVoice = !!ttsTransport?.pause?.({
+        ttsPausedByVoice = !!speechTransport?.pause?.({
             reason: "voice-input",
             ownerId: ttsSnapshot?.activeOwnerId ?? null,
             source: "spatial-card-rail-voice-input",
@@ -25921,6 +25931,7 @@ function beginSpatialCardRailVoiceAudioIsolation(detail = {}) {
     spatialCardRailVoiceAudioIsolationToken = {
         id: Number(detail?.sessionId) || 0,
         ttsPausedByVoice,
+        ttsTransport: speechTransport,
         ttsOwnerId: ttsSnapshot?.activeOwnerId ?? null,
         musicOwner,
         musicWasPlaying,
@@ -25939,9 +25950,9 @@ function endSpatialCardRailVoiceAudioIsolation(detail = {}) {
     spatialCardRailVoiceAudioIsolationToken = null;
     if (token.ttsPausedByVoice) {
         try {
-            const now = ttsTransport?.getSnapshot?.() ?? null;
-            if (now?.state === "pausedByUser" && now?.lastPauseReason === "voice-input") {
-                ttsTransport?.resume?.({
+            const now = token.ttsTransport?.getSnapshot?.() ?? null;
+            if ((now?.state === "pausedByUser" || now?.state === "paused") && (now?.lastPauseReason === "voice-input" || token.ttsTransport?.authority === 'xr-native-voice-output')) {
+                token.ttsTransport?.resume?.({
                     reason: "voice-input",
                     ownerId: token.ttsOwnerId,
                     source: "spatial-card-rail-voice-input-end",
@@ -25963,9 +25974,9 @@ function reassertSpatialCardRailVoiceAudioIsolation() {
     if (!token || !spatialCardRailVoiceInput?.active)
         return false;
     try {
-        const tts = ttsTransport?.getSnapshot?.() ?? null;
+        const tts = token.ttsTransport?.getSnapshot?.() ?? null;
         if (token.ttsPausedByVoice && tts?.state === "speaking") {
-            ttsTransport?.pause?.({
+            token.ttsTransport?.pause?.({
                 reason: "voice-input",
                 ownerId: token.ttsOwnerId,
                 source: "spatial-card-rail-voice-input-reassert",
