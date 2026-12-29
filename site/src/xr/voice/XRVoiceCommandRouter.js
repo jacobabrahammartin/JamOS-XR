@@ -20,6 +20,8 @@ export const XR_VOICE_COMMAND = Object.freeze({
     ACCESSIBILITY_STOP: 'accessibility-stop',
     ACCESSIBILITY_ON: 'accessibility-on',
     ACCESSIBILITY_OFF: 'accessibility-off',
+    ACCESSIBILITY_VOICE_ON: 'accessibility-voice-on',
+    ACCESSIBILITY_VOICE_OFF: 'accessibility-voice-off',
 });
 
 const ENVIRONMENT_MODE = Object.freeze({
