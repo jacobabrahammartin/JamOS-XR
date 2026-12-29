@@ -1,0 +1,16 @@
+{
+  "sourceDeployment": "https://jamosxr.netlify.app/",
+  "recoveryReason": "GitHub migration truncated ten GLBs and corrupted their payloads at the 384 KiB transfer boundary. Complete replacements retain identical authored JSON, declared length and intact identity prefix.",
+  "files": {
+    "immersive-card-rail/home/xr-home-immersive-card-rail.glb": { "bytes": 1047032, "sha256": "0c416f85541961b5152695a64c4c7fb00681978f985a16f0b740b985acecc4e9" },
+    "immersive-card-rail/about/xr-about-immersive-card-rail.glb": { "bytes": 1044104, "sha256": "610473f71b6b304b4162d55e3a07c05cb8f51625bab92f2972bb3c77b916d30a" },
+    "immersive-card-rail/skills/xr-skills-immersive-card-rail.glb": { "bytes": 1050240, "sha256": "8a8b529573c96b25d3555571635c37bd3d22d1ad80175b688ffd24dc26c2e2ac" },
+    "immersive-card-rail/contact/xr-contact-immersive-card-rail.glb": { "bytes": 1044152, "sha256": "dc7d3accf15afa2c4edbaec952bd75aa327b27fd3c7df11830d6a2e7cd0556f1" },
+    "immersive-card-rail/settings/xr-settings-immersive-card-rail.glb": { "bytes": 1044220, "sha256": "335a2bafb2a7fead3d67bb951869412a716ee653930b9c050b6cad4f76a87a28" },
+    "immersive-card-rail/projects/xr-projects-icon-dock.glb": { "bytes": 6316680, "sha256": "95f0d55673bc29849b6a74d96643a76e07130e5dd02ee2a0cf2495cf3a093a00" },
+    "immersive-card-rail/projects/subsections/xr-project-subsection-icons.glb": { "bytes": 4465460, "sha256": "a586ba31a50fe7b74a4f4a8bd18021a9338c6a6b740d6be5eb51857afd8d75f9" },
+    "spatial-keyboard/spatial_ui_set_preview.glb": { "bytes": 2113364, "sha256": "3e58f95efb6eedd4ef3400ddcbdfed150d70e62e00d356c1093e240ff4c41bba" },
+    "text/card-spotlight-extrusion/contact/email/title.glb": { "bytes": 1077904, "sha256": "8cb9d7350653139ff7dc637b0792ccbf942153b7bc621c1b9c594e51539c7cb0" },
+    "text/sectional-directive/xr-section-title-typing-text.glb": { "bytes": 1720228, "sha256": "22f6342fa5cf00402ab21835cee9b504c4fc821a052822c3de8b8f18754c2ab1" }
+  }
+}
