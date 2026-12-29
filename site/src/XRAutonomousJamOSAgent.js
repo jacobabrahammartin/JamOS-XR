@@ -49,6 +49,9 @@ export class XRAutonomousJamOSAgent extends THREE.Group {
         this.presenter.setAnchor(step.target ?? null);
         this.presenter.present({ title: step.title, body: step.body, state: "active" });
     }
+    getCurrentStep() {
+        return this.steps[this.stepIndex] ?? null;
+    }
     update(dt, camera) {
         if (!this.active)
             return;
