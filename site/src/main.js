@@ -29319,6 +29319,7 @@ class BootVisuals {
         let helloWelcomeFx = null;
         let logoFx = null;
         let ripple = null;
+        let welcomeAudioGesturePrimed = false;
         // Capture tier once for this entrance; orientation changes resize the
         // presentation, not the already-prepared texture pair.
         const welcomeSurface = getJamOSBrowserSurface();
@@ -30220,7 +30221,10 @@ class BootVisuals {
             if (disposed || ripple)
                 return;
             try {
-                ripple = new DigitalRippleScene(undefined, {
+                ripple = new DigitalRippleScene({
+                    impactSoundUrl: publicUrl("system_sounds/firstdrop.mp3"),
+                    impactSoundVolume: 1.0,
+                }, {
                     autoStartLoop: false,
                     pixelRatioCap: getBootLayout().handheld ? 1.25 : 2,
                 });
@@ -30231,6 +30235,8 @@ class BootVisuals {
                 ripple.domElement.style.visibility = "hidden";
                 ripple.domElement.style.opacity = "0";
                 rippleWrap.appendChild(ripple.domElement);
+                if (welcomeAudioGesturePrimed)
+                    ripple.primeAudioForLater();
                 applyWelcomeScreenLayout();
                 rippleWarmReady = true;
                 checkTitleStartGate();
@@ -30365,6 +30371,10 @@ class BootVisuals {
             // CPU-only asset preparation has already run before selection.
             if (getBootLayout().handheld) queueIdleTask(warmLogoFx);
         };
+        const primeWelcomeRippleAudio = () => {
+            welcomeAudioGesturePrimed = true;
+            ripple?.primeAudioForLater?.();
+        };
         const playBiosSelectionSoundImmediate = () => {
             biosDiagnostics.audioPlayAttempted = true;
             biosDiagnostics.audioElementReadyStateAtSelection = Number(biosSelectionAudio?.readyState ?? 0);
@@ -30472,10 +30482,11 @@ class BootVisuals {
             if (biosEnter)
                 biosEnter.disabled = true;
 
-            // The supplied BIOS cue is the first operation after selection is
-            // accepted. Do not place MusicManager work, cleanup, animation awaits,
-            // or any other async boundary before this trusted-gesture playback.
+            // Unlock both authored welcome cues inside the same trusted gesture.
+            // BIOS playback remains first; the ripple is primed without changing
+            // its authored later impact time.
             playBiosSelectionSoundImmediate();
+            primeWelcomeRippleAudio();
             try {
                 music.noteUserAudioGesture("bios-select");
             }
