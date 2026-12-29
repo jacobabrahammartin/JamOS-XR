@@ -790,6 +790,23 @@ export class JamOSCursor {
             this.dockLensCaptureCtx = this.dockLensCaptureCanvas.getContext('2d', { alpha: true, willReadFrequently: false });
         }
     }
+    // #region Web Dock Magnifier Anchor
+    // The cursor itself remains pointer-owned, but the visible dock lens must
+    // travel with the card target it is magnifying. CardRail supplies this
+    // measured screen-space rect after layout/rail/grid transforms are applied.
+    _getDockLensAnchorOffsetPx() {
+        const rect = this.dockLensSampleRect;
+        if (!this.isHoveringDockIcon || !rect)
+            return { x: 0, y: 0 };
+        const x = Number(rect.x) + Number(rect.w) * 0.5 - Number(this.mouse.x);
+        const y = Number(rect.y) + Number(rect.h) * 0.5 - Number(this.mouse.y);
+        return {
+            x: Number.isFinite(x) ? x : 0,
+            y: Number.isFinite(y) ? y : 0,
+        };
+    }
+    // #endregion
+
     getActiveDockHoverKind() {
         if (!this.isHoveringDockIcon)
             return 'none';
@@ -1013,7 +1030,7 @@ export class JamOSCursor {
         const lensGlare = this.dockLensGlareEl;
         const useDefault = mode === 'default';
         const coreTransition = useDefault ? 'opacity 0.3s ease-out, filter 0.3s ease-out' : 'none';
-        const ringTransition = useDefault ? 'opacity 0.3s ease-out, filter 0.3s ease-out' : 'none';
+        const ringTransition = useDefault ? 'opacity 0.3s ease-out, filter 0.3s ease-out, transform 0.14s ease-out' : 'none';
         const lensTransition = useDefault ? 'opacity 0.18s ease-out' : 'none';
         if (coreGroup)
             coreGroup.style.transition = coreTransition;
@@ -1402,8 +1419,13 @@ export class JamOSCursor {
                 const ringColor = dockIconHoverActive ? 'rgba(255, 138, 0, 0.98)' : 'rgba(0, 240, 255, 0.82)';
                 const glowColor = dockIconHoverActive ? 'rgba(255, 138, 0, 0.40)' : 'rgba(0, 240, 255, 0.38)';
                 const radiusCss = `${ringMetrics.blendedCornerPx}px`;
+                const anchorOffset = this._getDockLensAnchorOffsetPx();
                 dockRing.style.width = `${ringW}px`;
                 dockRing.style.height = `${ringH}px`;
+                // Keep the magnifying glass geometrically attached to the
+                // measured card/dock target instead of leaving it at the
+                // pointer while only the sampled pixels move.
+                dockRing.style.transform = `translate(calc(-50% + ${anchorOffset.x.toFixed(2)}px), calc(-50% + ${anchorOffset.y.toFixed(2)}px)) scale(var(--jamos-dock-ring-scale, 1))`;
                 dockRing.style.border = `${borderWidth}px solid ${ringColor}`;
                 dockRing.style.boxShadow = `0 0 ${glowSize}px ${glowColor}`;
                 dockRing.style.background = dockIconHoverActive
