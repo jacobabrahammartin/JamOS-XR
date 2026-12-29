@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { createGLTFLoader } from '../../gltf/createGLTFLoader.js';
-import { loadGLTFWithJamOSAssetFallback, resolveJamOSAssetUrl } from '../../AssetUrlResolver.js';
+import { resolveJamOSAssetUrl } from '../../AssetUrlResolver.js';
 import { JAM_OS_XR_ASSETS, JAM_OS_XR_SEMANTIC_CONTRACTS, } from './JamOSXRAssetManifest.js';
 import { getJamOSXRBuildTimeBoundsAtlasEntry } from './JamOSXRAssetBoundsAtlas.js';
 import { releaseXRFrontStageDepthTestInvariant } from '../surfaces/XRFrontStagePanelAuthority.js';
@@ -170,7 +170,7 @@ export class JamOSXRAssetRegistry {
         record.loadAttempts += 1;
         record.lastLoadStartedAt = Date.now();
         record.promise = new Promise((resolve) => {
-            loadGLTFWithJamOSAssetFallback(this.loader, record.entry.src, (gltf) => {
+            this.loader.load(record.entry.src, (gltf) => {
                 const root = gltf.scene || new THREE.Group();
                 root.name = `JamOSXRAuthoredPrototype_${record.entry.id}`;
                 this.normalizePrototype(record.entry, root);
