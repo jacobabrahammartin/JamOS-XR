@@ -25904,6 +25904,11 @@ function publishSpatialCardRailSearchRouteReady(activeRoute = route) {
 function beginSpatialCardRailVoiceAudioIsolation(detail = {}) {
     if (spatialCardRailVoiceAudioIsolationToken)
         return spatialCardRailVoiceAudioIsolationToken;
+    try {
+        if (xrVoiceSessionCoordinator?.sessionActive)
+            xrVoiceSessionCoordinator.abortListening('spatial-search-voice-ownership');
+    }
+    catch { }
     const speechTransport = (() => {
         try {
             const nativeXR = xrVoiceSessionCoordinator?.sessionActive === true || isImmersiveXRMode();
