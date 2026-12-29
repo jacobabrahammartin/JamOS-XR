@@ -63,6 +63,12 @@ export function resolveXRVoiceCommand(transcript, context = {}) {
     if (hasAny(normalized, ['stop speaking', 'be quiet', 'quiet', 'cancel speech', 'mute speech']))
         return makeIntent(XR_VOICE_COMMAND.ACCESSIBILITY_STOP, normalized, 'stop speaking');
 
+    if (hasAny(normalized, ['voice assistance on', 'enable voice assistance', 'voice guidance on', 'turn on voice assistance']))
+        return makeIntent(XR_VOICE_COMMAND.ACCESSIBILITY_VOICE_ON, normalized, 'voice assistance on');
+
+    if (hasAny(normalized, ['voice assistance off', 'disable voice assistance', 'voice guidance off', 'turn off voice assistance']))
+        return makeIntent(XR_VOICE_COMMAND.ACCESSIBILITY_VOICE_OFF, normalized, 'voice assistance off');
+
     if (hasAny(normalized, ['turn accessibility on', 'enable accessibility', 'accessibility on', 'turn on accessibility']))
         return makeIntent(XR_VOICE_COMMAND.ACCESSIBILITY_ON, normalized, 'accessibility on');
 
