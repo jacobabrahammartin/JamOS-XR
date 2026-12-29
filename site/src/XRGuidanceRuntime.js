@@ -2,10 +2,11 @@
 import * as THREE from 'three';
 import { XRSectionTutorialManager } from './XRSectionTutorialManager.js';
 import { XRAutonomousJamOSAgent } from './XRAutonomousJamOSAgent.js';
-import { XRTTSTransportController } from './XRTTSTransportController.js';
+import { XRVoiceOutputTransport } from './xr/voice/XRVoiceOutputTransport.js';
 import { XRTTSOrbSpatial } from './XRTTSOrbSpatial.js';
 import { applyXRReadableMaterialTuning, resolveXRDeviceComfortProfile, tupleToVector3 } from './XRDeviceComfortProfile.js';
 import { attachXRInteractionTarget, detachXRInteractionTarget } from './XRInteractionTargets.js';
+import { createSpatialButton } from './XRSpatialUIPrimitives.js';
 const V0 = new THREE.Vector3();
 const V1 = new THREE.Vector3();
 const V2 = new THREE.Vector3();
@@ -91,6 +92,10 @@ export class XRGuidanceRuntime extends THREE.Group {
     tutorialActive = false;
     agentActive = false;
     ttsMuted = false;
+    voiceButton;
+    voiceModeActive = false;
+    accessibilityMode = false;
+    voiceSnapshot = null;
     lastTutorialRoute = '';
     lastAgentRoute = '';
     lastSpeechKey = '';
@@ -107,7 +112,10 @@ export class XRGuidanceRuntime extends THREE.Group {
             onDismiss: () => this.options.onStopTutorial?.(),
         });
         this.agent = new XRAutonomousJamOSAgent();
-        this.ttsTransport = new XRTTSTransportController();
+        this.ttsTransport = options.ttsTransport ?? new XRVoiceOutputTransport({
+            scope: typeof window !== 'undefined' ? window : globalThis,
+            authorize: options.authorizeVoiceOutput,
+        });
         this.ttsOrb = new XRTTSOrbSpatial(this.ttsTransport);
         this.tutorialManager.position.set(0, 0, 0);
         this.agent.position.set(0, 0, 0);
@@ -119,11 +127,23 @@ export class XRGuidanceRuntime extends THREE.Group {
         this.registerButton(this.tutorialManager.guide.closeButton, () => this.tutorialManager.guide.activate('close'));
         this.registerButton(this.agent.presenter.panel.primaryButton, () => this.toggleAgentFromPanel());
         this.registerButton(this.agent.presenter.panel.secondaryButton, () => this.toggleTTSMuted());
+        this.voiceButton = createSpatialButton({
+            width: 0.26,
+            height: 0.078,
+            label: 'MIC',
+            plateOpacity: 0.22,
+            labelScale: 0.78,
+        });
+        this.voiceButton.root.name = 'XRVoiceMicrophoneButton';
+        this.voiceButton.root.position.set(0.34, 1.16, -0.98);
+        this.add(this.voiceButton.root);
+        this.registerButton(this.voiceButton, () => this.options.onVoiceToggle?.());
         this.applyComfortTuning();
         this.visible = false;
         this.tutorialManager.visible = false;
         this.agent.visible = false;
         this.ttsOrb.visible = false;
+        this.voiceButton.root.visible = false;
     }
     registerButton(handle, action) {
         this.buttons.set(handle.hit, action);
@@ -143,7 +163,8 @@ export class XRGuidanceRuntime extends THREE.Group {
         });
     }
     getInteractiveRoots() {
-        const active = this.visibleWanted && this.visible && (this.tutorialActive || this.agentActive || this.ttsOrb.visible);
+        const active = this.visibleWanted && this.visible
+            && (this.tutorialActive || this.agentActive || this.accessibilityMode || this.ttsOrb.visible || this.voiceModeActive);
         return active ? [this] : [];
     }
     attachXR(renderer) {
@@ -205,6 +226,8 @@ export class XRGuidanceRuntime extends THREE.Group {
             this.agent.visible = false;
             this.ttsTransport.stop();
             this.ttsOrb.visible = false;
+            this.voiceModeActive = false;
+            this.voiceButton.root.visible = false;
             this.visible = false;
             this.clearPulseTimers();
             for (const handle of this.buttonHandles) {
@@ -214,6 +237,7 @@ export class XRGuidanceRuntime extends THREE.Group {
             return;
         }
         this.visible = true;
+        this.syncVoiceControlPresentation();
     }
     setRoute(route) {
         const next = cleanRoute(route);
@@ -245,12 +269,18 @@ export class XRGuidanceRuntime extends THREE.Group {
         this.ttsOrb.setMuted(this.ttsMuted);
     }
     update(dt) {
-        const hasActiveGuidance = this.tutorialActive || this.agentActive || this.ttsOrb.visible;
+        const hasActiveGuidance = this.tutorialActive
+            || this.agentActive
+            || this.accessibilityMode
+            || this.voiceModeActive
+            || this.ttsOrb.visible;
         if (!this.visibleWanted || !hasActiveGuidance) {
+            this.voiceButton.root.visible = false;
             this.visible = false;
             return;
         }
         this.visible = true;
+        this.syncVoiceControlPresentation();
         const target = this.getPrimaryTarget();
         const activeLabel = this.options.getActiveCardLabel?.() ?? '';
         const activeDescription = this.options.getActiveCardDescription?.() ?? '';
@@ -266,6 +296,7 @@ export class XRGuidanceRuntime extends THREE.Group {
         for (const hit of this.buttons.keys())
             detachXRInteractionTarget(hit);
         this.detachXR();
+        this.voiceButton?.dispose?.();
         this.options.scene.remove(this);
     }
     bindSession(session) {
@@ -364,7 +395,9 @@ export class XRGuidanceRuntime extends THREE.Group {
         }
     }
     syncTTSOrb(target) {
-        const shouldShow = this.tutorialActive || this.agentActive;
+        const shouldShow = this.tutorialActive
+            || this.agentActive
+            || (this.accessibilityMode && this.voiceSnapshot?.output?.state === 'speaking');
         this.ttsOrb.visible = shouldShow;
         this.ttsOrb.position.copy(tupleToVector3(this.comfortProfile.guidance.ttsOrbOffset, V2));
         this.ttsOrb.scale.setScalar(this.comfortProfile.guidance.ttsOrbScale);
