@@ -12934,6 +12934,9 @@ function ensureXRVoiceSessionCoordinator() {
         scope: window,
         lang: resolveSpatialCardRailVoiceLocale(),
         onCommand: handleXRVoiceCommand,
+        onBeforeRecognitionStart: () => {
+            spatialCardRailVoiceInput?.abort?.('xr-native-voice-coordinator-ownership');
+        },
         onStateChange: (snapshot) => {
             try {
                 document.body.dataset.jamosXRVoiceSession = snapshot?.sessionActive ? 'active' : 'inactive';
