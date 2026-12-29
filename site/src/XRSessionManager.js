@@ -17,6 +17,9 @@ export class XRSessionManager {
     hooks;
     session = null;
     activeKind = null;
+    requestedSessionMode = null;
+    environmentBlendMode = null;
+    passthroughState = "not-applicable";
     referenceSpaceType = "local";
     activeReferenceSpace = null;
     xrFrameLoopRunning = false;
@@ -36,11 +39,12 @@ export class XRSessionManager {
     getActiveKind() { return this.activeKind; }
     getReferenceSpaceType() { return this.referenceSpaceType; }
     async isSupported(kind) {
+        const requestedKind = String(kind ?? "").trim().toLowerCase() === "ar" ? "ar" : "vr";
         const xr = navigator.xr;
         if (!xr)
             return false;
         try {
-            return await xr.isSessionSupported(kind === "ar" ? "immersive-ar" : "immersive-vr");
+            return await xr.isSessionSupported(requestedKind === "ar" ? "immersive-ar" : "immersive-vr");
         }
         catch {
             return false;
@@ -58,11 +62,12 @@ export class XRSessionManager {
     async enter(kind, frameLoop) {
         if (this.session)
             return this.session;
+        const requestedKind = String(kind ?? "").trim().toLowerCase() === "ar" ? "ar" : "vr";
         const xr = navigator.xr;
         if (!xr)
             throw new Error("WebXR unavailable");
-        const mode = kind === "ar" ? "immersive-ar" : "immersive-vr";
-        const choices = this.buildSessionChoices(kind);
+        const mode = requestedKind === "ar" ? "immersive-ar" : "immersive-vr";
+        const choices = this.buildSessionChoices(requestedKind);
         let session = null;
         let chosen = null;
         for (const candidate of choices) {
@@ -78,9 +83,29 @@ export class XRSessionManager {
         if (!session || !chosen) {
             throw new Error(`Unable to start ${mode} session with supported reference space features.`);
         }
+        const environmentBlendMode = String(session.environmentBlendMode ?? "").trim().toLowerCase();
+        if (requestedKind === "ar" && environmentBlendMode === "opaque") {
+            try {
+                await session.end();
+            }
+            catch { }
+            throw new Error("immersive-ar returned an opaque blend mode; passthrough is unavailable.");
+        }
         this.session = session;
-        this.activeKind = kind;
+        this.activeKind = requestedKind;
+        this.requestedSessionMode = mode;
+        this.environmentBlendMode = environmentBlendMode || null;
+        this.passthroughState = requestedKind === "ar"
+            ? (environmentBlendMode === "opaque" ? "blocked" : environmentBlendMode ? "active" : "unknown")
+            : "not-applicable";
         this.referenceSpaceType = chosen.referenceSpaceType;
+        try {
+            session.__jamosRequestedKind = requestedKind;
+            session.__jamosRequestedSessionMode = mode;
+            session.__jamosEnvironmentBlendMode = environmentBlendMode || null;
+            session.__jamosPassthroughState = this.passthroughState;
+        }
+        catch { }
         this.sessionRevision += 1;
         this.referenceSpaceRevision = 0;
         this.referenceSpaceResetRevision = 0;
@@ -132,6 +157,9 @@ export class XRSessionManager {
             this.stopXRFrameLoop('session-end');
             this.session = null;
             this.activeKind = null;
+            this.requestedSessionMode = null;
+            this.environmentBlendMode = null;
+            this.passthroughState = "not-applicable";
             if (this.activeEndHandler === onEnd)
                 this.activeEndHandler = null;
             try {
@@ -149,10 +177,13 @@ export class XRSessionManager {
         // render while XRFrontStageRoot was still at its default/old world pose.
         this.xrFrameLoopRunning = false;
         this.xrEntryStartCommitted = false;
-        this.hooks.onStart?.(kind, session, Object.freeze({
+        this.hooks.onStart?.(requestedKind, session, Object.freeze({
             sessionRevision: this.sessionRevision,
             referenceSpaceRevision: this.referenceSpaceRevision,
             referenceSpaceType: this.referenceSpaceType,
+            sessionMode: this.requestedSessionMode,
+            environmentBlendMode: this.environmentBlendMode,
+            passthroughState: this.passthroughState,
         }));
         this.xrEntryStartCommitted = true;
         this.xrFrameLoopRunning = true;
