@@ -91,6 +91,8 @@ export class XRVoiceSessionCoordinator {
                 'stop speaking',
                 'accessibility on',
                 'accessibility off',
+                'voice assistance on',
+                'voice assistance off',
             ],
             onStateChange: () => this.publishSnapshot('microphone-state'),
             onInterim: (transcript, detail) => {
