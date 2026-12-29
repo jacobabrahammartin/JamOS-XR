@@ -233,7 +233,7 @@ const DOM_BADGE_STATIC_FIRST_FRAME_URL = publicUrl("assets/web/badge/svg_frames/
 // The SVG frame manifest remains a historical/static fallback only and must not own playback.
 const DOM_BADGE_NATIVE_GIF_URL = badgeGifUrl || publicUrl("3dgifmaker82186.gif");
 const DOM_BADGE_ATLAS_MANIFEST_URL = DOM_BADGE_SVG_FRAME_MANIFEST_URL;
-const XR_GLB_BADGE_URL = publicUrl("xr_ui/badges/jamos_fill_plus_tight_hug_outline_parent_optimized_balanced_outline_smoothed.glb");
+const XR_GLB_BADGE_URL = publicUrl("assets/xr/badge/jamos_fill_plus_tight_hug_outline_parent_optimized_balanced_outline_smoothed.glb");
 // Keep this alias for section/background systems that expect a single logo texture.
 const badgeUrl = DOM_BADGE_STATIC_FIRST_FRAME_URL;
 const XR_GIF_BADGE_URL = DOM_BADGE_NATIVE_GIF_URL;
@@ -9602,8 +9602,8 @@ const XR_PROJECTS_SUBSECTION_LABELS = Object.freeze({
     unity: 'Unity',
     ux: 'UX',
 });
-const XR_PROJECTS_SUBSECTION_PROXY_VIDEO_URL = '/videos/jamos_proxy_project_video.mp4';
-const XR_PROJECTS_SUBSECTION_PROXY_POSTER_URL = '/assets/xr/projects/posters/jamos_proxy_project_video_first_frame.png';
+const XR_PROJECTS_SUBSECTION_PROXY_VIDEO_URL = publicUrl("videos/jamos_proxy_project_video.mp4");
+const XR_PROJECTS_SUBSECTION_PROXY_POSTER_URL = publicUrl("assets/xr/projects/posters/jamos_proxy_project_video_first_frame.png");
 const XR_PROJECTS_SUBSECTION_PROXY_CARD_COUNT = 4;
 function normalizeXRProjectsSubsectionKey(value) {
     const key = String(value ?? '').trim().toLowerCase().replace(/^projects\//, '').replace(/^projects-subsection-/, '');
