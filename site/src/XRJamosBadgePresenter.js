@@ -10,7 +10,7 @@
 ──────────────────────────────────────────────────────────────────────────────*/
 import * as THREE from 'three';
 import { createGLTFLoader } from './gltf/createGLTFLoader.js';
-import { resolveJamOSAssetUrl } from './AssetUrlResolver.js';
+import { loadGLTFWithJamOSAssetFallback, resolveJamOSAssetUrl } from './AssetUrlResolver.js';
 import { JAM_OS_XR_ASSETS } from './xr/assets/JamOSXRAssetManifest.js';
 import { applyXRBakedUILuminanceToRoot, unregisterXRBakedUILuminanceRoot, } from './xr/assets/JamOSXRBakedUILuminanceAuthority.js';
 import { attachXRSectionIdentityConstantGlow, } from './xr/text/XRSectionIdentityConstantGlowAuthority.js';
@@ -46,7 +46,7 @@ export class XRJamosBadgePresenter {
         if (this.loaded || this.loading)
             return;
         this.loading = true;
-        this.loader.load(this.url, (gltf) => {
+        loadGLTFWithJamOSAssetFallback(this.loader, this.url, (gltf) => {
             this.loading = false;
             this.loaded = true;
             const model = gltf.scene || new THREE.Group();
