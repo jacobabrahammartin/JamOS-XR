@@ -283,22 +283,26 @@ const WELCOME_SCREEN_TUNING = {
         stageOffsetYPx: -155,
         jamosScale: 1.5,
     },
+    // Meta Quest Browser welcome surface: authored independently from
+    // desktop and handheld mobile. The HMD browser is a wide flat panel, so
+    // the entry composition gets its own vertical bands and a larger flat
+    // JamOS wordmark without allowing the ripple slot to lift into the controls.
     xrBrowser: {
-        titleTopPx: 55,
-        rootTopPercent: 41,
-        rootWidthCss: "min(92vw, 1100px)",
-        rootGapPx: 4,
-        helloWidthCss: "min(960px, 84vw)",
-        helloHeightPx: 150,
-        jamosWidthCss: "min(560px, 62vw)",
-        jamosHeightPx: 96,
-        jamosOffsetYPx: -14,
-        controlsMaxWidthPx: 340,
-        controlsOffsetYPx: -20,
-        stageWidthCss: "min(860px, 92vw)",
-        stageHeightPx: 350,
-        stageOffsetYPx: -155,
-        jamosScale: 1.5,
+        titleTopPx: 42,
+        rootTopPercent: 48,
+        rootWidthCss: "min(88vw, 980px)",
+        rootGapPx: 8,
+        helloWidthCss: "min(980px, 88vw)",
+        helloHeightPx: 142,
+        jamosWidthCss: "min(400px, 46vw)",
+        jamosHeightPx: 70,
+        jamosOffsetYPx: -4,
+        controlsMaxWidthPx: 320,
+        controlsOffsetYPx: 4,
+        stageWidthCss: "min(760px, 80vw)",
+        stageHeightPx: 300,
+        stageOffsetYPx: -118,
+        jamosScale: 1.12,
     },
     mobileLandscape: {
         titleTopPx: 36,
@@ -341,6 +345,20 @@ const WELCOME_SCREEN_TUNING = {
             heightViewportFactor: 0.44,
             overscanScale: 1.35,
             visualScale: 0.84,
+        },
+        // HMD flat-panel welcome scene: wide enough to read as the authored
+        // ripple, but kept below the controls by an explicit viewport anchor.
+        xrBrowser: {
+            dropDelayMs: 0,
+            yOffsetPx: 178,
+            widthMinPx: 520,
+            widthMaxPx: 860,
+            safeWidthFactor: 0.62,
+            heightMinPx: 360,
+            heightMaxPx: 520,
+            heightViewportFactor: 0.54,
+            overscanScale: 1.34,
+            visualScale: 0.92,
         },
     },
     sequence: {
@@ -13170,6 +13188,16 @@ function applyResolvedXRLayoutSnapshot(resolved) {
         }
         catch { }
     }
+    if (active.isXRBrowserWeb) {
+        // XR Browser owns the normal CardRail in flat-panel mode. Apply its
+        // spacing to the live presenter as well as the profile snapshot;
+        // previously only scale/grid values reached the browser rail.
+        railOpts.spacing = active.railSpacing ?? railOpts.spacing;
+        try {
+            rail?.setSpacing?.(railOpts.spacing);
+        }
+        catch { }
+    }
     railOpts.gridScale = active.gridScale;
     railOpts.gridGapX = active.gridGapX;
     railOpts.gridGapY = active.gridGapY;
@@ -13361,11 +13389,13 @@ function ensureXRDeveloperRuntimes() {
                 gridGapY: railOpts.gridGapY,
             },
             xrBrowserWeb: {
-                railScale: railOpts.scale,
-                railSpacing: railOpts.spacing,
-                gridScale: railOpts.gridScale,
-                gridGapX: railOpts.gridGapX,
-                gridGapY: railOpts.gridGapY,
+                // Flat HMD panel profile: slightly smaller cards and a
+                // deterministic rail gap so neighboring cards remain legible.
+                railScale: 0.82,
+                railSpacing: 3.25,
+                gridScale: 0.76,
+                gridGapX: 2.80,
+                gridGapY: 3.35,
             },
             immersiveXR: {
                 railScale: railOpts.scale,
@@ -29291,8 +29321,14 @@ class BootVisuals {
         let ripple = null;
         // Capture tier once for this entrance; orientation changes resize the
         // presentation, not the already-prepared texture pair.
-        const wordmarkTier = getJamOSBrowserSurface().policy.useHandheldMobileLayout ||
-            window.matchMedia("(pointer: coarse) and (max-height: 540px)").matches ? "mobile" : "desktop";
+        const welcomeSurface = getJamOSBrowserSurface();
+        // Quest Browser uses the desktop-resolution prepared wordmark tier for
+        // its wide HMD panel, while the host dimensions remain XR-specific.
+        const wordmarkTier = welcomeSurface.policy.useHandheldMobileLayout ||
+            (!welcomeSurface.policy.useXRBrowserLayout &&
+                window.matchMedia("(pointer: coarse) and (max-height: 540px)").matches)
+            ? "mobile"
+            : "desktop";
         let helloFallbackCommitted = false;
         let logoFallbackCommitted = false;
         let titleObserver = null;
@@ -29617,7 +29653,9 @@ class BootVisuals {
             if (!mobile) return {
                 mobileLandscape: false, handheld: false, viewport,
                 layout: xrBrowserWelcome ? WELCOME_SCREEN_TUNING.xrBrowser : WELCOME_SCREEN_TUNING.desktop,
-                ripple: WELCOME_SCREEN_TUNING.ripple.desktop,
+                ripple: xrBrowserWelcome
+                    ? WELCOME_SCREEN_TUNING.ripple.xrBrowser
+                    : WELCOME_SCREEN_TUNING.ripple.desktop,
             };
             const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
             const titleReserve = clamp(height * 0.10, 22, 52);
