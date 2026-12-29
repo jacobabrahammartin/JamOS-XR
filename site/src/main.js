@@ -12413,8 +12413,6 @@ function ensureXRControlsMediaRuntime() {
     xrControlsMediaRuntime = new XRControlsMediaRuntime({
         scene: xrScene,
         camera: xrReferenceCamera,
-        ttsTransport: voiceSession.outputTransport,
-        authorizeVoiceOutput: (request) => voiceSession.authorizeOutput(request),
         getRailAnchor: () => ensureXRFrontStageRoot(),
         getFrontStageAnchor: (name) => {
             const key = name;
@@ -12962,6 +12960,8 @@ function ensureXRGuidanceRuntime() {
     xrGuidanceRuntime = new XRGuidanceRuntime({
         scene: xrScene,
         camera: xrReferenceCamera,
+        ttsTransport: voiceSession.outputTransport,
+        authorizeVoiceOutput: (request) => voiceSession.authorizeOutput(request),
         getRailAnchor: getXRGuidanceRailAnchor,
         getAboutAnchor: getXRGuidanceAboutAnchor,
         getActiveCardLabel: getXRGuidanceActiveCardLabel,
