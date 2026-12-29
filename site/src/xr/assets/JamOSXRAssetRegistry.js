@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { createGLTFLoader } from '../../gltf/createGLTFLoader.js';
-import { resolveJamOSAssetUrl } from '../../AssetUrlResolver.js';
+import { loadGLTFWithJamOSAssetFallback, resolveJamOSAssetUrl } from '../../AssetUrlResolver.js';
 import { JAM_OS_XR_ASSETS, JAM_OS_XR_SEMANTIC_CONTRACTS, } from './JamOSXRAssetManifest.js';
 import { getJamOSXRBuildTimeBoundsAtlasEntry } from './JamOSXRAssetBoundsAtlas.js';
 import { releaseXRFrontStageDepthTestInvariant } from '../surfaces/XRFrontStagePanelAuthority.js';
@@ -170,7 +170,7 @@ export class JamOSXRAssetRegistry {
         record.loadAttempts += 1;
         record.lastLoadStartedAt = Date.now();
         record.promise = new Promise((resolve) => {
-            this.loader.load(resolvedSrc, (gltf) => {
+            loadGLTFWithJamOSAssetFallback(this.loader, record.entry.src, (gltf) => {
                 const root = gltf.scene || new THREE.Group();
                 root.name = `JamOSXRAuthoredPrototype_${record.entry.id}`;
                 this.normalizePrototype(record.entry, root);
@@ -209,7 +209,7 @@ export class JamOSXRAssetRegistry {
                     Object.assign(record, countGeometry(root));
                 }
                 resolve(root);
-            }, undefined, (error) => {
+            }, undefined, (error, attemptedUrls) => {
                 record.loaded = false;
                 record.failed = true;
                 record.error = error instanceof Error ? error.message : String(error ?? 'load failed');
@@ -218,6 +218,7 @@ export class JamOSXRAssetRegistry {
                     message: record.error,
                     authoredSrc: record.entry.src,
                     resolvedSrc,
+                    attemptedUrls: attemptedUrls ?? [resolvedSrc],
                 };
                 warnOnce(`load-failed:${record.entry.id}`, `[Pass69.136][XRAssetRegistry] failed to load authored XR asset ${record.entry.id}: ${resolvedSrc}`, error);
                 resolve(null);
