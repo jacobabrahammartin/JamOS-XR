@@ -307,7 +307,7 @@ export class XRVoiceSessionCoordinator {
             environmentMode: this.environmentMode,
             accessibilityActive: this.accessibilityActive,
             voiceAssistanceEnabled: this.voiceAssistanceEnabled,
-            microphone: this.input.getDiagnostics?.() ?? null,
+            microphone: this.input?.getDiagnostics?.() ?? null,
             output: this.outputTransport.getSnapshot(),
             lastTranscript: this.lastTranscript,
             lastCommand: this.lastCommand,
