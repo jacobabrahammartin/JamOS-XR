@@ -275,7 +275,11 @@ export class JamOSSystemSounds {
         if (this.isMuted || !this.computeRuntimeAllowed())
             return;
         if (!this._isLoaded) {
-            void this.load();
+            void this.load().then(() => {
+                if (!this.isMuted && this.computeRuntimeAllowed())
+                    this.play(key, pitchVariance, pan, pitchOffset);
+            });
+            return;
         }
         const internalKey = this.resolvePlaybackKey(key, pan);
         const pool = this._pools.get(internalKey);
