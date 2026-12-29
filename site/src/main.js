@@ -150,6 +150,8 @@ import { XRProjectsFrontStageAscensionController } from "./xr/layout/XRProjectsF
 import { isXRStoredPanelOverlayKind } from "./xr/XRImmersiveOverlayKind.js";
 import { XRExperienceModeMeshPanelPresenter } from "./xr/presenters/XRExperienceModeMeshPanelPresenter.js";
 import { XRGuidanceRuntime } from "./XRGuidanceRuntime.js";
+import { XRVoiceSessionCoordinator } from "./xr/voice/XRVoiceSessionCoordinator.js";
+import { XR_VOICE_COMMAND } from "./xr/voice/XRVoiceCommandRouter.js";
 import { XR_UI_TEXTURES, validateXRUITexturePaths, listXRUITexturePaths, isRetiredXRMeshReplacedTexturePath } from "./XRUITextureRegistry.js";
 import { sharedJamOSXRAssetRegistry } from "./xr/assets/JamOSXRAssetRegistry.js";
 import { getXRBakedUILuminanceDiagnostics, setXRBakedUIRootOpacity, } from "./xr/assets/JamOSXRBakedUILuminanceAuthority.js";
@@ -9431,6 +9433,7 @@ let xrEnvironmentalModePanelSpawnCount = 0;
 let xrEnvironmentalModePanelSessionStartedAt = 0;
 let xrEnvironmentalModePanelSpawnedAt = 0;
 let xrGuidanceRuntime = null;
+let xrVoiceSessionCoordinator = null;
 const xrImmersivePanelDomSelectors = [
     ".settings-overlay",
     ".accessibility-overlay",
@@ -12410,6 +12413,8 @@ function ensureXRControlsMediaRuntime() {
     xrControlsMediaRuntime = new XRControlsMediaRuntime({
         scene: xrScene,
         camera: xrReferenceCamera,
+        ttsTransport: voiceSession.outputTransport,
+        authorizeVoiceOutput: (request) => voiceSession.authorizeOutput(request),
         getRailAnchor: () => ensureXRFrontStageRoot(),
         getFrontStageAnchor: (name) => {
             const key = name;
@@ -12778,9 +12783,182 @@ function setXRImmersiveTutorialActive(active) {
     pass69123WakeXRPresenters(presenters, 'guidance-state', `xr-tutorial:${active ? 'active' : 'inactive'}`);
     pass69123ReconcilePresenterActivities('guidance-state', `xr-tutorial:${active ? 'active' : 'inactive'}`);
 }
+function setXRAccessibilityFromVoice(enabled, reason = 'xr-voice-accessibility-toggle') {
+    if (!pass69123IsImmersiveMode())
+        return false;
+    const target = Boolean(enabled);
+    const current = sharedXRAccessibilitySessionAuthority.isActive();
+    if (current !== target) {
+        const transition = sharedXRAccessibilitySessionAuthority.toggle('XRVoiceSessionCoordinator', reason);
+        if (transition.kind === 'ignored-outside-session')
+            return false;
+    }
+    syncXRAccessibilityOwnership(reason);
+    pass69123WakeXRPresenters(
+        ['guidance-presenter', 'controls-media-presenter', 'panels-storage-presenter', 'rail-presenter', 'ownership-readmodel-presenter'],
+        'accessibility-state',
+        reason,
+    );
+    pass69123ReconcilePresenterActivities('accessibility-state', reason);
+    return sharedXRAccessibilitySessionAuthority.isActive() === target;
+}
+function moveXRVoiceCard(direction) {
+    const presenter = getActiveImmersiveRailPresenter();
+    const method = direction === 'previous' ? 'previous' : 'next';
+    if (typeof presenter?.[method] === 'function') {
+        presenter[method]();
+        return true;
+    }
+    const current = getActiveImmersiveRailIndex();
+    if (!Number.isInteger(current) || current < 0)
+        return false;
+    const delta = method === 'previous' ? -1 : 1;
+    return requestActiveImmersiveRailIndex(current + delta, 'xr-voice-command:' + method)?.kind === 'accepted';
+}
+function announceXRVoiceAccessibilityFocus(force = false) {
+    const coordinator = xrVoiceSessionCoordinator;
+    if (!coordinator)
+        return false;
+    const previous = force ? coordinator.lastAccessibilityFocus : null;
+    const label = previous?.label || getXRGuidanceActiveCardLabel();
+    const text = previous?.text || getXRGuidanceActiveCardDescription();
+    return coordinator.announceAccessibilityFocus({ label, text, force });
+}
+function handleXRVoiceCommand(intent) {
+    if (!intent?.recognized)
+        return;
+    const runtime = ensureXRGuidanceRuntime();
+    try {
+        switch (intent.type) {
+            case XR_VOICE_COMMAND.TUTORIAL_START:
+                dispatchJamOSExplicitExperienceMode('tutorial', {
+                    source: 'XRVoiceSessionCoordinator',
+                    reason: 'xr-voice-tutorial-start',
+                    xrNativeMeshPanel: true,
+                });
+                break;
+            case XR_VOICE_COMMAND.TUTORIAL_NEXT:
+                runtime.advanceTutorial?.();
+                break;
+            case XR_VOICE_COMMAND.TUTORIAL_SKIP:
+                runtime.tutorialManager?.dismissCurrent?.();
+                break;
+            case XR_VOICE_COMMAND.TUTORIAL_REPEAT:
+                runtime.repeatCurrentGuidance?.();
+                break;
+            case XR_VOICE_COMMAND.TUTORIAL_STOP:
+                dispatchJamOSExplicitExperienceMode('off', {
+                    source: 'XRVoiceSessionCoordinator',
+                    reason: 'xr-voice-tutorial-stop',
+                    xrNativeMeshPanel: true,
+                });
+                break;
+            case XR_VOICE_COMMAND.AGENT_START:
+                dispatchJamOSExplicitExperienceMode('automated', {
+                    source: 'XRVoiceSessionCoordinator',
+                    reason: 'xr-voice-autonomous-start',
+                    xrNativeMeshPanel: true,
+                });
+                break;
+            case XR_VOICE_COMMAND.AGENT_NEXT:
+                runtime.advanceAgent?.();
+                break;
+            case XR_VOICE_COMMAND.AGENT_REPEAT:
+                runtime.repeatCurrentGuidance?.();
+                break;
+            case XR_VOICE_COMMAND.AGENT_STOP:
+                dispatchJamOSExplicitExperienceMode('off', {
+                    source: 'XRVoiceSessionCoordinator',
+                    reason: 'xr-voice-autonomous-stop',
+                    xrNativeMeshPanel: true,
+                });
+                break;
+            case XR_VOICE_COMMAND.ACCESSIBILITY_READ:
+                announceXRVoiceAccessibilityFocus(true);
+                break;
+            case XR_VOICE_COMMAND.ACCESSIBILITY_REPEAT:
+                announceXRVoiceAccessibilityFocus(true);
+                break;
+            case XR_VOICE_COMMAND.ACCESSIBILITY_NEXT:
+                moveXRVoiceCard('next');
+                break;
+            case XR_VOICE_COMMAND.ACCESSIBILITY_PREVIOUS:
+                moveXRVoiceCard('previous');
+                break;
+            case XR_VOICE_COMMAND.ACCESSIBILITY_STOP:
+                xrVoiceSessionCoordinator?.outputTransport?.stop?.('xr-voice-stop-speaking');
+                break;
+            case XR_VOICE_COMMAND.ACCESSIBILITY_ON:
+                setXRAccessibilityFromVoice(true, 'xr-voice-accessibility-on');
+                break;
+            case XR_VOICE_COMMAND.ACCESSIBILITY_OFF:
+                setXRAccessibilityFromVoice(false, 'xr-voice-accessibility-off');
+                break;
+            default:
+                break;
+        }
+    }
+    catch (error) {
+        try {
+            reportXRDeveloperIncident({
+                severity: 'warning',
+                category: 'voice',
+                message: 'XR voice command dispatch failed',
+                error,
+                raw: { intent },
+                phase: xrSessionPhase,
+            });
+        }
+        catch { }
+    }
+}
+function ensureXRVoiceSessionCoordinator() {
+    if (xrVoiceSessionCoordinator)
+        return xrVoiceSessionCoordinator;
+    const coordinator = new XRVoiceSessionCoordinator({
+        scope: window,
+        lang: resolveSpatialCardRailVoiceLocale(),
+        onCommand: handleXRVoiceCommand,
+        onStateChange: (snapshot) => {
+            try {
+                document.body.dataset.jamosXRVoiceSession = snapshot?.sessionActive ? 'active' : 'inactive';
+                document.body.dataset.jamosXRVoiceMicrophoneState = String(snapshot?.microphone?.state ?? 'idle');
+                document.body.dataset.jamosXRVoiceOutputState = String(snapshot?.output?.state ?? 'idle');
+            }
+            catch { }
+            xrGuidanceRuntime?.setVoiceSnapshot?.(snapshot);
+            pass69123WakeXRPresenters(['guidance-presenter'], 'guidance-state', 'xr-voice-state');
+            pass69123ReconcilePresenterActivities('guidance-state', 'xr-voice-state');
+        },
+        onError: (detail) => {
+            try {
+                document.body.dataset.jamosXRVoiceError = String(detail?.code ?? detail?.error?.code ?? detail?.phase ?? 'voice-error');
+            }
+            catch { }
+        },
+    });
+    xrVoiceSessionCoordinator = coordinator;
+    try {
+        coordinator.__jamosSpotlightUnsubscribe = sharedXRSectionSpotlightStateAuthority.subscribe((state) => {
+            if (!state?.active)
+                return;
+            coordinator.announceAccessibilityFocus({
+                label: state.itemLabel ?? getXRGuidanceActiveCardLabel(),
+                text: getXRGuidanceActiveCardDescription(),
+            });
+        });
+    }
+    catch { }
+    try {
+        window.__JAMOS_XR_VOICE_REPORT__ = () => coordinator.getSnapshot();
+    }
+    catch { }
+    return coordinator;
+}
 function ensureXRGuidanceRuntime() {
     if (xrGuidanceRuntime)
         return xrGuidanceRuntime;
+    const voiceSession = ensureXRVoiceSessionCoordinator();
     xrGuidanceRuntime = new XRGuidanceRuntime({
         scene: xrScene,
         camera: xrReferenceCamera,
@@ -12820,13 +12998,19 @@ function ensureXRGuidanceRuntime() {
             autoAgent?.resume?.();
         }
         catch { } },
+        onVoiceToggle: () => {
+            try {
+                voiceSession.toggleListening({ source: 'xr-guidance-mic-button' });
+            }
+            catch { }
+        },
         onTTSMutedChange: (muted) => {
             try {
                 xrAgentUiState.muted = !!muted;
             }
             catch { }
             try {
-                ttsTransport.setMuted?.(!!muted);
+                voiceSession.setMuted(!!muted);
             }
             catch { }
             const presenters = ['guidance-presenter'];
@@ -38623,9 +38807,13 @@ let bootSequenceCompleteForMode = false;
 let mainSceneReadyForMode = false;
 let automatedExperienceLaunchRequested = false;
 function isExplicitTutorialEnvironmentRuntimeActive() {
+    if (isImmersiveXRMode() && xrVoiceSessionCoordinator?.sessionActive)
+        return desiredExperienceMode === 'tutorial';
     return desiredExperienceMode === 'tutorial' && isTutorialRuntimeActiveForInput();
 }
 function isExplicitAutonomousEnvironmentRuntimeActive() {
+    if (isImmersiveXRMode() && xrVoiceSessionCoordinator?.sessionActive)
+        return desiredExperienceMode === 'automated';
     return desiredExperienceMode === 'automated' && isAutonomousAgentRuntimeActiveForInput();
 }
 function isExplicitEnvironmentBrainRuntimeActive() {
@@ -38677,6 +38865,24 @@ function reconcileExperienceMode() {
         try {
             if (cursorSystem)
                 cursorSystem.isGhostDriving = false;
+        }
+        catch { }
+        return;
+    }
+    // Immersive XR owns environmental guidance, microphone input, and TTS output.
+    // Never start the browser tutorial or browser autonomous agent from an XR
+    // selection. Those runtimes remain dormant while the XR session is active.
+    if (isImmersiveXRMode()) {
+        automatedExperienceLaunchRequested = false;
+        try {
+            ensureAutoAgentStopped();
+        }
+        catch { }
+        try {
+            window.__AUTO_AGENT_ACTIVE__ = false;
+            window.__AUTO_AGENT_RUNNING__ = false;
+            window.__AUTO_TUTORIAL_ACTIVE__ = false;
+            window.__JAMOS_TUTORIAL_RUNTIME_ACTIVE__ = false;
         }
         catch { }
         return;
@@ -38738,6 +38944,10 @@ function applyExplicitExperienceMode(mode, reason, detail = null) {
     if (m !== desiredExperienceMode)
         automatedExperienceLaunchRequested = false;
     desiredExperienceMode = m;
+    try {
+        xrVoiceSessionCoordinator?.setEnvironmentMode(m, reason);
+    }
+    catch { }
     if (m === "off" || (!JAMOS_EXPERIENCE_CHOOSER_ENABLED && !xrNativeMeshEvent)) {
         try {
             window.__AUTO_TUTORIAL_ACTIVE__ = false;
@@ -38765,8 +38975,24 @@ function applyExplicitExperienceMode(mode, reason, detail = null) {
         catch { }
     }
     reconcileExperienceMode();
+    if (isImmersiveXRMode()) {
+        pass69123WakeXRPresenters(['guidance-presenter', 'ownership-readmodel-presenter'], 'guidance-state', 'experience-mode:' + m);
+        pass69123ReconcilePresenterActivities('guidance-state', 'experience-mode:' + m);
+    }
 }
 window.addEventListener(JAMOS_EXPERIENCE_EVENT_TUTORIAL_SELECTED, (async (ev) => {
+    if (isImmersiveXRMode() && xrVoiceSessionCoordinator?.sessionActive) {
+        tutorialRuntimeExplicitlySelected = false;
+        tutorialInputTakeoverActive = false;
+        recordJamOSInputOwnerTimeline("xr-native-tutorial-selected");
+        disposeSectionTutorialRuntime("xr-native-tutorial-selected");
+        applyExplicitExperienceMode("tutorial", "xr-native-tutorial-selected", {
+            ...(ev?.detail ?? {}),
+            source: 'XRExperienceModeMeshPanelPresenter',
+            xrNativeMeshPanel: true,
+        });
+        return;
+    }
     tutorialRuntimeExplicitlySelected = true;
     tutorialInputTakeoverActive = false;
     recordJamOSInputOwnerTimeline("tutorial-selected");
