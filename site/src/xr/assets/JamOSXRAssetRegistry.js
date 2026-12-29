@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { createGLTFLoader } from '../../gltf/createGLTFLoader.js';
+import { resolveJamOSAssetUrl } from '../../AssetUrlResolver.js';
 import { JAM_OS_XR_ASSETS, JAM_OS_XR_SEMANTIC_CONTRACTS, } from './JamOSXRAssetManifest.js';
 import { getJamOSXRBuildTimeBoundsAtlasEntry } from './JamOSXRAssetBoundsAtlas.js';
 import { releaseXRFrontStageDepthTestInvariant } from '../surfaces/XRFrontStagePanelAuthority.js';
@@ -164,8 +165,12 @@ export class JamOSXRAssetRegistry {
             record.promise = Promise.resolve(null);
             return record.promise.finally(() => { record.promise = null; });
         }
+        const resolvedSrc = resolveJamOSAssetUrl(record.entry.src);
+        record.resolvedSrc = resolvedSrc;
+        record.loadAttempts += 1;
+        record.lastLoadStartedAt = Date.now();
         record.promise = new Promise((resolve) => {
-            this.loader.load(record.entry.src, (gltf) => {
+            this.loader.load(resolvedSrc, (gltf) => {
                 const root = gltf.scene || new THREE.Group();
                 root.name = `JamOSXRAuthoredPrototype_${record.entry.id}`;
                 this.normalizePrototype(record.entry, root);
@@ -173,6 +178,8 @@ export class JamOSXRAssetRegistry {
                 record.loaded = true;
                 record.failed = false;
                 record.error = null;
+                record.lastLoadError = null;
+                record.lastLoadCompletedAt = Date.now();
                 const resolvedPrecomputed = resolvePrecomputedMetrics(record.entry);
                 const precomputed = resolvedPrecomputed.metrics;
                 if (precomputed?.bounds) {
@@ -206,7 +213,13 @@ export class JamOSXRAssetRegistry {
                 record.loaded = false;
                 record.failed = true;
                 record.error = error instanceof Error ? error.message : String(error ?? 'load failed');
-                warnOnce(`load-failed:${record.entry.id}`, `[Pass69.136][XRAssetRegistry] failed to load authored XR asset ${record.entry.id}: ${record.entry.src}`, error);
+                record.lastLoadCompletedAt = Date.now();
+                record.lastLoadError = {
+                    message: record.error,
+                    authoredSrc: record.entry.src,
+                    resolvedSrc,
+                };
+                warnOnce(`load-failed:${record.entry.id}`, `[Pass69.136][XRAssetRegistry] failed to load authored XR asset ${record.entry.id}: ${resolvedSrc}`, error);
                 resolve(null);
             });
         }).finally(() => { record.promise = null; });
@@ -401,6 +414,7 @@ export class JamOSXRAssetRegistry {
         for (const [id, record] of this.records) {
             assets[id] = {
                 src: record.entry.src,
+                resolvedSrc: record.resolvedSrc,
                 kind: record.entry.kind,
                 owner: record.entry.owner,
                 semanticRole: record.entry.semanticRole,
@@ -410,6 +424,10 @@ export class JamOSXRAssetRegistry {
                 loaded: record.loaded,
                 failed: record.failed,
                 error: record.error,
+                lastLoadError: record.lastLoadError,
+                loadAttempts: record.loadAttempts,
+                lastLoadStartedAt: record.lastLoadStartedAt,
+                lastLoadCompletedAt: record.lastLoadCompletedAt,
                 bounds: record.bounds,
                 boundsSource: record.boundsSource,
                 meshes: record.meshes,
@@ -462,6 +480,11 @@ export class JamOSXRAssetRegistry {
             loaded: false,
             failed: false,
             error: null,
+            resolvedSrc: null,
+            lastLoadError: null,
+            loadAttempts: 0,
+            lastLoadStartedAt: 0,
+            lastLoadCompletedAt: 0,
             bounds: null,
             boundsSource: null,
             meshes: 0,
