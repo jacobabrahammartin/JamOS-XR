@@ -1,0 +1,44 @@
+{
+  "name": "Email",
+  "source": "/mnt/data/email.png",
+  "files": {
+    "glb": "email.glb",
+    "baked_texture": "email_baked_texture.png",
+    "stl": "email.stl"
+  },
+  "hierarchy": {
+    "parent": "EmailParent",
+    "children": [
+      "EmailArtwork"
+    ]
+  },
+  "workflow": "thin extruded 3D icon / box-art mesh with baked texture and removed black background",
+  "settings": {
+    "target_long_edge": 12.0,
+    "extrusion_thickness": 0.22,
+    "threshold": 12,
+    "bbox": [
+      726,
+      87,
+      1523,
+      663
+    ]
+  },
+  "stats": {
+    "vertices": 176,
+    "faces": 348,
+    "bounds": [
+      [
+        -5.841907151819322,
+        -4.178168130489335,
+        0.0
+      ],
+      [
+        5.841907151819322,
+        4.178168130489335,
+        0.22
+      ]
+    ],
+    "polygons": 1
+  }
+}

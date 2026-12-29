@@ -1,0 +1,500 @@
+[
+  {
+    "char": "A",
+    "atlasIndex": 0,
+    "category": "uppercase",
+    "assetPath": "individual_characters/uppercase/A.glb"
+  },
+  {
+    "char": "B",
+    "atlasIndex": 1,
+    "category": "uppercase",
+    "assetPath": "individual_characters/uppercase/B.glb"
+  },
+  {
+    "char": "C",
+    "atlasIndex": 2,
+    "category": "uppercase",
+    "assetPath": "individual_characters/uppercase/C.glb"
+  },
+  {
+    "char": "D",
+    "atlasIndex": 3,
+    "category": "uppercase",
+    "assetPath": "individual_characters/uppercase/D.glb"
+  },
+  {
+    "char": "E",
+    "atlasIndex": 4,
+    "category": "uppercase",
+    "assetPath": "individual_characters/uppercase/E.glb"
+  },
+  {
+    "char": "F",
+    "atlasIndex": 5,
+    "category": "uppercase",
+    "assetPath": "individual_characters/uppercase/F.glb"
+  },
+  {
+    "char": "G",
+    "atlasIndex": 6,
+    "category": "uppercase",
+    "assetPath": "individual_characters/uppercase/G.glb"
+  },
+  {
+    "char": "H",
+    "atlasIndex": 7,
+    "category": "uppercase",
+    "assetPath": "individual_characters/uppercase/H.glb"
+  },
+  {
+    "char": "I",
+    "atlasIndex": 8,
+    "category": "uppercase",
+    "assetPath": "individual_characters/uppercase/I.glb"
+  },
+  {
+    "char": "J",
+    "atlasIndex": 9,
+    "category": "uppercase",
+    "assetPath": "individual_characters/uppercase/J.glb"
+  },
+  {
+    "char": "K",
+    "atlasIndex": 10,
+    "category": "uppercase",
+    "assetPath": "individual_characters/uppercase/K.glb"
+  },
+  {
+    "char": "L",
+    "atlasIndex": 11,
+    "category": "uppercase",
+    "assetPath": "individual_characters/uppercase/L.glb"
+  },
+  {
+    "char": "M",
+    "atlasIndex": 12,
+    "category": "uppercase",
+    "assetPath": "individual_characters/uppercase/M.glb"
+  },
+  {
+    "char": "N",
+    "atlasIndex": 13,
+    "category": "uppercase",
+    "assetPath": "individual_characters/uppercase/N.glb"
+  },
+  {
+    "char": "O",
+    "atlasIndex": 14,
+    "category": "uppercase",
+    "assetPath": "individual_characters/uppercase/O.glb"
+  },
+  {
+    "char": "P",
+    "atlasIndex": 15,
+    "category": "uppercase",
+    "assetPath": "individual_characters/uppercase/P.glb"
+  },
+  {
+    "char": "Q",
+    "atlasIndex": 16,
+    "category": "uppercase",
+    "assetPath": "individual_characters/uppercase/Q.glb"
+  },
+  {
+    "char": "R",
+    "atlasIndex": 17,
+    "category": "uppercase",
+    "assetPath": "individual_characters/uppercase/R.glb"
+  },
+  {
+    "char": "S",
+    "atlasIndex": 18,
+    "category": "uppercase",
+    "assetPath": "individual_characters/uppercase/S.glb"
+  },
+  {
+    "char": "T",
+    "atlasIndex": 19,
+    "category": "uppercase",
+    "assetPath": "individual_characters/uppercase/T.glb"
+  },
+  {
+    "char": "U",
+    "atlasIndex": 20,
+    "category": "uppercase",
+    "assetPath": "individual_characters/uppercase/U.glb"
+  },
+  {
+    "char": "V",
+    "atlasIndex": 21,
+    "category": "uppercase",
+    "assetPath": "individual_characters/uppercase/V.glb"
+  },
+  {
+    "char": "W",
+    "atlasIndex": 22,
+    "category": "uppercase",
+    "assetPath": "individual_characters/uppercase/W.glb"
+  },
+  {
+    "char": "X",
+    "atlasIndex": 23,
+    "category": "uppercase",
+    "assetPath": "individual_characters/uppercase/X.glb"
+  },
+  {
+    "char": "Y",
+    "atlasIndex": 24,
+    "category": "uppercase",
+    "assetPath": "individual_characters/uppercase/Y.glb"
+  },
+  {
+    "char": "Z",
+    "atlasIndex": 25,
+    "category": "uppercase",
+    "assetPath": "individual_characters/uppercase/Z.glb"
+  },
+  {
+    "char": "a",
+    "atlasIndex": 26,
+    "category": "lowercase",
+    "assetPath": "individual_characters/lowercase/a.glb"
+  },
+  {
+    "char": "b",
+    "atlasIndex": 27,
+    "category": "lowercase",
+    "assetPath": "individual_characters/lowercase/b.glb"
+  },
+  {
+    "char": "c",
+    "atlasIndex": 28,
+    "category": "lowercase",
+    "assetPath": "individual_characters/lowercase/c.glb"
+  },
+  {
+    "char": "d",
+    "atlasIndex": 29,
+    "category": "lowercase",
+    "assetPath": "individual_characters/lowercase/d.glb"
+  },
+  {
+    "char": "e",
+    "atlasIndex": 30,
+    "category": "lowercase",
+    "assetPath": "individual_characters/lowercase/e.glb"
+  },
+  {
+    "char": "f",
+    "atlasIndex": 31,
+    "category": "lowercase",
+    "assetPath": "individual_characters/lowercase/f.glb"
+  },
+  {
+    "char": "g",
+    "atlasIndex": 32,
+    "category": "lowercase",
+    "assetPath": "individual_characters/lowercase/g.glb"
+  },
+  {
+    "char": "h",
+    "atlasIndex": 33,
+    "category": "lowercase",
+    "assetPath": "individual_characters/lowercase/h.glb"
+  },
+  {
+    "char": "i",
+    "atlasIndex": 34,
+    "category": "lowercase",
+    "assetPath": "individual_characters/lowercase/i.glb"
+  },
+  {
+    "char": "j",
+    "atlasIndex": 35,
+    "category": "lowercase",
+    "assetPath": "individual_characters/lowercase/j.glb"
+  },
+  {
+    "char": "k",
+    "atlasIndex": 36,
+    "category": "lowercase",
+    "assetPath": "individual_characters/lowercase/k.glb"
+  },
+  {
+    "char": "l",
+    "atlasIndex": 37,
+    "category": "lowercase",
+    "assetPath": "individual_characters/lowercase/l.glb"
+  },
+  {
+    "char": "m",
+    "atlasIndex": 38,
+    "category": "lowercase",
+    "assetPath": "individual_characters/lowercase/m.glb"
+  },
+  {
+    "char": "n",
+    "atlasIndex": 39,
+    "category": "lowercase",
+    "assetPath": "individual_characters/lowercase/n.glb"
+  },
+  {
+    "char": "o",
+    "atlasIndex": 40,
+    "category": "lowercase",
+    "assetPath": "individual_characters/lowercase/o.glb"
+  },
+  {
+    "char": "p",
+    "atlasIndex": 41,
+    "category": "lowercase",
+    "assetPath": "individual_characters/lowercase/p.glb"
+  },
+  {
+    "char": "q",
+    "atlasIndex": 42,
+    "category": "lowercase",
+    "assetPath": "individual_characters/lowercase/q.glb"
+  },
+  {
+    "char": "r",
+    "atlasIndex": 43,
+    "category": "lowercase",
+    "assetPath": "individual_characters/lowercase/r.glb"
+  },
+  {
+    "char": "s",
+    "atlasIndex": 44,
+    "category": "lowercase",
+    "assetPath": "individual_characters/lowercase/s.glb"
+  },
+  {
+    "char": "t",
+    "atlasIndex": 45,
+    "category": "lowercase",
+    "assetPath": "individual_characters/lowercase/t.glb"
+  },
+  {
+    "char": "u",
+    "atlasIndex": 46,
+    "category": "lowercase",
+    "assetPath": "individual_characters/lowercase/u.glb"
+  },
+  {
+    "char": "v",
+    "atlasIndex": 47,
+    "category": "lowercase",
+    "assetPath": "individual_characters/lowercase/v.glb"
+  },
+  {
+    "char": "w",
+    "atlasIndex": 48,
+    "category": "lowercase",
+    "assetPath": "individual_characters/lowercase/w.glb"
+  },
+  {
+    "char": "x",
+    "atlasIndex": 49,
+    "category": "lowercase",
+    "assetPath": "individual_characters/lowercase/x.glb"
+  },
+  {
+    "char": "y",
+    "atlasIndex": 50,
+    "category": "lowercase",
+    "assetPath": "individual_characters/lowercase/y.glb"
+  },
+  {
+    "char": "z",
+    "atlasIndex": 51,
+    "category": "lowercase",
+    "assetPath": "individual_characters/lowercase/z.glb"
+  },
+  {
+    "char": "0",
+    "atlasIndex": 52,
+    "category": "digit",
+    "assetPath": "individual_characters/digits/D_0.glb"
+  },
+  {
+    "char": "1",
+    "atlasIndex": 53,
+    "category": "digit",
+    "assetPath": "individual_characters/digits/D_1.glb"
+  },
+  {
+    "char": "2",
+    "atlasIndex": 54,
+    "category": "digit",
+    "assetPath": "individual_characters/digits/D_2.glb"
+  },
+  {
+    "char": "3",
+    "atlasIndex": 55,
+    "category": "digit",
+    "assetPath": "individual_characters/digits/D_3.glb"
+  },
+  {
+    "char": "4",
+    "atlasIndex": 56,
+    "category": "digit",
+    "assetPath": "individual_characters/digits/D_4.glb"
+  },
+  {
+    "char": "5",
+    "atlasIndex": 57,
+    "category": "digit",
+    "assetPath": "individual_characters/digits/D_5.glb"
+  },
+  {
+    "char": "6",
+    "atlasIndex": 58,
+    "category": "digit",
+    "assetPath": "individual_characters/digits/D_6.glb"
+  },
+  {
+    "char": "7",
+    "atlasIndex": 59,
+    "category": "digit",
+    "assetPath": "individual_characters/digits/D_7.glb"
+  },
+  {
+    "char": "8",
+    "atlasIndex": 60,
+    "category": "digit",
+    "assetPath": "individual_characters/digits/D_8.glb"
+  },
+  {
+    "char": "9",
+    "atlasIndex": 61,
+    "category": "digit",
+    "assetPath": "individual_characters/digits/D_9.glb"
+  },
+  {
+    "char": ")",
+    "atlasIndex": 62,
+    "category": "punctuation",
+    "assetPath": "individual_characters/punctuation/RPAREN.glb"
+  },
+  {
+    "char": "[",
+    "atlasIndex": 63,
+    "category": "punctuation",
+    "assetPath": "individual_characters/punctuation/LBRACKET.glb"
+  },
+  {
+    "char": ";",
+    "atlasIndex": 64,
+    "category": "punctuation",
+    "assetPath": "individual_characters/punctuation/SEMICOLON.glb"
+  },
+  {
+    "char": ".",
+    "atlasIndex": 65,
+    "category": "punctuation",
+    "assetPath": "individual_characters/punctuation/DOT.glb"
+  },
+  {
+    "char": "'",
+    "atlasIndex": 66,
+    "category": "punctuation",
+    "assetPath": "individual_characters/punctuation/APOSTROPHE.glb"
+  },
+  {
+    "char": "\"",
+    "atlasIndex": 67,
+    "category": "punctuation",
+    "assetPath": "individual_characters/punctuation/QUOTE.glb"
+  },
+  {
+    "char": "_",
+    "atlasIndex": 68,
+    "category": "punctuation",
+    "assetPath": "individual_characters/punctuation/UNDERSCORE.glb"
+  },
+  {
+    "char": "{",
+    "atlasIndex": 69,
+    "category": "punctuation",
+    "assetPath": "individual_characters/punctuation/LBRACE.glb"
+  },
+  {
+    "char": "(",
+    "atlasIndex": 70,
+    "category": "punctuation",
+    "assetPath": "individual_characters/punctuation/LPAREN.glb"
+  },
+  {
+    "char": "?",
+    "atlasIndex": 71,
+    "category": "punctuation",
+    "assetPath": "individual_characters/punctuation/QUESTION.glb"
+  },
+  {
+    "char": "+",
+    "atlasIndex": 72,
+    "category": "punctuation",
+    "assetPath": "individual_characters/punctuation/PLUS.glb"
+  },
+  {
+    "char": "}",
+    "atlasIndex": 73,
+    "category": "punctuation",
+    "assetPath": "individual_characters/punctuation/RBRACE.glb"
+  },
+  {
+    "char": "/",
+    "atlasIndex": 74,
+    "category": "punctuation",
+    "assetPath": "individual_characters/punctuation/SLASH.glb"
+  },
+  {
+    "char": "-",
+    "atlasIndex": 75,
+    "category": "punctuation",
+    "assetPath": "individual_characters/punctuation/HYPHEN.glb"
+  },
+  {
+    "char": ":",
+    "atlasIndex": 76,
+    "category": "punctuation",
+    "assetPath": "individual_characters/punctuation/COLON.glb"
+  },
+  {
+    "char": ",",
+    "atlasIndex": 77,
+    "category": "punctuation",
+    "assetPath": "individual_characters/punctuation/COMMA.glb"
+  },
+  {
+    "char": "\\",
+    "atlasIndex": 78,
+    "category": "punctuation",
+    "assetPath": "individual_characters/punctuation/BACKSLASH.glb"
+  },
+  {
+    "char": "#",
+    "atlasIndex": 79,
+    "category": "punctuation",
+    "assetPath": "individual_characters/punctuation/HASH.glb"
+  },
+  {
+    "char": "&",
+    "atlasIndex": 80,
+    "category": "punctuation",
+    "assetPath": "individual_characters/punctuation/AMPERSAND.glb"
+  },
+  {
+    "char": "]",
+    "atlasIndex": 81,
+    "category": "punctuation",
+    "assetPath": "individual_characters/punctuation/RBRACKET.glb"
+  },
+  {
+    "char": "!",
+    "atlasIndex": 82,
+    "category": "punctuation",
+    "assetPath": "individual_characters/punctuation/EXCLAMATION.glb"
+  }
+]

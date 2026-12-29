@@ -1,0 +1,555 @@
+{
+  "pass": "69.416",
+  "assetId": "xr-system-overview-3d-visualizations",
+  "sourcePath": "jamos_system_overview_3d.glb",
+  "optimizedPath": "jamos_system_overview_3d.optimized.glb",
+  "sourceSha256": "b9b7f90c002b4e04646cb0a2e5b56efcdd637cecdf25f9143615588fe3a0b0c3",
+  "optimizedSha256": "7deac9dee4a3518abcad825766a9b74be2df14e64011acccee88ad0aa0ea9b11",
+  "sourceBytes": 11152992,
+  "optimizedBytes": 7274212,
+  "sourceStats": {
+    "nodes": 418,
+    "meshes": 393,
+    "primitives": 393,
+    "triangles": 295728,
+    "materials": 393,
+    "textures": 371,
+    "images": 371,
+    "accessors": 2314,
+    "bufferViews": 2685
+  },
+  "optimizedStats": {
+    "nodes": 76,
+    "meshes": 39,
+    "primitives": 39,
+    "triangles": 295728,
+    "materials": 4,
+    "textures": 0,
+    "images": 0,
+    "accessors": 117,
+    "bufferViews": 78
+  },
+  "uniformSourceTextures": 371,
+  "uniqueSourceImagePayloads": 106,
+  "runtimeTextures": 0,
+  "runtimeImages": 0,
+  "runtimeMaterials": 4,
+  "drawBatches": 39,
+  "batchPolicy": "direct-authored-component-root + alphaMode + doubleSided",
+  "preservedMajorRoots": [
+    "DonutChart_Root",
+    "XR_DOM_Storage__ORGANIZED_ROOT",
+    "3d_card_storage_container__ORGANIZED_ROOT 1"
+  ],
+  "preservedComponentRoots": [
+    "Ring_Group",
+    "Labels_Group",
+    "ThreeJS_Group",
+    "Shaders_Group",
+    "HTML_Group",
+    "CSS_Group",
+    "JSON_Group",
+    "TypeScript_Group",
+    "Circle ripple wire grid",
+    "00_Header_Z_INDEX__PARENT",
+    "01_Base_01__PARENT_BODY",
+    "02_Base_02__PARENT_BODY",
+    "03_Base_03__PARENT_BODY",
+    "01_State_Store__PARENT_BODY",
+    "02_WebAudio__PARENT_BODY",
+    "03_Three_js_Canvas__PARENT_BODY",
+    "04_Overlay_Divs_Tooltips_Speech_Queue__PARENT_BODY",
+    "05_Accessibility_Tree__PARENT_BODY",
+    "06_DOM_Elements__PARENT_BODY",
+    "07_Pointer_Keyboard_Events__PARENT_BODY",
+    "00_Left_Badge_Spine__mesh 1",
+    "01_A11Y_Highlight_Current_Target__PARENT_BODY 1",
+    "02_A11Y_Highlight_Title__PARENT_BODY 1",
+    "03_A11Y_Highlight_Doc_Cyan_Box__PARENT_BODY 1",
+    "04_A11Y_Outline_Full_Card__PARENT_BODY 1",
+    "05_Card_Border_Stroke_Glow_Frame__PARENT_BODY 1",
+    "06_Card_Title_Text_Mesh__PARENT_BODY 1",
+    "07_Cyan_Doc_Text__PARENT_BODY 1",
+    "08_Doc_Blackbox_Panel__PARENT_BODY 1",
+    "09_Video_Plane__PARENT_BODY 1",
+    "10_Card_Inner_Panel__PARENT_BODY 1",
+    "11_Primary_Backplate__PARENT_BODY 1",
+    "12_Secondary_Backplate__PARENT_BODY 1"
+  ],
+  "strippedAttributes": [
+    "NORMAL",
+    "TANGENT",
+    "COLOR_1",
+    "TEXCOORD_0"
+  ],
+  "retainedAttributes": [
+    "POSITION",
+    "COLOR_0"
+  ],
+  "colorBake": {
+    "textureColorSpace": "sRGB decoded to linear before multiplication",
+    "baseColorFactorSpace": "linear glTF factor",
+    "vertexColorSpace": "linear glTF COLOR_0",
+    "alphaPolicy": "BLEND preserves texture * factor * vertex alpha; OPAQUE forced to 1"
+  },
+  "bounds": {
+    "min": [
+      -6.2740295655642,
+      -0.5300948331450146,
+      -0.24007697850850573
+    ],
+    "max": [
+      9.205773552905178,
+      4.436707998686463,
+      3.5298661595043477
+    ],
+    "size": [
+      15.479803118469379,
+      4.966802831831477,
+      3.769943138012853
+    ],
+    "center": [
+      1.465871993670489,
+      1.953306582770724,
+      1.644894590497921
+    ]
+  },
+  "sourceBounds": {
+    "min": [
+      -6.27402956601663,
+      -0.5300948331450146,
+      -0.24007697850850573
+    ],
+    "max": [
+      9.205773552905178,
+      4.436708001103019,
+      3.5298661635861084
+    ],
+    "size": [
+      15.479803118921808,
+      4.966802834248034,
+      3.769943142094614
+    ],
+    "center": [
+      1.4658719934442743,
+      1.9533065839790025,
+      1.6448945925388014
+    ]
+  },
+  "presenterConservativeAuthoredBounds": {
+    "min": [
+      -6.275262809341963,
+      -0.5317804672648725,
+      -0.2419839476310821
+    ],
+    "max": [
+      9.206628850130222,
+      4.436708001103019,
+      3.582998542005165
+    ],
+    "size": [
+      15.481891659472186,
+      4.968488468367892,
+      3.8249824896362474
+    ],
+    "center": [
+      1.4656830203941298,
+      1.9524637669190734,
+      1.6705072971870414
+    ]
+  },
+  "boundsMaxAbsDelta": 4.081760707208559e-09,
+  "triangleCountPreserved": true,
+  "runtimeContract": {
+    "allSourcePrimitivesAccountedFor": true,
+    "triangleCountPreserved": true,
+    "topAndMajorRootsPreserved": true,
+    "directAuthoredComponentRootsPreserved": true,
+    "materialPolicy": "native-KHR-materials-unlit-then-existing-central-unlit-authority",
+    "emergenceAnimation": "unchanged",
+    "runtimeWarmup": "none"
+  },
+  "precomputedMetrics": {
+    "bounds": {
+      "min": [
+        -6.275262809341963,
+        -0.5317804672648725,
+        -0.2419839476310821
+      ],
+      "max": [
+        9.206628850130222,
+        4.436708001103019,
+        3.582998542005165
+      ],
+      "size": [
+        15.481891659472186,
+        4.968488468367892,
+        3.8249824896362474
+      ],
+      "center": [
+        1.4656830203941298,
+        1.9524637669190734,
+        1.6705072971870414
+      ]
+    },
+    "geometry": {
+      "meshes": 39,
+      "triangles": 295728,
+      "materials": 4,
+      "transparentMaterials": 2
+    }
+  },
+  "batches": [
+    {
+      "component": "00_Header_Z_INDEX__PARENT",
+      "alphaMode": "BLEND",
+      "doubleSided": true,
+      "sourcePrimitives": 3,
+      "sourceNodes": 3,
+      "vertices": 408,
+      "triangles": 776
+    },
+    {
+      "component": "00_Header_Z_INDEX__PARENT",
+      "alphaMode": "OPAQUE",
+      "doubleSided": true,
+      "sourcePrimitives": 1,
+      "sourceNodes": 1,
+      "vertices": 8,
+      "triangles": 12
+    },
+    {
+      "component": "00_Left_Badge_Spine__mesh 1",
+      "alphaMode": "BLEND",
+      "doubleSided": true,
+      "sourcePrimitives": 1,
+      "sourceNodes": 1,
+      "vertices": 8,
+      "triangles": 12
+    },
+    {
+      "component": "01_A11Y_Highlight_Current_Target__PARENT_BODY 1",
+      "alphaMode": "BLEND",
+      "doubleSided": true,
+      "sourcePrimitives": 57,
+      "sourceNodes": 57,
+      "vertices": 2316,
+      "triangles": 4304
+    },
+    {
+      "component": "01_Base_01__PARENT_BODY",
+      "alphaMode": "BLEND",
+      "doubleSided": true,
+      "sourcePrimitives": 2,
+      "sourceNodes": 2,
+      "vertices": 216,
+      "triangles": 428
+    },
+    {
+      "component": "01_State_Store__PARENT_BODY",
+      "alphaMode": "BLEND",
+      "doubleSided": true,
+      "sourcePrimitives": 12,
+      "sourceNodes": 12,
+      "vertices": 1196,
+      "triangles": 2324
+    },
+    {
+      "component": "02_A11Y_Highlight_Title__PARENT_BODY 1",
+      "alphaMode": "BLEND",
+      "doubleSided": true,
+      "sourcePrimitives": 16,
+      "sourceNodes": 16,
+      "vertices": 1328,
+      "triangles": 2520
+    },
+    {
+      "component": "02_Base_02__PARENT_BODY",
+      "alphaMode": "BLEND",
+      "doubleSided": true,
+      "sourcePrimitives": 2,
+      "sourceNodes": 2,
+      "vertices": 216,
+      "triangles": 428
+    },
+    {
+      "component": "02_WebAudio__PARENT_BODY",
+      "alphaMode": "BLEND",
+      "doubleSided": true,
+      "sourcePrimitives": 22,
+      "sourceNodes": 22,
+      "vertices": 1110,
+      "triangles": 2120
+    },
+    {
+      "component": "03_A11Y_Highlight_Doc_Cyan_Box__PARENT_BODY 1",
+      "alphaMode": "BLEND",
+      "doubleSided": true,
+      "sourcePrimitives": 16,
+      "sourceNodes": 16,
+      "vertices": 1578,
+      "triangles": 3016
+    },
+    {
+      "component": "03_Base_03__PARENT_BODY",
+      "alphaMode": "BLEND",
+      "doubleSided": true,
+      "sourcePrimitives": 2,
+      "sourceNodes": 2,
+      "vertices": 216,
+      "triangles": 428
+    },
+    {
+      "component": "03_Three_js_Canvas__PARENT_BODY",
+      "alphaMode": "BLEND",
+      "doubleSided": true,
+      "sourcePrimitives": 23,
+      "sourceNodes": 23,
+      "vertices": 1286,
+      "triangles": 2448
+    },
+    {
+      "component": "04_A11Y_Outline_Full_Card__PARENT_BODY 1",
+      "alphaMode": "BLEND",
+      "doubleSided": true,
+      "sourcePrimitives": 16,
+      "sourceNodes": 16,
+      "vertices": 1344,
+      "triangles": 2560
+    },
+    {
+      "component": "04_Overlay_Divs_Tooltips_Speech_Queue__PARENT_BODY",
+      "alphaMode": "BLEND",
+      "doubleSided": true,
+      "sourcePrimitives": 13,
+      "sourceNodes": 13,
+      "vertices": 2256,
+      "triangles": 4400
+    },
+    {
+      "component": "05_Accessibility_Tree__PARENT_BODY",
+      "alphaMode": "BLEND",
+      "doubleSided": true,
+      "sourcePrimitives": 19,
+      "sourceNodes": 19,
+      "vertices": 1420,
+      "triangles": 2712
+    },
+    {
+      "component": "05_Card_Border_Stroke_Glow_Frame__PARENT_BODY 1",
+      "alphaMode": "BLEND",
+      "doubleSided": true,
+      "sourcePrimitives": 16,
+      "sourceNodes": 16,
+      "vertices": 1732,
+      "triangles": 3344
+    },
+    {
+      "component": "06_Card_Title_Text_Mesh__PARENT_BODY 1",
+      "alphaMode": "BLEND",
+      "doubleSided": true,
+      "sourcePrimitives": 18,
+      "sourceNodes": 18,
+      "vertices": 1894,
+      "triangles": 3660
+    },
+    {
+      "component": "06_DOM_Elements__PARENT_BODY",
+      "alphaMode": "BLEND",
+      "doubleSided": true,
+      "sourcePrimitives": 12,
+      "sourceNodes": 12,
+      "vertices": 1152,
+      "triangles": 2228
+    },
+    {
+      "component": "07_Cyan_Doc_Text__PARENT_BODY 1",
+      "alphaMode": "BLEND",
+      "doubleSided": true,
+      "sourcePrimitives": 23,
+      "sourceNodes": 23,
+      "vertices": 1204,
+      "triangles": 2292
+    },
+    {
+      "component": "07_Pointer_Keyboard_Events__PARENT_BODY",
+      "alphaMode": "BLEND",
+      "doubleSided": true,
+      "sourcePrimitives": 13,
+      "sourceNodes": 13,
+      "vertices": 1478,
+      "triangles": 2864
+    },
+    {
+      "component": "08_Doc_Blackbox_Panel__PARENT_BODY 1",
+      "alphaMode": "BLEND",
+      "doubleSided": true,
+      "sourcePrimitives": 16,
+      "sourceNodes": 16,
+      "vertices": 1390,
+      "triangles": 2700
+    },
+    {
+      "component": "09_Video_Plane__PARENT_BODY 1",
+      "alphaMode": "BLEND",
+      "doubleSided": true,
+      "sourcePrimitives": 20,
+      "sourceNodes": 20,
+      "vertices": 1374,
+      "triangles": 2648
+    },
+    {
+      "component": "10_Card_Inner_Panel__PARENT_BODY 1",
+      "alphaMode": "BLEND",
+      "doubleSided": true,
+      "sourcePrimitives": 18,
+      "sourceNodes": 18,
+      "vertices": 1310,
+      "triangles": 2512
+    },
+    {
+      "component": "11_Primary_Backplate__PARENT_BODY 1",
+      "alphaMode": "BLEND",
+      "doubleSided": true,
+      "sourcePrimitives": 15,
+      "sourceNodes": 15,
+      "vertices": 1350,
+      "triangles": 2596
+    },
+    {
+      "component": "12_Secondary_Backplate__PARENT_BODY 1",
+      "alphaMode": "BLEND",
+      "doubleSided": true,
+      "sourcePrimitives": 15,
+      "sourceNodes": 15,
+      "vertices": 1496,
+      "triangles": 2892
+    },
+    {
+      "component": "CSS_Group",
+      "alphaMode": "BLEND",
+      "doubleSided": false,
+      "sourcePrimitives": 1,
+      "sourceNodes": 1,
+      "vertices": 32,
+      "triangles": 60
+    },
+    {
+      "component": "CSS_Group",
+      "alphaMode": "OPAQUE",
+      "doubleSided": false,
+      "sourcePrimitives": 2,
+      "sourceNodes": 2,
+      "vertices": 558,
+      "triangles": 1096
+    },
+    {
+      "component": "Circle ripple wire grid",
+      "alphaMode": "BLEND",
+      "doubleSided": true,
+      "sourcePrimitives": 1,
+      "sourceNodes": 1,
+      "vertices": 76692,
+      "triangles": 131472
+    },
+    {
+      "component": "Circle ripple wire grid",
+      "alphaMode": "OPAQUE",
+      "doubleSided": true,
+      "sourcePrimitives": 3,
+      "sourceNodes": 3,
+      "vertices": 55366,
+      "triangles": 98424
+    },
+    {
+      "component": "HTML_Group",
+      "alphaMode": "BLEND",
+      "doubleSided": false,
+      "sourcePrimitives": 1,
+      "sourceNodes": 1,
+      "vertices": 36,
+      "triangles": 68
+    },
+    {
+      "component": "HTML_Group",
+      "alphaMode": "OPAQUE",
+      "doubleSided": false,
+      "sourcePrimitives": 2,
+      "sourceNodes": 2,
+      "vertices": 390,
+      "triangles": 760
+    },
+    {
+      "component": "JSON_Group",
+      "alphaMode": "BLEND",
+      "doubleSided": false,
+      "sourcePrimitives": 1,
+      "sourceNodes": 1,
+      "vertices": 32,
+      "triangles": 60
+    },
+    {
+      "component": "JSON_Group",
+      "alphaMode": "OPAQUE",
+      "doubleSided": false,
+      "sourcePrimitives": 2,
+      "sourceNodes": 2,
+      "vertices": 498,
+      "triangles": 976
+    },
+    {
+      "component": "Shaders_Group",
+      "alphaMode": "BLEND",
+      "doubleSided": false,
+      "sourcePrimitives": 1,
+      "sourceNodes": 1,
+      "vertices": 56,
+      "triangles": 108
+    },
+    {
+      "component": "Shaders_Group",
+      "alphaMode": "OPAQUE",
+      "doubleSided": false,
+      "sourcePrimitives": 2,
+      "sourceNodes": 2,
+      "vertices": 822,
+      "triangles": 1616
+    },
+    {
+      "component": "ThreeJS_Group",
+      "alphaMode": "BLEND",
+      "doubleSided": false,
+      "sourcePrimitives": 1,
+      "sourceNodes": 1,
+      "vertices": 136,
+      "triangles": 268
+    },
+    {
+      "component": "ThreeJS_Group",
+      "alphaMode": "OPAQUE",
+      "doubleSided": false,
+      "sourcePrimitives": 2,
+      "sourceNodes": 2,
+      "vertices": 1358,
+      "triangles": 2656
+    },
+    {
+      "component": "TypeScript_Group",
+      "alphaMode": "BLEND",
+      "doubleSided": false,
+      "sourcePrimitives": 1,
+      "sourceNodes": 1,
+      "vertices": 184,
+      "triangles": 364
+    },
+    {
+      "component": "TypeScript_Group",
+      "alphaMode": "OPAQUE",
+      "doubleSided": false,
+      "sourcePrimitives": 2,
+      "sourceNodes": 2,
+      "vertices": 810,
+      "triangles": 1576
+    }
+  ]
+}

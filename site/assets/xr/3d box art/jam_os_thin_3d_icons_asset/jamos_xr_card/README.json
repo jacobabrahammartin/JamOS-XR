@@ -1,0 +1,44 @@
+{
+  "name": "JamOSXRCard",
+  "source": "/mnt/data/j-a-m-os-xr.png",
+  "files": {
+    "glb": "jamos_xr_card.glb",
+    "baked_texture": "jamos_xr_card_baked_texture.png",
+    "stl": "jamos_xr_card.stl"
+  },
+  "hierarchy": {
+    "parent": "JamOSXRCardParent",
+    "children": [
+      "JamOSXRCardArtwork"
+    ]
+  },
+  "workflow": "thin extruded 3D icon / box-art mesh with baked texture and removed black background",
+  "settings": {
+    "target_long_edge": 12.0,
+    "extrusion_thickness": 0.2,
+    "threshold": 12,
+    "bbox": [
+      1111,
+      76,
+      1460,
+      270
+    ]
+  },
+  "stats": {
+    "vertices": 12,
+    "faces": 20,
+    "bounds": [
+      [
+        -5.6389684813753576,
+        -2.974212034383954,
+        0.0
+      ],
+      [
+        5.638968481375358,
+        2.974212034383954,
+        0.2
+      ]
+    ],
+    "polygons": 1
+  }
+}

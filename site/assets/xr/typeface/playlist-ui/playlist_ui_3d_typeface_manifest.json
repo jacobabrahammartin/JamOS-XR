@@ -1,0 +1,1792 @@
+{
+  "font_direction": "Playlist UI 3D typeface",
+  "font_basis": "Monospaced bold typeface built as lightweight 3D meshes for playlist / MP3 UI",
+  "target_character_height": 1.0,
+  "depth": 0.08,
+  "tracking": 0.12,
+  "characters": {
+    "A": {
+      "character": "A",
+      "advance": 0.9016116588084011,
+      "width": 0.7816116588084011,
+      "height": 1.0,
+      "depth": 0.08,
+      "bounds": [
+        [
+          0.0,
+          0.0,
+          -0.04
+        ],
+        [
+          0.781612,
+          1.0,
+          0.04
+        ]
+      ],
+      "face_count": 44,
+      "vertex_count": 22
+    },
+    "B": {
+      "character": "B",
+      "advance": 0.8115667808219178,
+      "width": 0.6915667808219178,
+      "height": 0.9999999999999999,
+      "depth": 0.08,
+      "bounds": [
+        [
+          0.0,
+          0.0,
+          -0.04
+        ],
+        [
+          0.691567,
+          1.0,
+          0.04
+        ]
+      ],
+      "face_count": 168,
+      "vertex_count": 82
+    },
+    "C": {
+      "character": "C",
+      "advance": 0.71966948977484,
+      "width": 0.59966948977484,
+      "height": 1.0,
+      "depth": 0.08,
+      "bounds": [
+        [
+          0.0,
+          0.0,
+          -0.04
+        ],
+        [
+          0.599669,
+          1.0,
+          0.04
+        ]
+      ],
+      "face_count": 132,
+      "vertex_count": 68
+    },
+    "D": {
+      "character": "D",
+      "advance": 0.792524646378054,
+      "width": 0.672524646378054,
+      "height": 1.0,
+      "depth": 0.08,
+      "bounds": [
+        [
+          0.0,
+          0.0,
+          -0.04
+        ],
+        [
+          0.672525,
+          1.0,
+          0.04
+        ]
+      ],
+      "face_count": 88,
+      "vertex_count": 44
+    },
+    "E": {
+      "character": "E",
+      "advance": 0.7428032576082297,
+      "width": 0.6228032576082297,
+      "height": 1.0,
+      "depth": 0.08,
+      "bounds": [
+        [
+          0.0,
+          0.0,
+          -0.04
+        ],
+        [
+          0.622803,
+          1.0,
+          0.04
+        ]
+      ],
+      "face_count": 44,
+      "vertex_count": 24
+    },
+    "F": {
+      "character": "F",
+      "advance": 0.7428032576082296,
+      "width": 0.6228032576082296,
+      "height": 1.0,
+      "depth": 0.08,
+      "bounds": [
+        [
+          0.0,
+          0.0,
+          -0.04
+        ],
+        [
+          0.622803,
+          1.0,
+          0.04
+        ]
+      ],
+      "face_count": 36,
+      "vertex_count": 20
+    },
+    "G": {
+      "character": "G",
+      "advance": 0.7737905391448049,
+      "width": 0.6537905391448049,
+      "height": 1.0,
+      "depth": 0.08,
+      "bounds": [
+        [
+          0.0,
+          0.0,
+          -0.04
+        ],
+        [
+          0.653791,
+          1.0,
+          0.04
+        ]
+      ],
+      "face_count": 148,
+      "vertex_count": 76
+    },
+    "H": {
+      "character": "H",
+      "advance": 0.7623060437205315,
+      "width": 0.6423060437205315,
+      "height": 1.0,
+      "depth": 0.08,
+      "bounds": [
+        [
+          0.0,
+          0.0,
+          -0.04
+        ],
+        [
+          0.642306,
+          1.0,
+          0.04
+        ]
+      ],
+      "face_count": 44,
+      "vertex_count": 24
+    },
+    "I": {
+      "character": "I",
+      "advance": 0.7153707672524646,
+      "width": 0.5953707672524646,
+      "height": 1.0,
+      "depth": 0.08,
+      "bounds": [
+        [
+          0.0,
+          0.0,
+          -0.04
+        ],
+        [
+          0.595371,
+          1.0,
+          0.04
+        ]
+      ],
+      "face_count": 44,
+      "vertex_count": 24
+    },
+    "J": {
+      "character": "J",
+      "advance": 0.7104982131595543,
+      "width": 0.5904982131595543,
+      "height": 1.0,
+      "depth": 0.08,
+      "bounds": [
+        [
+          0.0,
+          0.0,
+          -0.04
+        ],
+        [
+          0.590498,
+          1.0,
+          0.04
+        ]
+      ],
+      "face_count": 84,
+      "vertex_count": 44
+    },
+    "K": {
+      "character": "K",
+      "advance": 0.8619631375910844,
+      "width": 0.7419631375910845,
+      "height": 1.0,
+      "depth": 0.08,
+      "bounds": [
+        [
+          0.0,
+          0.0,
+          -0.04
+        ],
+        [
+          0.741963,
+          1.0,
+          0.04
+        ]
+      ],
+      "face_count": 44,
+      "vertex_count": 24
+    },
+    "L": {
+      "character": "L",
+      "advance": 0.7402314616373766,
+      "width": 0.6202314616373766,
+      "height": 1.0,
+      "depth": 0.08,
+      "bounds": [
+        [
+          0.0,
+          0.0,
+          -0.04
+        ],
+        [
+          0.620231,
+          1.0,
+          0.04
+        ]
+      ],
+      "face_count": 20,
+      "vertex_count": 12
+    },
+    "M": {
+      "character": "M",
+      "advance": 0.8304586369481355,
+      "width": 0.7104586369481355,
+      "height": 1.0,
+      "depth": 0.08,
+      "bounds": [
+        [
+          0.0,
+          0.0,
+          -0.04
+        ],
+        [
+          0.710459,
+          1.0,
+          0.04
+        ]
+      ],
+      "face_count": 48,
+      "vertex_count": 26
+    },
+    "N": {
+      "character": "N",
+      "advance": 0.7850235747963994,
+      "width": 0.6650235747963994,
+      "height": 1.0,
+      "depth": 0.08,
+      "bounds": [
+        [
+          0.0,
+          0.0,
+          -0.04
+        ],
+        [
+          0.665024,
+          1.0,
+          0.04
+        ]
+      ],
+      "face_count": 36,
+      "vertex_count": 20
+    },
+    "O": {
+      "character": "O",
+      "advance": 0.7971328237967363,
+      "width": 0.6771328237967363,
+      "height": 1.0,
+      "depth": 0.08,
+      "bounds": [
+        [
+          0.0,
+          0.0,
+          -0.04
+        ],
+        [
+          0.677133,
+          1.0,
+          0.04
+        ]
+      ],
+      "face_count": 128,
+      "vertex_count": 64
+    },
+    "P": {
+      "character": "P",
+      "advance": 0.7796656665237891,
+      "width": 0.6596656665237891,
+      "height": 1.0,
+      "depth": 0.08,
+      "bounds": [
+        [
+          0.0,
+          0.0,
+          -0.04
+        ],
+        [
+          0.659666,
+          1.0,
+          0.04
+        ]
+      ],
+      "face_count": 96,
+      "vertex_count": 48
+    },
+    "Q": {
+      "character": "Q",
+      "advance": 0.7024449182658138,
+      "width": 0.5824449182658138,
+      "height": 0.9999999999999999,
+      "depth": 0.08,
+      "bounds": [
+        [
+          0.0,
+          0.0,
+          -0.04
+        ],
+        [
+          0.582445,
+          1.0,
+          0.04
+        ]
+      ],
+      "face_count": 156,
+      "vertex_count": 78
+    },
+    "R": {
+      "character": "R",
+      "advance": 0.856605229318474,
+      "width": 0.736605229318474,
+      "height": 1.0,
+      "depth": 0.08,
+      "bounds": [
+        [
+          0.0,
+          0.0,
+          -0.04
+        ],
+        [
+          0.736605,
+          1.0,
+          0.04
+        ]
+      ],
+      "face_count": 140,
+      "vertex_count": 70
+    },
+    "S": {
+      "character": "S",
+      "advance": 0.7533402189630242,
+      "width": 0.6333402189630242,
+      "height": 1.0,
+      "depth": 0.08,
+      "bounds": [
+        [
+          0.0,
+          0.0,
+          -0.04
+        ],
+        [
+          0.63334,
+          1.0,
+          0.04
+        ]
+      ],
+      "face_count": 204,
+      "vertex_count": 104
+    },
+    "T": {
+      "character": "T",
+      "advance": 0.8253150450064294,
+      "width": 0.7053150450064294,
+      "height": 1.0,
+      "depth": 0.08,
+      "bounds": [
+        [
+          0.0,
+          0.0,
+          -0.04
+        ],
+        [
+          0.705315,
+          1.0,
+          0.04
+        ]
+      ],
+      "face_count": 28,
+      "vertex_count": 16
+    },
+    "U": {
+      "character": "U",
+      "advance": 0.790170275383645,
+      "width": 0.670170275383645,
+      "height": 1.0,
+      "depth": 0.08,
+      "bounds": [
+        [
+          0.0,
+          0.0,
+          -0.04
+        ],
+        [
+          0.67017,
+          1.0,
+          0.04
+        ]
+      ],
+      "face_count": 84,
+      "vertex_count": 44
+    },
+    "V": {
+      "character": "V",
+      "advance": 0.8694642091727388,
+      "width": 0.7494642091727388,
+      "height": 1.0,
+      "depth": 0.08,
+      "bounds": [
+        [
+          0.0,
+          0.0,
+          -0.04
+        ],
+        [
+          0.749464,
+          1.0,
+          0.04
+        ]
+      ],
+      "face_count": 24,
+      "vertex_count": 14
+    },
+    "W": {
+      "character": "W",
+      "advance": 0.9457608229747106,
+      "width": 0.8257608229747107,
+      "height": 1.0,
+      "depth": 0.08,
+      "bounds": [
+        [
+          0.0,
+          0.0,
+          -0.04
+        ],
+        [
+          0.825761,
+          1.0,
+          0.04
+        ]
+      ],
+      "face_count": 48,
+      "vertex_count": 26
+    },
+    "X": {
+      "character": "X",
+      "advance": 0.9097556793827688,
+      "width": 0.7897556793827688,
+      "height": 1.0,
+      "depth": 0.08,
+      "bounds": [
+        [
+          0.0,
+          0.0,
+          -0.04
+        ],
+        [
+          0.789756,
+          1.0,
+          0.04
+        ]
+      ],
+      "face_count": 44,
+      "vertex_count": 24
+    },
+    "Y": {
+      "character": "Y",
+      "advance": 0.9350450064294898,
+      "width": 0.8150450064294898,
+      "height": 1.0,
+      "depth": 0.08,
+      "bounds": [
+        [
+          0.0,
+          0.0,
+          -0.04
+        ],
+        [
+          0.815045,
+          1.0,
+          0.04
+        ]
+      ],
+      "face_count": 32,
+      "vertex_count": 18
+    },
+    "Z": {
+      "character": "Z",
+      "advance": 0.8206000857265322,
+      "width": 0.7006000857265322,
+      "height": 1.0,
+      "depth": 0.08,
+      "bounds": [
+        [
+          0.0,
+          0.0,
+          -0.04
+        ],
+        [
+          0.7006,
+          1.0,
+          0.04
+        ]
+      ],
+      "face_count": 36,
+      "vertex_count": 20
+    },
+    "a": {
+      "character": "a",
+      "advance": 0.9823129251700681,
+      "width": 0.8623129251700681,
+      "height": 1.0,
+      "depth": 0.08,
+      "bounds": [
+        [
+          0.0,
+          0.0,
+          -0.04
+        ],
+        [
+          0.862313,
+          1.0,
+          0.04
+        ]
+      ],
+      "face_count": 192,
+      "vertex_count": 96
+    },
+    "b": {
+      "character": "b",
+      "advance": 0.7463625353249899,
+      "width": 0.6263625353249899,
+      "height": 0.9999999999999999,
+      "depth": 0.08,
+      "bounds": [
+        [
+          0.0,
+          0.0,
+          -0.04
+        ],
+        [
+          0.626363,
+          1.0,
+          0.04
+        ]
+      ],
+      "face_count": 148,
+      "vertex_count": 74
+    },
+    "c": {
+      "character": "c",
+      "advance": 0.8780119500271593,
+      "width": 0.7580119500271593,
+      "height": 1.0,
+      "depth": 0.08,
+      "bounds": [
+        [
+          0.0,
+          0.0,
+          -0.04
+        ],
+        [
+          0.758012,
+          1.0,
+          0.04
+        ]
+      ],
+      "face_count": 132,
+      "vertex_count": 68
+    },
+    "d": {
+      "character": "d",
+      "advance": 0.74636253532499,
+      "width": 0.62636253532499,
+      "height": 0.9999999999999999,
+      "depth": 0.08,
+      "bounds": [
+        [
+          0.0,
+          0.0,
+          -0.04
+        ],
+        [
+          0.626363,
+          1.0,
+          0.04
+        ]
+      ],
+      "face_count": 148,
+      "vertex_count": 74
+    },
+    "e": {
+      "character": "e",
+      "advance": 1.0187755102040816,
+      "width": 0.8987755102040816,
+      "height": 1.0,
+      "depth": 0.08,
+      "bounds": [
+        [
+          0.0,
+          0.0,
+          -0.04
+        ],
+        [
+          0.898776,
+          1.0,
+          0.04
+        ]
+      ],
+      "face_count": 144,
+      "vertex_count": 72
+    },
+    "f": {
+      "character": "f",
+      "advance": 0.7040016450750565,
+      "width": 0.5840016450750565,
+      "height": 0.9999999999999999,
+      "depth": 0.08,
+      "bounds": [
+        [
+          0.0,
+          0.0,
+          -0.04
+        ],
+        [
+          0.584002,
+          1.0,
+          0.04
+        ]
+      ],
+      "face_count": 84,
+      "vertex_count": 44
+    },
+    "g": {
+      "character": "g",
+      "advance": 0.7544589096826688,
+      "width": 0.6344589096826688,
+      "height": 1.0,
+      "depth": 0.08,
+      "bounds": [
+        [
+          0.0,
+          0.0,
+          -0.04
+        ],
+        [
+          0.634459,
+          1.0,
+          0.04
+        ]
+      ],
+      "face_count": 212,
+      "vertex_count": 106
+    },
+    "h": {
+      "character": "h",
+      "advance": 0.6976269792309273,
+      "width": 0.5776269792309273,
+      "height": 0.9999999999999999,
+      "depth": 0.08,
+      "bounds": [
+        [
+          0.0,
+          0.0,
+          -0.04
+        ],
+        [
+          0.577627,
+          1.0,
+          0.04
+        ]
+      ],
+      "face_count": 92,
+      "vertex_count": 48
+    },
+    "i": {
+      "character": "i",
+      "advance": 0.7338766096482799,
+      "width": 0.61387660964828,
+      "height": 1.0,
+      "depth": 0.08,
+      "bounds": [
+        [
+          0.0,
+          0.0,
+          -0.04
+        ],
+        [
+          0.613877,
+          1.0,
+          0.04
+        ]
+      ],
+      "face_count": 48,
+      "vertex_count": 28
+    },
+    "j": {
+      "character": "j",
+      "advance": 0.4583884803921569,
+      "width": 0.3383884803921569,
+      "height": 1.0,
+      "depth": 0.08,
+      "bounds": [
+        [
+          0.0,
+          0.0,
+          -0.04
+        ],
+        [
+          0.338388,
+          1.0,
+          0.04
+        ]
+      ],
+      "face_count": 72,
+      "vertex_count": 40
+    },
+    "k": {
+      "character": "k",
+      "advance": 0.7780300226197818,
+      "width": 0.6580300226197818,
+      "height": 0.9999999999999999,
+      "depth": 0.08,
+      "bounds": [
+        [
+          0.0,
+          0.0,
+          -0.04
+        ],
+        [
+          0.65803,
+          1.0,
+          0.04
+        ]
+      ],
+      "face_count": 44,
+      "vertex_count": 24
+    },
+    "l": {
+      "character": "l",
+      "advance": 0.7652806909315236,
+      "width": 0.6452806909315236,
+      "height": 0.9999999999999999,
+      "depth": 0.08,
+      "bounds": [
+        [
+          0.0,
+          0.0,
+          -0.04
+        ],
+        [
+          0.645281,
+          1.0,
+          0.04
+        ]
+      ],
+      "face_count": 60,
+      "vertex_count": 32
+    },
+    "m": {
+      "character": "m",
+      "advance": 1.055546875,
+      "width": 0.935546875,
+      "height": 1.0,
+      "depth": 0.08,
+      "bounds": [
+        [
+          0.0,
+          0.0,
+          -0.04
+        ],
+        [
+          0.935547,
+          1.0,
+          0.04
+        ]
+      ],
+      "face_count": 168,
+      "vertex_count": 86
+    },
+    "n": {
+      "character": "n",
+      "advance": 0.9037611607142857,
+      "width": 0.7837611607142857,
+      "height": 1.0,
+      "depth": 0.08,
+      "bounds": [
+        [
+          0.0,
+          0.0,
+          -0.04
+        ],
+        [
+          0.783761,
+          1.0,
+          0.04
+        ]
+      ],
+      "face_count": 92,
+      "vertex_count": 48
+    },
+    "o": {
+      "character": "o",
+      "advance": 1.0019047619047616,
+      "width": 0.8819047619047617,
+      "height": 1.0,
+      "depth": 0.08,
+      "bounds": [
+        [
+          0.0,
+          0.0,
+          -0.04
+        ],
+        [
+          0.881905,
+          1.0,
+          0.04
+        ]
+      ],
+      "face_count": 128,
+      "vertex_count": 64
+    },
+    "p": {
+      "character": "p",
+      "advance": 0.7513326551373346,
+      "width": 0.6313326551373346,
+      "height": 1.0,
+      "depth": 0.08,
+      "bounds": [
+        [
+          0.0,
+          0.0,
+          -0.04
+        ],
+        [
+          0.631333,
+          1.0,
+          0.04
+        ]
+      ],
+      "face_count": 148,
+      "vertex_count": 74
+    },
+    "q": {
+      "character": "q",
+      "advance": 0.7513326551373347,
+      "width": 0.6313326551373347,
+      "height": 1.0,
+      "depth": 0.08,
+      "bounds": [
+        [
+          0.0,
+          0.0,
+          -0.04
+        ],
+        [
+          0.631333,
+          1.0,
+          0.04
+        ]
+      ],
+      "face_count": 148,
+      "vertex_count": 74
+    },
+    "r": {
+      "character": "r",
+      "advance": 0.8699999999999999,
+      "width": 0.7499999999999999,
+      "height": 1.0,
+      "depth": 0.08,
+      "bounds": [
+        [
+          0.0,
+          0.0,
+          -0.04
+        ],
+        [
+          0.75,
+          1.0,
+          0.04
+        ]
+      ],
+      "face_count": 100,
+      "vertex_count": 52
+    },
+    "s": {
+      "character": "s",
+      "advance": 0.8808163265306124,
+      "width": 0.7608163265306124,
+      "height": 1.0,
+      "depth": 0.08,
+      "bounds": [
+        [
+          0.0,
+          0.0,
+          -0.04
+        ],
+        [
+          0.760816,
+          1.0,
+          0.04
+        ]
+      ],
+      "face_count": 200,
+      "vertex_count": 102
+    },
+    "t": {
+      "character": "t",
+      "advance": 0.7888918558077438,
+      "width": 0.6688918558077438,
+      "height": 1.0,
+      "depth": 0.08,
+      "bounds": [
+        [
+          0.0,
+          0.0,
+          -0.04
+        ],
+        [
+          0.668892,
+          1.0,
+          0.04
+        ]
+      ],
+      "face_count": 84,
+      "vertex_count": 44
+    },
+    "u": {
+      "character": "u",
+      "advance": 0.9041826789195212,
+      "width": 0.7841826789195212,
+      "height": 1.0,
+      "depth": 0.08,
+      "bounds": [
+        [
+          0.0,
+          0.0,
+          -0.04
+        ],
+        [
+          0.784183,
+          1.0,
+          0.04
+        ]
+      ],
+      "face_count": 92,
+      "vertex_count": 48
+    },
+    "v": {
+      "character": "v",
+      "advance": 1.0779999999999998,
+      "width": 0.958,
+      "height": 1.0,
+      "depth": 0.08,
+      "bounds": [
+        [
+          0.0,
+          0.0,
+          -0.04
+        ],
+        [
+          0.958,
+          1.0,
+          0.04
+        ]
+      ],
+      "face_count": 24,
+      "vertex_count": 14
+    },
+    "w": {
+      "character": "w",
+      "advance": 1.2208571428571426,
+      "width": 1.1008571428571428,
+      "height": 1.0,
+      "depth": 0.08,
+      "bounds": [
+        [
+          0.0,
+          0.0,
+          -0.04
+        ],
+        [
+          1.100857,
+          1.0,
+          0.04
+        ]
+      ],
+      "face_count": 48,
+      "vertex_count": 26
+    },
+    "x": {
+      "character": "x",
+      "advance": 1.1225714285714288,
+      "width": 1.0025714285714287,
+      "height": 1.0,
+      "depth": 0.08,
+      "bounds": [
+        [
+          0.0,
+          0.0,
+          -0.04
+        ],
+        [
+          1.002571,
+          1.0,
+          0.04
+        ]
+      ],
+      "face_count": 44,
+      "vertex_count": 24
+    },
+    "y": {
+      "character": "y",
+      "advance": 0.8435233160621761,
+      "width": 0.7235233160621761,
+      "height": 1.0,
+      "depth": 0.08,
+      "bounds": [
+        [
+          0.0,
+          0.0,
+          -0.04
+        ],
+        [
+          0.723523,
+          1.0,
+          0.04
+        ]
+      ],
+      "face_count": 68,
+      "vertex_count": 36
+    },
+    "z": {
+      "character": "z",
+      "advance": 0.9405714285714285,
+      "width": 0.8205714285714285,
+      "height": 1.0,
+      "depth": 0.08,
+      "bounds": [
+        [
+          0.0,
+          0.0,
+          -0.04
+        ],
+        [
+          0.820571,
+          1.0,
+          0.04
+        ]
+      ],
+      "face_count": 36,
+      "vertex_count": 20
+    },
+    "0": {
+      "character": "0",
+      "advance": 0.7572650278868003,
+      "width": 0.6372650278868003,
+      "height": 1.0,
+      "depth": 0.08,
+      "bounds": [
+        [
+          0.0,
+          0.0,
+          -0.04
+        ],
+        [
+          0.637265,
+          1.0,
+          0.04
+        ]
+      ],
+      "face_count": 128,
+      "vertex_count": 64
+    },
+    "1": {
+      "character": "1",
+      "advance": 0.7541620231461637,
+      "width": 0.6341620231461637,
+      "height": 1.0,
+      "depth": 0.08,
+      "bounds": [
+        [
+          0.0,
+          0.0,
+          -0.04
+        ],
+        [
+          0.634162,
+          1.0,
+          0.04
+        ]
+      ],
+      "face_count": 40,
+      "vertex_count": 22
+    },
+    "2": {
+      "character": "2",
+      "advance": 0.7437894736842104,
+      "width": 0.6237894736842104,
+      "height": 1.0,
+      "depth": 0.08,
+      "bounds": [
+        [
+          0.0,
+          0.0,
+          -0.04
+        ],
+        [
+          0.623789,
+          1.0,
+          0.04
+        ]
+      ],
+      "face_count": 140,
+      "vertex_count": 72
+    },
+    "3": {
+      "character": "3",
+      "advance": 0.7494154100392482,
+      "width": 0.6294154100392482,
+      "height": 1.0,
+      "depth": 0.08,
+      "bounds": [
+        [
+          0.0,
+          0.0,
+          -0.04
+        ],
+        [
+          0.629415,
+          1.0,
+          0.04
+        ]
+      ],
+      "face_count": 208,
+      "vertex_count": 106
+    },
+    "4": {
+      "character": "4",
+      "advance": 0.8158851264466352,
+      "width": 0.6958851264466352,
+      "height": 1.0,
+      "depth": 0.08,
+      "bounds": [
+        [
+          0.0,
+          0.0,
+          -0.04
+        ],
+        [
+          0.695885,
+          1.0,
+          0.04
+        ]
+      ],
+      "face_count": 56,
+      "vertex_count": 28
+    },
+    "5": {
+      "character": "5",
+      "advance": 0.7447635064116039,
+      "width": 0.6247635064116039,
+      "height": 1.0,
+      "depth": 0.08,
+      "bounds": [
+        [
+          0.0,
+          0.0,
+          -0.04
+        ],
+        [
+          0.624764,
+          1.0,
+          0.04
+        ]
+      ],
+      "face_count": 148,
+      "vertex_count": 76
+    },
+    "6": {
+      "character": "6",
+      "advance": 0.7597438545755011,
+      "width": 0.6397438545755011,
+      "height": 1.0,
+      "depth": 0.08,
+      "bounds": [
+        [
+          0.0,
+          0.0,
+          -0.04
+        ],
+        [
+          0.639744,
+          1.0,
+          0.04
+        ]
+      ],
+      "face_count": 196,
+      "vertex_count": 98
+    },
+    "7": {
+      "character": "7",
+      "advance": 0.752233176168024,
+      "width": 0.632233176168024,
+      "height": 1.0,
+      "depth": 0.08,
+      "bounds": [
+        [
+          0.0,
+          0.0,
+          -0.04
+        ],
+        [
+          0.632233,
+          1.0,
+          0.04
+        ]
+      ],
+      "face_count": 24,
+      "vertex_count": 14
+    },
+    "8": {
+      "character": "8",
+      "advance": 0.7494154100392482,
+      "width": 0.6294154100392482,
+      "height": 1.0,
+      "depth": 0.08,
+      "bounds": [
+        [
+          0.0,
+          0.0,
+          -0.04
+        ],
+        [
+          0.629415,
+          1.0,
+          0.04
+        ]
+      ],
+      "face_count": 260,
+      "vertex_count": 128
+    },
+    "9": {
+      "character": "9",
+      "advance": 0.7610681018422686,
+      "width": 0.6410681018422686,
+      "height": 1.0,
+      "depth": 0.08,
+      "bounds": [
+        [
+          0.0,
+          0.0,
+          -0.04
+        ],
+        [
+          0.641068,
+          1.0,
+          0.04
+        ]
+      ],
+      "face_count": 196,
+      "vertex_count": 98
+    },
+    "SPACE": {
+      "character": " ",
+      "advance": 0.55,
+      "width": 0.0,
+      "height": 1.0,
+      "depth": 0.08,
+      "face_count": 0,
+      "vertex_count": 0,
+      "bounds": [
+        [
+          0,
+          0,
+          -0.04
+        ],
+        [
+          0,
+          0,
+          0.04
+        ]
+      ]
+    },
+    "DOT": {
+      "character": ".",
+      "advance": 1.027585004359198,
+      "width": 0.907585004359198,
+      "height": 1.0,
+      "depth": 0.08,
+      "bounds": [
+        [
+          0.0,
+          0.0,
+          -0.04
+        ],
+        [
+          0.907585,
+          1.0,
+          0.04
+        ]
+      ],
+      "face_count": 12,
+      "vertex_count": 8
+    },
+    "COMMA": {
+      "character": ",",
+      "advance": 0.7501369863013698,
+      "width": 0.6301369863013698,
+      "height": 1.0,
+      "depth": 0.08,
+      "bounds": [
+        [
+          0.0,
+          0.0,
+          -0.04
+        ],
+        [
+          0.630137,
+          1.0,
+          0.04
+        ]
+      ],
+      "face_count": 20,
+      "vertex_count": 12
+    },
+    "COLON": {
+      "character": ":",
+      "advance": 0.43336544250451536,
+      "width": 0.31336544250451537,
+      "height": 1.0,
+      "depth": 0.08,
+      "bounds": [
+        [
+          0.0,
+          0.0,
+          -0.04
+        ],
+        [
+          0.313365,
+          1.0,
+          0.04
+        ]
+      ],
+      "face_count": 24,
+      "vertex_count": 16
+    },
+    "SEMICOLON": {
+      "character": ";",
+      "advance": 0.42457454373074194,
+      "width": 0.30457454373074194,
+      "height": 1.0,
+      "depth": 0.08,
+      "bounds": [
+        [
+          0.0,
+          0.0,
+          -0.04
+        ],
+        [
+          0.304575,
+          1.0,
+          0.04
+        ]
+      ],
+      "face_count": 32,
+      "vertex_count": 20
+    },
+    "HYPHEN": {
+      "character": "-",
+      "advance": 2.28941694169417,
+      "width": 2.1694169416941698,
+      "height": 1.0,
+      "depth": 0.08,
+      "bounds": [
+        [
+          0.0,
+          0.0,
+          -0.04
+        ],
+        [
+          2.169417,
+          1.0,
+          0.04
+        ]
+      ],
+      "face_count": 12,
+      "vertex_count": 8
+    },
+    "UNDERSCORE": {
+      "character": "_",
+      "advance": 6.617470489038786,
+      "width": 6.497470489038786,
+      "height": 1.0,
+      "depth": 0.08,
+      "bounds": [
+        [
+          0.0,
+          0.0,
+          -0.04
+        ],
+        [
+          6.49747,
+          1.0,
+          0.04
+        ]
+      ],
+      "face_count": 12,
+      "vertex_count": 8
+    },
+    "EXCLAMATION": {
+      "character": "!",
+      "advance": 0.29895413630518647,
+      "width": 0.17895413630518647,
+      "height": 1.0,
+      "depth": 0.08,
+      "bounds": [
+        [
+          0.0,
+          0.0,
+          -0.04
+        ],
+        [
+          0.178954,
+          1.0,
+          0.04
+        ]
+      ],
+      "face_count": 32,
+      "vertex_count": 20
+    },
+    "QUESTION": {
+      "character": "?",
+      "advance": 0.6673684210526316,
+      "width": 0.5473684210526316,
+      "height": 1.0,
+      "depth": 0.08,
+      "bounds": [
+        [
+          0.0,
+          0.0,
+          -0.04
+        ],
+        [
+          0.547368,
+          1.0,
+          0.04
+        ]
+      ],
+      "face_count": 176,
+      "vertex_count": 92
+    },
+    "SLASH": {
+      "character": "/",
+      "advance": 0.7182889733840304,
+      "width": 0.5982889733840304,
+      "height": 1.0,
+      "depth": 0.08,
+      "bounds": [
+        [
+          0.0,
+          0.0,
+          -0.04
+        ],
+        [
+          0.598289,
+          1.0,
+          0.04
+        ]
+      ],
+      "face_count": 12,
+      "vertex_count": 8
+    },
+    "BACKSLASH": {
+      "character": "\\",
+      "advance": 0.7194296577946768,
+      "width": 0.5994296577946768,
+      "height": 1.0,
+      "depth": 0.08,
+      "bounds": [
+        [
+          0.0,
+          0.0,
+          -0.04
+        ],
+        [
+          0.59943,
+          1.0,
+          0.04
+        ]
+      ],
+      "face_count": 12,
+      "vertex_count": 8
+    },
+    "LPAREN": {
+      "character": "(",
+      "advance": 0.4166666666666666,
+      "width": 0.2966666666666666,
+      "height": 1.0,
+      "depth": 0.08,
+      "bounds": [
+        [
+          0.0,
+          0.0,
+          -0.04
+        ],
+        [
+          0.296667,
+          1.0,
+          0.04
+        ]
+      ],
+      "face_count": 68,
+      "vertex_count": 36
+    },
+    "RPAREN": {
+      "character": ")",
+      "advance": 0.41649122807017547,
+      "width": 0.29649122807017547,
+      "height": 1.0,
+      "depth": 0.08,
+      "bounds": [
+        [
+          0.0,
+          0.0,
+          -0.04
+        ],
+        [
+          0.296491,
+          1.0,
+          0.04
+        ]
+      ],
+      "face_count": 68,
+      "vertex_count": 36
+    },
+    "LBRACKET": {
+      "character": "[",
+      "advance": 0.39807955142807083,
+      "width": 0.27807955142807084,
+      "height": 1.0,
+      "depth": 0.08,
+      "bounds": [
+        [
+          0.0,
+          0.0,
+          -0.04
+        ],
+        [
+          0.27808,
+          1.0,
+          0.04
+        ]
+      ],
+      "face_count": 28,
+      "vertex_count": 16
+    },
+    "RBRACKET": {
+      "character": "]",
+      "advance": 0.3980795514280708,
+      "width": 0.2780795514280708,
+      "height": 1.0,
+      "depth": 0.08,
+      "bounds": [
+        [
+          0.0,
+          0.0,
+          -0.04
+        ],
+        [
+          0.27808,
+          1.0,
+          0.04
+        ]
+      ],
+      "face_count": 28,
+      "vertex_count": 16
+    },
+    "LBRACE": {
+      "character": "{",
+      "advance": 0.5840257321821568,
+      "width": 0.4640257321821568,
+      "height": 0.9999999999999999,
+      "depth": 0.08,
+      "bounds": [
+        [
+          0.0,
+          0.0,
+          -0.04
+        ],
+        [
+          0.464026,
+          1.0,
+          0.04
+        ]
+      ],
+      "face_count": 176,
+      "vertex_count": 90
+    },
+    "RBRACE": {
+      "character": "}",
+      "advance": 0.5838564415100729,
+      "width": 0.4638564415100728,
+      "height": 0.9999999999999999,
+      "depth": 0.08,
+      "bounds": [
+        [
+          0.0,
+          0.0,
+          -0.04
+        ],
+        [
+          0.463856,
+          1.0,
+          0.04
+        ]
+      ],
+      "face_count": 176,
+      "vertex_count": 90
+    },
+    "AMPERSAND": {
+      "character": "&",
+      "advance": 0.8931873579838878,
+      "width": 0.7731873579838878,
+      "height": 1.0,
+      "depth": 0.08,
+      "bounds": [
+        [
+          0.0,
+          0.0,
+          -0.04
+        ],
+        [
+          0.773187,
+          1.0,
+          0.04
+        ]
+      ],
+      "face_count": 288,
+      "vertex_count": 144
+    },
+    "PLUS": {
+      "character": "+",
+      "advance": 1.1194180971777714,
+      "width": 0.9994180971777714,
+      "height": 0.9999999999999999,
+      "depth": 0.08,
+      "bounds": [
+        [
+          0.0,
+          0.0,
+          -0.04
+        ],
+        [
+          0.999418,
+          1.0,
+          0.04
+        ]
+      ],
+      "face_count": 44,
+      "vertex_count": 24
+    },
+    "HASH": {
+      "character": "#",
+      "advance": 0.9547845015237266,
+      "width": 0.8347845015237266,
+      "height": 0.9999999999999999,
+      "depth": 0.08,
+      "bounds": [
+        [
+          0.0,
+          0.0,
+          -0.04
+        ],
+        [
+          0.834785,
+          1.0,
+          0.04
+        ]
+      ],
+      "face_count": 124,
+      "vertex_count": 64
+    },
+    "APOSTROPHE": {
+      "character": "'",
+      "advance": 0.5810951008645532,
+      "width": 0.4610951008645532,
+      "height": 1.0,
+      "depth": 0.08,
+      "bounds": [
+        [
+          0.0,
+          0.0,
+          -0.04
+        ],
+        [
+          0.461095,
+          1.0,
+          0.04
+        ]
+      ],
+      "face_count": 12,
+      "vertex_count": 8
+    },
+    "QUOTE": {
+      "character": "\"",
+      "advance": 1.5032853025936599,
+      "width": 1.38328530259366,
+      "height": 1.0,
+      "depth": 0.08,
+      "bounds": [
+        [
+          0.0,
+          0.0,
+          -0.04
+        ],
+        [
+          1.383285,
+          1.0,
+          0.04
+        ]
+      ],
+      "face_count": 24,
+      "vertex_count": 16
+    }
+  },
+  "files": {
+    "specimen_glb": "/mnt/data/playlist_ui_3d_typeface_assets/playlist_ui_3d_typeface_specimen.glb",
+    "uppercase_glb": "/mnt/data/playlist_ui_3d_typeface_assets/playlist_ui_uppercase_alphabet.glb",
+    "lowercase_glb": "/mnt/data/playlist_ui_3d_typeface_assets/playlist_ui_lowercase_alphabet.glb",
+    "digits_punctuation_glb": "/mnt/data/playlist_ui_3d_typeface_assets/playlist_ui_digits_and_punctuation.glb",
+    "preview_png": "/mnt/data/playlist_ui_3d_typeface_assets/playlist_ui_3d_typeface_preview.png",
+    "individual_characters_dir": "/mnt/data/playlist_ui_3d_typeface_assets/individual_characters"
+  },
+  "summary": {
+    "character_count": 84,
+    "individual_character_glb_count": 83,
+    "specimen_faces": 14468,
+    "specimen_nodes": 143,
+    "specimen_dimensions": [
+      22.256781,
+      11.5,
+      0.08
+    ]
+  }
+}

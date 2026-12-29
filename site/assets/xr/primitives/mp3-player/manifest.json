@@ -1,0 +1,65 @@
+{
+  "fast_forward_button_proxy.png": {
+    "source": "fast_forward_button.png",
+    "width": 320,
+    "height": 320,
+    "bytes": 94843,
+    "sha256": "c7b0b530c5b01004c38e8183e6c8d3701e7ec5d2bfd486535eaea8c1001bac62"
+  },
+  "play_button_proxy.png": {
+    "source": "play_button.png",
+    "width": 320,
+    "height": 320,
+    "bytes": 89916,
+    "sha256": "183c2c4ae7d8e899b7bd46b6d1becc5e198bbf0a4a28e379f75c5c42841382cf"
+  },
+  "pause_button_proxy.png": {
+    "source": "pause_button.png",
+    "width": 320,
+    "height": 320,
+    "bytes": 78232,
+    "sha256": "0950e9c734cb41c40d3650b551c471895f9e68091ed4d9f4ff67efa8d2c18c51"
+  },
+  "rewind_button_proxy.png": {
+    "source": "rewind_button.png",
+    "width": 320,
+    "height": 320,
+    "bytes": 88664,
+    "sha256": "6c7f3a79f228fc82f6b4cbe632044869471404e5b1b09df2cc32df9dbab592ba"
+  },
+  "backing_plate_proxy.png": {
+    "source": "backing_plate.png",
+    "width": 1024,
+    "height": 164,
+    "bytes": 77853,
+    "sha256": "b81412099e0e184cbb0d6a2f963b8f28eb4aa8966947679c51a742781d641c56"
+  },
+  "equalizer_panel_proxy.png": {
+    "source": "equalizer_panel.png",
+    "width": 512,
+    "height": 99,
+    "bytes": 28740,
+    "sha256": "5d0a4229a58b11585ea5ec5717c16b2efc638f7a3e0ac3507862194acf9bf8cb"
+  },
+  "cyan_pill_proxy.png": {
+    "source": "cyan_pill.png",
+    "width": 1024,
+    "height": 146,
+    "bytes": 52730,
+    "sha256": "eadd57bb2ba135b6666ede5a43e2cf52bb43c2977e1a40fdc3d982e39fb3fa64"
+  },
+  "equalizer_bars_group_proxy.png": {
+    "source": "equalizer_bars_group.png",
+    "width": 256,
+    "height": 242,
+    "bytes": 30223,
+    "sha256": "aa46577a0d199f47b35fac29151506e0bab06deb2ba1eb522600e1dd702c5e20"
+  },
+  "dropdown_triangle_proxy.png": {
+    "source": "dropdown_triangle.png",
+    "width": 128,
+    "height": 114,
+    "bytes": 10713,
+    "sha256": "ae462c7ce495fd4be452a145a511772ce9cf4dc7b8780eebc5a8b477a532d785"
+  }
+}

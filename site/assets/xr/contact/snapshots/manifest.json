@@ -1,0 +1,96 @@
+{
+  "pass": "69.478",
+  "revision": "2026.08.20.478-hires-lossless-1",
+  "format": "png",
+  "width": 3360,
+  "height": 2000,
+  "snapshots": {
+    "linkedin": {
+      "sourcePdf": "/assets/contact-pdf-previews/linkedin-preview.pdf",
+      "pages": [
+        {
+          "page": 1,
+          "url": "/assets/xr/contact/snapshots/linkedin-page-1.png",
+          "width": 3360,
+          "height": 2000,
+          "sha256": "6b24ba9108d41da6acfdf2b25361f2294687a500cfcc3a5baaaaafe69bfe45bc",
+          "bytes": 142408
+        },
+        {
+          "page": 2,
+          "url": "/assets/xr/contact/snapshots/linkedin-page-2.png",
+          "width": 3360,
+          "height": 2000,
+          "sha256": "6acff1548bfb6734063c6d317ec2e807c16c10f3d0f6713b7973fabd4f37aef9",
+          "bytes": 211266
+        },
+        {
+          "page": 3,
+          "url": "/assets/xr/contact/snapshots/linkedin-page-3.png",
+          "width": 3360,
+          "height": 2000,
+          "sha256": "a995c373722f37af9070fbd3185fe0c6b3d7c7b24b9a2b72b2e28ee3900cc76a",
+          "bytes": 200056
+        }
+      ]
+    },
+    "github": {
+      "sourcePdf": "/assets/contact-pdf-previews/github-preview.pdf",
+      "pages": [
+        {
+          "page": 1,
+          "url": "/assets/xr/contact/snapshots/github-page-1.png",
+          "width": 3360,
+          "height": 2000,
+          "sha256": "79c74287cfca57631cd57a4b7fcba49883f665aed8f049e0b21fab54d6f7eb09",
+          "bytes": 151641
+        },
+        {
+          "page": 2,
+          "url": "/assets/xr/contact/snapshots/github-page-2.png",
+          "width": 3360,
+          "height": 2000,
+          "sha256": "792077ab5195397571f43eb0798277da683a4848da76e5f1964bcbbaab325572",
+          "bytes": 168538
+        },
+        {
+          "page": 3,
+          "url": "/assets/xr/contact/snapshots/github-page-3.png",
+          "width": 3360,
+          "height": 2000,
+          "sha256": "d0905419c3865dd18b0a7399abe24e36313231847b12e88001e79f6c37bd4837",
+          "bytes": 147140
+        }
+      ]
+    },
+    "portfolio-v15": {
+      "sourcePdf": "/assets/contact-pdf-previews/portfolio-v15-preview.pdf",
+      "pages": [
+        {
+          "page": 1,
+          "url": "/assets/xr/contact/snapshots/portfolio-v15-page-1.png",
+          "width": 3360,
+          "height": 2000,
+          "sha256": "09c02943761b22bbcd6b6bbdb7c25e7f6f2975265d083b2f5f3296c03db378cf",
+          "bytes": 166054
+        },
+        {
+          "page": 2,
+          "url": "/assets/xr/contact/snapshots/portfolio-v15-page-2.png",
+          "width": 3360,
+          "height": 2000,
+          "sha256": "4981c493e45b55e212e34abc6df75ae38666ba1ada23a15cb996dadd2519b3bd",
+          "bytes": 182584
+        },
+        {
+          "page": 3,
+          "url": "/assets/xr/contact/snapshots/portfolio-v15-page-3.png",
+          "width": 3360,
+          "height": 2000,
+          "sha256": "b35e2a201bb7c50d20341afa0d43b185cc684d6a08c6ddf029871667653a0250",
+          "bytes": 182835
+        }
+      ]
+    }
+  }
+}

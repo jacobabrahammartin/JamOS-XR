@@ -1,0 +1,44 @@
+{
+  "name": "CubeVortexExperiments",
+  "source": "/mnt/data/cubevortexexperiments.png",
+  "files": {
+    "glb": "cube_vortex_experiments.glb",
+    "baked_texture": "cube_vortex_experiments_baked_texture.png",
+    "stl": "cube_vortex_experiments.stl"
+  },
+  "hierarchy": {
+    "parent": "CubeVortexExperimentsParent",
+    "children": [
+      "CubeVortexExperimentsArtwork"
+    ]
+  },
+  "workflow": "thin extruded 3D icon / box-art mesh with baked texture and removed black background",
+  "settings": {
+    "target_long_edge": 12.0,
+    "extrusion_thickness": 0.2,
+    "threshold": 12,
+    "bbox": [
+      1063,
+      75,
+      1461,
+      342
+    ]
+  },
+  "stats": {
+    "vertices": 174,
+    "faces": 344,
+    "bounds": [
+      [
+        -5.683417085427135,
+        -3.7085427135678395,
+        0.0
+      ],
+      [
+        5.683417085427135,
+        3.708542713567839,
+        0.2
+      ]
+    ],
+    "polygons": 1
+  }
+}

@@ -1,0 +1,65 @@
+{
+  "authority": "PASS69.154-XRProjectVideoAssetRegistry-and-XRProjectVideoPlaybackAuthority",
+  "runtimeRule": "Only the settled spotlit Projects card may bind the singleton XR-native playback authority. Non-spotlit cards remain poster-only.",
+  "browserMediaIsolation": "The default ImmersiveCardRailXR Projects path owns fetch, MP4 demux, WebCodecs video decode, frame scheduling, and VideoFrame texture upload without HTMLVideoElement, THREE.VideoTexture, DOM overlay, or window CustomEvent playback commands. PASS69.170 adds one unattached HTMLAudioElement inside the existing XR playback authority solely for the embedded MP4 audio stream. The Spatial alternate XR path remains the existing HTMLVideoElement presenter but explicit selected playback is no longer muted.",
+  "videoUploadRule": "The poster remains visible until either the authored source or its single fallback emits a real VideoFrame and that frame is committed to the XR VideoFrame texture.",
+  "sourcePolicy": {
+    "mode": "ordered-authored-first-single-fallback",
+    "authoredRoot": "/videos/",
+    "fallbackSource": "/media_proxy/jamos_proxy_entry.mp4",
+    "sourceMode": "authored-first",
+    "existenceProbe": "The actual GET, MP4 demux, codec support check, decoder configuration, and first-frame decode transaction is the probe. No separate HEAD request is issued.",
+    "fallbackTriggers": [
+      "unsuccessful HTTP response",
+      "network failure",
+      "MP4 demux failure",
+      "missing video track",
+      "unsupported codec configuration",
+      "decoder configuration failure",
+      "pre-first-frame decode failure",
+      "decoder completes without a presentable first frame"
+    ],
+    "fallbackExcludedTriggers": [
+      "spotlight departure",
+      "section exit",
+      "XR session exit",
+      "user pause",
+      "superseded card binding",
+      "intentional fetch abort"
+    ],
+    "fallbackLimit": "One fallback attempt per authored playback transaction.",
+    "moreCard": "unavailable"
+  },
+  "container": "mp4",
+  "expectedVideoTrack": "H.264/AVC or another WebCodecs-supported MP4 video track resolved from each actual file",
+  "audioRule": "No false audio support is advertised. MP4Box confirms an audio track before the existing XR playback authority starts its nonvisual audio transport. Video entering playing pauses the immersive MP3 transport; pause, end, stop, error, unbind, section/session exit, or disposal resumes it. Audio alignment occurs only on play, resume, restart, and seek commands; no audio polling or per-frame synchronization is added.",
+  "controls": [
+    "play-pause",
+    "seek-back-10-seconds",
+    "seek-forward-10-seconds",
+    "progress-seek"
+  ],
+  "hoverRule": "Controls remain visible while any controller source hovers either the media surface or any media control; source identities are independent.",
+  "lifecycleRule": "Bind on settled spotlight, decode on explicit play, start video audio and pause immersive MP3 only when playback enters playing, pause/resume both transports on the existing semantic commands, invalidate stale fetch/demux/decoder/audio play work by binding/source/revision tokens, and restore poster/resources/audio ownership on spotlight departure or section/session exit.",
+  "posters": [
+    "Anti-Gravity_Bowling_first_frame.png",
+    "Arturnia_first_frame.png",
+    "CompTIA_XR_first_frame.png",
+    "Cube_Vortex_Experiments_first_frame.png",
+    "FTPXR_first_frame.png",
+    "General_Project_Showreel_first_frame.png",
+    "J.A.M_OS_XR_first_frame.png",
+    "Laser_Eyes_XR_first_frame.png",
+    "M.R.Roboto_first_frame.png",
+    "jamos_proxy_project_video_first_frame.png"
+  ],
+  "subsectionIconGlb": "/assets/xr/immersive-card-rail/projects/subsections/xr-project-subsection-icons.glb",
+  "subsections": [
+    "3d-modeling",
+    "curriculum",
+    "unity",
+    "ux"
+  ],
+  "subsectionIconRule": "Load only when More index 9 is spotlit and the rail is settled; icon targets are dormant otherwise.",
+  "subsectionAssetRule": "Load exactly one selected subsection GLB only after trigger selection; never preload sibling subsection folders or GLBs."
+}

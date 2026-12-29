@@ -1,0 +1,367 @@
+{
+  "package_name": "settings_accessibility_clean_glb_package",
+  "build_direction": "procedural clean topology replacement for rough alpha-traced draft",
+  "notes": [
+    "This version does not trace noisy glow/checkerboard alpha edges.",
+    "Each UI part is rebuilt from clean rounded-rectangle, capsule, circle, ring, and bar primitives.",
+    "Toggle thumb component files are intentionally knob-only instead of preserving cropped track contamination.",
+    "Meshes are componentized with semantic child names and low/sane topology."
+  ],
+  "assets": [
+    {
+      "id": "01_settings_header_strip_clean",
+      "file": "/mnt/data/settings_accessibility_clean_glb_package/assets/01_settings_header_strip_clean.glb",
+      "face_count": 760,
+      "geometry_count": 3,
+      "node_count": 5,
+      "bounds": [
+        [
+          -1.24,
+          -0.16,
+          -0.0175
+        ],
+        [
+          1.24,
+          0.16,
+          0.048
+        ]
+      ]
+    },
+    {
+      "id": "02_settings_row_container_clean",
+      "file": "/mnt/data/settings_accessibility_clean_glb_package/assets/02_settings_row_container_clean.glb",
+      "face_count": 1540,
+      "geometry_count": 9,
+      "node_count": 11,
+      "bounds": [
+        [
+          -0.54,
+          -0.725,
+          -0.02
+        ],
+        [
+          0.54,
+          0.725,
+          0.073
+        ]
+      ]
+    },
+    {
+      "id": "03_settings_close_button_bright_clean",
+      "file": "/mnt/data/settings_accessibility_clean_glb_package/assets/03_settings_close_button_bright_clean.glb",
+      "face_count": 4136,
+      "geometry_count": 4,
+      "node_count": 6,
+      "bounds": [
+        [
+          -0.48,
+          -0.48,
+          -0.0275
+        ],
+        [
+          0.48,
+          0.48,
+          0.1075
+        ]
+      ]
+    },
+    {
+      "id": "04_settings_close_button_muted_clean",
+      "file": "/mnt/data/settings_accessibility_clean_glb_package/assets/04_settings_close_button_muted_clean.glb",
+      "face_count": 4136,
+      "geometry_count": 4,
+      "node_count": 6,
+      "bounds": [
+        [
+          -0.48,
+          -0.48,
+          -0.0275
+        ],
+        [
+          0.48,
+          0.48,
+          0.1075
+        ]
+      ]
+    },
+    {
+      "id": "05_settings_toggle_on_clean",
+      "file": "/mnt/data/settings_accessibility_clean_glb_package/assets/05_settings_toggle_on_clean.glb",
+      "face_count": 3792,
+      "geometry_count": 6,
+      "node_count": 8,
+      "bounds": [
+        [
+          -0.59,
+          -0.21,
+          -0.02
+        ],
+        [
+          0.59,
+          0.21,
+          0.098
+        ]
+      ]
+    },
+    {
+      "id": "06_settings_toggle_off_clean",
+      "file": "/mnt/data/settings_accessibility_clean_glb_package/assets/06_settings_toggle_off_clean.glb",
+      "face_count": 3792,
+      "geometry_count": 6,
+      "node_count": 8,
+      "bounds": [
+        [
+          -0.59,
+          -0.21,
+          -0.02
+        ],
+        [
+          0.59,
+          0.21,
+          0.098
+        ]
+      ]
+    },
+    {
+      "id": "07_settings_slider_horizontal_clean",
+      "file": "/mnt/data/settings_accessibility_clean_glb_package/assets/07_settings_slider_horizontal_clean.glb",
+      "face_count": 2692,
+      "geometry_count": 5,
+      "node_count": 7,
+      "bounds": [
+        [
+          -1.06,
+          -0.105,
+          -0.0175
+        ],
+        [
+          1.06,
+          0.105,
+          0.1075
+        ]
+      ]
+    },
+    {
+      "id": "08_toggle_pill_glowing_clean",
+      "file": "/mnt/data/settings_accessibility_clean_glb_package/assets/08_toggle_pill_glowing_clean.glb",
+      "face_count": 1016,
+      "geometry_count": 3,
+      "node_count": 5,
+      "bounds": [
+        [
+          -1.085,
+          -0.36,
+          -0.02
+        ],
+        [
+          1.085,
+          0.36,
+          0.058
+        ]
+      ]
+    },
+    {
+      "id": "09_toggle_pill_muted_clean",
+      "file": "/mnt/data/settings_accessibility_clean_glb_package/assets/09_toggle_pill_muted_clean.glb",
+      "face_count": 1016,
+      "geometry_count": 3,
+      "node_count": 5,
+      "bounds": [
+        [
+          -1.02,
+          -0.155,
+          -0.02
+        ],
+        [
+          1.02,
+          0.155,
+          0.058
+        ]
+      ]
+    },
+    {
+      "id": "toggle_parts_01_toggle_track_on_clean",
+      "file": "/mnt/data/settings_accessibility_clean_glb_package/assets/toggle_parts_01_toggle_track_on_clean.glb",
+      "face_count": 920,
+      "geometry_count": 3,
+      "node_count": 5,
+      "bounds": [
+        [
+          -1.085,
+          -0.36,
+          -0.02
+        ],
+        [
+          1.085,
+          0.36,
+          0.058
+        ]
+      ]
+    },
+    {
+      "id": "toggle_parts_02_toggle_track_off_clean",
+      "file": "/mnt/data/settings_accessibility_clean_glb_package/assets/toggle_parts_02_toggle_track_off_clean.glb",
+      "face_count": 920,
+      "geometry_count": 3,
+      "node_count": 5,
+      "bounds": [
+        [
+          -1.02,
+          -0.155,
+          -0.02
+        ],
+        [
+          1.02,
+          0.155,
+          0.058
+        ]
+      ]
+    },
+    {
+      "id": "toggle_parts_03_toggle_thumb_on_clean",
+      "file": "/mnt/data/settings_accessibility_clean_glb_package/assets/toggle_parts_03_toggle_thumb_on_clean.glb",
+      "face_count": 2872,
+      "geometry_count": 3,
+      "node_count": 5,
+      "bounds": [
+        [
+          -0.205,
+          -0.205,
+          -0.0225
+        ],
+        [
+          0.205,
+          0.205,
+          0.063
+        ]
+      ]
+    },
+    {
+      "id": "toggle_parts_04_toggle_thumb_off_clean",
+      "file": "/mnt/data/settings_accessibility_clean_glb_package/assets/toggle_parts_04_toggle_thumb_off_clean.glb",
+      "face_count": 2872,
+      "geometry_count": 3,
+      "node_count": 5,
+      "bounds": [
+        [
+          -0.205,
+          -0.205,
+          -0.0225
+        ],
+        [
+          0.205,
+          0.205,
+          0.063
+        ]
+      ]
+    }
+  ],
+  "bundle": "/mnt/data/settings_accessibility_clean_glb_package/settings_accessibility_clean_component_bundle.glb",
+  "bundle_placements": [
+    {
+      "id": "01_settings_header_strip_clean",
+      "translate": [
+        1.24,
+        0.16,
+        0.0
+      ]
+    },
+    {
+      "id": "02_settings_row_container_clean",
+      "translate": [
+        3.37,
+        0.725,
+        0.0
+      ]
+    },
+    {
+      "id": "03_settings_close_button_bright_clean",
+      "translate": [
+        0.48,
+        -1.32,
+        0.0
+      ]
+    },
+    {
+      "id": "04_settings_close_button_muted_clean",
+      "translate": [
+        1.79,
+        -1.32,
+        0.0
+      ]
+    },
+    {
+      "id": "05_settings_toggle_on_clean",
+      "translate": [
+        3.21,
+        -1.59,
+        0.0
+      ]
+    },
+    {
+      "id": "06_settings_toggle_off_clean",
+      "translate": [
+        0.59,
+        -2.9,
+        0.0
+      ]
+    },
+    {
+      "id": "07_settings_slider_horizontal_clean",
+      "translate": [
+        2.59,
+        -3.005,
+        0.0
+      ]
+    },
+    {
+      "id": "08_toggle_pill_glowing_clean",
+      "translate": [
+        1.085,
+        -3.52,
+        0.0
+      ]
+    },
+    {
+      "id": "09_toggle_pill_muted_clean",
+      "translate": [
+        1.02,
+        -4.795,
+        0.0
+      ]
+    },
+    {
+      "id": "toggle_parts_01_toggle_track_on_clean",
+      "translate": [
+        1.085,
+        -5.25,
+        0.0
+      ]
+    },
+    {
+      "id": "toggle_parts_02_toggle_track_off_clean",
+      "translate": [
+        1.02,
+        -6.525,
+        0.0
+      ]
+    },
+    {
+      "id": "toggle_parts_03_toggle_thumb_on_clean",
+      "translate": [
+        2.595,
+        -6.475,
+        0.0
+      ]
+    },
+    {
+      "id": "toggle_parts_04_toggle_thumb_off_clean",
+      "translate": [
+        3.355,
+        -6.475,
+        0.0
+      ]
+    }
+  ],
+  "bundle_face_count": 30464
+}

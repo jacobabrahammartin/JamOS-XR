@@ -1,0 +1,44 @@
+{
+  "name": "Arturnia",
+  "source": "/mnt/data/arturnia.png",
+  "files": {
+    "glb": "arturnia.glb",
+    "baked_texture": "arturnia_baked_texture.png",
+    "stl": "arturnia.stl"
+  },
+  "hierarchy": {
+    "parent": "ArturniaParent",
+    "children": [
+      "ArturniaArtwork"
+    ]
+  },
+  "workflow": "thin extruded 3D icon / box-art mesh with baked texture and removed black background",
+  "settings": {
+    "target_long_edge": 12.0,
+    "extrusion_thickness": 0.2,
+    "threshold": 12,
+    "bbox": [
+      1015,
+      21,
+      1458,
+      398
+    ]
+  },
+  "stats": {
+    "vertices": 436,
+    "faces": 864,
+    "bounds": [
+      [
+        -5.715575620767494,
+        -4.821670428893905,
+        0.0
+      ],
+      [
+        5.715575620767495,
+        4.821670428893905,
+        0.2
+      ]
+    ],
+    "polygons": 2
+  }
+}

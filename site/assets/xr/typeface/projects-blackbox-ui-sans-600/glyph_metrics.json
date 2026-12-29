@@ -1,0 +1,3000 @@
+{
+  "schema": "jamos-xr-projects-mesh-typeface-v2",
+  "fontFamily": "Roboto",
+  "fontStyle": "Medium",
+  "unitsPerEm": 2048,
+  "sourceCapHeightUnits": 1456,
+  "canonicalCapHeight": 0.026,
+  "extrusionDepth": 0.004,
+  "spaceAdvance": 0.009107142857142855,
+  "glyphs": [
+    {
+      "char": "A",
+      "category": "uppercase",
+      "assetPath": "individual_characters/uppercase/A.glb",
+      "fontFamily": "Roboto",
+      "fontStyle": "Medium",
+      "fontWeightIntent": 600,
+      "fontUsedWeightApproximation": 500,
+      "vertices": 22,
+      "triangles": 44,
+      "bounds": {
+        "min": [
+          0.0,
+          0.0,
+          -0.002
+        ],
+        "max": [
+          0.023732142857142854,
+          0.025999999999999995,
+          0.002
+        ]
+      },
+      "width": 0.023732142857142854,
+      "height": 0.025999999999999995,
+      "depth": 0.004,
+      "advance": 0.024339285714285713,
+      "baselineY": 0.0,
+      "canonicalCapHeight": 0.026,
+      "extrusionDepth": 0.004,
+      "originPolicy": "left-visible-bound-x0-baseline-y0-centered-z",
+      "topology": "watertight Roboto Medium outline extrusion with explicit holes, side walls, normals, and planar UVs",
+      "watertight": true,
+      "windingConsistent": true,
+      "eulerNumber": 0,
+      "atlasIndex": 0
+    },
+    {
+      "char": "B",
+      "category": "uppercase",
+      "assetPath": "individual_characters/uppercase/B.glb",
+      "fontFamily": "Roboto",
+      "fontStyle": "Medium",
+      "fontWeightIntent": 600,
+      "fontUsedWeightApproximation": 500,
+      "vertices": 690,
+      "triangles": 1384,
+      "bounds": {
+        "min": [
+          0.0,
+          0.0,
+          -0.002
+        ],
+        "max": [
+          0.01853571428571428,
+          0.025999999999999995,
+          0.002
+        ]
+      },
+      "width": 0.01853571428571428,
+      "height": 0.025999999999999995,
+      "depth": 0.004,
+      "advance": 0.02308928571428571,
+      "baselineY": 0.0,
+      "canonicalCapHeight": 0.026,
+      "extrusionDepth": 0.004,
+      "originPolicy": "left-visible-bound-x0-baseline-y0-centered-z",
+      "topology": "watertight Roboto Medium outline extrusion with explicit holes, side walls, normals, and planar UVs",
+      "watertight": true,
+      "windingConsistent": true,
+      "eulerNumber": -2,
+      "atlasIndex": 1
+    },
+    {
+      "char": "C",
+      "category": "uppercase",
+      "assetPath": "individual_characters/uppercase/C.glb",
+      "fontFamily": "Roboto",
+      "fontStyle": "Medium",
+      "fontWeightIntent": 600,
+      "fontUsedWeightApproximation": 500,
+      "vertices": 776,
+      "triangles": 1548,
+      "bounds": {
+        "min": [
+          0.0,
+          -0.0003571428571428571,
+          -0.002
+        ],
+        "max": [
+          0.020678571428571425,
+          0.026357142857142853,
+          0.002
+        ]
+      },
+      "width": 0.020678571428571425,
+      "height": 0.02671428571428571,
+      "depth": 0.004,
+      "advance": 0.023874999999999997,
+      "baselineY": 0.0,
+      "canonicalCapHeight": 0.026,
+      "extrusionDepth": 0.004,
+      "originPolicy": "left-visible-bound-x0-baseline-y0-centered-z",
+      "topology": "watertight Roboto Medium outline extrusion with explicit holes, side walls, normals, and planar UVs",
+      "watertight": true,
+      "windingConsistent": true,
+      "eulerNumber": 2,
+      "atlasIndex": 2
+    },
+    {
+      "char": "D",
+      "category": "uppercase",
+      "assetPath": "individual_characters/uppercase/D.glb",
+      "fontFamily": "Roboto",
+      "fontStyle": "Medium",
+      "fontWeightIntent": 600,
+      "fontUsedWeightApproximation": 500,
+      "vertices": 400,
+      "triangles": 800,
+      "bounds": {
+        "min": [
+          0.0,
+          0.0,
+          -0.002
+        ],
+        "max": [
+          0.019374999999999996,
+          0.025999999999999995,
+          0.002
+        ]
+      },
+      "width": 0.019374999999999996,
+      "height": 0.025999999999999995,
+      "depth": 0.004,
+      "advance": 0.02389285714285714,
+      "baselineY": 0.0,
+      "canonicalCapHeight": 0.026,
+      "extrusionDepth": 0.004,
+      "originPolicy": "left-visible-bound-x0-baseline-y0-centered-z",
+      "topology": "watertight Roboto Medium outline extrusion with explicit holes, side walls, normals, and planar UVs",
+      "watertight": true,
+      "windingConsistent": true,
+      "eulerNumber": 0,
+      "atlasIndex": 3
+    },
+    {
+      "char": "E",
+      "category": "uppercase",
+      "assetPath": "individual_characters/uppercase/E.glb",
+      "fontFamily": "Roboto",
+      "fontStyle": "Medium",
+      "fontWeightIntent": 600,
+      "fontUsedWeightApproximation": 500,
+      "vertices": 24,
+      "triangles": 44,
+      "bounds": {
+        "min": [
+          0.0,
+          0.0,
+          -0.002
+        ],
+        "max": [
+          0.017,
+          0.025999999999999995,
+          0.002
+        ]
+      },
+      "width": 0.017,
+      "height": 0.025999999999999995,
+      "depth": 0.004,
+      "advance": 0.020678571428571425,
+      "baselineY": 0.0,
+      "canonicalCapHeight": 0.026,
+      "extrusionDepth": 0.004,
+      "originPolicy": "left-visible-bound-x0-baseline-y0-centered-z",
+      "topology": "watertight Roboto Medium outline extrusion with explicit holes, side walls, normals, and planar UVs",
+      "watertight": true,
+      "windingConsistent": true,
+      "eulerNumber": 2,
+      "atlasIndex": 4
+    },
+    {
+      "char": "F",
+      "category": "uppercase",
+      "assetPath": "individual_characters/uppercase/F.glb",
+      "fontFamily": "Roboto",
+      "fontStyle": "Medium",
+      "fontWeightIntent": 600,
+      "fontUsedWeightApproximation": 500,
+      "vertices": 20,
+      "triangles": 36,
+      "bounds": {
+        "min": [
+          0.0,
+          0.0,
+          -0.002
+        ],
+        "max": [
+          0.0165,
+          0.025999999999999995,
+          0.002
+        ]
+      },
+      "width": 0.0165,
+      "height": 0.025999999999999995,
+      "depth": 0.004,
+      "advance": 0.020107142857142855,
+      "baselineY": 0.0,
+      "canonicalCapHeight": 0.026,
+      "extrusionDepth": 0.004,
+      "originPolicy": "left-visible-bound-x0-baseline-y0-centered-z",
+      "topology": "watertight Roboto Medium outline extrusion with explicit holes, side walls, normals, and planar UVs",
+      "watertight": true,
+      "windingConsistent": true,
+      "eulerNumber": 2,
+      "atlasIndex": 5
+    },
+    {
+      "char": "G",
+      "category": "uppercase",
+      "assetPath": "individual_characters/uppercase/G.glb",
+      "fontFamily": "Roboto",
+      "fontStyle": "Medium",
+      "fontWeightIntent": 600,
+      "fontUsedWeightApproximation": 500,
+      "vertices": 784,
+      "triangles": 1564,
+      "bounds": {
+        "min": [
+          0.0,
+          -0.0003571428571428571,
+          -0.002
+        ],
+        "max": [
+          0.020678571428571425,
+          0.026357142857142853,
+          0.002
+        ]
+      },
+      "width": 0.020678571428571425,
+      "height": 0.02671428571428571,
+      "depth": 0.004,
+      "advance": 0.024910714285714283,
+      "baselineY": 0.0,
+      "canonicalCapHeight": 0.026,
+      "extrusionDepth": 0.004,
+      "originPolicy": "left-visible-bound-x0-baseline-y0-centered-z",
+      "topology": "watertight Roboto Medium outline extrusion with explicit holes, side walls, normals, and planar UVs",
+      "watertight": true,
+      "windingConsistent": true,
+      "eulerNumber": 2,
+      "atlasIndex": 6
+    },
+    {
+      "char": "H",
+      "category": "uppercase",
+      "assetPath": "individual_characters/uppercase/H.glb",
+      "fontFamily": "Roboto",
+      "fontStyle": "Medium",
+      "fontWeightIntent": 600,
+      "fontUsedWeightApproximation": 500,
+      "vertices": 24,
+      "triangles": 44,
+      "bounds": {
+        "min": [
+          0.0,
+          0.0,
+          -0.002
+        ],
+        "max": [
+          0.020642857142857143,
+          0.025999999999999995,
+          0.002
+        ]
+      },
+      "width": 0.020642857142857143,
+      "height": 0.025999999999999995,
+      "depth": 0.004,
+      "advance": 0.025999999999999995,
+      "baselineY": 0.0,
+      "canonicalCapHeight": 0.026,
+      "extrusionDepth": 0.004,
+      "originPolicy": "left-visible-bound-x0-baseline-y0-centered-z",
+      "topology": "watertight Roboto Medium outline extrusion with explicit holes, side walls, normals, and planar UVs",
+      "watertight": true,
+      "windingConsistent": true,
+      "eulerNumber": 2,
+      "atlasIndex": 7
+    },
+    {
+      "char": "I",
+      "category": "uppercase",
+      "assetPath": "individual_characters/uppercase/I.glb",
+      "fontFamily": "Roboto",
+      "fontStyle": "Medium",
+      "fontWeightIntent": 600,
+      "fontUsedWeightApproximation": 500,
+      "vertices": 8,
+      "triangles": 12,
+      "bounds": {
+        "min": [
+          0.0,
+          0.0,
+          -0.002
+        ],
+        "max": [
+          0.004499999999999999,
+          0.025999999999999995,
+          0.002
+        ]
+      },
+      "width": 0.004499999999999999,
+      "height": 0.025999999999999995,
+      "depth": 0.004,
+      "advance": 0.01032142857142857,
+      "baselineY": 0.0,
+      "canonicalCapHeight": 0.026,
+      "extrusionDepth": 0.004,
+      "originPolicy": "left-visible-bound-x0-baseline-y0-centered-z",
+      "topology": "watertight Roboto Medium outline extrusion with explicit holes, side walls, normals, and planar UVs",
+      "watertight": true,
+      "windingConsistent": true,
+      "eulerNumber": 2,
+      "atlasIndex": 8
+    },
+    {
+      "char": "J",
+      "category": "uppercase",
+      "assetPath": "individual_characters/uppercase/J.glb",
+      "fontFamily": "Roboto",
+      "fontStyle": "Medium",
+      "fontWeightIntent": 600,
+      "fontUsedWeightApproximation": 500,
+      "vertices": 392,
+      "triangles": 780,
+      "bounds": {
+        "min": [
+          0.0,
+          -0.0003571428571428571,
+          -0.002
+        ],
+        "max": [
+          0.016999999999999998,
+          0.025999999999999995,
+          0.002
+        ]
+      },
+      "width": 0.016999999999999998,
+      "height": 0.026357142857142853,
+      "depth": 0.004,
+      "advance": 0.020303571428571428,
+      "baselineY": 0.0,
+      "canonicalCapHeight": 0.026,
+      "extrusionDepth": 0.004,
+      "originPolicy": "left-visible-bound-x0-baseline-y0-centered-z",
+      "topology": "watertight Roboto Medium outline extrusion with explicit holes, side walls, normals, and planar UVs",
+      "watertight": true,
+      "windingConsistent": true,
+      "eulerNumber": 2,
+      "atlasIndex": 9
+    },
+    {
+      "char": "K",
+      "category": "uppercase",
+      "assetPath": "individual_characters/uppercase/K.glb",
+      "fontFamily": "Roboto",
+      "fontStyle": "Medium",
+      "fontWeightIntent": 600,
+      "fontUsedWeightApproximation": 500,
+      "vertices": 26,
+      "triangles": 48,
+      "bounds": {
+        "min": [
+          0.0,
+          0.0,
+          -0.002
+        ],
+        "max": [
+          0.020624999999999998,
+          0.025999999999999995,
+          0.002
+        ]
+      },
+      "width": 0.020624999999999998,
+      "height": 0.025999999999999995,
+      "depth": 0.004,
+      "advance": 0.023053571428571427,
+      "baselineY": 0.0,
+      "canonicalCapHeight": 0.026,
+      "extrusionDepth": 0.004,
+      "originPolicy": "left-visible-bound-x0-baseline-y0-centered-z",
+      "topology": "watertight Roboto Medium outline extrusion with explicit holes, side walls, normals, and planar UVs",
+      "watertight": true,
+      "windingConsistent": true,
+      "eulerNumber": 2,
+      "atlasIndex": 10
+    },
+    {
+      "char": "L",
+      "category": "uppercase",
+      "assetPath": "individual_characters/uppercase/L.glb",
+      "fontFamily": "Roboto",
+      "fontStyle": "Medium",
+      "fontWeightIntent": 600,
+      "fontUsedWeightApproximation": 500,
+      "vertices": 12,
+      "triangles": 20,
+      "bounds": {
+        "min": [
+          0.0,
+          0.0,
+          -0.002
+        ],
+        "max": [
+          0.01632142857142857,
+          0.025999999999999995,
+          0.002
+        ]
+      },
+      "width": 0.01632142857142857,
+      "height": 0.025999999999999995,
+      "depth": 0.004,
+      "advance": 0.019803571428571427,
+      "baselineY": 0.0,
+      "canonicalCapHeight": 0.026,
+      "extrusionDepth": 0.004,
+      "originPolicy": "left-visible-bound-x0-baseline-y0-centered-z",
+      "topology": "watertight Roboto Medium outline extrusion with explicit holes, side walls, normals, and planar UVs",
+      "watertight": true,
+      "windingConsistent": true,
+      "eulerNumber": 2,
+      "atlasIndex": 11
+    },
+    {
+      "char": "M",
+      "category": "uppercase",
+      "assetPath": "individual_characters/uppercase/M.glb",
+      "fontFamily": "Roboto",
+      "fontStyle": "Medium",
+      "fontWeightIntent": 600,
+      "fontUsedWeightApproximation": 500,
+      "vertices": 30,
+      "triangles": 56,
+      "bounds": {
+        "min": [
+          0.0,
+          0.0,
+          -0.002
+        ],
+        "max": [
+          0.026678571428571426,
+          0.025999999999999995,
+          0.002
+        ]
+      },
+      "width": 0.026678571428571426,
+      "height": 0.025999999999999995,
+      "depth": 0.004,
+      "advance": 0.03201785714285714,
+      "baselineY": 0.0,
+      "canonicalCapHeight": 0.026,
+      "extrusionDepth": 0.004,
+      "originPolicy": "left-visible-bound-x0-baseline-y0-centered-z",
+      "topology": "watertight Roboto Medium outline extrusion with explicit holes, side walls, normals, and planar UVs",
+      "watertight": true,
+      "windingConsistent": true,
+      "eulerNumber": 2,
+      "atlasIndex": 12
+    },
+    {
+      "char": "N",
+      "category": "uppercase",
+      "assetPath": "individual_characters/uppercase/N.glb",
+      "fontFamily": "Roboto",
+      "fontStyle": "Medium",
+      "fontWeightIntent": 600,
+      "fontUsedWeightApproximation": 500,
+      "vertices": 20,
+      "triangles": 36,
+      "bounds": {
+        "min": [
+          0.0,
+          0.0,
+          -0.002
+        ],
+        "max": [
+          0.020624999999999998,
+          0.025999999999999995,
+          0.002
+        ]
+      },
+      "width": 0.020624999999999998,
+      "height": 0.025999999999999995,
+      "depth": 0.004,
+      "advance": 0.025982142857142853,
+      "baselineY": 0.0,
+      "canonicalCapHeight": 0.026,
+      "extrusionDepth": 0.004,
+      "originPolicy": "left-visible-bound-x0-baseline-y0-centered-z",
+      "topology": "watertight Roboto Medium outline extrusion with explicit holes, side walls, normals, and planar UVs",
+      "watertight": true,
+      "windingConsistent": true,
+      "eulerNumber": 2,
+      "atlasIndex": 13
+    },
+    {
+      "char": "O",
+      "category": "uppercase",
+      "assetPath": "individual_characters/uppercase/O.glb",
+      "fontFamily": "Roboto",
+      "fontStyle": "Medium",
+      "fontWeightIntent": 600,
+      "fontUsedWeightApproximation": 500,
+      "vertices": 776,
+      "triangles": 1552,
+      "bounds": {
+        "min": [
+          0.0,
+          -0.0003571428571428571,
+          -0.002
+        ],
+        "max": [
+          0.021589285714285714,
+          0.026357142857142853,
+          0.002
+        ]
+      },
+      "width": 0.021589285714285714,
+      "height": 0.02671428571428571,
+      "depth": 0.004,
+      "advance": 0.025249999999999998,
+      "baselineY": 0.0,
+      "canonicalCapHeight": 0.026,
+      "extrusionDepth": 0.004,
+      "originPolicy": "left-visible-bound-x0-baseline-y0-centered-z",
+      "topology": "watertight Roboto Medium outline extrusion with explicit holes, side walls, normals, and planar UVs",
+      "watertight": true,
+      "windingConsistent": true,
+      "eulerNumber": 0,
+      "atlasIndex": 14
+    },
+    {
+      "char": "P",
+      "category": "uppercase",
+      "assetPath": "individual_characters/uppercase/P.glb",
+      "fontFamily": "Roboto",
+      "fontStyle": "Medium",
+      "fontWeightIntent": 600,
+      "fontUsedWeightApproximation": 500,
+      "vertices": 400,
+      "triangles": 800,
+      "bounds": {
+        "min": [
+          0.0,
+          0.0,
+          -0.002
+        ],
+        "max": [
+          0.01941071428571428,
+          0.025999999999999995,
+          0.002
+        ]
+      },
+      "width": 0.01941071428571428,
+      "height": 0.025999999999999995,
+      "depth": 0.004,
+      "advance": 0.02339285714285714,
+      "baselineY": 0.0,
+      "canonicalCapHeight": 0.026,
+      "extrusionDepth": 0.004,
+      "originPolicy": "left-visible-bound-x0-baseline-y0-centered-z",
+      "topology": "watertight Roboto Medium outline extrusion with explicit holes, side walls, normals, and planar UVs",
+      "watertight": true,
+      "windingConsistent": true,
+      "eulerNumber": 0,
+      "atlasIndex": 15
+    },
+    {
+      "char": "Q",
+      "category": "uppercase",
+      "assetPath": "individual_characters/uppercase/Q.glb",
+      "fontFamily": "Roboto",
+      "fontStyle": "Medium",
+      "fontWeightIntent": 600,
+      "fontUsedWeightApproximation": 500,
+      "vertices": 830,
+      "triangles": 1660,
+      "bounds": {
+        "min": [
+          0.0,
+          -0.0045,
+          -0.002
+        ],
+        "max": [
+          0.021625,
+          0.026357142857142853,
+          0.002
+        ]
+      },
+      "width": 0.021625,
+      "height": 0.030857142857142854,
+      "depth": 0.004,
+      "advance": 0.025249999999999998,
+      "baselineY": 0.0,
+      "canonicalCapHeight": 0.026,
+      "extrusionDepth": 0.004,
+      "originPolicy": "left-visible-bound-x0-baseline-y0-centered-z",
+      "topology": "watertight Roboto Medium outline extrusion with explicit holes, side walls, normals, and planar UVs",
+      "watertight": true,
+      "windingConsistent": true,
+      "eulerNumber": 0,
+      "atlasIndex": 16
+    },
+    {
+      "char": "R",
+      "category": "uppercase",
+      "assetPath": "individual_characters/uppercase/R.glb",
+      "fontFamily": "Roboto",
+      "fontStyle": "Medium",
+      "fontWeightIntent": 600,
+      "fontUsedWeightApproximation": 500,
+      "vertices": 408,
+      "triangles": 816,
+      "bounds": {
+        "min": [
+          0.0,
+          0.0,
+          -0.002
+        ],
+        "max": [
+          0.019589285714285712,
+          0.025999999999999995,
+          0.002
+        ]
+      },
+      "width": 0.019589285714285712,
+      "height": 0.025999999999999995,
+      "depth": 0.004,
+      "advance": 0.02283928571428571,
+      "baselineY": 0.0,
+      "canonicalCapHeight": 0.026,
+      "extrusionDepth": 0.004,
+      "originPolicy": "left-visible-bound-x0-baseline-y0-centered-z",
+      "topology": "watertight Roboto Medium outline extrusion with explicit holes, side walls, normals, and planar UVs",
+      "watertight": true,
+      "windingConsistent": true,
+      "eulerNumber": 0,
+      "atlasIndex": 17
+    },
+    {
+      "char": "S",
+      "category": "uppercase",
+      "assetPath": "individual_characters/uppercase/S.glb",
+      "fontFamily": "Roboto",
+      "fontStyle": "Medium",
+      "fontWeightIntent": 600,
+      "fontUsedWeightApproximation": 500,
+      "vertices": 1204,
+      "triangles": 2404,
+      "bounds": {
+        "min": [
+          0.0,
+          -0.0003571428571428571,
+          -0.002
+        ],
+        "max": [
+          0.019428571428571427,
+          0.026357142857142853,
+          0.002
+        ]
+      },
+      "width": 0.019428571428571427,
+      "height": 0.02671428571428571,
+      "depth": 0.004,
+      "advance": 0.02208928571428571,
+      "baselineY": 0.0,
+      "canonicalCapHeight": 0.026,
+      "extrusionDepth": 0.004,
+      "originPolicy": "left-visible-bound-x0-baseline-y0-centered-z",
+      "topology": "watertight Roboto Medium outline extrusion with explicit holes, side walls, normals, and planar UVs",
+      "watertight": true,
+      "windingConsistent": true,
+      "eulerNumber": 2,
+      "atlasIndex": 18
+    },
+    {
+      "char": "T",
+      "category": "uppercase",
+      "assetPath": "individual_characters/uppercase/T.glb",
+      "fontFamily": "Roboto",
+      "fontStyle": "Medium",
+      "fontWeightIntent": 600,
+      "fontUsedWeightApproximation": 500,
+      "vertices": 16,
+      "triangles": 28,
+      "bounds": {
+        "min": [
+          0.0,
+          0.0,
+          -0.002
+        ],
+        "max": [
+          0.020624999999999998,
+          0.025999999999999995,
+          0.002
+        ]
+      },
+      "width": 0.020624999999999998,
+      "height": 0.025999999999999995,
+      "depth": 0.004,
+      "advance": 0.02221428571428571,
+      "baselineY": 0.0,
+      "canonicalCapHeight": 0.026,
+      "extrusionDepth": 0.004,
+      "originPolicy": "left-visible-bound-x0-baseline-y0-centered-z",
+      "topology": "watertight Roboto Medium outline extrusion with explicit holes, side walls, normals, and planar UVs",
+      "watertight": true,
+      "windingConsistent": true,
+      "eulerNumber": 2,
+      "atlasIndex": 19
+    },
+    {
+      "char": "U",
+      "category": "uppercase",
+      "assetPath": "individual_characters/uppercase/U.glb",
+      "fontFamily": "Roboto",
+      "fontStyle": "Medium",
+      "fontWeightIntent": 600,
+      "fontUsedWeightApproximation": 500,
+      "vertices": 396,
+      "triangles": 788,
+      "bounds": {
+        "min": [
+          0.0,
+          -0.0003571428571428571,
+          -0.002
+        ],
+        "max": [
+          0.019428571428571427,
+          0.025999999999999995,
+          0.002
+        ]
+      },
+      "width": 0.019428571428571427,
+      "height": 0.026357142857142853,
+      "depth": 0.004,
+      "advance": 0.023857142857142855,
+      "baselineY": 0.0,
+      "canonicalCapHeight": 0.026,
+      "extrusionDepth": 0.004,
+      "originPolicy": "left-visible-bound-x0-baseline-y0-centered-z",
+      "topology": "watertight Roboto Medium outline extrusion with explicit holes, side walls, normals, and planar UVs",
+      "watertight": true,
+      "windingConsistent": true,
+      "eulerNumber": 2,
+      "atlasIndex": 20
+    },
+    {
+      "char": "V",
+      "category": "uppercase",
+      "assetPath": "individual_characters/uppercase/V.glb",
+      "fontFamily": "Roboto",
+      "fontStyle": "Medium",
+      "fontWeightIntent": 600,
+      "fontUsedWeightApproximation": 500,
+      "vertices": 14,
+      "triangles": 24,
+      "bounds": {
+        "min": [
+          0.0,
+          0.0,
+          -0.002
+        ],
+        "max": [
+          0.023053571428571427,
+          0.025999999999999995,
+          0.002
+        ]
+      },
+      "width": 0.023053571428571427,
+      "height": 0.025999999999999995,
+      "depth": 0.004,
+      "advance": 0.023678571428571427,
+      "baselineY": 0.0,
+      "canonicalCapHeight": 0.026,
+      "extrusionDepth": 0.004,
+      "originPolicy": "left-visible-bound-x0-baseline-y0-centered-z",
+      "topology": "watertight Roboto Medium outline extrusion with explicit holes, side walls, normals, and planar UVs",
+      "watertight": true,
+      "windingConsistent": true,
+      "eulerNumber": 2,
+      "atlasIndex": 21
+    },
+    {
+      "char": "W",
+      "category": "uppercase",
+      "assetPath": "individual_characters/uppercase/W.glb",
+      "fontFamily": "Roboto",
+      "fontStyle": "Medium",
+      "fontWeightIntent": 600,
+      "fontUsedWeightApproximation": 500,
+      "vertices": 26,
+      "triangles": 48,
+      "bounds": {
+        "min": [
+          0.0,
+          0.0,
+          -0.002
+        ],
+        "max": [
+          0.03064285714285714,
+          0.025999999999999995,
+          0.002
+        ]
+      },
+      "width": 0.03064285714285714,
+      "height": 0.025999999999999995,
+      "depth": 0.004,
+      "advance": 0.03219642857142857,
+      "baselineY": 0.0,
+      "canonicalCapHeight": 0.026,
+      "extrusionDepth": 0.004,
+      "originPolicy": "left-visible-bound-x0-baseline-y0-centered-z",
+      "topology": "watertight Roboto Medium outline extrusion with explicit holes, side walls, normals, and planar UVs",
+      "watertight": true,
+      "windingConsistent": true,
+      "eulerNumber": 2,
+      "atlasIndex": 22
+    },
+    {
+      "char": "X",
+      "category": "uppercase",
+      "assetPath": "individual_characters/uppercase/X.glb",
+      "fontFamily": "Roboto",
+      "fontStyle": "Medium",
+      "fontWeightIntent": 600,
+      "fontUsedWeightApproximation": 500,
+      "vertices": 24,
+      "triangles": 44,
+      "bounds": {
+        "min": [
+          0.0,
+          0.0,
+          -0.002
+        ],
+        "max": [
+          0.021732142857142853,
+          0.025999999999999995,
+          0.002
+        ]
+      },
+      "width": 0.021732142857142853,
+      "height": 0.025999999999999995,
+      "depth": 0.004,
+      "advance": 0.02314285714285714,
+      "baselineY": 0.0,
+      "canonicalCapHeight": 0.026,
+      "extrusionDepth": 0.004,
+      "originPolicy": "left-visible-bound-x0-baseline-y0-centered-z",
+      "topology": "watertight Roboto Medium outline extrusion with explicit holes, side walls, normals, and planar UVs",
+      "watertight": true,
+      "windingConsistent": true,
+      "eulerNumber": 2,
+      "atlasIndex": 23
+    },
+    {
+      "char": "Y",
+      "category": "uppercase",
+      "assetPath": "individual_characters/uppercase/Y.glb",
+      "fontFamily": "Roboto",
+      "fontStyle": "Medium",
+      "fontWeightIntent": 600,
+      "fontUsedWeightApproximation": 500,
+      "vertices": 18,
+      "triangles": 32,
+      "bounds": {
+        "min": [
+          0.0,
+          0.0,
+          -0.002
+        ],
+        "max": [
+          0.02196428571428571,
+          0.025999999999999995,
+          0.002
+        ]
+      },
+      "width": 0.02196428571428571,
+      "height": 0.025999999999999995,
+      "depth": 0.004,
+      "advance": 0.022285714285714284,
+      "baselineY": 0.0,
+      "canonicalCapHeight": 0.026,
+      "extrusionDepth": 0.004,
+      "originPolicy": "left-visible-bound-x0-baseline-y0-centered-z",
+      "topology": "watertight Roboto Medium outline extrusion with explicit holes, side walls, normals, and planar UVs",
+      "watertight": true,
+      "windingConsistent": true,
+      "eulerNumber": 2,
+      "atlasIndex": 24
+    },
+    {
+      "char": "Z",
+      "category": "uppercase",
+      "assetPath": "individual_characters/uppercase/Z.glb",
+      "fontFamily": "Roboto",
+      "fontStyle": "Medium",
+      "fontWeightIntent": 600,
+      "fontUsedWeightApproximation": 500,
+      "vertices": 20,
+      "triangles": 36,
+      "bounds": {
+        "min": [
+          0.0,
+          0.0,
+          -0.002
+        ],
+        "max": [
+          0.019357142857142854,
+          0.025999999999999995,
+          0.002
+        ]
+      },
+      "width": 0.019357142857142854,
+      "height": 0.025999999999999995,
+      "depth": 0.004,
+      "advance": 0.022035714285714283,
+      "baselineY": 0.0,
+      "canonicalCapHeight": 0.026,
+      "extrusionDepth": 0.004,
+      "originPolicy": "left-visible-bound-x0-baseline-y0-centered-z",
+      "topology": "watertight Roboto Medium outline extrusion with explicit holes, side walls, normals, and planar UVs",
+      "watertight": true,
+      "windingConsistent": true,
+      "eulerNumber": 2,
+      "atlasIndex": 25
+    },
+    {
+      "char": "a",
+      "category": "lowercase",
+      "assetPath": "individual_characters/lowercase/a.glb",
+      "fontFamily": "Roboto",
+      "fontStyle": "Medium",
+      "fontWeightIntent": 600,
+      "fontUsedWeightApproximation": 500,
+      "vertices": 976,
+      "triangles": 1952,
+      "bounds": {
+        "min": [
+          0.0,
+          -0.0003571428571428571,
+          -0.002
+        ],
+        "max": [
+          0.01658928571428571,
+          0.019678571428571427,
+          0.002
+        ]
+      },
+      "width": 0.01658928571428571,
+      "height": 0.020035714285714285,
+      "depth": 0.004,
+      "advance": 0.019803571428571427,
+      "baselineY": 0.0,
+      "canonicalCapHeight": 0.026,
+      "extrusionDepth": 0.004,
+      "originPolicy": "left-visible-bound-x0-baseline-y0-centered-z",
+      "topology": "watertight Roboto Medium outline extrusion with explicit holes, side walls, normals, and planar UVs",
+      "watertight": true,
+      "windingConsistent": true,
+      "eulerNumber": 0,
+      "atlasIndex": 26
+    },
+    {
+      "char": "b",
+      "category": "lowercase",
+      "assetPath": "individual_characters/lowercase/b.glb",
+      "fontFamily": "Roboto",
+      "fontStyle": "Medium",
+      "fontWeightIntent": 600,
+      "fontUsedWeightApproximation": 500,
+      "vertices": 590,
+      "triangles": 1180,
+      "bounds": {
+        "min": [
+          0.0,
+          -0.0003571428571428571,
+          -0.002
+        ],
+        "max": [
+          0.01694642857142857,
+          0.027428571428571427,
+          0.002
+        ]
+      },
+      "width": 0.01694642857142857,
+      "height": 0.027785714285714285,
+      "depth": 0.004,
+      "advance": 0.020589285714285713,
+      "baselineY": 0.0,
+      "canonicalCapHeight": 0.026,
+      "extrusionDepth": 0.004,
+      "originPolicy": "left-visible-bound-x0-baseline-y0-centered-z",
+      "topology": "watertight Roboto Medium outline extrusion with explicit holes, side walls, normals, and planar UVs",
+      "watertight": true,
+      "windingConsistent": true,
+      "eulerNumber": 0,
+      "atlasIndex": 27
+    },
+    {
+      "char": "c",
+      "category": "lowercase",
+      "assetPath": "individual_characters/lowercase/c.glb",
+      "fontFamily": "Roboto",
+      "fontStyle": "Medium",
+      "fontWeightIntent": 600,
+      "fontUsedWeightApproximation": 500,
+      "vertices": 776,
+      "triangles": 1548,
+      "bounds": {
+        "min": [
+          0.0,
+          -0.0003571428571428571,
+          -0.002
+        ],
+        "max": [
+          0.016660714285714282,
+          0.019678571428571427,
+          0.002
+        ]
+      },
+      "width": 0.016660714285714282,
+      "height": 0.020035714285714285,
+      "depth": 0.004,
+      "advance": 0.019160714285714284,
+      "baselineY": 0.0,
+      "canonicalCapHeight": 0.026,
+      "extrusionDepth": 0.004,
+      "originPolicy": "left-visible-bound-x0-baseline-y0-centered-z",
+      "topology": "watertight Roboto Medium outline extrusion with explicit holes, side walls, normals, and planar UVs",
+      "watertight": true,
+      "windingConsistent": true,
+      "eulerNumber": 2,
+      "atlasIndex": 28
+    },
+    {
+      "char": "d",
+      "category": "lowercase",
+      "assetPath": "individual_characters/lowercase/d.glb",
+      "fontFamily": "Roboto",
+      "fontStyle": "Medium",
+      "fontWeightIntent": 600,
+      "fontUsedWeightApproximation": 500,
+      "vertices": 592,
+      "triangles": 1184,
+      "bounds": {
+        "min": [
+          0.0,
+          -0.0003571428571428571,
+          -0.002
+        ],
+        "max": [
+          0.016928571428571428,
+          0.027428571428571427,
+          0.002
+        ]
+      },
+      "width": 0.016928571428571428,
+      "height": 0.027785714285714285,
+      "depth": 0.004,
+      "advance": 0.020660714285714282,
+      "baselineY": 0.0,
+      "canonicalCapHeight": 0.026,
+      "extrusionDepth": 0.004,
+      "originPolicy": "left-visible-bound-x0-baseline-y0-centered-z",
+      "topology": "watertight Roboto Medium outline extrusion with explicit holes, side walls, normals, and planar UVs",
+      "watertight": true,
+      "windingConsistent": true,
+      "eulerNumber": 0,
+      "atlasIndex": 29
+    },
+    {
+      "char": "e",
+      "category": "lowercase",
+      "assetPath": "individual_characters/lowercase/e.glb",
+      "fontFamily": "Roboto",
+      "fontStyle": "Medium",
+      "fontWeightIntent": 600,
+      "fontUsedWeightApproximation": 500,
+      "vertices": 732,
+      "triangles": 1464,
+      "bounds": {
+        "min": [
+          0.0,
+          -0.0003571428571428571,
+          -0.002
+        ],
+        "max": [
+          0.016999999999999998,
+          0.019678571428571427,
+          0.002
+        ]
+      },
+      "width": 0.016999999999999998,
+      "height": 0.020035714285714285,
+      "depth": 0.004,
+      "advance": 0.019624999999999997,
+      "baselineY": 0.0,
+      "canonicalCapHeight": 0.026,
+      "extrusionDepth": 0.004,
+      "originPolicy": "left-visible-bound-x0-baseline-y0-centered-z",
+      "topology": "watertight Roboto Medium outline extrusion with explicit holes, side walls, normals, and planar UVs",
+      "watertight": true,
+      "windingConsistent": true,
+      "eulerNumber": 0,
+      "atlasIndex": 30
+    },
+    {
+      "char": "f",
+      "category": "lowercase",
+      "assetPath": "individual_characters/lowercase/f.glb",
+      "fontFamily": "Roboto",
+      "fontStyle": "Medium",
+      "fontWeightIntent": 600,
+      "fontUsedWeightApproximation": 500,
+      "vertices": 264,
+      "triangles": 524,
+      "bounds": {
+        "min": [
+          0.0,
+          0.0,
+          -0.002
+        ],
+        "max": [
+          0.012178571428571427,
+          0.027803571428571424,
+          0.002
+        ]
+      },
+      "width": 0.012178571428571427,
+      "height": 0.027803571428571424,
+      "depth": 0.004,
+      "advance": 0.012964285714285713,
+      "baselineY": 0.0,
+      "canonicalCapHeight": 0.026,
+      "extrusionDepth": 0.004,
+      "originPolicy": "left-visible-bound-x0-baseline-y0-centered-z",
+      "topology": "watertight Roboto Medium outline extrusion with explicit holes, side walls, normals, and planar UVs",
+      "watertight": true,
+      "windingConsistent": true,
+      "eulerNumber": 2,
+      "atlasIndex": 31
+    },
+    {
+      "char": "g",
+      "category": "lowercase",
+      "assetPath": "individual_characters/lowercase/g.glb",
+      "fontFamily": "Roboto",
+      "fontStyle": "Medium",
+      "fontWeightIntent": 600,
+      "fontUsedWeightApproximation": 500,
+      "vertices": 928,
+      "triangles": 1856,
+      "bounds": {
+        "min": [
+          0.0,
+          -0.007607142857142857,
+          -0.002
+        ],
+        "max": [
+          0.01705357142857143,
+          0.019678571428571427,
+          0.002
+        ]
+      },
+      "width": 0.01705357142857143,
+      "height": 0.027285714285714285,
+      "depth": 0.004,
+      "advance": 0.020732142857142855,
+      "baselineY": 0.0,
+      "canonicalCapHeight": 0.026,
+      "extrusionDepth": 0.004,
+      "originPolicy": "left-visible-bound-x0-baseline-y0-centered-z",
+      "topology": "watertight Roboto Medium outline extrusion with explicit holes, side walls, normals, and planar UVs",
+      "watertight": true,
+      "windingConsistent": true,
+      "eulerNumber": 0,
+      "atlasIndex": 32
+    },
+    {
+      "char": "h",
+      "category": "lowercase",
+      "assetPath": "individual_characters/lowercase/h.glb",
+      "fontFamily": "Roboto",
+      "fontStyle": "Medium",
+      "fontWeightIntent": 600,
+      "fontUsedWeightApproximation": 500,
+      "vertices": 304,
+      "triangles": 604,
+      "bounds": {
+        "min": [
+          0.0,
+          0.0,
+          -0.002
+        ],
+        "max": [
+          0.015982142857142854,
+          0.027428571428571427,
+          0.002
+        ]
+      },
+      "width": 0.015982142857142854,
+      "height": 0.027428571428571427,
+      "depth": 0.004,
+      "advance": 0.020303571428571428,
+      "baselineY": 0.0,
+      "canonicalCapHeight": 0.026,
+      "extrusionDepth": 0.004,
+      "originPolicy": "left-visible-bound-x0-baseline-y0-centered-z",
+      "topology": "watertight Roboto Medium outline extrusion with explicit holes, side walls, normals, and planar UVs",
+      "watertight": true,
+      "windingConsistent": true,
+      "eulerNumber": 2,
+      "atlasIndex": 33
+    },
+    {
+      "char": "i",
+      "category": "lowercase",
+      "assetPath": "individual_characters/lowercase/i.glb",
+      "fontFamily": "Roboto",
+      "fontStyle": "Medium",
+      "fontWeightIntent": 600,
+      "fontUsedWeightApproximation": 500,
+      "vertices": 392,
+      "triangles": 776,
+      "bounds": {
+        "min": [
+          0.0,
+          0.0,
+          -0.002
+        ],
+        "max": [
+          0.004928571428571428,
+          0.026660714285714284,
+          0.002
+        ]
+      },
+      "width": 0.004928571428571428,
+      "height": 0.026660714285714284,
+      "depth": 0.004,
+      "advance": 0.009357142857142856,
+      "baselineY": 0.0,
+      "canonicalCapHeight": 0.026,
+      "extrusionDepth": 0.004,
+      "originPolicy": "left-visible-bound-x0-baseline-y0-centered-z",
+      "topology": "watertight Roboto Medium outline extrusion with explicit holes, side walls, normals, and planar UVs",
+      "watertight": true,
+      "windingConsistent": true,
+      "eulerNumber": 4,
+      "atlasIndex": 34
+    },
+    {
+      "char": "j",
+      "category": "lowercase",
+      "assetPath": "individual_characters/lowercase/j.glb",
+      "fontFamily": "Roboto",
+      "fontStyle": "Medium",
+      "fontWeightIntent": 600,
+      "fontUsedWeightApproximation": 500,
+      "vertices": 584,
+      "triangles": 1160,
+      "bounds": {
+        "min": [
+          0.0,
+          -0.007803571428571428,
+          -0.002
+        ],
+        "max": [
+          0.00832142857142857,
+          0.026660714285714284,
+          0.002
+        ]
+      },
+      "width": 0.00832142857142857,
+      "height": 0.03446428571428571,
+      "depth": 0.004,
+      "advance": 0.009160714285714284,
+      "baselineY": 0.0,
+      "canonicalCapHeight": 0.026,
+      "extrusionDepth": 0.004,
+      "originPolicy": "left-visible-bound-x0-baseline-y0-centered-z",
+      "topology": "watertight Roboto Medium outline extrusion with explicit holes, side walls, normals, and planar UVs",
+      "watertight": true,
+      "windingConsistent": true,
+      "eulerNumber": 4,
+      "atlasIndex": 35
+    },
+    {
+      "char": "k",
+      "category": "lowercase",
+      "assetPath": "individual_characters/lowercase/k.glb",
+      "fontFamily": "Roboto",
+      "fontStyle": "Medium",
+      "fontWeightIntent": 600,
+      "fontUsedWeightApproximation": 500,
+      "vertices": 26,
+      "triangles": 48,
+      "bounds": {
+        "min": [
+          0.0,
+          0.0,
+          -0.002
+        ],
+        "max": [
+          0.017035714285714286,
+          0.027428571428571427,
+          0.002
+        ]
+      },
+      "width": 0.017035714285714286,
+      "height": 0.027428571428571427,
+      "depth": 0.004,
+      "advance": 0.01908928571428571,
+      "baselineY": 0.0,
+      "canonicalCapHeight": 0.026,
+      "extrusionDepth": 0.004,
+      "originPolicy": "left-visible-bound-x0-baseline-y0-centered-z",
+      "topology": "watertight Roboto Medium outline extrusion with explicit holes, side walls, normals, and planar UVs",
+      "watertight": true,
+      "windingConsistent": true,
+      "eulerNumber": 2,
+      "atlasIndex": 36
+    },
+    {
+      "char": "l",
+      "category": "lowercase",
+      "assetPath": "individual_characters/lowercase/l.glb",
+      "fontFamily": "Roboto",
+      "fontStyle": "Medium",
+      "fontWeightIntent": 600,
+      "fontUsedWeightApproximation": 500,
+      "vertices": 8,
+      "triangles": 12,
+      "bounds": {
+        "min": [
+          0.0,
+          0.0,
+          -0.002
+        ],
+        "max": [
+          0.004339285714285714,
+          0.027428571428571427,
+          0.002
+        ]
+      },
+      "width": 0.004339285714285714,
+      "height": 0.027428571428571427,
+      "depth": 0.004,
+      "advance": 0.009357142857142856,
+      "baselineY": 0.0,
+      "canonicalCapHeight": 0.026,
+      "extrusionDepth": 0.004,
+      "originPolicy": "left-visible-bound-x0-baseline-y0-centered-z",
+      "topology": "watertight Roboto Medium outline extrusion with explicit holes, side walls, normals, and planar UVs",
+      "watertight": true,
+      "windingConsistent": true,
+      "eulerNumber": 2,
+      "atlasIndex": 37
+    },
+    {
+      "char": "m",
+      "category": "lowercase",
+      "assetPath": "individual_characters/lowercase/m.glb",
+      "fontFamily": "Roboto",
+      "fontStyle": "Medium",
+      "fontWeightIntent": 600,
+      "fontUsedWeightApproximation": 500,
+      "vertices": 598,
+      "triangles": 1192,
+      "bounds": {
+        "min": [
+          0.0,
+          0.0,
+          -0.002
+        ],
+        "max": [
+          0.027374999999999997,
+          0.019678571428571427,
+          0.002
+        ]
+      },
+      "width": 0.027374999999999997,
+      "height": 0.019678571428571427,
+      "depth": 0.004,
+      "advance": 0.03183928571428571,
+      "baselineY": 0.0,
+      "canonicalCapHeight": 0.026,
+      "extrusionDepth": 0.004,
+      "originPolicy": "left-visible-bound-x0-baseline-y0-centered-z",
+      "topology": "watertight Roboto Medium outline extrusion with explicit holes, side walls, normals, and planar UVs",
+      "watertight": true,
+      "windingConsistent": true,
+      "eulerNumber": 2,
+      "atlasIndex": 38
+    },
+    {
+      "char": "n",
+      "category": "lowercase",
+      "assetPath": "individual_characters/lowercase/n.glb",
+      "fontFamily": "Roboto",
+      "fontStyle": "Medium",
+      "fontWeightIntent": 600,
+      "fontUsedWeightApproximation": 500,
+      "vertices": 304,
+      "triangles": 604,
+      "bounds": {
+        "min": [
+          0.0,
+          0.0,
+          -0.002
+        ],
+        "max": [
+          0.015982142857142854,
+          0.019678571428571427,
+          0.002
+        ]
+      },
+      "width": 0.015982142857142854,
+      "height": 0.019678571428571427,
+      "depth": 0.004,
+      "advance": 0.020339285714285713,
+      "baselineY": 0.0,
+      "canonicalCapHeight": 0.026,
+      "extrusionDepth": 0.004,
+      "originPolicy": "left-visible-bound-x0-baseline-y0-centered-z",
+      "topology": "watertight Roboto Medium outline extrusion with explicit holes, side walls, normals, and planar UVs",
+      "watertight": true,
+      "windingConsistent": true,
+      "eulerNumber": 2,
+      "atlasIndex": 39
+    },
+    {
+      "char": "o",
+      "category": "lowercase",
+      "assetPath": "individual_characters/lowercase/o.glb",
+      "fontFamily": "Roboto",
+      "fontStyle": "Medium",
+      "fontWeightIntent": 600,
+      "fontUsedWeightApproximation": 500,
+      "vertices": 776,
+      "triangles": 1552,
+      "bounds": {
+        "min": [
+          0.0,
+          -0.0003571428571428571,
+          -0.002
+        ],
+        "max": [
+          0.017964285714285714,
+          0.019678571428571427,
+          0.002
+        ]
+      },
+      "width": 0.017964285714285714,
+      "height": 0.020035714285714285,
+      "depth": 0.004,
+      "advance": 0.02082142857142857,
+      "baselineY": 0.0,
+      "canonicalCapHeight": 0.026,
+      "extrusionDepth": 0.004,
+      "originPolicy": "left-visible-bound-x0-baseline-y0-centered-z",
+      "topology": "watertight Roboto Medium outline extrusion with explicit holes, side walls, normals, and planar UVs",
+      "watertight": true,
+      "windingConsistent": true,
+      "eulerNumber": 0,
+      "atlasIndex": 40
+    },
+    {
+      "char": "p",
+      "category": "lowercase",
+      "assetPath": "individual_characters/lowercase/p.glb",
+      "fontFamily": "Roboto",
+      "fontStyle": "Medium",
+      "fontWeightIntent": 600,
+      "fontUsedWeightApproximation": 500,
+      "vertices": 592,
+      "triangles": 1184,
+      "bounds": {
+        "min": [
+          0.0,
+          -0.007428571428571428,
+          -0.002
+        ],
+        "max": [
+          0.016928571428571428,
+          0.019678571428571427,
+          0.002
+        ]
+      },
+      "width": 0.016928571428571428,
+      "height": 0.027107142857142854,
+      "depth": 0.004,
+      "advance": 0.020589285714285713,
+      "baselineY": 0.0,
+      "canonicalCapHeight": 0.026,
+      "extrusionDepth": 0.004,
+      "originPolicy": "left-visible-bound-x0-baseline-y0-centered-z",
+      "topology": "watertight Roboto Medium outline extrusion with explicit holes, side walls, normals, and planar UVs",
+      "watertight": true,
+      "windingConsistent": true,
+      "eulerNumber": 0,
+      "atlasIndex": 41
+    },
+    {
+      "char": "q",
+      "category": "lowercase",
+      "assetPath": "individual_characters/lowercase/q.glb",
+      "fontFamily": "Roboto",
+      "fontStyle": "Medium",
+      "fontWeightIntent": 600,
+      "fontUsedWeightApproximation": 500,
+      "vertices": 592,
+      "triangles": 1184,
+      "bounds": {
+        "min": [
+          0.0,
+          -0.007428571428571428,
+          -0.002
+        ],
+        "max": [
+          0.016910714285714282,
+          0.019678571428571427,
+          0.002
+        ]
+      },
+      "width": 0.016910714285714282,
+      "height": 0.027107142857142854,
+      "depth": 0.004,
+      "advance": 0.02076785714285714,
+      "baselineY": 0.0,
+      "canonicalCapHeight": 0.026,
+      "extrusionDepth": 0.004,
+      "originPolicy": "left-visible-bound-x0-baseline-y0-centered-z",
+      "topology": "watertight Roboto Medium outline extrusion with explicit holes, side walls, normals, and planar UVs",
+      "watertight": true,
+      "windingConsistent": true,
+      "eulerNumber": 0,
+      "atlasIndex": 42
+    },
+    {
+      "char": "r",
+      "category": "lowercase",
+      "assetPath": "individual_characters/lowercase/r.glb",
+      "fontFamily": "Roboto",
+      "fontStyle": "Medium",
+      "fontWeightIntent": 600,
+      "fontUsedWeightApproximation": 500,
+      "vertices": 204,
+      "triangles": 404,
+      "bounds": {
+        "min": [
+          0.0,
+          0.0,
+          -0.002
+        ],
+        "max": [
+          0.010142857142857141,
+          0.019678571428571427,
+          0.002
+        ]
+      },
+      "width": 0.010142857142857141,
+      "height": 0.019678571428571427,
+      "depth": 0.004,
+      "advance": 0.012857142857142855,
+      "baselineY": 0.0,
+      "canonicalCapHeight": 0.026,
+      "extrusionDepth": 0.004,
+      "originPolicy": "left-visible-bound-x0-baseline-y0-centered-z",
+      "topology": "watertight Roboto Medium outline extrusion with explicit holes, side walls, normals, and planar UVs",
+      "watertight": true,
+      "windingConsistent": true,
+      "eulerNumber": 2,
+      "atlasIndex": 43
+    },
+    {
+      "char": "s",
+      "category": "lowercase",
+      "assetPath": "individual_characters/lowercase/s.glb",
+      "fontFamily": "Roboto",
+      "fontStyle": "Medium",
+      "fontWeightIntent": 600,
+      "fontUsedWeightApproximation": 500,
+      "vertices": 1156,
+      "triangles": 2308,
+      "bounds": {
+        "min": [
+          0.0,
+          -0.0003571428571428571,
+          -0.002
+        ],
+        "max": [
+          0.015964285714285716,
+          0.019678571428571427,
+          0.002
+        ]
+      },
+      "width": 0.015964285714285716,
+      "height": 0.020035714285714285,
+      "depth": 0.004,
+      "advance": 0.018892857142857142,
+      "baselineY": 0.0,
+      "canonicalCapHeight": 0.026,
+      "extrusionDepth": 0.004,
+      "originPolicy": "left-visible-bound-x0-baseline-y0-centered-z",
+      "topology": "watertight Roboto Medium outline extrusion with explicit holes, side walls, normals, and planar UVs",
+      "watertight": true,
+      "windingConsistent": true,
+      "eulerNumber": 2,
+      "atlasIndex": 44
+    },
+    {
+      "char": "t",
+      "category": "lowercase",
+      "assetPath": "individual_characters/lowercase/t.glb",
+      "fontFamily": "Roboto",
+      "fontStyle": "Medium",
+      "fontWeightIntent": 600,
+      "fontUsedWeightApproximation": 500,
+      "vertices": 312,
+      "triangles": 620,
+      "bounds": {
+        "min": [
+          0.0,
+          -0.0003571428571428571,
+          -0.002
+        ],
+        "max": [
+          0.011053571428571428,
+          0.02401785714285714,
+          0.002
+        ]
+      },
+      "width": 0.011053571428571428,
+      "height": 0.024374999999999997,
+      "depth": 0.004,
+      "advance": 0.012178571428571427,
+      "baselineY": 0.0,
+      "canonicalCapHeight": 0.026,
+      "extrusionDepth": 0.004,
+      "originPolicy": "left-visible-bound-x0-baseline-y0-centered-z",
+      "topology": "watertight Roboto Medium outline extrusion with explicit holes, side walls, normals, and planar UVs",
+      "watertight": true,
+      "windingConsistent": true,
+      "eulerNumber": 2,
+      "atlasIndex": 45
+    },
+    {
+      "char": "u",
+      "category": "lowercase",
+      "assetPath": "individual_characters/lowercase/u.glb",
+      "fontFamily": "Roboto",
+      "fontStyle": "Medium",
+      "fontWeightIntent": 600,
+      "fontUsedWeightApproximation": 500,
+      "vertices": 304,
+      "triangles": 604,
+      "bounds": {
+        "min": [
+          0.0,
+          -0.0003571428571428571,
+          -0.002
+        ],
+        "max": [
+          0.016,
+          0.01932142857142857,
+          0.002
+        ]
+      },
+      "width": 0.016,
+      "height": 0.019678571428571427,
+      "depth": 0.004,
+      "advance": 0.02032142857142857,
+      "baselineY": 0.0,
+      "canonicalCapHeight": 0.026,
+      "extrusionDepth": 0.004,
+      "originPolicy": "left-visible-bound-x0-baseline-y0-centered-z",
+      "topology": "watertight Roboto Medium outline extrusion with explicit holes, side walls, normals, and planar UVs",
+      "watertight": true,
+      "windingConsistent": true,
+      "eulerNumber": 2,
+      "atlasIndex": 46
+    },
+    {
+      "char": "v",
+      "category": "lowercase",
+      "assetPath": "individual_characters/lowercase/v.glb",
+      "fontFamily": "Roboto",
+      "fontStyle": "Medium",
+      "fontWeightIntent": 600,
+      "fontUsedWeightApproximation": 500,
+      "vertices": 14,
+      "triangles": 24,
+      "bounds": {
+        "min": [
+          0.0,
+          0.0,
+          -0.002
+        ],
+        "max": [
+          0.017214285714285713,
+          0.01932142857142857,
+          0.002
+        ]
+      },
+      "width": 0.017214285714285713,
+      "height": 0.01932142857142857,
+      "depth": 0.004,
+      "advance": 0.018107142857142856,
+      "baselineY": 0.0,
+      "canonicalCapHeight": 0.026,
+      "extrusionDepth": 0.004,
+      "originPolicy": "left-visible-bound-x0-baseline-y0-centered-z",
+      "topology": "watertight Roboto Medium outline extrusion with explicit holes, side walls, normals, and planar UVs",
+      "watertight": true,
+      "windingConsistent": true,
+      "eulerNumber": 2,
+      "atlasIndex": 47
+    },
+    {
+      "char": "w",
+      "category": "lowercase",
+      "assetPath": "individual_characters/lowercase/w.glb",
+      "fontFamily": "Roboto",
+      "fontStyle": "Medium",
+      "fontWeightIntent": 600,
+      "fontUsedWeightApproximation": 500,
+      "vertices": 26,
+      "triangles": 48,
+      "bounds": {
+        "min": [
+          0.0,
+          0.0,
+          -0.002
+        ],
+        "max": [
+          0.02591071428571428,
+          0.01932142857142857,
+          0.002
+        ]
+      },
+      "width": 0.02591071428571428,
+      "height": 0.01932142857142857,
+      "depth": 0.004,
+      "advance": 0.027178571428571427,
+      "baselineY": 0.0,
+      "canonicalCapHeight": 0.026,
+      "extrusionDepth": 0.004,
+      "originPolicy": "left-visible-bound-x0-baseline-y0-centered-z",
+      "topology": "watertight Roboto Medium outline extrusion with explicit holes, side walls, normals, and planar UVs",
+      "watertight": true,
+      "windingConsistent": true,
+      "eulerNumber": 2,
+      "atlasIndex": 48
+    },
+    {
+      "char": "x",
+      "category": "lowercase",
+      "assetPath": "individual_characters/lowercase/x.glb",
+      "fontFamily": "Roboto",
+      "fontStyle": "Medium",
+      "fontWeightIntent": 600,
+      "fontUsedWeightApproximation": 500,
+      "vertices": 24,
+      "triangles": 44,
+      "bounds": {
+        "min": [
+          0.0,
+          0.0,
+          -0.002
+        ],
+        "max": [
+          0.01732142857142857,
+          0.01932142857142857,
+          0.002
+        ]
+      },
+      "width": 0.01732142857142857,
+      "height": 0.01932142857142857,
+      "depth": 0.004,
+      "advance": 0.018410714285714284,
+      "baselineY": 0.0,
+      "canonicalCapHeight": 0.026,
+      "extrusionDepth": 0.004,
+      "originPolicy": "left-visible-bound-x0-baseline-y0-centered-z",
+      "topology": "watertight Roboto Medium outline extrusion with explicit holes, side walls, normals, and planar UVs",
+      "watertight": true,
+      "windingConsistent": true,
+      "eulerNumber": 2,
+      "atlasIndex": 49
+    },
+    {
+      "char": "y",
+      "category": "lowercase",
+      "assetPath": "individual_characters/lowercase/y.glb",
+      "fontFamily": "Roboto",
+      "fontStyle": "Medium",
+      "fontWeightIntent": 600,
+      "fontUsedWeightApproximation": 500,
+      "vertices": 306,
+      "triangles": 608,
+      "bounds": {
+        "min": [
+          0.0,
+          -0.007803571428571428,
+          -0.002
+        ],
+        "max": [
+          0.01733928571428571,
+          0.01932142857142857,
+          0.002
+        ]
+      },
+      "width": 0.01733928571428571,
+      "height": 0.027124999999999996,
+      "depth": 0.004,
+      "advance": 0.017803571428571426,
+      "baselineY": 0.0,
+      "canonicalCapHeight": 0.026,
+      "extrusionDepth": 0.004,
+      "originPolicy": "left-visible-bound-x0-baseline-y0-centered-z",
+      "topology": "watertight Roboto Medium outline extrusion with explicit holes, side walls, normals, and planar UVs",
+      "watertight": true,
+      "windingConsistent": true,
+      "eulerNumber": 2,
+      "atlasIndex": 50
+    },
+    {
+      "char": "z",
+      "category": "lowercase",
+      "assetPath": "individual_characters/lowercase/z.glb",
+      "fontFamily": "Roboto",
+      "fontStyle": "Medium",
+      "fontWeightIntent": 600,
+      "fontUsedWeightApproximation": 500,
+      "vertices": 20,
+      "triangles": 36,
+      "bounds": {
+        "min": [
+          0.0,
+          0.0,
+          -0.002
+        ],
+        "max": [
+          0.015678571428571427,
+          0.01932142857142857,
+          0.002
+        ]
+      },
+      "width": 0.015678571428571427,
+      "height": 0.01932142857142857,
+      "depth": 0.004,
+      "advance": 0.018410714285714284,
+      "baselineY": 0.0,
+      "canonicalCapHeight": 0.026,
+      "extrusionDepth": 0.004,
+      "originPolicy": "left-visible-bound-x0-baseline-y0-centered-z",
+      "topology": "watertight Roboto Medium outline extrusion with explicit holes, side walls, normals, and planar UVs",
+      "watertight": true,
+      "windingConsistent": true,
+      "eulerNumber": 2,
+      "atlasIndex": 51
+    },
+    {
+      "char": "0",
+      "category": "digits",
+      "assetPath": "individual_characters/digits/D_0.glb",
+      "fontFamily": "Roboto",
+      "fontStyle": "Medium",
+      "fontWeightIntent": 600,
+      "fontUsedWeightApproximation": 500,
+      "vertices": 776,
+      "triangles": 1552,
+      "bounds": {
+        "min": [
+          0.0,
+          -0.0003571428571428571,
+          -0.002
+        ],
+        "max": [
+          0.017017857142857144,
+          0.026357142857142853,
+          0.002
+        ]
+      },
+      "width": 0.017017857142857144,
+      "height": 0.02671428571428571,
+      "depth": 0.004,
+      "advance": 0.020785714285714282,
+      "baselineY": 0.0,
+      "canonicalCapHeight": 0.026,
+      "extrusionDepth": 0.004,
+      "originPolicy": "left-visible-bound-x0-baseline-y0-centered-z",
+      "topology": "watertight Roboto Medium outline extrusion with explicit holes, side walls, normals, and planar UVs",
+      "watertight": true,
+      "windingConsistent": true,
+      "eulerNumber": 0,
+      "atlasIndex": 52
+    },
+    {
+      "char": "1",
+      "category": "digits",
+      "assetPath": "individual_characters/digits/D_1.glb",
+      "fontFamily": "Roboto",
+      "fontStyle": "Medium",
+      "fontWeightIntent": 600,
+      "fontUsedWeightApproximation": 500,
+      "vertices": 14,
+      "triangles": 24,
+      "bounds": {
+        "min": [
+          0.0,
+          0.0,
+          -0.002
+        ],
+        "max": [
+          0.010714285714285714,
+          0.02608928571428571,
+          0.002
+        ]
+      },
+      "width": 0.010714285714285714,
+      "height": 0.02608928571428571,
+      "depth": 0.004,
+      "advance": 0.020785714285714282,
+      "baselineY": 0.0,
+      "canonicalCapHeight": 0.026,
+      "extrusionDepth": 0.004,
+      "originPolicy": "left-visible-bound-x0-baseline-y0-centered-z",
+      "topology": "watertight Roboto Medium outline extrusion with explicit holes, side walls, normals, and planar UVs",
+      "watertight": true,
+      "windingConsistent": true,
+      "eulerNumber": 2,
+      "atlasIndex": 53
+    },
+    {
+      "char": "2",
+      "category": "digits",
+      "assetPath": "individual_characters/digits/D_2.glb",
+      "fontFamily": "Roboto",
+      "fontStyle": "Medium",
+      "fontWeightIntent": 600,
+      "fontUsedWeightApproximation": 500,
+      "vertices": 590,
+      "triangles": 1176,
+      "bounds": {
+        "min": [
+          0.0,
+          0.0,
+          -0.002
+        ],
+        "max": [
+          0.018,
+          0.026357142857142853,
+          0.002
+        ]
+      },
+      "width": 0.018,
+      "height": 0.026357142857142853,
+      "depth": 0.004,
+      "advance": 0.020785714285714282,
+      "baselineY": 0.0,
+      "canonicalCapHeight": 0.026,
+      "extrusionDepth": 0.004,
+      "originPolicy": "left-visible-bound-x0-baseline-y0-centered-z",
+      "topology": "watertight Roboto Medium outline extrusion with explicit holes, side walls, normals, and planar UVs",
+      "watertight": true,
+      "windingConsistent": true,
+      "eulerNumber": 2,
+      "atlasIndex": 54
+    },
+    {
+      "char": "3",
+      "category": "digits",
+      "assetPath": "individual_characters/digits/D_3.glb",
+      "fontFamily": "Roboto",
+      "fontStyle": "Medium",
+      "fontWeightIntent": 600,
+      "fontUsedWeightApproximation": 500,
+      "vertices": 1066,
+      "triangles": 2128,
+      "bounds": {
+        "min": [
+          0.0,
+          -0.0003571428571428571,
+          -0.002
+        ],
+        "max": [
+          0.017249999999999998,
+          0.026357142857142853,
+          0.002
+        ]
+      },
+      "width": 0.017249999999999998,
+      "height": 0.02671428571428571,
+      "depth": 0.004,
+      "advance": 0.020785714285714282,
+      "baselineY": 0.0,
+      "canonicalCapHeight": 0.026,
+      "extrusionDepth": 0.004,
+      "originPolicy": "left-visible-bound-x0-baseline-y0-centered-z",
+      "topology": "watertight Roboto Medium outline extrusion with explicit holes, side walls, normals, and planar UVs",
+      "watertight": true,
+      "windingConsistent": true,
+      "eulerNumber": 2,
+      "atlasIndex": 55
+    },
+    {
+      "char": "4",
+      "category": "digits",
+      "assetPath": "individual_characters/digits/D_4.glb",
+      "fontFamily": "Roboto",
+      "fontStyle": "Medium",
+      "fontWeightIntent": 600,
+      "fontUsedWeightApproximation": 500,
+      "vertices": 30,
+      "triangles": 60,
+      "bounds": {
+        "min": [
+          0.0,
+          0.0,
+          -0.002
+        ],
+        "max": [
+          0.018928571428571427,
+          0.025999999999999995,
+          0.002
+        ]
+      },
+      "width": 0.018928571428571427,
+      "height": 0.025999999999999995,
+      "depth": 0.004,
+      "advance": 0.020785714285714282,
+      "baselineY": 0.0,
+      "canonicalCapHeight": 0.026,
+      "extrusionDepth": 0.004,
+      "originPolicy": "left-visible-bound-x0-baseline-y0-centered-z",
+      "topology": "watertight Roboto Medium outline extrusion with explicit holes, side walls, normals, and planar UVs",
+      "watertight": true,
+      "windingConsistent": true,
+      "eulerNumber": 0,
+      "atlasIndex": 56
+    },
+    {
+      "char": "5",
+      "category": "digits",
+      "assetPath": "individual_characters/digits/D_5.glb",
+      "fontFamily": "Roboto",
+      "fontStyle": "Medium",
+      "fontWeightIntent": 600,
+      "fontUsedWeightApproximation": 500,
+      "vertices": 686,
+      "triangles": 1368,
+      "bounds": {
+        "min": [
+          0.0,
+          -0.0003571428571428571,
+          -0.002
+        ],
+        "max": [
+          0.01701785714285714,
+          0.025999999999999995,
+          0.002
+        ]
+      },
+      "width": 0.01701785714285714,
+      "height": 0.026357142857142853,
+      "depth": 0.004,
+      "advance": 0.020785714285714282,
+      "baselineY": 0.0,
+      "canonicalCapHeight": 0.026,
+      "extrusionDepth": 0.004,
+      "originPolicy": "left-visible-bound-x0-baseline-y0-centered-z",
+      "topology": "watertight Roboto Medium outline extrusion with explicit holes, side walls, normals, and planar UVs",
+      "watertight": true,
+      "windingConsistent": true,
+      "eulerNumber": 2,
+      "atlasIndex": 57
+    },
+    {
+      "char": "6",
+      "category": "digits",
+      "assetPath": "individual_characters/digits/D_6.glb",
+      "fontFamily": "Roboto",
+      "fontStyle": "Medium",
+      "fontWeightIntent": 600,
+      "fontUsedWeightApproximation": 500,
+      "vertices": 970,
+      "triangles": 1940,
+      "bounds": {
+        "min": [
+          0.0,
+          -0.0003571428571428571,
+          -0.002
+        ],
+        "max": [
+          0.017160714285714286,
+          0.026124999999999995,
+          0.002
+        ]
+      },
+      "width": 0.017160714285714286,
+      "height": 0.026482142857142853,
+      "depth": 0.004,
+      "advance": 0.020785714285714282,
+      "baselineY": 0.0,
+      "canonicalCapHeight": 0.026,
+      "extrusionDepth": 0.004,
+      "originPolicy": "left-visible-bound-x0-baseline-y0-centered-z",
+      "topology": "watertight Roboto Medium outline extrusion with explicit holes, side walls, normals, and planar UVs",
+      "watertight": true,
+      "windingConsistent": true,
+      "eulerNumber": 0,
+      "atlasIndex": 58
+    },
+    {
+      "char": "7",
+      "category": "digits",
+      "assetPath": "individual_characters/digits/D_7.glb",
+      "fontFamily": "Roboto",
+      "fontStyle": "Medium",
+      "fontWeightIntent": 600,
+      "fontUsedWeightApproximation": 500,
+      "vertices": 14,
+      "triangles": 24,
+      "bounds": {
+        "min": [
+          0.0,
+          0.0,
+          -0.002
+        ],
+        "max": [
+          0.01801785714285714,
+          0.025999999999999995,
+          0.002
+        ]
+      },
+      "width": 0.01801785714285714,
+      "height": 0.025999999999999995,
+      "depth": 0.004,
+      "advance": 0.020785714285714282,
+      "baselineY": 0.0,
+      "canonicalCapHeight": 0.026,
+      "extrusionDepth": 0.004,
+      "originPolicy": "left-visible-bound-x0-baseline-y0-centered-z",
+      "topology": "watertight Roboto Medium outline extrusion with explicit holes, side walls, normals, and planar UVs",
+      "watertight": true,
+      "windingConsistent": true,
+      "eulerNumber": 2,
+      "atlasIndex": 59
+    },
+    {
+      "char": "8",
+      "category": "digits",
+      "assetPath": "individual_characters/digits/D_8.glb",
+      "fontFamily": "Roboto",
+      "fontStyle": "Medium",
+      "fontWeightIntent": 600,
+      "fontUsedWeightApproximation": 500,
+      "vertices": 1536,
+      "triangles": 3076,
+      "bounds": {
+        "min": [
+          0.0,
+          -0.0003571428571428571,
+          -0.002
+        ],
+        "max": [
+          0.017035714285714286,
+          0.026357142857142853,
+          0.002
+        ]
+      },
+      "width": 0.017035714285714286,
+      "height": 0.02671428571428571,
+      "depth": 0.004,
+      "advance": 0.020785714285714282,
+      "baselineY": 0.0,
+      "canonicalCapHeight": 0.026,
+      "extrusionDepth": 0.004,
+      "originPolicy": "left-visible-bound-x0-baseline-y0-centered-z",
+      "topology": "watertight Roboto Medium outline extrusion with explicit holes, side walls, normals, and planar UVs",
+      "watertight": true,
+      "windingConsistent": true,
+      "eulerNumber": -2,
+      "atlasIndex": 60
+    },
+    {
+      "char": "9",
+      "category": "digits",
+      "assetPath": "individual_characters/digits/D_9.glb",
+      "fontFamily": "Roboto",
+      "fontStyle": "Medium",
+      "fontWeightIntent": 600,
+      "fontUsedWeightApproximation": 500,
+      "vertices": 970,
+      "triangles": 1940,
+      "bounds": {
+        "min": [
+          0.0,
+          -0.00012499999999999998,
+          -0.002
+        ],
+        "max": [
+          0.01694642857142857,
+          0.026357142857142853,
+          0.002
+        ]
+      },
+      "width": 0.01694642857142857,
+      "height": 0.026482142857142853,
+      "depth": 0.004,
+      "advance": 0.020785714285714282,
+      "baselineY": 0.0,
+      "canonicalCapHeight": 0.026,
+      "extrusionDepth": 0.004,
+      "originPolicy": "left-visible-bound-x0-baseline-y0-centered-z",
+      "topology": "watertight Roboto Medium outline extrusion with explicit holes, side walls, normals, and planar UVs",
+      "watertight": true,
+      "windingConsistent": true,
+      "eulerNumber": 0,
+      "atlasIndex": 61
+    },
+    {
+      "char": "&",
+      "category": "punctuation",
+      "assetPath": "individual_characters/punctuation/AMPERSAND.glb",
+      "fontFamily": "Roboto",
+      "fontStyle": "Medium",
+      "fontWeightIntent": 600,
+      "fontUsedWeightApproximation": 500,
+      "vertices": 1314,
+      "triangles": 2632,
+      "bounds": {
+        "min": [
+          0.0,
+          -0.0003571428571428571,
+          -0.002
+        ],
+        "max": [
+          0.021625,
+          0.026357142857142853,
+          0.002
+        ]
+      },
+      "width": 0.021625,
+      "height": 0.02671428571428571,
+      "depth": 0.004,
+      "advance": 0.023374999999999996,
+      "baselineY": 0.0,
+      "canonicalCapHeight": 0.026,
+      "extrusionDepth": 0.004,
+      "originPolicy": "left-visible-bound-x0-baseline-y0-centered-z",
+      "topology": "watertight Roboto Medium outline extrusion with explicit holes, side walls, normals, and planar UVs",
+      "watertight": true,
+      "windingConsistent": true,
+      "eulerNumber": -2,
+      "atlasIndex": 62
+    },
+    {
+      "char": "'",
+      "category": "punctuation",
+      "assetPath": "individual_characters/punctuation/APOSTROPHE.glb",
+      "fontFamily": "Roboto",
+      "fontStyle": "Medium",
+      "fontWeightIntent": 600,
+      "fontUsedWeightApproximation": 500,
+      "vertices": 10,
+      "triangles": 16,
+      "bounds": {
+        "min": [
+          0.0,
+          0.01821428571428571,
+          -0.002
+        ],
+        "max": [
+          0.003285714285714285,
+          0.027428571428571427,
+          0.002
+        ]
+      },
+      "width": 0.003285714285714285,
+      "height": 0.009214285714285717,
+      "depth": 0.004,
+      "advance": 0.006178571428571428,
+      "baselineY": 0.0,
+      "canonicalCapHeight": 0.026,
+      "extrusionDepth": 0.004,
+      "originPolicy": "left-visible-bound-x0-baseline-y0-centered-z",
+      "topology": "watertight Roboto Medium outline extrusion with explicit holes, side walls, normals, and planar UVs",
+      "watertight": true,
+      "windingConsistent": true,
+      "eulerNumber": 2,
+      "atlasIndex": 63
+    },
+    {
+      "char": "\\",
+      "category": "punctuation",
+      "assetPath": "individual_characters/punctuation/BACKSLASH.glb",
+      "fontFamily": "Roboto",
+      "fontStyle": "Medium",
+      "fontWeightIntent": 600,
+      "fontUsedWeightApproximation": 500,
+      "vertices": 8,
+      "triangles": 12,
+      "bounds": {
+        "min": [
+          0.0,
+          -0.002232142857142857,
+          -0.002
+        ],
+        "max": [
+          0.015142857142857142,
+          0.025999999999999995,
+          0.002
+        ]
+      },
+      "width": 0.015142857142857142,
+      "height": 0.02823214285714285,
+      "depth": 0.004,
+      "advance": 0.015285714285714284,
+      "baselineY": 0.0,
+      "canonicalCapHeight": 0.026,
+      "extrusionDepth": 0.004,
+      "originPolicy": "left-visible-bound-x0-baseline-y0-centered-z",
+      "topology": "watertight Roboto Medium outline extrusion with explicit holes, side walls, normals, and planar UVs",
+      "watertight": true,
+      "windingConsistent": true,
+      "eulerNumber": 2,
+      "atlasIndex": 64
+    },
+    {
+      "char": ":",
+      "category": "punctuation",
+      "assetPath": "individual_characters/punctuation/COLON.glb",
+      "fontFamily": "Roboto",
+      "fontStyle": "Medium",
+      "fontWeightIntent": 600,
+      "fontUsedWeightApproximation": 500,
+      "vertices": 768,
+      "triangles": 1528,
+      "bounds": {
+        "min": [
+          0.0,
+          -0.00021428571428571427,
+          -0.002
+        ],
+        "max": [
+          0.005053571428571428,
+          0.019749999999999997,
+          0.002
+        ]
+      },
+      "width": 0.005053571428571428,
+      "height": 0.019964285714285712,
+      "depth": 0.004,
+      "advance": 0.009696428571428571,
+      "baselineY": 0.0,
+      "canonicalCapHeight": 0.026,
+      "extrusionDepth": 0.004,
+      "originPolicy": "left-visible-bound-x0-baseline-y0-centered-z",
+      "topology": "watertight Roboto Medium outline extrusion with explicit holes, side walls, normals, and planar UVs",
+      "watertight": true,
+      "windingConsistent": true,
+      "eulerNumber": 4,
+      "atlasIndex": 65
+    },
+    {
+      "char": ",",
+      "category": "punctuation",
+      "assetPath": "individual_characters/punctuation/COMMA.glb",
+      "fontFamily": "Roboto",
+      "fontStyle": "Medium",
+      "fontWeightIntent": 600,
+      "fontUsedWeightApproximation": 500,
+      "vertices": 200,
+      "triangles": 396,
+      "bounds": {
+        "min": [
+          0.0,
+          -0.005857142857142857,
+          -0.002
+        ],
+        "max": [
+          0.005714285714285713,
+          0.004196428571428571,
+          0.002
+        ]
+      },
+      "width": 0.005714285714285713,
+      "height": 0.010053571428571427,
+      "depth": 0.004,
+      "advance": 0.008053571428571427,
+      "baselineY": 0.0,
+      "canonicalCapHeight": 0.026,
+      "extrusionDepth": 0.004,
+      "originPolicy": "left-visible-bound-x0-baseline-y0-centered-z",
+      "topology": "watertight Roboto Medium outline extrusion with explicit holes, side walls, normals, and planar UVs",
+      "watertight": true,
+      "windingConsistent": true,
+      "eulerNumber": 2,
+      "atlasIndex": 66
+    },
+    {
+      "char": ".",
+      "category": "punctuation",
+      "assetPath": "individual_characters/punctuation/DOT.glb",
+      "fontFamily": "Roboto",
+      "fontStyle": "Medium",
+      "fontWeightIntent": 600,
+      "fontUsedWeightApproximation": 500,
+      "vertices": 384,
+      "triangles": 764,
+      "bounds": {
+        "min": [
+          0.0,
+          -0.00021428571428571427,
+          -0.002
+        ],
+        "max": [
+          0.005053571428571428,
+          0.004589285714285714,
+          0.002
+        ]
+      },
+      "width": 0.005053571428571428,
+      "height": 0.004803571428571429,
+      "depth": 0.004,
+      "advance": 0.010214285714285714,
+      "baselineY": 0.0,
+      "canonicalCapHeight": 0.026,
+      "extrusionDepth": 0.004,
+      "originPolicy": "left-visible-bound-x0-baseline-y0-centered-z",
+      "topology": "watertight Roboto Medium outline extrusion with explicit holes, side walls, normals, and planar UVs",
+      "watertight": true,
+      "windingConsistent": true,
+      "eulerNumber": 2,
+      "atlasIndex": 67
+    },
+    {
+      "char": "!",
+      "category": "punctuation",
+      "assetPath": "individual_characters/punctuation/EXCLAMATION.glb",
+      "fontFamily": "Roboto",
+      "fontStyle": "Medium",
+      "fontWeightIntent": 600,
+      "fontUsedWeightApproximation": 500,
+      "vertices": 392,
+      "triangles": 776,
+      "bounds": {
+        "min": [
+          0.0,
+          -0.00024999999999999995,
+          -0.002
+        ],
+        "max": [
+          0.004910714285714286,
+          0.025999999999999995,
+          0.002
+        ]
+      },
+      "width": 0.004910714285714286,
+      "height": 0.026249999999999996,
+      "depth": 0.004,
+      "advance": 0.009803571428571427,
+      "baselineY": 0.0,
+      "canonicalCapHeight": 0.026,
+      "extrusionDepth": 0.004,
+      "originPolicy": "left-visible-bound-x0-baseline-y0-centered-z",
+      "topology": "watertight Roboto Medium outline extrusion with explicit holes, side walls, normals, and planar UVs",
+      "watertight": true,
+      "windingConsistent": true,
+      "eulerNumber": 4,
+      "atlasIndex": 68
+    },
+    {
+      "char": "#",
+      "category": "punctuation",
+      "assetPath": "individual_characters/punctuation/HASH.glb",
+      "fontFamily": "Roboto",
+      "fontStyle": "Medium",
+      "fontWeightIntent": 600,
+      "fontUsedWeightApproximation": 500,
+      "vertices": 64,
+      "triangles": 124,
+      "bounds": {
+        "min": [
+          0.0,
+          0.0,
+          -0.002
+        ],
+        "max": [
+          0.019928571428571427,
+          0.025999999999999995,
+          0.002
+        ]
+      },
+      "width": 0.019928571428571427,
+      "height": 0.025999999999999995,
+      "depth": 0.004,
+      "advance": 0.02232142857142857,
+      "baselineY": 0.0,
+      "canonicalCapHeight": 0.026,
+      "extrusionDepth": 0.004,
+      "originPolicy": "left-visible-bound-x0-baseline-y0-centered-z",
+      "topology": "watertight Roboto Medium outline extrusion with explicit holes, side walls, normals, and planar UVs",
+      "watertight": true,
+      "windingConsistent": true,
+      "eulerNumber": 2,
+      "atlasIndex": 69
+    },
+    {
+      "char": "-",
+      "category": "punctuation",
+      "assetPath": "individual_characters/punctuation/HYPHEN.glb",
+      "fontFamily": "Roboto",
+      "fontStyle": "Medium",
+      "fontWeightIntent": 600,
+      "fontUsedWeightApproximation": 500,
+      "vertices": 8,
+      "triangles": 12,
+      "bounds": {
+        "min": [
+          0.0,
+          0.00932142857142857,
+          -0.002
+        ],
+        "max": [
+          0.009374999999999998,
+          0.012803571428571426,
+          0.002
+        ]
+      },
+      "width": 0.009374999999999998,
+      "height": 0.0034821428571428555,
+      "depth": 0.004,
+      "advance": 0.012017857142857141,
+      "baselineY": 0.0,
+      "canonicalCapHeight": 0.026,
+      "extrusionDepth": 0.004,
+      "originPolicy": "left-visible-bound-x0-baseline-y0-centered-z",
+      "topology": "watertight Roboto Medium outline extrusion with explicit holes, side walls, normals, and planar UVs",
+      "watertight": true,
+      "windingConsistent": true,
+      "eulerNumber": 2,
+      "atlasIndex": 70
+    },
+    {
+      "char": "{",
+      "category": "punctuation",
+      "assetPath": "individual_characters/punctuation/LBRACE.glb",
+      "fontFamily": "Roboto",
+      "fontStyle": "Medium",
+      "fontWeightIntent": 600,
+      "fontUsedWeightApproximation": 500,
+      "vertices": 590,
+      "triangles": 1176,
+      "bounds": {
+        "min": [
+          0.0,
+          -0.006428571428571428,
+          -0.002
+        ],
+        "max": [
+          0.01075,
+          0.02851785714285714,
+          0.002
+        ]
+      },
+      "width": 0.01075,
+      "height": 0.034946428571428566,
+      "depth": 0.004,
+      "advance": 0.012267857142857141,
+      "baselineY": 0.0,
+      "canonicalCapHeight": 0.026,
+      "extrusionDepth": 0.004,
+      "originPolicy": "left-visible-bound-x0-baseline-y0-centered-z",
+      "topology": "watertight Roboto Medium outline extrusion with explicit holes, side walls, normals, and planar UVs",
+      "watertight": true,
+      "windingConsistent": true,
+      "eulerNumber": 2,
+      "atlasIndex": 71
+    },
+    {
+      "char": "[",
+      "category": "punctuation",
+      "assetPath": "individual_characters/punctuation/LBRACKET.glb",
+      "fontFamily": "Roboto",
+      "fontStyle": "Medium",
+      "fontWeightIntent": 600,
+      "fontUsedWeightApproximation": 500,
+      "vertices": 16,
+      "triangles": 28,
+      "bounds": {
+        "min": [
+          0.0,
+          -0.005803571428571428,
+          -0.002
+        ],
+        "max": [
+          0.007303571428571428,
+          0.029982142857142853,
+          0.002
+        ]
+      },
+      "width": 0.007303571428571428,
+      "height": 0.03578571428571428,
+      "depth": 0.004,
+      "advance": 0.010035714285714285,
+      "baselineY": 0.0,
+      "canonicalCapHeight": 0.026,
+      "extrusionDepth": 0.004,
+      "originPolicy": "left-visible-bound-x0-baseline-y0-centered-z",
+      "topology": "watertight Roboto Medium outline extrusion with explicit holes, side walls, normals, and planar UVs",
+      "watertight": true,
+      "windingConsistent": true,
+      "eulerNumber": 2,
+      "atlasIndex": 72
+    },
+    {
+      "char": "(",
+      "category": "punctuation",
+      "assetPath": "individual_characters/punctuation/LPAREN.glb",
+      "fontFamily": "Roboto",
+      "fontStyle": "Medium",
+      "fontWeightIntent": 600,
+      "fontUsedWeightApproximation": 500,
+      "vertices": 486,
+      "triangles": 968,
+      "bounds": {
+        "min": [
+          0.0,
+          -0.008267857142857143,
+          -0.002
+        ],
+        "max": [
+          0.009749999999999998,
+          0.029124999999999998,
+          0.002
+        ]
+      },
+      "width": 0.009749999999999998,
+      "height": 0.037392857142857144,
+      "depth": 0.004,
+      "advance": 0.012767857142857142,
+      "baselineY": 0.0,
+      "canonicalCapHeight": 0.026,
+      "extrusionDepth": 0.004,
+      "originPolicy": "left-visible-bound-x0-baseline-y0-centered-z",
+      "topology": "watertight Roboto Medium outline extrusion with explicit holes, side walls, normals, and planar UVs",
+      "watertight": true,
+      "windingConsistent": true,
+      "eulerNumber": 2,
+      "atlasIndex": 73
+    },
+    {
+      "char": "+",
+      "category": "punctuation",
+      "assetPath": "individual_characters/punctuation/PLUS.glb",
+      "fontFamily": "Roboto",
+      "fontStyle": "Medium",
+      "fontWeightIntent": 600,
+      "fontUsedWeightApproximation": 500,
+      "vertices": 24,
+      "triangles": 44,
+      "bounds": {
+        "min": [
+          0.0,
+          0.002607142857142857,
+          -0.002
+        ],
+        "max": [
+          0.01782142857142857,
+          0.021535714285714283,
+          0.002
+        ]
+      },
+      "width": 0.01782142857142857,
+      "height": 0.018928571428571427,
+      "depth": 0.004,
+      "advance": 0.02039285714285714,
+      "baselineY": 0.0,
+      "canonicalCapHeight": 0.026,
+      "extrusionDepth": 0.004,
+      "originPolicy": "left-visible-bound-x0-baseline-y0-centered-z",
+      "topology": "watertight Roboto Medium outline extrusion with explicit holes, side walls, normals, and planar UVs",
+      "watertight": true,
+      "windingConsistent": true,
+      "eulerNumber": 2,
+      "atlasIndex": 74
+    },
+    {
+      "char": "?",
+      "category": "punctuation",
+      "assetPath": "individual_characters/punctuation/QUESTION.glb",
+      "fontFamily": "Roboto",
+      "fontStyle": "Medium",
+      "fontWeightIntent": 600,
+      "fontUsedWeightApproximation": 500,
+      "vertices": 1108,
+      "triangles": 2208,
+      "bounds": {
+        "min": [
+          0.0,
+          -0.00021428571428571427,
+          -0.002
+        ],
+        "max": [
+          0.015357142857142857,
+          0.026357142857142853,
+          0.002
+        ]
+      },
+      "width": 0.015357142857142857,
+      "height": 0.02657142857142857,
+      "depth": 0.004,
+      "advance": 0.017803571428571426,
+      "baselineY": 0.0,
+      "canonicalCapHeight": 0.026,
+      "extrusionDepth": 0.004,
+      "originPolicy": "left-visible-bound-x0-baseline-y0-centered-z",
+      "topology": "watertight Roboto Medium outline extrusion with explicit holes, side walls, normals, and planar UVs",
+      "watertight": true,
+      "windingConsistent": true,
+      "eulerNumber": 4,
+      "atlasIndex": 75
+    },
+    {
+      "char": "\"",
+      "category": "punctuation",
+      "assetPath": "individual_characters/punctuation/QUOTE.glb",
+      "fontFamily": "Roboto",
+      "fontStyle": "Medium",
+      "fontWeightIntent": 600,
+      "fontUsedWeightApproximation": 500,
+      "vertices": 20,
+      "triangles": 32,
+      "bounds": {
+        "min": [
+          0.0,
+          0.01808928571428571,
+          -0.002
+        ],
+        "max": [
+          0.008499999999999999,
+          0.027428571428571427,
+          0.002
+        ]
+      },
+      "width": 0.008499999999999999,
+      "height": 0.009339285714285717,
+      "depth": 0.004,
+      "advance": 0.011857142857142856,
+      "baselineY": 0.0,
+      "canonicalCapHeight": 0.026,
+      "extrusionDepth": 0.004,
+      "originPolicy": "left-visible-bound-x0-baseline-y0-centered-z",
+      "topology": "watertight Roboto Medium outline extrusion with explicit holes, side walls, normals, and planar UVs",
+      "watertight": true,
+      "windingConsistent": true,
+      "eulerNumber": 4,
+      "atlasIndex": 76
+    },
+    {
+      "char": "}",
+      "category": "punctuation",
+      "assetPath": "individual_characters/punctuation/RBRACE.glb",
+      "fontFamily": "Roboto",
+      "fontStyle": "Medium",
+      "fontWeightIntent": 600,
+      "fontUsedWeightApproximation": 500,
+      "vertices": 590,
+      "triangles": 1176,
+      "bounds": {
+        "min": [
+          0.0,
+          -0.006428571428571428,
+          -0.002
+        ],
+        "max": [
+          0.010749999999999997,
+          0.02851785714285714,
+          0.002
+        ]
+      },
+      "width": 0.010749999999999997,
+      "height": 0.034946428571428566,
+      "depth": 0.004,
+      "advance": 0.012267857142857141,
+      "baselineY": 0.0,
+      "canonicalCapHeight": 0.026,
+      "extrusionDepth": 0.004,
+      "originPolicy": "left-visible-bound-x0-baseline-y0-centered-z",
+      "topology": "watertight Roboto Medium outline extrusion with explicit holes, side walls, normals, and planar UVs",
+      "watertight": true,
+      "windingConsistent": true,
+      "eulerNumber": 2,
+      "atlasIndex": 77
+    },
+    {
+      "char": "]",
+      "category": "punctuation",
+      "assetPath": "individual_characters/punctuation/RBRACKET.glb",
+      "fontFamily": "Roboto",
+      "fontStyle": "Medium",
+      "fontWeightIntent": 600,
+      "fontUsedWeightApproximation": 500,
+      "vertices": 16,
+      "triangles": 28,
+      "bounds": {
+        "min": [
+          0.0,
+          -0.005803571428571428,
+          -0.002
+        ],
+        "max": [
+          0.0073035714285714275,
+          0.029982142857142853,
+          0.002
+        ]
+      },
+      "width": 0.0073035714285714275,
+      "height": 0.03578571428571428,
+      "depth": 0.004,
+      "advance": 0.010035714285714285,
+      "baselineY": 0.0,
+      "canonicalCapHeight": 0.026,
+      "extrusionDepth": 0.004,
+      "originPolicy": "left-visible-bound-x0-baseline-y0-centered-z",
+      "topology": "watertight Roboto Medium outline extrusion with explicit holes, side walls, normals, and planar UVs",
+      "watertight": true,
+      "windingConsistent": true,
+      "eulerNumber": 2,
+      "atlasIndex": 78
+    },
+    {
+      "char": ")",
+      "category": "punctuation",
+      "assetPath": "individual_characters/punctuation/RPAREN.glb",
+      "fontFamily": "Roboto",
+      "fontStyle": "Medium",
+      "fontWeightIntent": 600,
+      "fontUsedWeightApproximation": 500,
+      "vertices": 534,
+      "triangles": 1064,
+      "bounds": {
+        "min": [
+          0.0,
+          -0.008267857142857143,
+          -0.002
+        ],
+        "max": [
+          0.009892857142857142,
+          0.029124999999999998,
+          0.002
+        ]
+      },
+      "width": 0.009892857142857142,
+      "height": 0.037392857142857144,
+      "depth": 0.004,
+      "advance": 0.012910714285714284,
+      "baselineY": 0.0,
+      "canonicalCapHeight": 0.026,
+      "extrusionDepth": 0.004,
+      "originPolicy": "left-visible-bound-x0-baseline-y0-centered-z",
+      "topology": "watertight Roboto Medium outline extrusion with explicit holes, side walls, normals, and planar UVs",
+      "watertight": true,
+      "windingConsistent": true,
+      "eulerNumber": 2,
+      "atlasIndex": 79
+    },
+    {
+      "char": ";",
+      "category": "punctuation",
+      "assetPath": "individual_characters/punctuation/SEMICOLON.glb",
+      "fontFamily": "Roboto",
+      "fontStyle": "Medium",
+      "fontWeightIntent": 600,
+      "fontUsedWeightApproximation": 500,
+      "vertices": 584,
+      "triangles": 1160,
+      "bounds": {
+        "min": [
+          0.0,
+          -0.005857142857142857,
+          -0.002
+        ],
+        "max": [
+          0.006160714285714285,
+          0.019749999999999997,
+          0.002
+        ]
+      },
+      "width": 0.006160714285714285,
+      "height": 0.025607142857142853,
+      "depth": 0.004,
+      "advance": 0.00869642857142857,
+      "baselineY": 0.0,
+      "canonicalCapHeight": 0.026,
+      "extrusionDepth": 0.004,
+      "originPolicy": "left-visible-bound-x0-baseline-y0-centered-z",
+      "topology": "watertight Roboto Medium outline extrusion with explicit holes, side walls, normals, and planar UVs",
+      "watertight": true,
+      "windingConsistent": true,
+      "eulerNumber": 4,
+      "atlasIndex": 80
+    },
+    {
+      "char": "/",
+      "category": "punctuation",
+      "assetPath": "individual_characters/punctuation/SLASH.glb",
+      "fontFamily": "Roboto",
+      "fontStyle": "Medium",
+      "fontWeightIntent": 600,
+      "fontUsedWeightApproximation": 500,
+      "vertices": 8,
+      "triangles": 12,
+      "bounds": {
+        "min": [
+          0.0,
+          -0.002232142857142857,
+          -0.002
+        ],
+        "max": [
+          0.013660714285714283,
+          0.025999999999999995,
+          0.002
+        ]
+      },
+      "width": 0.013660714285714283,
+      "height": 0.02823214285714285,
+      "depth": 0.004,
+      "advance": 0.014482142857142855,
+      "baselineY": 0.0,
+      "canonicalCapHeight": 0.026,
+      "extrusionDepth": 0.004,
+      "originPolicy": "left-visible-bound-x0-baseline-y0-centered-z",
+      "topology": "watertight Roboto Medium outline extrusion with explicit holes, side walls, normals, and planar UVs",
+      "watertight": true,
+      "windingConsistent": true,
+      "eulerNumber": 2,
+      "atlasIndex": 81
+    },
+    {
+      "char": "_",
+      "category": "punctuation",
+      "assetPath": "individual_characters/punctuation/UNDERSCORE.glb",
+      "fontFamily": "Roboto",
+      "fontStyle": "Medium",
+      "fontWeightIntent": 600,
+      "fontUsedWeightApproximation": 500,
+      "vertices": 8,
+      "triangles": 12,
+      "bounds": {
+        "min": [
+          0.0,
+          -0.0034285714285714284,
+          -0.002
+        ],
+        "max": [
+          0.016392857142857143,
+          0.0,
+          0.002
+        ]
+      },
+      "width": 0.016392857142857143,
+      "height": 0.0034285714285714284,
+      "depth": 0.004,
+      "advance": 0.016499999999999997,
+      "baselineY": 0.0,
+      "canonicalCapHeight": 0.026,
+      "extrusionDepth": 0.004,
+      "originPolicy": "left-visible-bound-x0-baseline-y0-centered-z",
+      "topology": "watertight Roboto Medium outline extrusion with explicit holes, side walls, normals, and planar UVs",
+      "watertight": true,
+      "windingConsistent": true,
+      "eulerNumber": 2,
+      "atlasIndex": 82
+    }
+  ]
+}
