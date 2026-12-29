@@ -48,7 +48,7 @@ export async function preparePreview({ site = defaultSite, commit }) {
     const entryScriptMatch = previewTitle.match(entryScriptPattern);
     assert.equal(entryScriptMatch?.length ?? 0, 2, "Expected one deployment entry module marker");
     const entryModuleUrl = entryScriptMatch[1];
-    const deploymentEntryModuleUrl = entryModuleUrl.replace(/\\?v=[^&"]*/, "?v=" + commit);
+    const deploymentEntryModuleUrl = entryModuleUrl.replace(/\?v=[^&"]*/, "?v=" + commit);
     const guardedIndex = previewTitle.replace(entryScriptPattern,
         '<script type="module">window.__JAMOS_PREVIEW_STORAGE_READY__ === true ? await import("' + deploymentEntryModuleUrl + '") : document.body.replaceChildren(Object.assign(document.createElement("p"), { textContent: "Preview storage could not be isolated. Open this preview in a separate browser profile.", style: "color: white; padding: 24px" }));</script>');
     const previewLauncher = launcher.replaceAll("JamOS XR", "JamOS XR Preview");
