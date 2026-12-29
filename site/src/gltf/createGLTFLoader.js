@@ -25,6 +25,7 @@
 // ────────────────────────────────────────────────────────────────────────────
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
+import { getJamOSAssetFallbackUrls, resolveJamOSAssetUrl } from '../AssetUrlResolver.js';
 // Three.js 0.160.1 is already the runtime import-map dependency.
 const DRACO_DECODER_PATH = 'https://cdn.jsdelivr.net/npm/three@0.160.1/examples/jsm/libs/draco/';
 let sharedDracoLoader = null;
@@ -50,6 +51,27 @@ export function getSharedDracoLoader() {
 export function createGLTFLoader() {
     const loader = new GLTFLoader();
     loader.setDRACOLoader(getSharedDracoLoader());
+
+    // Install the URL boundary once per loader instance. Every XR presenter
+    // already uses this factory, so first-load fallback is enforced centrally
+    // without making individual presenters know how Pages preview storage works.
+    const nativeLoad = loader.load.bind(loader);
+    loader.load = (source, onLoad, onProgress, onError) => {
+        const primaryUrl = resolveJamOSAssetUrl(source);
+        nativeLoad(primaryUrl, onLoad, onProgress, (error) => {
+            void getJamOSAssetFallbackUrls(primaryUrl).then((fallbackUrls) => {
+                const fallbackUrl = fallbackUrls[0];
+                if (!fallbackUrl) {
+                    onError?.(error);
+                    return;
+                }
+                nativeLoad(fallbackUrl, onLoad, onProgress, (fallbackError) => {
+                    onError?.(fallbackError);
+                });
+            }).catch(() => onError?.(error));
+        });
+        return loader;
+    };
     return loader;
 }
 /**
