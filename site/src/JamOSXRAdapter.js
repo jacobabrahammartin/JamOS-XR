@@ -1398,6 +1398,8 @@ export class JamOSXRAdapter {
         this.immersiveHandRuntime = null;
     }
     onStart(kind, session, detail) {
+        const sessionMode = String(detail?.sessionMode ?? session?.__jamosRequestedSessionMode ?? (kind === "ar" ? "immersive-ar" : "immersive-vr"));
+        const committedKind = sessionMode === "immersive-ar" ? "ar" : "vr";
         try {
             this.opts.suspendWebLoopForImmersive?.('JamOSXRAdapter.onStart:' + String(kind));
         }
@@ -1468,8 +1470,14 @@ export class JamOSXRAdapter {
         this.startImmersiveHandRuntime(session);
         this.spatialHudRoot.visible = true;
         this.billboardLayer.root.visible = true;
-        this.opts.modeGate.setMode(kind === "ar" ? "xr-ar" : "xr-vr");
-        this.opts.core.setMode(kind === "ar" ? "xr-ar" : "xr-vr");
+        try {
+            document.documentElement.dataset.jamosXRRequestedSessionMode = sessionMode;
+            document.documentElement.dataset.jamosXREnvironmentBlendMode = String(detail?.environmentBlendMode ?? session?.environmentBlendMode ?? "unknown");
+            document.documentElement.dataset.jamosXRPassthroughState = String(detail?.passthroughState ?? session?.__jamosPassthroughState ?? (committedKind === "ar" ? "unknown" : "not-applicable"));
+        }
+        catch { }
+        this.opts.modeGate.setMode(committedKind === "ar" ? "xr-ar" : "xr-vr");
+        this.opts.core.setMode(committedKind === "ar" ? "xr-ar" : "xr-vr");
         this.opts.gateRegistry.disableAllForXR("JamOSXRAdapter.enter");
         this.syncXRNativeCursorOwnershipState("immersive-enter");
         this.realityBendRippleEffect?.setXRSessionActive?.(true, 'immersive-enter');
@@ -1479,7 +1487,7 @@ export class JamOSXRAdapter {
         if (this.realityBendEnvironmentResponderRoot)
             this.realityBendEnvironmentResponderRoot.visible = true;
         this.last = performance.now();
-        this.background.setMode(kind === "ar" ? "ar" : "vr");
+        this.background.setMode(committedKind === "ar" ? "ar" : "vr");
         this.snapUiToUser();
         if (this.developerMenu)
             this.developerMenu.visible = false;
@@ -1487,13 +1495,13 @@ export class JamOSXRAdapter {
             this.errorConsoleMenu.visible = false;
         this.refreshRuntimeUi(true);
         try {
-            this.opts.onImmersiveEnter?.(kind, session, detail);
+            this.opts.onImmersiveEnter?.(committedKind, session, { ...detail, sessionMode, committedKind });
         }
         catch (error) {
             this.reportPanelIncident('XR immersive enter hook failed', error);
         }
         xrSafe(() => {
-            this.opts.renderer.setClearColor(0x000000, kind === "ar" ? 0 : 1);
+            this.opts.renderer.setClearColor(0x000000, committedKind === "ar" ? 0 : 1);
         }, undefined, "xr-clear-color");
     }
     cleanupDeveloperPanelInteractionOwnership() {
