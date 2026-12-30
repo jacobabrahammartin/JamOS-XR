@@ -53,4 +53,9 @@ test('native settings respect controller and committed capture ownership', () =>
     assert.equal(r.handDistancePointerPolicy.pinchTelekinesisRayEnabled, true);
     assert.equal(r.handDistancePointerPolicy.aboutArcDistanceRayEnabled, false);
     assert.equal(policy.pinchTelekinesisRayEnabled, false);
+    r.pointerLifecycle.updateTransition(r.pointerLifecycle.left, performance.now() + 300);
+    capture = 'distance-selection';
+    r.handRay.getRecord = () => ({ phase: 'selected', targetId: 'xr-settings-left-hand-pointer' });
+    r.applyPointerSettingsIntent({ ...intent, handedness: 'left', toggleValue: false });
+    assert.equal(r.pointerLifecycle.left.phase, 'retracting');
 });

@@ -2945,7 +2945,7 @@ export class XRSettingsAccessibilityAuthoredPresenter {
             authoredNodeName: binding.spec.nodeName,
             normalizedSliderValue: binding.type === 'slider' ? binding.value : null,
             toggleValue: binding.type === 'toggle' ? binding.value : null,
-            source: 'controller-trigger',
+            source: context?.sourceKind === 'hand' ? 'hand-gesture' : 'controller-trigger',
             handedness: String(context?.handedness ?? 'none'),
             requestGeneration: this.activeToken?.requestGeneration ?? null,
         };

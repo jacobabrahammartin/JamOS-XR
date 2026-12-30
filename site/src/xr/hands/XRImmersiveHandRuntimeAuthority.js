@@ -1266,10 +1266,18 @@ export class XRImmersiveHandRuntimeAuthority {
         switch (side) {
             case "left":
             case "right":
+                // The setting's own committed press may issue its command.
+                // Every unrelated capture retains the ordinary ownership veto.
+                const settingTargetId = `xr-settings-${intent.controlId}`;
+                const rayPress = this.handRay.getRecord?.(side);
+                const pokePress = this.poke?.getRecord?.(side);
+                const ownSettingPress = intent.handedness === side
+                    && ((rayPress?.phase === "selected" && rayPress.targetId === settingTargetId)
+                        || (pokePress?.phase === "pressed" && pokePress.targetId === settingTargetId));
                 switch (true) {
                     case this.input?.sourceRegistry?.getLane?.(side)?.ownerKind !== "hand":
                     case this.isManualPresentationGestureLaneOwned(side):
-                    case this.getEstablishedHandCaptureOwner(side) !== "none": break;
+                    case this.getEstablishedHandCaptureOwner(side) !== "none" && !ownSettingPress: break;
                     default:
                         this.pointerLifecycle.requestVisibility(side, intent.toggleValue ? "extended" : "retracted", nowMs);
                 }
