@@ -40,8 +40,6 @@ export const XR_HAND_SPRAWL_GESTURE_PHASE = Object.freeze({
 });
 
 const XR_HAND_MANUAL_PRESENTATION_COMMAND_LANE_PHASES = new Set([
-    XR_HAND_SPRAWL_GESTURE_PHASE.CONTACT_CHORD_CANDIDATE,
-    XR_HAND_SPRAWL_GESTURE_PHASE.SPRAWL_PRIMED,
     XR_HAND_SPRAWL_GESTURE_PHASE.SPRAWL_ARMED,
     XR_HAND_SPRAWL_GESTURE_PHASE.RELEASE_REQUIRED,
 ]);
@@ -56,8 +54,9 @@ const XR_HAND_ANATOMICAL_CONTACT_EVALUATION_PHASES = new Set([
 ]);
 
 const PROFILE = Object.freeze({
-    // Existing strict sealed-fist grammar is retained. PASS69.512 adds two
-    // anatomically anchored helper contacts before the sprawl may arm.
+    // The presentation command is intentionally a two-phase gesture:
+    // confirmed fist -> deliberate sprawl. Anatomical helper contacts remain
+    // available for diagnostics, but they are not command authority.
     minClosureScore: 0.70,
     maxFingerTerminalToPalmRatio: 1.05,
     // Retained as a diagnostic only. PASS69.512 replaces ambiguous thumb-tip
@@ -551,26 +550,23 @@ export class XRHandSprawlGestureResolver {
                     record.phase = XR_HAND_SPRAWL_GESTURE_PHASE.FIST_SEALED;
                     record.armedOpenScore = metrics.openScore;
                     record.peakExpansionVelocity = 0;
-                    record.lastObservation = "fist-seal-confirmed-awaiting-contact-chord";
+                    record.lastObservation = "fist-seal-confirmed-awaiting-sprawl";
                 }
                 return null;
             }
             case XR_HAND_SPRAWL_GESTURE_PHASE.FIST_SEALED: {
                 if (!metrics.sealedFist) {
-                    record.phase = XR_HAND_SPRAWL_GESTURE_PHASE.NEUTRAL;
-                    this.resetContactQualification(record, now);
-                    record.lastObservation = "unprimed-fist-open-cancel";
+                    // The opening motion is the sprawl arm. No contact chord,
+                    // pinch, thumb/index touch, or other helper gesture is
+                    // allowed to stand between the fist and the sprawl.
+                    record.phase = XR_HAND_SPRAWL_GESTURE_PHASE.SPRAWL_ARMED;
+                    record.armedAtMs = now;
+                    record.peakExpansionVelocity = Math.max(0, record.expansionVelocity);
+                    record.lastObservation = "sprawl-armed-from-confirmed-fist";
                     return null;
                 }
                 record.armedOpenScore = Math.min(record.armedOpenScore, metrics.openScore);
-                if (this.contactsHeld(record)) {
-                    record.phase = XR_HAND_SPRAWL_GESTURE_PHASE.CONTACT_CHORD_CANDIDATE;
-                    record.chordEnteredAtMs = now;
-                    record.lastObservation = "contact-chord-candidate";
-                }
-                else {
-                    record.lastObservation = "fist-sealed-awaiting-contact-chord";
-                }
+                record.lastObservation = "fist-sealed-awaiting-sprawl";
                 return null;
             }
             case XR_HAND_SPRAWL_GESTURE_PHASE.CONTACT_CHORD_CANDIDATE: {
@@ -620,8 +616,8 @@ export class XRHandSprawlGestureResolver {
                     record.phase = XR_HAND_SPRAWL_GESTURE_PHASE.RELEASE_REQUIRED;
                     record.commitCount++;
                     record.lastCommitAtMs = now;
-                    record.lastObservation = "contact-chord-fast-sprawl-commit";
-                    return Object.freeze({ type: "manual-sprawl-commit", handedness: record.handedness, atMs: now });
+                    record.lastObservation = "fist-sprawl-commit";
+                    return Object.freeze({ type: "manual-fist-sprawl-commit", handedness: record.handedness, atMs: now });
                 }
                 const openedTooSlowly = metrics.openScore >= PROFILE.releaseOpenScore
                     && record.peakExpansionVelocity < PROFILE.minExpansionVelocityPerSecond;
@@ -636,7 +632,10 @@ export class XRHandSprawlGestureResolver {
                 return null;
             }
             case XR_HAND_SPRAWL_GESTURE_PHASE.RELEASE_REQUIRED: {
-                if (metrics.openScore <= PROFILE.rearmOpenScoreMax && this.contactsClear(record)) {
+                // Re-arming requires a fresh fist. This prevents an open hand,
+                // a held sprawl, or hand jitter from repeatedly toggling the
+                // presentation state every frame.
+                if (metrics.openScore <= PROFILE.rearmOpenScoreMax) {
                     record.phase = XR_HAND_SPRAWL_GESTURE_PHASE.NEUTRAL;
                     record.lastObservation = "neutral-rearmed";
                 }

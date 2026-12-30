@@ -49,6 +49,7 @@ const DEMATERIALIZE_ACCEPTED_PHASES = new Set([
 ]);
 const MANUAL_COMMAND_CAUSES = new Set([
     "manual-sprawl",
+    "manual-fist-sprawl",
     "manual-visibility",
     "manual-policy-reconcile",
 ]);
@@ -258,9 +259,9 @@ export class XRHandPresentationAuthority {
     }
 
     consumeSprawlCommit(event, nowMs) {
-        if (event?.type !== "manual-sprawl-commit")
+        if (event?.type !== "manual-fist-sprawl-commit" && event?.type !== "manual-sprawl-commit")
             return "none";
-        this.toggleManualVisibility(event?.handedness, nowMs, "manual-sprawl");
+        this.toggleManualVisibility(event?.handedness, nowMs, "manual-fist-sprawl");
         return "toggle";
     }
 

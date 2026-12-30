@@ -249,6 +249,7 @@ export class SpatialCardRailKeyboardXR extends THREE.Group {
         this.voiceErrorCode = null;
         this.voiceCapabilities = null;
         this.voicePreview = NO_VOICE_PREVIEW;
+        this.closeControlState = CONTROL_STATE.IDLE;
         this.themeControlStates = new Uint8Array(2);
 
         this.keyboardRoot = new THREE.Group();
@@ -696,6 +697,24 @@ export class SpatialCardRailKeyboardXR extends THREE.Group {
         this.searchClearHit.position.set(SPATIAL_KEYBOARD_METRICS.searchWidth * 0.435, 0, 0);
         placeXRSpatialForegroundInteractionProxy(this.searchClearHit, XR_SPATIAL_FOREGROUND_DEPTH_CONTRACT.interactionProxyForwardOffsetMeters, 'spatial-search-clear-hit');
         this.searchRoot.add(this.searchClearHit);
+        this.closeHit = makeTransparentHit(0.108, 0.108, "SpatialCardRailKeyboardCloseHit");
+        this.closeHit.position.set(SPATIAL_KEYBOARD_METRICS.searchWidth * 0.435, -SPATIAL_KEYBOARD_METRICS.searchHeight * 0.92, 0.004);
+        placeXRSpatialForegroundInteractionProxy(this.closeHit, XR_SPATIAL_FOREGROUND_DEPTH_CONTRACT.interactionProxyForwardOffsetMeters, 'spatial-keyboard-close-hit');
+        this.searchRoot.add(this.closeHit);
+        this.closeRoot = new THREE.Group();
+        this.closeRoot.name = "SpatialCardRailKeyboardCloseControl";
+        this.closeRoot.position.copy(this.closeHit.position);
+        this.closeRoot.position.z = 0.006;
+        this.closeRing = makeCircleLine(0.044, 0x5fe9ff, 0.88);
+        this.closeCross = new THREE.LineSegments(
+            new THREE.BufferGeometry().setFromPoints([
+                new THREE.Vector3(-0.021, -0.021, 0.001), new THREE.Vector3(0.021, 0.021, 0.001),
+                new THREE.Vector3(0.021, -0.021, 0.001), new THREE.Vector3(-0.021, 0.021, 0.001),
+            ]),
+            new THREE.LineBasicMaterial({ color: 0xe9fbff, transparent: true, opacity: 0.94, depthWrite: false }),
+        );
+        this.closeRoot.add(this.closeRing, this.closeCross);
+        this.searchRoot.add(this.closeRoot);
     }
 
     createThemeToggle() {
@@ -978,6 +997,33 @@ export class SpatialCardRailKeyboardXR extends THREE.Group {
                 this.onVoiceAbortRequested("search-clear");
                 this.clearSearch();
                 this.pulse(context, SPATIAL_KEYBOARD_METRICS.clearHapticIntensity, SPATIAL_KEYBOARD_METRICS.clearHapticDurationMs);
+            },
+        });
+        attachXRInteractionTarget(this.closeHit, {
+            id: "spatial-card-rail-keyboard-close",
+            kind: "spatial-keyboard-close-control",
+            object: this.closeHit,
+            root: this.searchRoot,
+            layer: KEYBOARD_INTERACTION_GROUP,
+            priority: SPATIAL_KEYBOARD_METRICS.keyboardCloseInteractionPriority,
+            blocksRaycastBehind: true,
+            acceptedModalities: ["controller"],
+            acceptedInteractionTypes: ["ray-hover", "trigger-press"],
+            hoverTarget: { id: "spatial-keyboard-close", type: "button", source: "SpatialCardRailKeyboardXR" },
+            isEnabled: () => this.lifecycle === SPATIAL_KEYBOARD_LIFECYCLE.OPEN,
+            onHoverChange: (hovered) => {
+                this.closeControlState = hovered ? CONTROL_STATE.HOVER : CONTROL_STATE.IDLE;
+                this.redrawSearchField();
+            },
+            onPressChange: (pressed) => {
+                this.closeControlState = pressed ? CONTROL_STATE.PRESSED : CONTROL_STATE.HOVER;
+                this.redrawSearchField();
+            },
+            activate: (context) => {
+                this.onVoiceAbortRequested("keyboard-close");
+                this.dismiss();
+                this.pulse(context, SPATIAL_KEYBOARD_METRICS.closeHapticIntensity, SPATIAL_KEYBOARD_METRICS.closeHapticDurationMs);
+                this.options.onDismiss?.("keyboard-close-control");
             },
         });
     }
@@ -1867,6 +1913,10 @@ export class SpatialCardRailKeyboardXR extends THREE.Group {
         }
         this.searchTexture.needsUpdate = true;
         this.searchClearHit.visible = clearVisible && this.lifecycle === SPATIAL_KEYBOARD_LIFECYCLE.OPEN;
+        const closeBoost = this.closeControlState === CONTROL_STATE.PRESSED ? 1.35 : this.closeControlState === CONTROL_STATE.HOVER ? 1.18 : 1;
+        this.closeRing.material.opacity = 0.72 * closeBoost;
+        this.closeCross.material.opacity = 0.78 * closeBoost;
+        this.closeRoot.visible = this.lifecycle === SPATIAL_KEYBOARD_LIFECYCLE.OPEN;
     }
 
     setInteractionVisibility(active) {
@@ -1882,9 +1932,12 @@ export class SpatialCardRailKeyboardXR extends THREE.Group {
         this.searchPlane.userData.jamosXRInputActive = enabled;
         this.searchMicHit.visible = enabled && this.voiceAvailable;
         this.searchClearHit.visible = enabled && this.value.length > 0;
+        this.closeHit.visible = enabled;
+        this.closeRoot.visible = enabled;
         if (!enabled) {
             this.searchFieldState = CONTROL_STATE.IDLE;
             this.searchControlState = CONTROL_STATE.IDLE;
+            this.closeControlState = CONTROL_STATE.IDLE;
             this.voiceControlState = CONTROL_STATE.IDLE;
             this.redrawSearchField();
         }
@@ -1964,6 +2017,7 @@ export class SpatialCardRailKeyboardXR extends THREE.Group {
         try { detachXRInteractionTarget(this.searchPlane); } catch { }
         try { detachXRInteractionTarget(this.searchMicHit); } catch { }
         try { detachXRInteractionTarget(this.searchClearHit); } catch { }
+        try { detachXRInteractionTarget(this.closeHit); } catch { }
         try { detachXRInteractionTarget(this.workspaceHeightAdjuster?.hitTarget); } catch { }
         try { this.workspaceHeightAdjuster?.dispose?.(); } catch { }
         disposeObjectTree(this);

@@ -2,6 +2,7 @@
   sections.ts • Section specs + items. Projects include videos & descriptions.
 ──────────────────────────────────────────────────────────────────────────────*/
 /* #endregion */
+import { MORE_CARD_ICON_URLS } from './projects/MoreCardIconManifest.js';
 export const SECTIONS = {
     /* #region HOME */
     home: {
@@ -273,12 +274,7 @@ export const SECTIONS = {
                 label: "More…",
                 desc: "Additional case studies and prototypes coming soon.",
                 moreMenu: true,
-                moreMenuIcons: [
-                    new URL("../projects_subdirs/_menu_icons/unity.png", import.meta.url).href,
-                    new URL("../projects_subdirs/_menu_icons/ux.png", import.meta.url).href,
-                    new URL("../projects_subdirs/_menu_icons/3d.png", import.meta.url).href,
-                    new URL("../projects_subdirs/_menu_icons/curriculum.png", import.meta.url).href
-                ]
+                moreMenuIcons: [...MORE_CARD_ICON_URLS]
             }
         ],
         gridColors: ["#5ed1ff", "#1a6da8"],

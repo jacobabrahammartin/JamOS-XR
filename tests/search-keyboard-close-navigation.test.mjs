@@ -111,3 +111,13 @@ test('close and query-clear controls are distinct and the clear control sits ins
     assert.match(source, /this\.clearQueryButton\.hidden = !this\.searchInput\.value/);
     assert.match(css, /\.jamos-search-input-clear span\s*\{[^}]*border-radius: 50%/s);
 });
+
+test('XR spatial keyboard exposes a dedicated animated close target', () => {
+    const source = fs.readFileSync(new URL('../site/src/xr/spatial-keyboard/SpatialCardRailKeyboardXR.js', import.meta.url), 'utf8');
+    const layout = fs.readFileSync(new URL('../site/src/xr/spatial-keyboard/SpatialCardRailKeyboardLayout.js', import.meta.url), 'utf8');
+    assert.match(source, /SpatialCardRailKeyboardCloseHit/);
+    assert.match(source, /id: "spatial-card-rail-keyboard-close"/);
+    assert.match(source, /this\.dismiss\(\);/);
+    assert.match(source, /this\.options\.onDismiss\?\.\("keyboard-close-control"\)/);
+    assert.match(layout, /keyboardCloseInteractionPriority: 965/);
+});

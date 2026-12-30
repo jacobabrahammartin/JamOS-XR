@@ -43,6 +43,7 @@ export const SPATIAL_KEYBOARD_METRICS = Object.freeze({
     searchFieldInteractionPriority: 940,
     searchMicInteractionPriority: 955,
     searchClearInteractionPriority: 960,
+    keyboardCloseInteractionPriority: 965,
     themePlateWidth: 0.162,
     themePlateHeight: 0.074,
     themeControlSpacing: 0.052,
@@ -69,6 +70,8 @@ export const SPATIAL_KEYBOARD_METRICS = Object.freeze({
     themeHapticDurationMs: 20,
     clearHapticIntensity: 0.16,
     clearHapticDurationMs: 18,
+    closeHapticIntensity: 0.18,
+    closeHapticDurationMs: 24,
     // PASS69.424 voice control/recognition semantic haptics. All pulses are
     // event-owned; there is no waveform or periodic haptic sampling.
     voicePressHapticIntensity: 0.12,
