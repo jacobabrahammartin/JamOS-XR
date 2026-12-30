@@ -11,6 +11,7 @@ import { XRControllerWireframeVFXAuthority } from "./xr/controllers/XRController
 import { XRControllerEntryPresentationAuthority } from "./xr/controllers/XRControllerEntryPresentationAuthority.js";
 import { sharedXRSectionNavigationAuthority } from "./xr/navigation/XRSectionNavigationAuthority.js";
 import { certifyControllerGripPoseFrame, getControllerPoseFrameDiagnostics } from "./xr/input/XRInputPoseFrame.js";
+import { resolveXRHandControllerCoexistence } from "./xr/hands/XRHandControllerCoexistencePolicy.js";
 const RAY_COLOR_IDLE = new THREE.Color(0x00baff);
 const RAY_COLOR_ACTIVE = new THREE.Color(0x7efcff);
 const RAY_COLOR_PRESS = new THREE.Color(0xb9ffff);
@@ -545,7 +546,15 @@ export class XRInputRaycaster {
                 continue;
             const lane = this.sourceRegistry.getLane?.(handedness) ?? null;
             const ownerEpoch = Number(lane?.ownerEpoch ?? 0);
-            const controllerOwned = entry.sourcePresent === true && lane?.ownerKind === "controller";
+            const coexistence = resolveXRHandControllerCoexistence({
+                handPresent: lane?.handPresent === true,
+                handPoseReady: lane?.handPresent === true,
+                controllerPresent: entry.sourcePresent === true,
+                controllerPoseReady: entry.targetRayPosePhase === XR_CONTROLLER_POSE_PHASE.TRACKED
+                    || entry.targetRayPosePhase === XR_CONTROLLER_POSE_PHASE.DEGRADED,
+                ownerKind: lane?.ownerKind ?? null,
+            });
+            const controllerOwned = coexistence.controllerInteractionActive;
             if (entry.lastOwnerEpoch !== ownerEpoch) {
                 if (entry.connected && !controllerOwned)
                     this.releaseControllerInteractions(entry, "post-hand-intent-owner-yield", nowMs);

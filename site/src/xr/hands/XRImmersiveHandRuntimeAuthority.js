@@ -22,6 +22,7 @@ import { XRPerSideLimbMotionAuthority } from "./XRPerSideLimbMotionAuthority.js"
 import { XRImmersiveLimbNavigationGestureResolver } from "./XRImmersiveLimbNavigationGestureResolver.js";
 import { XR_HAND_DISTANCE_POINTER_POLICY } from "./XRHandDistancePointerPolicy.js";
 import { XR_HAND_VOXEL_CERTIFICATION_MODE } from "./XRHandVoxelCertificationPresenter.js";
+import { resolveXRHandControllerCoexistence } from "./XRHandControllerCoexistencePolicy.js";
 
 const IMMERSIVE_CARD_HAND_TYPE = "immersive-card-hand";
 const DIRECT_POKE_TYPE = "direct-poke";
@@ -854,8 +855,14 @@ export class XRImmersiveHandRuntimeAuthority {
             return false;
         const sourceLane = this.input?.sourceRegistry?.getLane?.(handedness) ?? null;
         const ownerEpoch = Number(sourceLane?.ownerEpoch ?? 0);
-        const registryAllows = sourceLane?.ownerKind === "hand";
-        const active = registryAllows && handState?.sourcePresent === true;
+        const coexistence = resolveXRHandControllerCoexistence({
+            handPresent: handState?.sourcePresent === true,
+            handPoseReady: Number(handState?.validJoints ?? 0) > 0,
+            controllerPresent: sourceLane?.controllerPresent === true,
+            controllerPoseReady: sourceLane?.controllerPresent === true,
+            ownerKind: sourceLane?.ownerKind ?? null,
+        });
+        const active = coexistence.handInteractionActive;
         const physicalSourceChanged = handState?.sourcePresent === true && lane.sourceRef !== handState?.sourceRef;
         const ownerEpochChanged = lane.ownerEpoch !== ownerEpoch;
         const becameInactive = lane.active && !active;
