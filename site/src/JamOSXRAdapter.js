@@ -313,6 +313,28 @@ export class JamOSXRAdapter {
         // XRSessionManager reports a real immersive session.
         this.immersiveHandRuntime = null;
         this.immersiveHandRuntimeLoadRevision = 0;
+        this.pendingHandPresentationEntry = Object.freeze({ policy: 'scene-entry', expiresAtMs: 0 });
+        try {
+            const handoffListener = (event) => {
+                const detail = event?.detail ?? {};
+                const requestedMode = detail?.requestedMode === 'ar' || detail?.requestedMode === 'vr'
+                    ? detail.requestedMode
+                    : null;
+                const currentMode = detail?.currentMode === 'ar' || detail?.currentMode === 'vr'
+                    ? detail.currentMode
+                    : null;
+                const isTransition = detail?.selectionDisposition === 'transition-candidate'
+                    && requestedMode !== null
+                    && currentMode !== null
+                    && requestedMode !== currentMode;
+                this.pendingHandPresentationEntry = isTransition
+                    ? Object.freeze({ policy: 'handoff-continuity', expiresAtMs: performance.now() + 3_000 })
+                    : Object.freeze({ policy: 'scene-entry', expiresAtMs: 0 });
+            };
+            window.addEventListener('jamos:xr-wrist-mode-selected', handoffListener);
+            this.eventDisposers.push(() => window.removeEventListener('jamos:xr-wrist-mode-selected', handoffListener));
+        }
+        catch { }
         try {
             this.xrDiagnosticsEnabled = this.isXRDeveloperModeEnabled();
             const diagnosticsToggleHandler = (_event) => {
@@ -1351,7 +1373,7 @@ export class JamOSXRAdapter {
         }
         this.uiRoot.root.updateMatrixWorld(true);
     }
-    startImmersiveHandRuntime(session) {
+    startImmersiveHandRuntime(session, entryMaterializationPolicy = 'scene-entry') {
         const revision = ++this.immersiveHandRuntimeLoadRevision;
         try {
             this.immersiveHandRuntime?.dispose?.("immersive-runtime-restart");
@@ -1380,6 +1402,7 @@ export class JamOSXRAdapter {
                         isBackAvailable: () => this.opts.isImmersiveRailGestureBackAvailable?.() === true,
                         performBack: (reason) => this.opts.performImmersiveRailGestureBack?.(reason),
                     },
+                    entryMaterializationPolicy,
                 });
                 runtime.start(session);
                 runtime.setDebugVisible?.(this.isXRDeveloperModeEnabled());
@@ -1467,7 +1490,12 @@ export class JamOSXRAdapter {
         this.uiRoot.clearUtilityPin();
         this.background.root.visible = true;
         this.uiRoot.root.visible = true;
-        this.startImmersiveHandRuntime(session);
+        const pendingHandEntry = this.pendingHandPresentationEntry;
+        const entryMaterializationPolicy = pendingHandEntry.expiresAtMs > performance.now()
+            ? pendingHandEntry.policy
+            : 'scene-entry';
+        this.pendingHandPresentationEntry = Object.freeze({ policy: 'scene-entry', expiresAtMs: 0 });
+        this.startImmersiveHandRuntime(session, entryMaterializationPolicy);
         this.spatialHudRoot.visible = true;
         this.billboardLayer.root.visible = true;
         try {

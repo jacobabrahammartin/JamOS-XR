@@ -7,7 +7,7 @@ import { XRHolographicHandRenderer } from "./XRHolographicHandRenderer.js";
 import { XRHandSprawlGestureResolver, XR_HAND_MANUAL_SPRAWL_CONTACT, XR_HAND_MANUAL_SPRAWL_CONTACT_PHASE, XR_HAND_SPRAWL_GESTURE_PHASE } from "./XRHandSprawlGestureResolver.js";
 import { XRHandSurfaceProxyRig, XR_HAND_SURFACE_PROXY_KIND, XR_SURFACE_PROXY_CONTACT, XR_SURFACE_PROXY_ELIGIBILITY } from "./XRHandSurfaceProxyRig.js";
 import { XRWristControlPresenter } from "./XRWristControlPresenter.js";
-import { XRHandPresentationAuthority } from "./XRHandPresentationAuthority.js";
+import { XRHandPresentationAuthority, XR_HAND_ENTRY_MATERIALIZATION_POLICY } from "./XRHandPresentationAuthority.js";
 import { XRHandMaterializationEffect } from "./XRHandMaterializationEffect.js";
 import { XRHandDematerializationEffect } from "./XRHandDematerializationEffect.js";
 import { XRHandRayPointerSystem, XR_HAND_RAY_INTERACTION_TYPE, XR_HAND_RAIL_GESTURE_INTERACTION_TYPE, XR_HAND_ABOUT_ARC_GESTURE_INTERACTION_TYPE, XR_HAND_RAY_PARTICIPATION } from "./XRHandRayPointerSystem.js";
@@ -367,7 +367,7 @@ function createHandLaneRecord(handedness) {
 }
 
 export class XRImmersiveHandRuntimeAuthority {
-    constructor({ renderer, scene, input, arbiter, gestureContext = {}, wristControlContext = {} }) {
+    constructor({ renderer, scene, input, arbiter, gestureContext = {}, wristControlContext = {}, entryMaterializationPolicy = XR_HAND_ENTRY_MATERIALIZATION_POLICY.SCENE_ENTRY }) {
         this.renderer = renderer;
         this.scene = scene;
         this.input = input;
@@ -384,6 +384,7 @@ export class XRImmersiveHandRuntimeAuthority {
             materializationEffect: this.handMaterializationEffect,
             dematerializationEffect: this.handDematerializationEffect,
         });
+        this.entryMaterializationPolicy = entryMaterializationPolicy;
         this.handSurfaceProxyRig = new XRHandSurfaceProxyRig({ scene });
         this.handSprawlGesture = new XRHandSprawlGestureResolver({ surfaceProxyRig: this.handSurfaceProxyRig });
         this.wristControlPresenter = new XRWristControlPresenter({
@@ -478,6 +479,7 @@ export class XRImmersiveHandRuntimeAuthority {
         this.handSprawlGesture.reset?.();
         this.handSurfaceProxyRig.reset?.("session-start");
         this.wristControlPresenter.dematerialize?.(performance.now());
+        this.handPresentation.setEntryMaterializationPolicy?.(this.entryMaterializationPolicy);
         this.handPresentation.reset?.(performance.now());
         this.limbMotion.reset?.();
         // PASS69.500 — session coordinates are not reusable evidence. Reset the
@@ -487,16 +489,13 @@ export class XRImmersiveHandRuntimeAuthority {
         this.sampler.attachSession?.(session ?? null);
         this.holographicHands.start();
         this.holographicHands.beginSession?.();
-        // PASS69.503 — both authored hand assets enter their existing
-        // materialization lifecycle at confirmed immersive-session start, in
-        // parallel with controller entry. The renderer still requires current
-        // real WebXR joint pose before exposing either root, so entry can never
-        // manufacture a floor/origin hand.
+        // PASS69.520 — session entry is deliberately dematerialized. Each side
+        // arms its existing transition only after observeModality receives the
+        // first current WebXR hand pose while the scene is active. This keeps the
+        // transition visible to the user and makes controller presence irrelevant
+        // to the entry decision.
         this.controllerPhysicalStateBySide.set("left", "unknown");
         this.controllerPhysicalStateBySide.set("right", "unknown");
-        const handEntryNowMs = performance.now();
-        this.handPresentation.materializeHand?.("left", "automatic-session-entry", handEntryNowMs);
-        this.handPresentation.materializeHand?.("right", "automatic-session-entry", handEntryNowMs);
         this.dispatchHandSessionPresentationEvent(
             XR_HAND_SESSION_PRESENTATION_EVENT.SESSION_STARTED,
             handEntryNowMs,
@@ -973,6 +972,10 @@ export class XRImmersiveHandRuntimeAuthority {
 
     setBothHandsManualVisibility(visible, nowMs = performance.now()) {
         return this.handPresentation?.setBothManualVisibility?.(visible, nowMs) ?? null;
+    }
+
+    requestHandPresentation(command, handedness = "both", nowMs = performance.now(), cause = "external-command", requestId = null) {
+        return this.handPresentation?.requestVisibility?.(command, handedness, nowMs, cause, requestId) ?? [];
     }
 
     setHandVoxelMaterializationEnabled(enabled = true) {
@@ -1851,6 +1854,7 @@ export class XRImmersiveHandRuntimeAuthority {
             performance.now(),
             "immersive-runtime-dispose",
         );
+        this.handPresentation.dispose?.();
         this.handPresentation.reset?.(performance.now());
         this.handRay.dispose?.(this.arbiter, this.events);
         this.holographicHands.dispose?.();

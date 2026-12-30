@@ -10,6 +10,29 @@ export const XR_HAND_PRESENTATION_OWNER = Object.freeze({
     MANUAL: "manual",
 });
 
+export const XR_HAND_PRESENTATION_EVENT = Object.freeze({
+    STATE_CHANGED: "jamos:xr-hand-presentation-state",
+    STATE_REQUEST: "jamos:xr-hand-presentation-state-request",
+    COMMAND_REQUEST: "jamos:xr-hand-presentation-command",
+    COMMAND_RESULT: "jamos:xr-hand-presentation-command-result",
+});
+
+export const XR_HAND_PRESENTATION_COMMAND = Object.freeze({
+    MATERIALIZE: "materialize",
+    DEMATERIALIZE: "dematerialize",
+    TOGGLE: "toggle",
+});
+
+export const XR_HAND_ENTRY_MATERIALIZATION_PHASE = Object.freeze({
+    ARMED: "armed",
+    COMMITTED: "committed",
+});
+
+export const XR_HAND_ENTRY_MATERIALIZATION_POLICY = Object.freeze({
+    SCENE_ENTRY: "scene-entry",
+    HANDOFF_CONTINUITY: "handoff-continuity",
+});
+
 // PASS69.512 — visibility intent is explicit and per hand. Animation phase says
 // where the visual transaction currently is; visibilityPolicy says where that
 // hand is semantically going. The two domains must never be inferred from alpha.
@@ -72,7 +95,7 @@ const TARGET_PHASE_BY_VISIBILITY_POLICY = new Map([
     [XR_HAND_VISIBILITY_POLICY.MANUAL_DEMATERIALIZED, XR_HAND_PRESENTATION_PHASE.DEMATERIALIZED],
 ]);
 
-function createRecord(handedness) {
+function createRecord(handedness, entryMaterializationPolicy = XR_HAND_ENTRY_MATERIALIZATION_POLICY.SCENE_ENTRY) {
     return {
         handedness,
         phase: XR_HAND_PRESENTATION_PHASE.DEMATERIALIZED,
@@ -89,13 +112,19 @@ function createRecord(handedness) {
         commandCount: 0,
         lastCause: "init",
         lastCommandAtMs: 0,
+        entryMaterializationPhase: XR_HAND_ENTRY_MATERIALIZATION_PHASE.ARMED,
+        entryMaterializationPolicy,
+        presentationRevision: 0,
+        lastPublishedSignature: "",
     };
 }
 
 export class XRHandPresentationAuthority {
-    constructor({ materializationEffect, dematerializationEffect }) {
+    constructor({ materializationEffect, dematerializationEffect, eventTarget = globalThis } = {}) {
         this.materializationEffect = materializationEffect;
         this.dematerializationEffect = dematerializationEffect;
+        this.eventTarget = eventTarget;
+        this.entryMaterializationPolicy = XR_HAND_ENTRY_MATERIALIZATION_POLICY.SCENE_ENTRY;
         this.records = new Map([
             ["left", createRecord("left")],
             ["right", createRecord("right")],
@@ -106,19 +135,34 @@ export class XRHandPresentationAuthority {
             [XR_HAND_PRESENTATION_PHASE.MATERIALIZING, (record, nowMs) => this.materializationEffect.sample(record.transitionFromMaterialization, record.transitionStartedAtMs, nowMs)],
             [XR_HAND_PRESENTATION_PHASE.DEMATERIALIZING, (record, nowMs) => this.dematerializationEffect.sample(record.transitionFromMaterialization, record.transitionStartedAtMs, nowMs)],
         ]);
+        this.presentationCommandListener = (event) => this.consumeExternalCommand(event?.detail);
+        this.presentationStateRequestListener = (event) => this.publishRequestedState(event?.detail);
+        this.eventTarget?.addEventListener?.(XR_HAND_PRESENTATION_EVENT.COMMAND_REQUEST, this.presentationCommandListener);
+        this.eventTarget?.addEventListener?.(XR_HAND_PRESENTATION_EVENT.STATE_REQUEST, this.presentationStateRequestListener);
     }
 
     getRecord(handedness) {
         return this.records.get(handedness) ?? null;
     }
 
+    setEntryMaterializationPolicy(policy = XR_HAND_ENTRY_MATERIALIZATION_POLICY.SCENE_ENTRY) {
+        const normalized = policy === XR_HAND_ENTRY_MATERIALIZATION_POLICY.HANDOFF_CONTINUITY
+            ? policy
+            : XR_HAND_ENTRY_MATERIALIZATION_POLICY.SCENE_ENTRY;
+        this.entryMaterializationPolicy = normalized;
+        for (const record of this.records.values())
+            record.entryMaterializationPolicy = normalized;
+        return normalized;
+    }
+
     reset(nowMs = 0) {
         for (const side of ["left", "right"])
-            this.records.set(side, createRecord(side));
+            this.records.set(side, createRecord(side, this.entryMaterializationPolicy));
         const time = Number(nowMs) || 0;
         for (const record of this.records.values()) {
             record.lastCommandAtMs = time;
             record.lastCause = "reset";
+            this.publishState(record, time, "reset");
         }
     }
 
@@ -126,9 +170,142 @@ export class XRHandPresentationAuthority {
         const stablePhase = STABLE_PHASE_BY_TRANSITION.get(record?.phase);
         const completionCode = Number(stablePhase !== undefined && (Number(nowMs) || 0) >= (record?.transitionEndsAtMs ?? Number.POSITIVE_INFINITY));
         const completion = completionCode === 1 ? stablePhase : null;
-        completion && (record.phase = completion);
-        completion && (record.transitionFromMaterialization = completion === XR_HAND_PRESENTATION_PHASE.MATERIALIZED ? 1 : 0);
+        if (completion) {
+            record.phase = completion;
+            record.transitionFromMaterialization = completion === XR_HAND_PRESENTATION_PHASE.MATERIALIZED ? 1 : 0;
+            this.publishState(record, Number(nowMs) || 0, "transition-complete");
+        }
         return record;
+    }
+
+    publishState(record, nowMs, eventKind = "state-changed", requestId = null) {
+        if (!record)
+            return null;
+        const materialization = this.sampleMaterialization(record, nowMs);
+        const signature = [record.phase, record.visibilityPolicy, record.owner, Math.round(materialization * 1000), eventKind].join(":");
+        if (eventKind === "state-changed" && signature === record.lastPublishedSignature)
+            return null;
+        record.lastPublishedSignature = signature;
+        record.presentationRevision = (record.presentationRevision ?? 0) + 1;
+        const detail = Object.freeze({
+            type: XR_HAND_PRESENTATION_EVENT.STATE_CHANGED,
+            eventKind,
+            handedness: record.handedness,
+            phase: record.phase,
+            presentationState: record.phase,
+            visibilityPolicy: record.visibilityPolicy,
+            owner: record.owner,
+            materialization,
+            settled: record.phase === XR_HAND_PRESENTATION_PHASE.MATERIALIZED
+                || record.phase === XR_HAND_PRESENTATION_PHASE.DEMATERIALIZED,
+            cause: record.lastCause,
+            atMs: Number(nowMs) || 0,
+            revision: record.presentationRevision,
+            requestId,
+        });
+        try {
+            const EventCtor = this.eventTarget?.CustomEvent ?? globalThis.CustomEvent;
+            if (typeof EventCtor === "function")
+                this.eventTarget?.dispatchEvent?.(new EventCtor(XR_HAND_PRESENTATION_EVENT.STATE_CHANGED, { detail }));
+        }
+        catch { }
+        return detail;
+    }
+
+    publishRequestedState(detail = {}) {
+        const requestedHandedness = detail?.handedness ?? detail?.side ?? "both";
+        const sides = requestedHandedness === "both" ? ["left", "right"] : [requestedHandedness];
+        for (const handedness of sides) {
+            const record = this.getRecord(handedness);
+            if (record)
+                this.publishState(record, performance.now(), "snapshot", detail?.requestId ?? null);
+        }
+    }
+
+    normalizeCommandHandedness(handedness) {
+        const requested = handedness ?? "both";
+        return requested === "both"
+            ? ["left", "right"]
+            : requested === "left" || requested === "right"
+                ? [requested]
+                : [];
+    }
+
+    requestVisibility(command, handedness = "both", nowMs = performance.now(), cause = "external-command", requestId = null) {
+        if (!new Set(Object.values(XR_HAND_PRESENTATION_COMMAND)).has(command))
+            return [];
+        const sides = this.normalizeCommandHandedness(handedness);
+        const commandMap = new Map([
+            [XR_HAND_PRESENTATION_COMMAND.MATERIALIZE, true],
+            [XR_HAND_PRESENTATION_COMMAND.DEMATERIALIZE, false],
+        ]);
+        const visible = commandMap.get(command);
+        const results = sides.map((side) => {
+            const record = this.getRecord(side);
+            if (!record)
+                return Object.freeze({ handedness: side, accepted: false, phase: XR_HAND_PRESENTATION_PHASE.DEMATERIALIZED });
+            const nextVisible = command === XR_HAND_PRESENTATION_COMMAND.TOGGLE
+                ? !this.isSettledMaterialized(side, nowMs)
+                : visible;
+            const phase = this.setManualVisibility(side, nextVisible, nowMs, cause);
+            return Object.freeze({ handedness: side, accepted: phase !== "none", phase });
+        });
+        this.publishCommandResult(command, results, nowMs, requestId, cause);
+        return results;
+    }
+
+    isSettledMaterialized(handedness, nowMs = performance.now()) {
+        const record = this.settleRecord(this.getRecord(handedness), nowMs);
+        return record?.phase === XR_HAND_PRESENTATION_PHASE.MATERIALIZED;
+    }
+
+    adoptMaterializedState(handedness, cause = "handoff-continuity", nowMs = performance.now()) {
+        const record = this.settleRecord(this.getRecord(handedness), nowMs);
+        if (!record)
+            return XR_HAND_PRESENTATION_PHASE.DEMATERIALIZED;
+        record.phase = XR_HAND_PRESENTATION_PHASE.MATERIALIZED;
+        record.owner = XR_HAND_PRESENTATION_OWNER.AUTOMATIC;
+        record.transitionStartedAtMs = Number(nowMs) || 0;
+        record.transitionEndsAtMs = Number(nowMs) || 0;
+        record.transitionFromMaterialization = 1;
+        record.commandCount = (record.commandCount ?? 0) + 1;
+        record.lastCause = cause;
+        record.lastCommandAtMs = Number(nowMs) || 0;
+        this.publishState(record, nowMs, "handoff-continuity");
+        return record.phase;
+    }
+
+    publishCommandResult(command, results, nowMs, requestId, cause) {
+        const detail = Object.freeze({
+            type: XR_HAND_PRESENTATION_EVENT.COMMAND_RESULT,
+            command,
+            results: Object.freeze(results),
+            accepted: results.some((result) => result.accepted),
+            cause,
+            atMs: Number(nowMs) || 0,
+            requestId,
+        });
+        try {
+            const EventCtor = this.eventTarget?.CustomEvent ?? globalThis.CustomEvent;
+            if (typeof EventCtor === "function")
+                this.eventTarget?.dispatchEvent?.(new EventCtor(XR_HAND_PRESENTATION_EVENT.COMMAND_RESULT, { detail }));
+        }
+        catch { }
+        return detail;
+    }
+
+    consumeExternalCommand(detail = {}) {
+        const command = detail?.command ?? detail?.action;
+        const legalCommands = new Set(Object.values(XR_HAND_PRESENTATION_COMMAND));
+        if (!legalCommands.has(command))
+            return Object.freeze({ accepted: false, reason: "unknown-command" });
+        return this.requestVisibility(
+            command,
+            detail?.handedness ?? detail?.side ?? "both",
+            Number.isFinite(Number(detail?.atMs)) ? Number(detail.atMs) : performance.now(),
+            String(detail?.cause ?? detail?.source ?? "external-command"),
+            detail?.requestId ?? null,
+        );
     }
 
     sampleMaterialization(record, nowMs) {
@@ -157,7 +334,8 @@ export class XRHandPresentationAuthority {
         const record = this.settleRecord(this.getRecord(handedness), nowMs);
         if (!record)
             return XR_HAND_PRESENTATION_PHASE.DEMATERIALIZED;
-        const manualCommand = MANUAL_COMMAND_CAUSES.has(cause);
+        const manualCommand = MANUAL_COMMAND_CAUSES.has(cause)
+            || record.owner === XR_HAND_PRESENTATION_OWNER.MANUAL;
         if (!manualCommand && MANUAL_VISIBILITY_POLICIES.has(record.visibilityPolicy))
             return record.phase;
         const fromPhase = record.phase;
@@ -175,6 +353,7 @@ export class XRHandPresentationAuthority {
             lastCommandAtMs: Number(nowMs) || 0,
         } : null;
         transition && Object.assign(record, transition);
+        transition && this.publishState(record, nowMs, "transition-started");
         return transition?.phase ?? record.phase;
     }
 
@@ -182,7 +361,8 @@ export class XRHandPresentationAuthority {
         const record = this.settleRecord(this.getRecord(handedness), nowMs);
         if (!record)
             return XR_HAND_PRESENTATION_PHASE.DEMATERIALIZED;
-        const manualCommand = MANUAL_COMMAND_CAUSES.has(cause);
+        const manualCommand = MANUAL_COMMAND_CAUSES.has(cause)
+            || record.owner === XR_HAND_PRESENTATION_OWNER.MANUAL;
         if (!manualCommand && MANUAL_VISIBILITY_POLICIES.has(record.visibilityPolicy))
             return record.phase;
         const fromPhase = record.phase;
@@ -200,6 +380,7 @@ export class XRHandPresentationAuthority {
             lastCommandAtMs: Number(nowMs) || 0,
         } : null;
         transition && Object.assign(record, transition);
+        transition && this.publishState(record, nowMs, "transition-started");
         return transition?.phase ?? record.phase;
     }
 
@@ -211,16 +392,18 @@ export class XRHandPresentationAuthority {
         record.owner = XR_HAND_PRESENTATION_OWNER.MANUAL;
         record.lastCause = cause;
         record.lastCommandAtMs = Number(nowMs) || 0;
-        return visibilityPolicy === XR_HAND_VISIBILITY_POLICY.MANUAL_MATERIALIZED
+        const phase = visibilityPolicy === XR_HAND_VISIBILITY_POLICY.MANUAL_MATERIALIZED
             ? this.materializeHand(handedness, cause, nowMs)
             : this.dematerializeHand(handedness, cause, nowMs);
+        this.publishState(record, nowMs, "policy-changed");
+        return phase;
     }
 
-    setManualVisibility(handedness, visible, nowMs = performance.now()) {
+    setManualVisibility(handedness, visible, nowMs = performance.now(), cause = "manual-visibility") {
         const visibilityPolicy = visible === true
             ? XR_HAND_VISIBILITY_POLICY.MANUAL_MATERIALIZED
             : XR_HAND_VISIBILITY_POLICY.MANUAL_DEMATERIALIZED;
-        return this.setManualPolicy(handedness, visibilityPolicy, nowMs, "manual-visibility");
+        return this.setManualPolicy(handedness, visibilityPolicy, nowMs, cause);
     }
 
     toggleManualVisibility(handedness, nowMs = performance.now(), cause = "manual-visibility") {
@@ -283,21 +466,6 @@ export class XRHandPresentationAuthority {
             return record.automaticObservation;
         }
 
-        if (controllerOwned) {
-            // PASS69.502 — presentation policy and spatial pose truth are separate.
-            // A held/connected controller may arm the existing hand materialization
-            // transaction immediately so the hand asset and voxel transition advance
-            // alongside controller entry. XRHolographicHandRenderer remains the sole
-            // spatial visibility gate and will not expose the root until a current
-            // real WebXR hand pose exists, so this cannot create an origin/floor hand.
-            record.automaticHistory = AUTOMATIC_HISTORY.WARM;
-            record.automaticObservation = Number(handState?.validJoints ?? 0) > 0
-                ? "dynamic-controller-grasp"
-                : "dynamic-controller-materialization-armed";
-            this.materializeHand(handedness, "automatic-controller-grasp", nowMs);
-            return record.automaticObservation;
-        }
-
         // PASS69.502 — free-hand presentation follows current optical evidence,
         // matching the Hand Lab presenter boundary. fullVisualRigValid remains a
         // sampler diagnostic; it no longer decides whether the hand may begin its
@@ -308,7 +476,11 @@ export class XRHandPresentationAuthority {
             && Number(handState?.validJoints ?? 0) > 0
         );
         currentPoseCode === 1 && (record.automaticHistory = AUTOMATIC_HISTORY.WARM);
-        const sourceActiveCode = Number(handOwned && handState?.sourcePresent === true);
+        // Presentation follows confirmed optical hand presence even while the
+        // same-side interaction lane belongs to a controller. Interaction
+        // ownership remains elsewhere; it must not suppress the hand's visual
+        // entry transition.
+        const sourceActiveCode = Number(handState?.sourcePresent === true);
         const lifecycleCode = Number(ACTIVE_VISUAL_PHASES.has(handState?.phase));
         const warmCode = Number(record.automaticHistory === AUTOMATIC_HISTORY.WARM);
         // PASS69.503 — once an immersive-session hand has entered its
@@ -325,8 +497,16 @@ export class XRHandPresentationAuthority {
                     : "await";
         const changed = record.automaticObservation !== observation;
         record.automaticObservation = observation;
-        if (observation === "materialize-ready")
-            this.materializeHand(handedness, "automatic-visual-ready", nowMs);
+        if (observation === "materialize-ready") {
+            record.automaticHistory = AUTOMATIC_HISTORY.WARM;
+            if (record.entryMaterializationPhase === XR_HAND_ENTRY_MATERIALIZATION_PHASE.ARMED) {
+                record.entryMaterializationPhase = XR_HAND_ENTRY_MATERIALIZATION_PHASE.COMMITTED;
+                const entryCommand = record.entryMaterializationPolicy === XR_HAND_ENTRY_MATERIALIZATION_POLICY.HANDOFF_CONTINUITY
+                    ? () => this.adoptMaterializedState(handedness, "automatic-handoff-continuity", nowMs)
+                    : () => this.materializeHand(handedness, "automatic-scene-entry", nowMs);
+                entryCommand();
+            }
+        }
         else if (observation === "materialize-retain")
             this.materializeHand(handedness, "automatic-visual-retain", nowMs);
         // pose-withheld deliberately keeps the existing materialization phase.
@@ -409,7 +589,15 @@ export class XRHandPresentationAuthority {
                 commandCount: record?.commandCount ?? 0,
                 lastCause: record?.lastCause,
                 lastCommandAtMs: record?.lastCommandAtMs ?? 0,
+                entryMaterializationPhase: record?.entryMaterializationPhase ?? XR_HAND_ENTRY_MATERIALIZATION_PHASE.ARMED,
+                entryMaterializationPolicy: record?.entryMaterializationPolicy ?? XR_HAND_ENTRY_MATERIALIZATION_POLICY.SCENE_ENTRY,
+                presentationRevision: record?.presentationRevision ?? 0,
             };
         });
+    }
+
+    dispose() {
+        this.eventTarget?.removeEventListener?.(XR_HAND_PRESENTATION_EVENT.COMMAND_REQUEST, this.presentationCommandListener);
+        this.eventTarget?.removeEventListener?.(XR_HAND_PRESENTATION_EVENT.STATE_REQUEST, this.presentationStateRequestListener);
     }
 }
