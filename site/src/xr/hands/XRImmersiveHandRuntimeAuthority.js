@@ -465,6 +465,7 @@ export class XRImmersiveHandRuntimeAuthority {
     }
 
     start(session) {
+        const handEntryNowMs = performance.now();
         this.session = session ?? null;
         this.running = !!session;
         this.indexAim.reset?.();

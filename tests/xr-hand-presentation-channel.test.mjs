@@ -9,6 +9,41 @@ import {
 } from '../site/src/xr/hands/XRHandPresentationAuthority.js';
 import { XRHandMaterializationEffect } from '../site/src/xr/hands/XRHandMaterializationEffect.js';
 import { XRHandDematerializationEffect } from '../site/src/xr/hands/XRHandDematerializationEffect.js';
+import { XRImmersiveHandRuntimeAuthority } from '../site/src/xr/hands/XRImmersiveHandRuntimeAuthority.js';
+
+test('real runtime startup completes attachment and leaves both hands ready for tracked entry', () => {
+    const { authority } = createAuthority();
+    const runtime = Object.create(XRImmersiveHandRuntimeAuthority.prototype);
+    const calls = [];
+    const resettable = () => ({ reset() {} });
+    Object.assign(runtime, {
+        indexAim: resettable(), structuralPointerFrame: resettable(), pointerLifecycle: resettable(),
+        confirmGesture: resettable(), handSprawlGesture: resettable(), handSurfaceProxyRig: resettable(),
+        limbMotion: resettable(), wristControlPresenter: { dematerialize() {} },
+        handPresentation: authority, entryMaterializationPolicy: 'scene-entry',
+        handDistancePointerPolicy: { enabled: true },
+        sampler: { reset() {}, attachSession(session) { calls.push(session); } },
+        holographicHands: { start() {}, beginSession() {}, setSourceSuppressed() {} },
+        controllerPhysicalStateBySide: new Map(), handSessionPresentationPhase: 'inactive',
+        handLaneBySide: new Map(['left', 'right'].map(handedness => [handedness, { handedness }])),
+        augmentTargetsIfNeeded(force) { calls.push(force); },
+    });
+    const session = {};
+    assert.doesNotThrow(() => runtime.start(session));
+    assert.equal(runtime.session, session);
+    assert.equal(runtime.running, true);
+    assert.equal(runtime.handSessionPresentationPhase, 'active');
+    assert.deepEqual(calls, [session, true]);
+    for (const side of ['left', 'right']) {
+        assert.equal(authority.getRecord(side).phase, 'dematerialized');
+        authority.observeModality(liveHand(side), { ownerKind: 'hand', handPresent: true }, 1000);
+        const sample = authority.writeRenderSample(side, 1050, {});
+        assert.equal(sample.phase, 'materializing');
+        assert.equal(sample.visibility, 'visible');
+        assert(sample.materialization > 0 && sample.materialization < 1);
+    }
+    authority.dispose();
+});
 
 class EventTargetHarness {
     constructor() {
