@@ -6,6 +6,7 @@ export class XRSectionTutorialManager extends THREE.Group {
     sequences = new Map();
     onComplete;
     onDismiss;
+    onStep;
     mode;
     currentSection = "home";
     currentIndex = -1;
@@ -16,6 +17,7 @@ export class XRSectionTutorialManager extends THREE.Group {
         this.mode = options.mode ?? "tutorial";
         this.onComplete = options.onComplete;
         this.onDismiss = options.onDismiss;
+        this.onStep = options.onStep;
         this.guide = new SpatialSectionTutorialGuide({
             onEvent: (event) => {
                 if (event.type === "primary")
@@ -49,8 +51,11 @@ export class XRSectionTutorialManager extends THREE.Group {
         this.currentIndex = 0;
         this.running = true;
         this.guide.setStep(sequence[0]);
+        this.onStep?.(sequence[0]);
     }
     next() {
+        if (!this.running)
+            return;
         const sequence = this.sequences.get(this.currentSection);
         if (!sequence)
             return;
@@ -60,19 +65,22 @@ export class XRSectionTutorialManager extends THREE.Group {
             return;
         }
         this.guide.setStep(sequence[this.currentIndex]);
+        this.onStep?.(sequence[this.currentIndex]);
     }
     dismissCurrent() {
         const sequence = this.sequences.get(this.currentSection);
         const step = sequence?.[this.currentIndex];
         if (step)
             this.onDismiss?.(this.currentSection, step.id);
-        this.finish();
+        this.finish(false);
     }
-    finish() {
+    finish(notify = true) {
+        const wasRunning = this.running;
         this.running = false;
         this.currentIndex = -1;
         this.guide.setStep(null);
-        this.onComplete?.(this.currentSection);
+        if (notify && wasRunning)
+            this.onComplete?.(this.currentSection);
     }
     getCurrentStep() {
         const sequence = this.sequences.get(this.currentSection);

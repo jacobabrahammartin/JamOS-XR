@@ -17,6 +17,7 @@ export class XRVoiceOutputTransport {
     muted = false;
     active = null;
     requestSerial = 0;
+    lastError = null;
 
     constructor(options = {}) {
         this.scope = resolveScope(options.scope);
@@ -39,6 +40,7 @@ export class XRVoiceOutputTransport {
         this.stop('superseded');
         this.owner = String(request.owner ?? 'xr');
         this.activeText = text;
+        this.lastError = null;
 
         if (this.muted || !this.synth || !this.UtteranceCtor) {
             this.setState(this.muted ? 'muted' : 'idle');
@@ -88,13 +90,26 @@ export class XRVoiceOutputTransport {
                 resolve(completed);
             };
             utterance.onend = () => settle(true);
-            utterance.onerror = () => settle(false);
+            utterance.onstart = () => {
+                if (this.active === record && serial === this.requestSerial)
+                    this.setState('speaking');
+            };
+            utterance.onerror = (event) => {
+                if (this.active === record)
+                    this.lastError = String(event?.error ?? 'speech-error');
+                settle(false);
+            };
             this.active = record;
             this.setState('speaking');
             try {
+                // cancel() does not clear the user-agent's paused flag.
+                // A browser speech pause must not strand a new XR request.
+                if (this.synth.paused)
+                    this.synth.resume();
                 this.synth.speak(utterance);
             }
-            catch {
+            catch (error) {
+                this.lastError = String(error?.message ?? 'speech-start-failed');
                 settle(false);
             }
         });
@@ -143,6 +158,8 @@ export class XRVoiceOutputTransport {
     }
 
     setMuted(muted) {
+        if (this.muted === Boolean(muted))
+            return;
         this.muted = Boolean(muted);
         if (this.muted)
             this.stop('muted');
@@ -170,6 +187,7 @@ export class XRVoiceOutputTransport {
             hasSpeechSynthesis: !!this.synth,
             hasUtteranceConstructor: !!this.UtteranceCtor,
             lastStopReason: this.lastStopReason ?? null,
+            lastError: this.lastError,
         });
     }
 

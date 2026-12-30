@@ -48,6 +48,7 @@ export class XRVoiceSessionCoordinator {
     lastTranscript = '';
     lastAccessibilityFocusKey = '';
     lastAccessibilityFocus = null;
+    visibilityState = 'visible';
 
     constructor(options = {}) {
         this.scope = options.scope ?? (typeof window !== 'undefined' ? window : globalThis);
@@ -105,7 +106,10 @@ export class XRVoiceSessionCoordinator {
                 }
                 this.publishSnapshot('microphone-interim');
             },
-            onFinal: (transcript, detail) => this.handleTranscript(transcript, detail),
+            onFinal: (transcript) => {
+                this.lastTranscript = String(transcript ?? '').trim();
+                this.publishSnapshot('microphone-final');
+            },
             onError: (error) => {
                 try {
                     this.onError({ phase: 'microphone', ...error });
@@ -134,6 +138,12 @@ export class XRVoiceSessionCoordinator {
                     options.onAfterRecognitionEnd?.(detail);
                 }
                 catch { }
+                // Recognition publishes a final transcript before releasing its
+                // microphone transaction. Dispatch only after release so a
+                // spoken Next/Repeat cannot start TTS into an open microphone.
+                if (this.sessionActive && detail.outcome === 'final'
+                    && detail.meta?.sessionRevision === this.sessionRevision)
+                    this.handleTranscript(detail.finalTranscript, detail);
                 this.publishSnapshot('microphone-end');
             },
         });
@@ -147,6 +157,7 @@ export class XRVoiceSessionCoordinator {
         this.sessionKind = String(kind ?? 'vr');
         this.sessionRevision += 1;
         this.sessionActive = true;
+        this.visibilityState = 'visible';
         this.environmentMode = normalizeMode(environmentMode);
         this.accessibilityActive = false;
         this.voiceAssistanceEnabled = false;
@@ -180,6 +191,7 @@ export class XRVoiceSessionCoordinator {
         const visibility = String(state ?? 'visible');
         if (!this.sessionActive)
             return false;
+        this.visibilityState = visibility;
         if (INTERRUPTION_STATES.has(visibility)) {
             this.input.handleXRVisibilityInterruption('xr-visibility:' + visibility);
             this.outputTransport.stop('xr-visibility:' + visibility);
@@ -196,9 +208,7 @@ export class XRVoiceSessionCoordinator {
             return false;
         }
         this.environmentMode = next;
-        if (next === XR_MODE.OFF)
-            this.outputTransport.stop('environment:' + reason);
-        else if (this.outputTransport.owner && !this.authorizeOutput({ owner: this.outputTransport.owner }))
+        if (this.outputTransport.owner && !this.authorizeOutput({ owner: this.outputTransport.owner }))
             this.outputTransport.stop('environment:' + reason);
         this.publishSnapshot(reason);
         return true;
@@ -206,14 +216,14 @@ export class XRVoiceSessionCoordinator {
 
     setAccessibilityMode(active, reason = 'accessibility-mode-change') {
         this.accessibilityActive = Boolean(active);
-        if (!this.accessibilityActive)
+        if (!this.accessibilityActive && this.outputTransport.owner === 'accessibility')
             this.outputTransport.stop('accessibility:' + reason);
         this.publishSnapshot(reason);
     }
 
     setVoiceAssistanceEnabled(enabled, reason = 'voice-assistance-change') {
         this.voiceAssistanceEnabled = Boolean(enabled);
-        if (!this.voiceAssistanceEnabled)
+        if (!this.voiceAssistanceEnabled && this.outputTransport.owner === 'accessibility')
             this.outputTransport.stop('voice-assistance:' + reason);
         this.publishSnapshot(reason);
     }
@@ -257,10 +267,13 @@ export class XRVoiceSessionCoordinator {
         const title = String(label ?? '').trim();
         const body = String(text ?? '').trim();
         const key = title + '|' + body;
+        this.lastAccessibilityFocus = Object.freeze({ label: title, text: body, key });
+        if (!force && ['tutorial', 'agent', 'autonomous'].includes(this.outputTransport.owner)
+            && ['speaking', 'paused'].includes(this.outputTransport.state))
+            return false;
         if (!force && key === this.lastAccessibilityFocusKey)
             return false;
         this.lastAccessibilityFocusKey = key;
-        this.lastAccessibilityFocus = Object.freeze({ label: title, text: body, key });
         const spoken = [title, body].filter(Boolean).join('. ');
         if (!spoken)
             return false;
@@ -282,7 +295,9 @@ export class XRVoiceSessionCoordinator {
     }
 
     authorizeOutput(request = {}) {
-        if (!this.sessionActive || this.outputTransport?.muted)
+        if (!this.sessionActive || this.visibilityState !== 'visible' || this.outputTransport?.muted)
+            return false;
+        if (['starting', 'listening', 'finalizing'].includes(this.input?.state))
             return false;
         const owner = String(request.owner ?? '');
         if (owner === 'tutorial')
@@ -312,6 +327,7 @@ export class XRVoiceSessionCoordinator {
             sessionActive: this.sessionActive,
             sessionRevision: this.sessionRevision,
             sessionKind: this.sessionKind,
+            visibilityState: this.visibilityState,
             environmentMode: this.environmentMode,
             accessibilityActive: this.accessibilityActive,
             voiceAssistanceEnabled: this.voiceAssistanceEnabled,

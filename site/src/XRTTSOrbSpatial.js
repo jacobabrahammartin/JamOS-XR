@@ -18,9 +18,10 @@ export class XRTTSOrbSpatial extends THREE.Group {
     setAnchor(anchor) { this.anchor = anchor; }
     async speak(owner, text) {
         this.orb.setState("speaking");
-        await this.transport.speak({ owner, text });
+        const completed = await this.transport.speak({ owner, text });
         const snap = this.transport.getSnapshot();
         this.orb.setState(snap.state === "muted" ? "muted" : "idle");
+        return completed;
     }
     setMuted(muted) {
         this.transport.setMuted(muted);

@@ -38,8 +38,8 @@ function buildTutorialSteps(route, target, activeLabel, activeDescription) {
             object: target ?? new THREE.Group(),
             title: `${section} orientation`,
             body: route === 'about'
-                ? 'This immersive About view is owned by ArcSpineSpatial3D. The web Timeline3D is not driving this presentation.'
-                : `This ${section} view is controlled by the immersive rail and section owner chain.`,
+                ? 'Explore my experience along the timeline. Point at an entry to learn more, and scroll to browse the years.'
+                : `Welcome to ${section}. Point at a card and select it to explore. Use the navigation controls or thumbstick to browse.`,
             section: route,
             actionLabel: 'Next',
             secondaryLabel: 'Skip',
@@ -48,28 +48,55 @@ function buildTutorialSteps(route, target, activeLabel, activeDescription) {
             id: `${route}-focus`,
             object: target ?? new THREE.Group(),
             title: focusTitle,
-            body: activeDescription || 'Controller rays, rail state, and panel guidance all reconstruct from shared semantic state without borrowing DOM presenters.',
+            body: activeDescription || 'Select the focused card to explore it. Use Back to return, and the layout control to switch between rail and grid.',
+            section: route,
+            actionLabel: 'Next',
+            secondaryLabel: 'Close',
+        },
+        {
+            id: `${route}-navigation`,
+            object: target ?? new THREE.Group(),
+            title: 'Browse and return',
+            body: route === 'about'
+                ? 'Scroll through the timeline to discover more entries. Use Back to return to the previous view.'
+                : 'Use the navigation controls or thumbstick to move between cards. Select the layout control to try grid or rail. Use Back to return from an opened card.',
+            section: route,
+            actionLabel: 'Next',
+            secondaryLabel: 'Close',
+        },
+        {
+            id: `${route}-assistance`,
+            object: target ?? new THREE.Group(),
+            title: 'Help when you need it',
+            body: 'Open Operating Instructions for control guidance. Accessibility is available separately, with optional voice assistance to read the focused item. Use the microphone to say repeat that, next, or stop tutorial.',
             section: route,
             actionLabel: 'Done',
             secondaryLabel: 'Close',
         },
     ];
 }
-function buildAgentSteps(route, target, activeLabel, activeDescription) {
+function buildAgentSteps(route, target, activeLabel, activeDescription, cards = []) {
     const section = routeTitle(route);
     return [
         {
             id: `${route}-agent-context`,
             title: `${section} guide`,
             body: activeLabel
-                ? `I am tracking ${activeLabel} from the immersive semantic context.`
-                : `I am tracking the active ${section} immersive context.`,
+                ? `Welcome to ${section}. Let me show you around, starting with ${activeLabel}.`
+                : `Welcome to ${section}. Let me show you around.`,
             target,
         },
+        ...((cards.length ? cards : [{ title: activeLabel || section, description: activeDescription }]).map((card, index) => ({
+            id: `${route}-card-${index}`,
+            title: String(card.title ?? card.label ?? card.name ?? section),
+            body: String(card.description ?? card.desc ?? card.body ?? card.subtitle ?? card.sub ?? 'Select this card to explore more.'),
+            target,
+            cardIndex: cards.length ? index : null,
+        }))),
         {
             id: `${route}-agent-help`,
             title: 'Jam OS guidance',
-            body: activeDescription || 'Guidance, tutorial, and TTS presentation are XR-native here. Web agent panels stay browser-owned only.',
+            body: 'That completes this section. Explore any card, or choose another section to continue the tour.',
             target,
         },
     ];
@@ -102,6 +129,8 @@ export class XRGuidanceRuntime extends THREE.Group {
     presentationMode = 'vr';
     comfortProfile = resolveXRDeviceComfortProfile('vr');
     pulseTimers = [];
+    speechRevision = 0;
+    agentDwell = null;
     constructor(options) {
         super();
         this.options = options;
@@ -110,6 +139,7 @@ export class XRGuidanceRuntime extends THREE.Group {
             mode: 'tutorial',
             onComplete: () => this.options.onStopTutorial?.(),
             onDismiss: () => this.options.onStopTutorial?.(),
+            onStep: (step) => this.speakGuidanceStep('tutorial', step),
         });
         this.agent = new XRAutonomousJamOSAgent();
         this.ttsTransport = options.ttsTransport ?? new XRVoiceOutputTransport({
@@ -220,11 +250,14 @@ export class XRGuidanceRuntime extends THREE.Group {
             this.agentActive = false;
             this.lastTutorialRoute = '';
             this.lastAgentRoute = '';
-            this.tutorialManager.finish();
+            this.tutorialManager.finish(false);
             this.tutorialManager.visible = false;
             this.agent.stop();
             this.agent.visible = false;
             this.ttsTransport.stop();
+            this.speechRevision += 1;
+            this.agentDwell = null;
+            this.lastSpeechKey = '';
             this.ttsOrb.visible = false;
             this.voiceModeActive = false;
             this.voiceButton.root.visible = false;
@@ -244,6 +277,10 @@ export class XRGuidanceRuntime extends THREE.Group {
         if (next === this.route)
             return;
         this.route = next;
+        this.speechRevision += 1;
+        this.agentDwell = null;
+        this.lastSpeechKey = '';
+        this.ttsTransport.stop('xr-guidance-route-change');
         this.lastTutorialRoute = '';
         this.lastAgentRoute = '';
     }
@@ -251,18 +288,24 @@ export class XRGuidanceRuntime extends THREE.Group {
         this.overlayKind = kind ?? 'none';
     }
     setTutorialActive(active) {
+        if (this.tutorialActive === !!active)
+            return;
         this.tutorialActive = !!active;
         if (!this.tutorialActive) {
-            this.tutorialManager.finish();
+            this.tutorialManager.finish(false);
             this.lastTutorialRoute = '';
+            this.cancelGuidanceSpeech('tutorial');
         }
         this.syncVoiceControlPresentation();
     }
     setAgentActive(active) {
+        if (this.agentActive === !!active)
+            return;
         this.agentActive = !!active;
         if (!this.agentActive) {
             this.agent.stop();
             this.lastAgentRoute = '';
+            this.cancelGuidanceSpeech('agent');
         }
         this.syncVoiceControlPresentation();
     }
@@ -280,11 +323,6 @@ export class XRGuidanceRuntime extends THREE.Group {
         if (!this.tutorialActive)
             return false;
         this.tutorialManager.next();
-        const step = this.tutorialManager.getCurrentStep?.();
-        if (step) {
-            this.lastSpeechKey = '';
-            this.speakOnce('tutorial', this.route + ':tutorial:' + step.id, [step.title, step.body].filter(Boolean).join('. '));
-        }
         return true;
     }
     advanceAgent() {
@@ -298,8 +336,7 @@ export class XRGuidanceRuntime extends THREE.Group {
         }
         const step = this.agent.getCurrentStep?.();
         if (step) {
-            this.lastSpeechKey = '';
-            this.speakOnce('agent', this.route + ':agent:' + step.title, [step.title, step.body].filter(Boolean).join('. '));
+            this.presentAgentStep(step);
         }
         return true;
     }
@@ -311,14 +348,19 @@ export class XRGuidanceRuntime extends THREE.Group {
                 : null;
         if (!step)
             return false;
-        this.lastSpeechKey = '';
         const owner = this.tutorialActive ? 'tutorial' : 'agent';
-        this.speakOnce(owner, owner + ':' + this.route + ':repeat:' + (step.id ?? step.title), [step.title, step.body].filter(Boolean).join('. '));
+        this.speakGuidanceStep(owner, step);
         return true;
     }
     setTTSMuted(muted) {
+        if (this.ttsMuted === !!muted)
+            return;
         this.ttsMuted = !!muted;
         this.ttsOrb.setMuted(this.ttsMuted);
+        if (this.agentDwell && this.ttsMuted) {
+            this.agentDwell.ready = true;
+            this.agentDwell.remaining = 4;
+        }
     }
     update(dt) {
         const hasActiveGuidance = this.tutorialActive
@@ -343,6 +385,16 @@ export class XRGuidanceRuntime extends THREE.Group {
         this.tutorialManager.update(dt, this.options.camera);
         this.agent.update(dt, this.options.camera);
         this.ttsOrb.update(dt, this.options.camera);
+        const dwell = this.agentDwell;
+        const microphone = this.voiceSnapshot?.microphone?.state;
+        const interrupted = this.voiceSnapshot?.visibilityState && this.voiceSnapshot.visibilityState !== 'visible';
+        if (dwell?.ready && !interrupted && !['starting', 'listening', 'finalizing'].includes(microphone)) {
+            dwell.remaining -= Math.max(0, dt);
+            if (dwell.remaining <= 0) {
+                this.agentDwell = null;
+                this.advanceAgent();
+            }
+        }
     }
     dispose() {
         for (const hit of this.buttons.keys())
@@ -430,7 +482,6 @@ export class XRGuidanceRuntime extends THREE.Group {
             this.tutorialManager.setMode('tutorial');
             this.tutorialManager.start(this.route);
             this.lastTutorialRoute = this.route;
-            this.speakOnce('tutorial', `${this.route}:tutorial`, steps[0]?.body ?? 'XR tutorial active.');
         }
     }
     syncAgent(target, activeLabel, activeDescription) {
@@ -439,11 +490,11 @@ export class XRGuidanceRuntime extends THREE.Group {
             return;
         if (this.lastAgentRoute !== this.route) {
             this.agent.setMode('guided');
-            const steps = buildAgentSteps(this.route, target, activeLabel, activeDescription);
+            const steps = buildAgentSteps(this.route, target, activeLabel, activeDescription, this.options.getGuidanceCards?.() ?? []);
             this.agent.setSteps(steps);
             this.agent.start();
             this.lastAgentRoute = this.route;
-            this.speakOnce('agent', `${this.route}:agent`, steps[0]?.body ?? 'XR agent active.');
+            this.presentAgentStep(steps[0]);
         }
     }
     syncVoiceControlPresentation() {
@@ -478,6 +529,36 @@ export class XRGuidanceRuntime extends THREE.Group {
             return;
         this.lastSpeechKey = key;
         void this.ttsOrb.speak(owner, text).catch(() => { });
+    }
+    cancelGuidanceSpeech(owner) {
+        this.speechRevision += 1;
+        this.agentDwell = null;
+        this.lastSpeechKey = '';
+        if (this.ttsTransport.owner === owner)
+            this.ttsTransport.stop('xr-guidance-owner-ended');
+    }
+    presentAgentStep(step) {
+        if (Number.isInteger(step.cardIndex))
+            this.options.onFocusCard?.(step.cardIndex);
+        this.speakGuidanceStep('agent', step);
+    }
+    speakGuidanceStep(owner, step) {
+        const revision = ++this.speechRevision;
+        const text = [step.title, step.body].filter(Boolean).join('. ');
+        const snapshot = this.ttsTransport.getSnapshot();
+        const silent = this.ttsMuted || !snapshot.hasSpeechSynthesis || !snapshot.hasUtteranceConstructor;
+        this.agentDwell = owner === 'agent'
+            ? { ready: silent, remaining: silent ? Math.min(12, Math.max(3, text.length / 16)) : 1.2 }
+            : null;
+        if (silent)
+            return;
+        void this.ttsOrb.speak(owner, text).then((completed) => {
+            if (revision !== this.speechRevision || owner !== 'agent' || !this.agentActive)
+                return;
+            if (completed && this.agentDwell)
+                this.agentDwell.ready = true;
+            // Cancellation is not narration completion: no hidden tour advance.
+        }).catch(() => { });
     }
     getPrimaryTarget() {
         if (this.route === 'about')

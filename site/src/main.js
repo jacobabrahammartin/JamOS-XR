@@ -12729,8 +12729,8 @@ function getXRGuidanceActiveCardLabel() {
     }
     catch { }
     try {
-        const idx = getCurrentSemanticCardIndex();
-        const sectionCards = SECTIONS?.[route]?.cards ?? SECTIONS?.home?.cards ?? [];
+        const idx = getActiveImmersiveRailIndex();
+        const sectionCards = getActiveImmersiveRailPresenter()?.getItems?.() ?? SECTIONS?.[route]?.cards ?? [];
         const card = Array.isArray(sectionCards) ? sectionCards[idx] : null;
         return String(card?.title ?? card?.label ?? card?.name ?? routeTitleForGuidance(route));
     }
@@ -12744,10 +12744,10 @@ function getXRGuidanceActiveCardDescription() {
     }
     catch { }
     try {
-        const idx = getCurrentSemanticCardIndex();
-        const sectionCards = SECTIONS?.[route]?.cards ?? SECTIONS?.home?.cards ?? [];
+        const idx = getActiveImmersiveRailIndex();
+        const sectionCards = getActiveImmersiveRailPresenter()?.getItems?.() ?? SECTIONS?.[route]?.cards ?? [];
         const card = Array.isArray(sectionCards) ? sectionCards[idx] : null;
-        return String(card?.description ?? card?.body ?? card?.subtitle ?? card?.sub ?? '');
+        return String(card?.description ?? card?.desc ?? card?.body ?? card?.subtitle ?? card?.sub ?? '');
     }
     catch { }
     return '';
@@ -12986,6 +12986,8 @@ function ensureXRGuidanceRuntime() {
         getAboutAnchor: getXRGuidanceAboutAnchor,
         getActiveCardLabel: getXRGuidanceActiveCardLabel,
         getActiveCardDescription: getXRGuidanceActiveCardDescription,
+        getGuidanceCards: () => getActiveImmersiveRailPresenter()?.getItems?.() ?? [],
+        onFocusCard: (index) => requestActiveImmersiveRailIndex(index, 'xr-autonomous-guidance'),
         onCloseInstructions: () => { try {
             resetXRImmersiveOverlayState();
         }
@@ -13014,10 +13016,7 @@ function ensureXRGuidanceRuntime() {
             dispatchJamOSExplicitExperienceMode('off', { source: 'XRGuidanceRuntime', reason: 'stop-agent' });
         }
         catch { } },
-        onAgentNext: () => { try {
-            autoAgent?.resume?.();
-        }
-        catch { } },
+        onAgentNext: () => xrGuidanceRuntime?.advanceAgent?.(),
         onVoiceToggle: () => {
             try {
                 voiceSession.toggleListening({ source: 'xr-guidance-mic-button' });
@@ -49925,7 +49924,7 @@ function tickXR(dt, now, xrInput) {
     // front-stage recenter loop runs here. Stage placement is committed by the
     // explicit immersive-entry/reference-space event transaction.
     const agentBrainRun = pass69123TakeXRPresenterRun('agent-brain-runtime', now);
-    if (agentBrainRun && isExplicitEnvironmentBrainRuntimeActive()) {
+    if (agentBrainRun && isExplicitEnvironmentBrainRuntimeActive() && !xrVoiceSessionCoordinator?.sessionActive) {
         xrSafe(() => { autoAgent?.update(now); }, undefined, 'agent');
     }
     // Pass 69.13: the AgentScanningShield presenter is bound to the BROWSER
