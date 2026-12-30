@@ -7,6 +7,18 @@ export const XR_HAND_POINTER_PHASE = Object.freeze({
     RETRACTING: "retracting",
 });
 
+export const XR_HAND_POINTER_TOGGLE_PHASE = Object.freeze({
+    AWAIT_SEPARATION: "await-separation",
+    READY: "ready",
+    CONTACT: "contact",
+    QUALIFIED: "qualified",
+});
+const TOGGLE_HOLD_MS = 120;
+const TOGGLE_MAX_HOLD_MS = 800;
+const TOGGLE_SAMPLE_GAP_MS = 80;
+const TOGGLE_RELEASE_ALLOWANCE_METERS = 0.006;
+const TOGGLE_STABILITY_METERS = 0.009;
+
 const RETRACT_DURATION_MS = 210;
 const EXTEND_DURATION_MS = 230;
 // PASS69.498 dormant same-side controller safety. This path is intentionally
@@ -51,6 +63,11 @@ function createRecord(handedness) {
         toggleContact: false,
         toggleLatched: false,
         toggleArmed: false,
+        togglePhase: XR_HAND_POINTER_TOGGLE_PHASE.AWAIT_SEPARATION,
+        toggleEnteredAtMs: 0,
+        toggleLastSampleAtMs: 0,
+        toggleStartAxial: 0,
+        toggleStartRadial: 0,
         toggleCount: 0,
         lastToggleAtMs: 0,
         lastToggleAccepted: false,
@@ -97,6 +114,7 @@ export class XRHandPointerLifecycleAuthority {
             toggleLatched: record.toggleLatched,
             toggleArmed: record.toggleArmed,
             toggleCount: record.toggleCount,
+            togglePhase: record.togglePhase,
             lastToggleAccepted: record.lastToggleAccepted,
             lastToggleReason: record.lastToggleReason,
             controllerBlocked: record.controllerBlocked,
@@ -142,6 +160,7 @@ export class XRHandPointerLifecycleAuthority {
         record.toggleContact = false;
         record.toggleLatched = false;
         record.toggleArmed = false;
+        record.togglePhase = XR_HAND_POINTER_TOGGLE_PHASE.AWAIT_SEPARATION;
         record.lastToggleAccepted = false;
         record.lastToggleReason = reason;
         return record;
@@ -152,6 +171,7 @@ export class XRHandPointerLifecycleAuthority {
         if (!record)
             return false;
         record.controllerBlocked = true;
+        record.togglePhase = XR_HAND_POINTER_TOGGLE_PHASE.AWAIT_SEPARATION;
         record.toggleContact = false;
         record.toggleLatched = false;
         record.toggleArmed = false;
@@ -181,6 +201,7 @@ export class XRHandPointerLifecycleAuthority {
         if (!record)
             return false;
         record.controllerBlocked = false;
+        record.togglePhase = XR_HAND_POINTER_TOGGLE_PHASE.AWAIT_SEPARATION;
         // Do not restore the previous pointer preference. A controller-yielded
         // side remains retracted and must be explicitly re-extended later.
         record.toggleContact = false;
@@ -216,6 +237,7 @@ export class XRHandPointerLifecycleAuthority {
             record.toggleContact = false;
             record.toggleLatched = false;
             record.toggleArmed = false;
+            record.togglePhase = XR_HAND_POINTER_TOGGLE_PHASE.AWAIT_SEPARATION;
             return record;
         }
         const thumb = handState?.joints?.get?.("thumb-tip");
@@ -252,6 +274,8 @@ export class XRHandPointerLifecycleAuthority {
         record.toggleArmed = false;
         record.lastToggleAccepted = false;
         record.lastToggleReason = "source-reentry-await-separation";
+        record.togglePhase = XR_HAND_POINTER_TOGGLE_PHASE.AWAIT_SEPARATION;
+        record.toggleLastSampleAtMs = 0;
         return true;
     }
 
@@ -269,6 +293,7 @@ export class XRHandPointerLifecycleAuthority {
             record.toggleContact = false;
             record.toggleLatched = false;
             record.toggleArmed = false;
+            record.togglePhase = XR_HAND_POINTER_TOGGLE_PHASE.AWAIT_SEPARATION;
             return record;
         }
 
@@ -277,42 +302,117 @@ export class XRHandPointerLifecycleAuthority {
             record.toggleContact = false;
             record.toggleLatched = false;
             record.toggleArmed = false;
+            record.togglePhase = XR_HAND_POINTER_TOGGLE_PHASE.AWAIT_SEPARATION;
             return record;
         }
 
-        const contact = this.computeToggleContact(record, thumb);
+        const previousSampleAtMs = record.toggleLastSampleAtMs;
+        record.toggleLastSampleAtMs = nowMs;
+        const retained = record.togglePhase === XR_HAND_POINTER_TOGGLE_PHASE.CONTACT
+            || record.togglePhase === XR_HAND_POINTER_TOGGLE_PHASE.QUALIFIED;
+        const contact = this.computeToggleContact(record, thumb, retained ? TOGGLE_RELEASE_ALLOWANCE_METERS : 0);
         record.toggleContact = contact;
-        if (!contact) {
-            record.toggleLatched = false;
-            record.toggleArmed = true;
-            return record;
+        const posture = this.isIndexExtended(handState);
+        const gap = previousSampleAtMs > 0 ? nowMs - previousSampleAtMs : 0;
+        const axial = this.thumbOffset.dot(record.fingerAxis);
+        const radial = this.radialScratch.length();
+        const stable = Math.abs(axial - record.toggleStartAxial) <= TOGGLE_STABILITY_METERS
+            && Math.abs(radial - record.toggleStartRadial) <= TOGGLE_STABILITY_METERS;
+        switch (true) {
+            case captureActive:
+            case this.isTransitioning(record):
+            case gap > TOGGLE_SAMPLE_GAP_MS:
+            case !posture:
+                record.togglePhase = XR_HAND_POINTER_TOGGLE_PHASE.AWAIT_SEPARATION;
+                record.lastToggleReason = captureActive ? "interaction-capture-protected" : "toggle-ineligible-await-separation";
+                record.lastToggleAccepted = false;
+                return record;
+            default: break;
         }
-
-        // Startup safety: a newly tracked hand defaults to retracted and does not
-        // interpret an already-resting thumb/index contact as an extend command.
-        // One observed separation arms the next deliberate same-side touch.
-        if (!record.toggleArmed || record.toggleLatched)
-            return record;
-        record.toggleArmed = false;
-        record.toggleLatched = true;
-
-        if (captureActive) {
-            record.lastToggleAccepted = false;
-            record.lastToggleReason = "active-ray-capture-protected";
-            return record;
+        switch (record.togglePhase) {
+            case XR_HAND_POINTER_TOGGLE_PHASE.AWAIT_SEPARATION:
+                record.togglePhase = contact ? record.togglePhase : XR_HAND_POINTER_TOGGLE_PHASE.READY;
+                break;
+            case XR_HAND_POINTER_TOGGLE_PHASE.READY:
+                switch (contact) {
+                    case true:
+                        record.togglePhase = XR_HAND_POINTER_TOGGLE_PHASE.CONTACT;
+                        record.toggleEnteredAtMs = nowMs;
+                        record.toggleStartAxial = axial;
+                        record.toggleStartRadial = radial;
+                        record.lastToggleReason = "ring-contact-qualifying";
+                        break;
+                    default: break;
+                }
+                break;
+            case XR_HAND_POINTER_TOGGLE_PHASE.CONTACT:
+                switch (true) {
+                    case !contact:
+                    case !stable:
+                        record.togglePhase = XR_HAND_POINTER_TOGGLE_PHASE.AWAIT_SEPARATION;
+                        record.lastToggleReason = "ring-contact-cancelled";
+                        break;
+                    case nowMs - record.toggleEnteredAtMs >= TOGGLE_HOLD_MS:
+                        record.togglePhase = XR_HAND_POINTER_TOGGLE_PHASE.QUALIFIED;
+                        record.lastToggleReason = "ring-qualified-release-to-toggle";
+                        break;
+                    default: break;
+                }
+                break;
+            case XR_HAND_POINTER_TOGGLE_PHASE.QUALIFIED:
+                switch (true) {
+                    case nowMs - record.toggleEnteredAtMs > TOGGLE_MAX_HOLD_MS:
+                    case contact && !stable:
+                        record.togglePhase = XR_HAND_POINTER_TOGGLE_PHASE.AWAIT_SEPARATION;
+                        record.lastToggleReason = "ring-authorization-expired";
+                        break;
+                    case !contact:
+                        this.requestVisibility(record.handedness, record.phase === XR_HAND_POINTER_PHASE.RETRACTED ? "extended" : "retracted", nowMs);
+                        break;
+                    default: break;
+                }
+                break;
+            default: record.togglePhase = XR_HAND_POINTER_TOGGLE_PHASE.AWAIT_SEPARATION;
         }
-        if (this.isTransitioning(record)) {
-            record.lastToggleAccepted = false;
-            record.lastToggleReason = "transition-locked";
-            return record;
-        }
-
-        if (record.phase === XR_HAND_POINTER_PHASE.EXTENDED)
-            this.beginTransition(record, XR_HAND_POINTER_PHASE.RETRACTING, RETRACT_DURATION_MS, nowMs, "thumb-index-ring-retract");
-        else if (record.phase === XR_HAND_POINTER_PHASE.RETRACTED)
-            this.beginTransition(record, XR_HAND_POINTER_PHASE.EXTENDING, EXTEND_DURATION_MS, nowMs, "thumb-index-ring-extend");
+        record.toggleArmed = record.togglePhase === XR_HAND_POINTER_TOGGLE_PHASE.READY;
+        record.toggleLatched = record.togglePhase === XR_HAND_POINTER_TOGGLE_PHASE.QUALIFIED;
         return record;
     }
+
+    // #region Explicit pointer commands and posture qualification
+    requestVisibility(handedness, target, nowMs = performance.now()) {
+        const record = this.getState(handedness);
+        switch (true) {
+            case record == null:
+            case record?.controllerBlocked === true: return null;
+            case target === "extended" && record.phase === XR_HAND_POINTER_PHASE.RETRACTED:
+                this.beginTransition(record, XR_HAND_POINTER_PHASE.EXTENDING, EXTEND_DURATION_MS, nowMs, "explicit-pointer-extend");
+                break;
+            case target === "retracted" && record.phase === XR_HAND_POINTER_PHASE.EXTENDED:
+                this.beginTransition(record, XR_HAND_POINTER_PHASE.RETRACTING, RETRACT_DURATION_MS, nowMs, "explicit-pointer-retract");
+                break;
+            default: break;
+        }
+        record.togglePhase = XR_HAND_POINTER_TOGGLE_PHASE.AWAIT_SEPARATION;
+        return record;
+    }
+
+    isIndexExtended(handState) {
+        const joints = handState?.joints;
+        const proximal = joints?.get?.("index-finger-phalanx-proximal");
+        const middle = joints?.get?.("index-finger-phalanx-intermediate");
+        const distal = joints?.get?.("index-finger-phalanx-distal");
+        const tip = joints?.get?.("index-finger-tip");
+        switch (proximal?.valid === true && middle?.valid === true && distal?.valid === true && tip?.valid === true) {
+            case false: return false;
+            default: {
+                const length = proximal.position.distanceTo(middle.position)
+                    + middle.position.distanceTo(distal.position) + distal.position.distanceTo(tip.position);
+                return length > 0.001 && proximal.position.distanceTo(tip.position) / length >= 0.86;
+            }
+        }
+    }
+    // #endregion
 
     updateAnchor(record, handState) {
         const joints = handState?.joints;
@@ -339,7 +439,7 @@ export class XRHandPointerLifecycleAuthority {
         record.anchorValid = true;
     }
 
-    computeToggleContact(record, thumb) {
+    computeToggleContact(record, thumb, releaseAllowanceMeters = 0) {
         // Quest exposes the thumb-tip JOINT CENTER, not the physical thumb-pad surface.
         // Treat the hidden pointer toggle as a short touch band around the proximal
         // index segment, not as a mathematically thin torus circumference. This
@@ -358,7 +458,8 @@ export class XRHandPointerLifecycleAuthority {
         ) + thumbRadius * TOGGLE_THUMB_AXIAL_ALLOWANCE_SCALE;
         const radialContactLimit = fingerRadius + thumbRadius + TOGGLE_SURFACE_ALLOWANCE_METERS;
 
-        return Math.abs(axial) <= axialHalfWidth && radial <= radialContactLimit;
+        return Math.abs(axial) <= axialHalfWidth + releaseAllowanceMeters
+            && radial <= radialContactLimit + releaseAllowanceMeters;
     }
 
     beginTransition(record, phase, durationMs, nowMs, reason) {
@@ -415,6 +516,8 @@ export class XRHandPointerLifecycleAuthority {
             record.toggleContact = false;
             record.toggleLatched = false;
             record.toggleArmed = false;
+            record.togglePhase = XR_HAND_POINTER_TOGGLE_PHASE.AWAIT_SEPARATION;
+            record.toggleLastSampleAtMs = 0;
             record.toggleCount = 0;
             record.lastToggleAtMs = 0;
             record.lastToggleAccepted = false;

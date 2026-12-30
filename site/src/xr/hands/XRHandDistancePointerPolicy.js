@@ -1,19 +1,18 @@
-// PASS69.500 — current production hand-distance-pointer policy.
+// Qualified distance-pointer policy. General pointing is available on demand;
+// both hands start retracted. Optional gesture lanes have independent XR controls.
 //
 // Hand surface touch, grab, Rail/Grid smack gestures, bilateral Back, forward
 // spotlight push and per-hand visibility gestures are NOT distance-ray features
 // and remain available. Controller rays remain owned by XRInputRaycaster.
 //
-// Keep the dormant ring lifecycle/same-side controller forced-retract code intact
-// for a future re-enable, but no hand-originated distance ray may participate while
-// this policy is disabled.
+// Controller acquisition and visibility reservations still retract the hand ray.
 export const XR_HAND_DISTANCE_POINTER_POLICY = Object.freeze({
-    enabled: false,
-    generalRayEnabled: false,
+    enabled: true,
+    generalRayEnabled: true,
     pinchTelekinesisRayEnabled: false,
-    indexRingRayEnabled: false,
+    indexRingRayEnabled: true,
     aboutArcDistanceRayEnabled: false,
-    reason: "pass69.500-hand-distance-rays-dormant",
+    reason: "qualified-ring-general-ray; optional-gesture-lanes-explicit",
 });
 
 export function isXRHandDistancePointerEnabled() {

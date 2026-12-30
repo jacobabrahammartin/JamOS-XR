@@ -30,6 +30,7 @@ export const XR_HAND_MANUAL_SPRAWL_CONTACT_PHASE = Object.freeze({
 });
 
 export const XR_HAND_SPRAWL_GESTURE_PHASE = Object.freeze({
+    AWAIT_RELEASE: "await-release",
     NEUTRAL: "neutral",
     FIST_SEAL_CANDIDATE: "fist-seal-candidate",
     FIST_SEALED: "fist-sealed",
@@ -40,8 +41,9 @@ export const XR_HAND_SPRAWL_GESTURE_PHASE = Object.freeze({
 });
 
 const XR_HAND_MANUAL_PRESENTATION_COMMAND_LANE_PHASES = new Set([
+    XR_HAND_SPRAWL_GESTURE_PHASE.FIST_SEAL_CANDIDATE,
+    XR_HAND_SPRAWL_GESTURE_PHASE.FIST_SEALED,
     XR_HAND_SPRAWL_GESTURE_PHASE.SPRAWL_ARMED,
-    XR_HAND_SPRAWL_GESTURE_PHASE.RELEASE_REQUIRED,
 ]);
 
 const XR_HAND_ANATOMICAL_CONTACT_EVALUATION_PHASES = new Set([
@@ -169,7 +171,7 @@ function createContact(kind) {
 function createRecord(handedness) {
     return {
         handedness,
-        phase: XR_HAND_SPRAWL_GESTURE_PHASE.NEUTRAL,
+        phase: XR_HAND_SPRAWL_GESTURE_PHASE.AWAIT_RELEASE,
         sealEnteredAtMs: 0,
         chordEnteredAtMs: 0,
         primedAtMs: 0,
@@ -227,14 +229,28 @@ export class XRHandSprawlGestureResolver {
     }
 
     prepareSourceReentry(handedness) {
-        const record = this.getRecord(handedness);
-        record && Object.assign(record, createRecord(handedness), { lastObservation: "source-reentry" });
+        this.invalidate(handedness, "source-reentry");
     }
 
     releaseSource(handedness) {
-        const record = this.getRecord(handedness);
-        record && Object.assign(record, createRecord(handedness), { lastObservation: "source-release" });
+        this.invalidate(handedness, "source-release");
     }
+
+    // #region Authorization recovery
+    invalidate(handedness, reason) {
+        const record = this.getRecord(handedness);
+        switch (record == null) {
+            case true: return;
+            default:
+                record.phase = XR_HAND_SPRAWL_GESTURE_PHASE.AWAIT_RELEASE;
+                record.previousSampleAtMs = 0;
+                record.expansionVelocity = 0;
+                record.peakExpansionVelocity = 0;
+                record.lastObservation = reason;
+                this.resetContactQualification(record);
+        }
+    }
+    // #endregion
 
     resolveMetrics(state) {
         let sumExtension = 0;
@@ -494,8 +510,7 @@ export class XRHandSprawlGestureResolver {
 
     ownsNavigationLane(handedness) {
         const phase = this.getRecord(handedness)?.phase ?? XR_HAND_SPRAWL_GESTURE_PHASE.NEUTRAL;
-        return phase === XR_HAND_SPRAWL_GESTURE_PHASE.FIST_SEALED
-            || XR_HAND_MANUAL_PRESENTATION_COMMAND_LANE_PHASES.has(phase);
+        return XR_HAND_MANUAL_PRESENTATION_COMMAND_LANE_PHASES.has(phase);
     }
 
     ownsManualPresentationLane(handedness) {
@@ -503,17 +518,26 @@ export class XRHandSprawlGestureResolver {
         return XR_HAND_MANUAL_PRESENTATION_COMMAND_LANE_PHASES.has(phase);
     }
 
-    observe(handState, nowMs = performance.now()) {
+    observe(handState, nowMs = performance.now(), captureOwner = "none") {
         const record = this.getRecord(handState?.handedness);
         if (!record)
             return null;
         const metrics = this.resolveMetrics(handState);
         if (!metrics.valid) {
-            Object.assign(record, createRecord(record.handedness), { lastObservation: "geometry-insufficient" });
+            this.invalidate(record.handedness, "geometry-insufficient");
             return null;
         }
         const now = Number(nowMs) || 0;
         const rawGapMs = record.previousSampleAtMs > 0 ? Math.max(0, now - record.previousSampleAtMs) : 1000 / 72;
+        switch (true) {
+            case captureOwner !== "none":
+                this.invalidate(record.handedness, `capture-protected:${captureOwner}`);
+                return null;
+            case rawGapMs > PROFILE.maxContinuousSampleGapMs:
+                this.invalidate(record.handedness, "sample-continuity-broken");
+                return null;
+            default: break;
+        }
         const dt = Math.max(1 / 240, Math.min(0.12, rawGapMs / 1000));
         record.expansionVelocity = rawGapMs <= PROFILE.maxContinuousSampleGapMs
             ? (metrics.openScore - record.previousOpenScore) / dt
@@ -532,6 +556,16 @@ export class XRHandSprawlGestureResolver {
             this.resetContactQualification(record, now);
 
         switch (record.phase) {
+            case XR_HAND_SPRAWL_GESTURE_PHASE.AWAIT_RELEASE: {
+                switch (!metrics.sealedFist && metrics.openScore >= PROFILE.minOpenScoreForCommit) {
+                    case true:
+                        record.phase = XR_HAND_SPRAWL_GESTURE_PHASE.NEUTRAL;
+                        record.lastObservation = "fresh-open-observed";
+                        break;
+                    default: record.lastObservation = "await-fresh-open";
+                }
+                return null;
+            }
             case XR_HAND_SPRAWL_GESTURE_PHASE.NEUTRAL: {
                 if (metrics.sealedFist) {
                     record.phase = XR_HAND_SPRAWL_GESTURE_PHASE.FIST_SEAL_CANDIDATE;
@@ -560,7 +594,7 @@ export class XRHandSprawlGestureResolver {
             }
             case XR_HAND_SPRAWL_GESTURE_PHASE.FIST_SEALED: {
                 if (now - record.sealEnteredAtMs > PROFILE.maxAuthorizedFistHoldMs) {
-                    record.phase = XR_HAND_SPRAWL_GESTURE_PHASE.NEUTRAL;
+                    record.phase = XR_HAND_SPRAWL_GESTURE_PHASE.AWAIT_RELEASE;
                     this.resetContactQualification(record, now);
                     record.lastObservation = "fist-authorization-expired";
                     return null;
@@ -632,7 +666,7 @@ export class XRHandSprawlGestureResolver {
                 const openedTooSlowly = metrics.openScore >= PROFILE.releaseOpenScore
                     && record.peakExpansionVelocity < PROFILE.minExpansionVelocityPerSecond;
                 if (elapsed > PROFILE.maxSprawlCommitMs || openedTooSlowly) {
-                    record.phase = XR_HAND_SPRAWL_GESTURE_PHASE.NEUTRAL;
+                    record.phase = XR_HAND_SPRAWL_GESTURE_PHASE.AWAIT_RELEASE;
                     this.resetContactQualification(record, now);
                     record.lastObservation = "slow-or-expired-sprawl-cancel";
                 }
@@ -642,12 +676,12 @@ export class XRHandSprawlGestureResolver {
                 return null;
             }
             case XR_HAND_SPRAWL_GESTURE_PHASE.RELEASE_REQUIRED: {
-                // Re-arming requires a fresh fist. This prevents an open hand,
-                // a held sprawl, or hand jitter from repeatedly toggling the
-                // presentation state every frame.
-                if (metrics.openScore <= PROFILE.rearmOpenScoreMax) {
-                    record.phase = XR_HAND_SPRAWL_GESTURE_PHASE.NEUTRAL;
-                    record.lastObservation = "neutral-rearmed";
+                // A committed open hand is usable immediately. The next closed
+                // fist begins a NEW qualification, without an extra neutral hold.
+                if (metrics.sealedFist) {
+                    record.phase = XR_HAND_SPRAWL_GESTURE_PHASE.FIST_SEAL_CANDIDATE;
+                    record.sealEnteredAtMs = now;
+                    record.lastObservation = "fresh-fist-after-commit";
                 }
                 else {
                     record.lastObservation = "release-required";
@@ -668,6 +702,7 @@ export class XRHandSprawlGestureResolver {
             return {
                 handedness,
                 phase: record?.phase,
+                reservation: this.ownsManualPresentationLane(handedness) ? "reserved" : "available",
                 closureScore: record?.closureScore ?? 0,
                 openScore: record?.openScore ?? 0,
                 fingerSeal: record?.fingerSeal === true,

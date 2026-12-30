@@ -6,6 +6,7 @@ import { getSharedXRInvisibleInteractionMaterial } from '../assets/JamOSXRBakedU
 import { enforceXRFrontStageDepthTestInvariant, getXRFrontStageDepthTestInvariantReport, markXRFrontStagePanelAuthority, } from '../surfaces/XRFrontStagePanelAuthority.js';
 import { JamOSXRAuthoredRowScrollPanel } from '../row-scroll/JamOSXRAuthoredRowScrollPanel.js';
 import { defaultXRHoverGlowStateMachine } from '../interaction/XRHoverGlowStateMachine.js';
+import { sharedXRMeshTypefaceGlyphCache } from '../text/XRMeshTypefaceGlyphCache.js';
 const PANEL_CONFIG = {
     settings: {
         assetId: 'xr-settings-scroll-ready-panel',
@@ -28,6 +29,10 @@ const PANEL_CONFIG = {
             { id: 'performance-overlay', type: 'toggle', nodeName: 'XR_settings_panel__Row05_Performance_Overlay__Toggle', initialToggleValue: true },
             { id: 'developer-panel', type: 'toggle', nodeName: 'XR_settings_panel__Row06_Developer_Panel__Toggle', initialToggleValue: true, developerOnly: true },
             { id: 'error-panel', type: 'toggle', nodeName: 'XR_settings_panel__Row07_Error_Panel__Toggle', initialToggleValue: true, developerOnly: true },
+            { id: 'left-hand-pointer', type: 'toggle', nodeName: 'XR_settings_panel__Row08_Left_Pointer__Toggle', initialToggleValue: false, handLabel: 'Left hand pointer' },
+            { id: 'right-hand-pointer', type: 'toggle', nodeName: 'XR_settings_panel__Row09_Right_Pointer__Toggle', initialToggleValue: false, handLabel: 'Right hand pointer' },
+            { id: 'hand-telekinesis', type: 'toggle', nodeName: 'XR_settings_panel__Row10_Hand_Telekinesis__Toggle', initialToggleValue: false, handLabel: 'Pinch rail gestures' },
+            { id: 'hand-about-ray', type: 'toggle', nodeName: 'XR_settings_panel__Row11_Hand_About__Toggle', initialToggleValue: false, handLabel: 'About distance gestures' },
         ],
     },
     accessibility: {
@@ -503,6 +508,13 @@ export class XRSettingsAccessibilityAuthoredPresenter {
     closeAnimationReason = 'none';
     lastReason = 'constructed-dormant';
     constructor(options) {
+        this.pointerSettingsState = {};
+        this.pointerStateListener = (event) => {
+            this.pointerSettingsState = event.detail ?? {};
+            Object.entries(this.pointerSettingsState).forEach(([id, value]) => this.setControlPreviewValue('settings', id, value, true));
+        };
+        globalThis.addEventListener?.('jamos:xr-hand-pointer-state', this.pointerStateListener);
+        globalThis.dispatchEvent?.(new CustomEvent('jamos:xr-hand-pointer-state-request'));
         this.isRequestCurrent = options.isRequestCurrent;
         this.onClose = options.onClose;
         this.onControlIntent = options.onControlIntent ?? (() => { });
@@ -671,10 +683,12 @@ export class XRSettingsAccessibilityAuthoredPresenter {
         headerTitleRoot.userData.jamosXRHoverGlowOwnership = 'associated-panel-hover-title-only';
         headerTitleRoot.userData.jamosXRHoverGlowHelperPanelsAllowed = false;
         this.panels[token.panelKind] = record;
+        this.installHandPointerSettingRows(token.panelKind, record);
         this.prepareScrollContract(token.panelKind, record);
         this.installRowScrollPanel(token.panelKind, record);
         this.installCoreScaleActionTarget(token.panelKind, record);
         this.installInteractionTargets(token.panelKind, record);
+        Object.entries(this.pointerSettingsState).forEach(([id, value]) => this.setControlPreviewValue('settings', id, value));
         if (!this.isTokenCurrent(token)) {
             this.staleCompletionsDiscarded += 1;
             this.unmountPanel(token.panelKind, 'stale-completion-discarded-after-core-mount');
@@ -958,6 +972,7 @@ export class XRSettingsAccessibilityAuthoredPresenter {
         if (this.disposed)
             return;
         this.disposed = true;
+        globalThis.removeEventListener?.('jamos:xr-hand-pointer-state', this.pointerStateListener);
         this.requestClose('presenter-dispose', false);
         this.unmountPanel('settings', 'presenter-dispose');
         this.unmountPanel('accessibility', 'presenter-dispose');
@@ -2186,8 +2201,90 @@ export class XRSettingsAccessibilityAuthoredPresenter {
         });
         scrollPanel.registerExternalHoverTargetId(`xr-${kind}-authored-panel-surface`);
         record.scrollPanel = scrollPanel;
+        scrollPanel.authoredRows.filter((row) => row.root.name.endsWith('_Hand_Pointer')).forEach((row) => {
+            const material = row.rowPanel?.material;
+            record.handPointerMaterials?.push(...(Array.isArray(material) ? material : [material]).filter(Boolean));
+        });
         record.proxies.push(...scrollPanel.getProxies());
     }
+    // #region Hand pointer settings using the existing authored row and glyphs
+    installHandPointerSettingRows(kind, record) {
+        switch (kind) {
+            case 'settings': break;
+            default: return;
+        }
+        const sourceToggle = findExactNamedNode(record.instance, PANEL_CONFIG.settings.controls[0].nodeName);
+        const sourceRow = this.resolveDirectRowRoot(sourceToggle, record.rowContentRoot);
+        const secondToggle = findExactNamedNode(record.instance, PANEL_CONFIG.settings.controls[1].nodeName);
+        const secondRow = this.resolveDirectRowRoot(secondToggle, record.rowContentRoot);
+        switch (sourceRow == null || secondRow == null) {
+            case true: return;
+            default: break;
+        }
+        const sourcePanel = sourceRow.children.find((child) => String(child.name).endsWith('__RowPanel'));
+        const secondPanel = secondRow.children.find((child) => String(child.name).endsWith('__RowPanel'));
+        const sourceBounds = getBoundsRelativeTo(sourcePanel ?? sourceRow, record.rowContentRoot);
+        const secondBounds = getBoundsRelativeTo(secondPanel ?? secondRow, record.rowContentRoot);
+        // The shipped GLB bakes row positions into geometry; root translations
+        // can all be zero. Derive pitch from the authored surfaces themselves.
+        const pitch = secondBounds.getCenter(new THREE.Vector3()).y - sourceBounds.getCenter(new THREE.Vector3()).y;
+        PANEL_CONFIG.settings.controls.filter((control) => control.handLabel).forEach((control) => {
+            const index = PANEL_CONFIG.settings.controls.indexOf(control);
+            const row = sourceRow.clone(true);
+            record.handPointerMaterials ??= [];
+            row.traverse((node) => {
+                switch (node.isMesh === true) {
+                    case false: return;
+                    default: break;
+                }
+                const cloneMaterial = (material) => {
+                    const clone = material.clone();
+                    record.handPointerMaterials.push(clone);
+                    return clone;
+                };
+                node.material = Array.isArray(node.material) ? node.material.map(cloneMaterial) : cloneMaterial(node.material);
+            });
+            row.name = `XR_settings_panel__Row${String(index + 1).padStart(2, '0')}_Hand_Pointer`;
+            row.position.y = sourceRow.position.y + pitch * index;
+            record.rowContentRoot.add(row);
+            const toggle = findExactNamedNode(row, PANEL_CONFIG.settings.controls[0].nodeName);
+            toggle.name = control.nodeName;
+            const panel = row.children.find((child) => String(child.name).endsWith('__RowPanel'));
+            // Preserve only the authored panel and toggle; labels come from the
+            // project's cached GLB glyphs, with no canvas or DOM overlay.
+            row.children.slice().forEach((child) => {
+                const containsToggle = child === toggle || child.getObjectById(toggle.id) != null;
+                switch (child === panel || containsToggle) {
+                    case true: break;
+                    default: row.remove(child);
+                }
+            });
+            const bounds = getBoundsRelativeTo(panel ?? toggle, row);
+            switch (bounds == null) {
+                case true: return;
+                default: break;
+            }
+            const size = bounds.getSize(new THREE.Vector3());
+            const center = bounds.getCenter(new THREE.Vector3());
+            void sharedXRMeshTypefaceGlyphCache.createTextLine(control.handLabel, { height: size.y * 0.28 }).then((line) => {
+                switch (this.panels[kind] === record && !this.disposed) {
+                    case false: return;
+                    default: break;
+                }
+                const anchor = new THREE.Group();
+                anchor.name = `${row.name}__MeshLabel`;
+                row.add(anchor);
+                anchor.add(line);
+                const labelBounds = getBoundsRelativeTo(line, anchor);
+                const labelWidth = labelBounds?.getSize(new THREE.Vector3()).x ?? 0;
+                line.position.sub(labelBounds?.getCenter(new THREE.Vector3()) ?? new THREE.Vector3());
+                const widthScale = Math.min(1, size.x * 0.60 / Math.max(0.0001, labelWidth));
+                anchor.scale.setScalar(widthScale);
+                anchor.position.set(bounds.min.x + size.x * 0.35, center.y, bounds.max.z + size.y * 0.02);
+            }).catch((error) => { row.userData.jamosXRHandLabelError = String(error?.message ?? error); });
+        });
+    }
+    // #endregion
     prepareScrollContract(kind, record) {
         record.viewportRoot.userData.jamosXRScrollViewportAuthority = 'authored-scroll-ready-viewport';
         record.rowContentRoot.userData.jamosXRScrollContentAuthority = 'authored-row-content-root-only';
@@ -3326,6 +3423,7 @@ export class XRSettingsAccessibilityAuthoredPresenter {
         this.clearPanelHeaderHover(record);
         this.detachPanelTargets(record);
         record.scrollPanel?.dispose();
+        record.handPointerMaterials?.forEach((material) => material.dispose());
         record.scrollPanel = null;
         for (const proxy of record.proxies) {
             this.disposeProxyDebugVisual(proxy);

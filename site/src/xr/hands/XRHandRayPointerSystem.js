@@ -12,6 +12,9 @@ export const XR_HAND_RAY_PARTICIPATION = Object.freeze({
 });
 
 const RAY_MAX_DISTANCE_METERS = 8.0;
+const INPUT_SAMPLE_GAP_MS = 80;
+const ESTABLISHED_HOVER_MS = 40;
+const PINCH_QUALIFICATION_MS = 24;
 const SCROLL_COMMIT_METERS = 0.030;
 const DEFAULT_SCROLL_STEP_METERS = 0.050;
 const MIN_SCROLL_STEP_METERS = 0.018;
@@ -38,6 +41,9 @@ function createRecord(handedness) {
         targetId: null,
         object: null,
         hoverActive: false,
+        hoverStartedAtMs: 0,
+        lastSampleAtMs: 0,
+        pinchArmed: false,
         rawDirection: new THREE.Vector3(0, 0, -1),
         filteredDirection: new THREE.Vector3(0, 0, -1),
         origin: new THREE.Vector3(),
@@ -45,6 +51,8 @@ function createRecord(handedness) {
         rayNearMeters: 0,
         hitPoint: new THREE.Vector3(),
         pendingStartPoint: new THREE.Vector3(),
+        pendingKind: "none",
+        pinchQualified: false,
         pendingLocalPoint: new THREE.Vector3(),
         currentLocalPoint: new THREE.Vector3(),
         lastStepLocal: 0,
@@ -245,6 +253,20 @@ export class XRHandRayPointerSystem {
         record.previousPointerPhase = record.pointerPhase;
         record.pointerPhase = pointerPhase;
 
+        const sampleGap = record.lastSampleAtMs > 0 ? nowMs - record.lastSampleAtMs : 0;
+        record.lastSampleAtMs = nowMs;
+        switch (true) {
+            case sampleGap > INPUT_SAMPLE_GAP_MS:
+            case handState?.capabilities?.pinchValid !== true:
+                this.cancelRecord(record, arbiter, queue, nowMs, "hand-ray-input-discontinuity");
+                this.hideVisual(record.handedness);
+                return null;
+            case handState.pinch !== true:
+                record.pinchArmed = true;
+                break;
+            default: break;
+        }
+
         if (!handState?.hasPriority) {
             this.cancelRecord(record, arbiter, queue, nowMs, "hand-ray-unavailable");
             this.hideVisual(record.handedness);
@@ -342,6 +364,25 @@ export class XRHandRayPointerSystem {
             return this.updateRailGestureOnly(record, handState, pointerState, scopeRoots, registry, arbiter, queue, nowMs);
         if (aboutArcGestureOnly)
             return this.updateAboutArcGestureOnly(record, handState, pointerState, scopeRoots, registry, arbiter, queue, nowMs, aboutArcGesturePhase);
+
+        // Pending selection is a transaction with the original target. A fresh
+        // raycast cannot transfer it to a neighboring key while pinch is held.
+        switch (record.phase) {
+            case "pending":
+            case "selected":
+                switch (registry?.getTargetById?.(record.targetId) === record.target && this.targetEligible(record.target, handState)) {
+                    case false:
+                        this.cancelRecord(record, arbiter, queue, nowMs, "owned-selection-invalidated");
+                        return null;
+                    default:
+                        record.phase === "pending"
+                            ? this.updatePending(record, handState, arbiter, queue, nowMs)
+                            : handState.pinchJustReleased && this.finishSelectionHold(record, nowMs);
+                        this.updatePointerVisual(record, pointerState, true, true);
+                        return record.target;
+                }
+            default: break;
+        }
 
         // A precision thumb+middle confirmation uses the already-established hover
         // before any fresh query, mirroring controller aim + trigger semantics.
@@ -442,7 +483,7 @@ export class XRHandRayPointerSystem {
 
         if (!confirmConsumed && confirmState?.justConfirmed === true)
             this.confirmActivation(record, queue, nowMs, "thumb-middle-confirm");
-        if (handState.pinchJustStarted)
+        if (handState.pinchJustStarted && nowMs - record.hoverStartedAtMs >= ESTABLISHED_HOVER_MS)
             this.beginPinch(record, handState, arbiter, queue, nowMs);
         else if (record.phase === "pending")
             this.updatePending(record, handState, arbiter, queue, nowMs);
@@ -690,6 +731,8 @@ export class XRHandRayPointerSystem {
     canStartPinchFromEstablishedHover(record, handState, registry, nowMs) {
         if (!record.hoverActive || !record.target)
             return false;
+        if (nowMs - record.hoverStartedAtMs < ESTABLISHED_HOVER_MS)
+            return false;
         if (nowMs - record.hoverLastGoodAtMs > this.retentionDurationMs(record))
             return false;
         if (registry?.getTargetById?.(record.targetId) !== record.target)
@@ -707,6 +750,8 @@ export class XRHandRayPointerSystem {
 
     confirmActivation(record, queue, nowMs, reason) {
         if (!record.hoverActive || !record.target || typeof record.target.activate !== "function")
+            return false;
+        if (nowMs - record.hoverStartedAtMs < ESTABLISHED_HOVER_MS)
             return false;
         this.pushEvent(queue, "activate", record, nowMs, reason);
         record.lastTransitionAtMs = nowMs;
@@ -770,6 +815,7 @@ export class XRHandRayPointerSystem {
         record.object = object;
         record.phase = "hover";
         record.hoverActive = true;
+        record.hoverStartedAtMs = nowMs;
         record.lastTransitionAtMs = nowMs;
         this.pushEvent(queue, "hover-start", record, nowMs);
     }
@@ -784,6 +830,10 @@ export class XRHandRayPointerSystem {
     }
 
     beginPinch(record, handState, arbiter, queue, nowMs) {
+        switch (record.pinchArmed) {
+            case false: return;
+            default: record.pinchArmed = false;
+        }
         const target = record.target;
         if (!target)
             return;
@@ -812,6 +862,8 @@ export class XRHandRayPointerSystem {
             if (!enabled)
                 return;
             record.phase = "pending";
+            record.pendingKind = "scroll";
+            record.pinchQualified = false;
             record.pendingStartPoint.copy(record.hitPoint);
             record.scrollAxis = scroll.axis === "x" ? "x" : "y";
             record.scrollRoot = scroll.root?.isObject3D ? scroll.root : (target.root?.isObject3D ? target.root : target.object);
@@ -823,8 +875,9 @@ export class XRHandRayPointerSystem {
             return;
         }
         if (typeof target.activate === "function") {
-            this.pushEvent(queue, "activate", record, nowMs);
-            record.phase = "selected";
+            record.phase = "pending";
+            record.pendingKind = "selection";
+            record.pinchQualified = false;
             record.lastTransitionAtMs = nowMs;
         }
         void handState;
@@ -850,6 +903,7 @@ export class XRHandRayPointerSystem {
         record.captured = true;
         record.captureKind = "telekinesis";
         record.phase = "telekinetic-pending";
+        record.pinchQualified = false;
         record.telekinesisCommitted = false;
         record.telekinesisTension = 0;
         record.pendingStartPoint.copy(record.hitPoint);
@@ -873,10 +927,15 @@ export class XRHandRayPointerSystem {
             return;
         }
         if (!handState?.pinch || handState.pinchJustReleased) {
-            if (!record.telekinesisCommitted && typeof record.target?.activate === "function")
+            if (record.pinchQualified && !record.telekinesisCommitted && typeof record.target?.activate === "function")
                 this.pushEvent(queue, "activate", record, nowMs, "telekinetic-press-release");
             this.endCapture(record, arbiter, nowMs, record.telekinesisCommitted ? "telekinetic-swipe-release" : "telekinetic-press-release");
             return;
+        }
+        record.pinchQualified = record.pinchQualified || nowMs - record.lastTransitionAtMs >= PINCH_QUALIFICATION_MS;
+        switch (record.pinchQualified) {
+            case false: return;
+            default: break;
         }
         if (!this.intersectCapturedPlane(record))
             return;
@@ -909,9 +968,21 @@ export class XRHandRayPointerSystem {
 
     updatePending(record, handState, arbiter, queue, nowMs) {
         if (!record.target || !handState.pinch) {
-            if (handState.pinchJustReleased)
+            if (handState.pinchJustReleased && record.pinchQualified)
                 this.commitPendingActivation(record, queue, nowMs);
+            else
+                record.phase = record.hoverActive ? "hover" : "idle";
             return;
+        }
+        record.pinchQualified = record.pinchQualified || nowMs - record.lastTransitionAtMs >= PINCH_QUALIFICATION_MS;
+        switch (true) {
+            case !record.pinchQualified: return;
+            case record.pendingKind === "selection":
+                this.pushEvent(queue, "activate", record, nowMs, "qualified-distance-pinch");
+                record.phase = "selected";
+                record.lastTransitionAtMs = nowMs;
+                return;
+            default: break;
         }
         if (!this.intersectCapturedPlane(record))
             return;
@@ -1131,6 +1202,9 @@ export class XRHandRayPointerSystem {
     }
 
     cancelRecord(record, arbiter, queue, nowMs, reason) {
+        record.pinchArmed = false;
+        record.pendingKind = "none";
+        record.pinchQualified = false;
         this.cancelCapture(record, arbiter, nowMs, reason);
         this.endHover(record, queue, nowMs, reason);
         record.target = null;
@@ -1219,7 +1293,8 @@ export class XRHandRayPointerSystem {
             visual.reticle.position.copy(pointerState.anchorPosition);
             visual.reticle.quaternion.copy(pointerState.anchorQuaternion);
             visual.reticle.scale.setScalar(Number(pointerState.anchorScale) || 1);
-            visual.reticle.material.opacity = 0.78;
+            visual.reticle.material.opacity = pointerState?.togglePhase === "qualified" ? 1 : 0.60;
+            visual.reticle.material.color.setHex(pointerState?.togglePhase === "qualified" ? 0x9dffba : 0x8cf5ff);
             visual.reticle.visible = true;
             visual.root.visible = true;
             return;
@@ -1306,8 +1381,7 @@ export class XRHandRayPointerSystem {
             return;
         }
 
-        // Extended production pointer. A line exists only for a legitimate hit;
-        // there is no infinite visible laser when no semantic target is present.
+        // Searching is visible but restrained, so enabled does not look broken.
         if (!aimAvailable) {
             visual.root.visible = false;
             return;
@@ -1315,19 +1389,21 @@ export class XRHandRayPointerSystem {
         const distance = hasTarget ? record.origin.distanceTo(record.hitPoint) : POINTER_STAGING_DISTANCE_METERS;
         this.visualEnd.copy(record.origin).addScaledVector(record.filteredDirection, distance);
         this.writeLine(visual, record.origin, this.visualEnd);
-        if (hasTarget) {
-            visual.reticle.position.copy(record.hitPoint);
+        {
+            visual.reticle.position.copy(hasTarget ? record.hitPoint : this.visualEnd);
             this.reticleDirection.copy(record.filteredDirection).negate();
             visual.reticle.quaternion.setFromUnitVectors(this.reticleBaseNormal, this.reticleDirection);
         }
         const telekinetic = record.captureKind === "telekinesis";
-        visual.line.material.opacity = telekinetic ? 0.96 : 0.72;
-        visual.reticle.material.opacity = telekinetic ? 1.0 : 0.88;
+        const selected = record.phase === "selected" || record.phase === "pending" || record.captured;
+        visual.line.material.opacity = hasTarget ? (selected ? 0.94 : 0.64) : 0.16;
+        visual.reticle.material.opacity = hasTarget ? 0.92 : 0.30;
+        visual.reticle.material.color.setHex(selected ? 0x9dffba : 0x8cf5ff);
         const reticleScale = telekinetic ? 1.0 + 0.35 * record.telekinesisTension : 1.0;
         visual.reticle.scale.setScalar(reticleScale);
-        visual.line.visible = hasTarget;
-        visual.reticle.visible = hasTarget;
-        visual.root.visible = hasTarget || this.debugVisible;
+        visual.line.visible = true;
+        visual.reticle.visible = true;
+        visual.root.visible = true;
         this.updateDebugVisual(visual, record, aimAvailable);
     }
 
@@ -1375,6 +1451,18 @@ export class XRHandRayPointerSystem {
             this.cancelRecord(record, arbiter, queue, nowMs, reason);
             this.hideVisual(record.handedness);
         }
+    }
+
+    cancelPolicyLane(key, arbiter, queue, nowMs = performance.now()) {
+        this.records.forEach((record) => {
+            const matches = key === "pinchTelekinesisRayEnabled"
+                ? record.captureKind === "telekinesis" || record.participation === XR_HAND_RAY_PARTICIPATION.RAIL_GESTURE_ONLY
+                : record.participation === XR_HAND_RAY_PARTICIPATION.ABOUT_ARC_GESTURE_ONLY;
+            switch (matches) {
+                case true: this.cancelHand(record.handedness, arbiter, queue, nowMs, `policy-changed:${key}`); break;
+                default: break;
+            }
+        });
     }
 
     cancelAll(arbiter, queue, nowMs = performance.now()) {

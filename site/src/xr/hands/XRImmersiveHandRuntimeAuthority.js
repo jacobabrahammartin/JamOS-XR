@@ -405,6 +405,11 @@ export class XRImmersiveHandRuntimeAuthority {
         this.confirmGesture = new XRHandConfirmGestureResolver();
         this.handRay = new XRHandRayPointerSystem({ scene });
         this.handDistancePointerPolicy = XR_HAND_DISTANCE_POINTER_POLICY;
+        this.pointerSettingsListener = (event) => this.applyPointerSettingsIntent(event?.detail);
+        globalThis.addEventListener?.("jamos:xr-authored-settings-control-intent", this.pointerSettingsListener);
+        this.pointerStateRequestListener = () => this.publishPointerSettingsState(true);
+        globalThis.addEventListener?.("jamos:xr-hand-pointer-state-request", this.pointerStateRequestListener);
+        this.pointerPublishedState = "";
         this.aboutArcGesture = new XRAboutArcHandGestureResolver();
         this.gestures = new XRImmersiveCardRailGestureSystem({
             renderer,
@@ -596,6 +601,11 @@ export class XRImmersiveHandRuntimeAuthority {
         this.handSurfaceProxyRig.suspendForVisibility?.(nowMs);
         this.wristControlPresenter.reconcile?.(nowMs);
         this.hideManualSprawlContactDebugHands();
+        ["left", "right"].forEach((side) => {
+            this.releaseHandInteractions(side, nowMs, "xr-visibility-suspended");
+            this.pointerLifecycle.forcePolicyRetract(side, nowMs, "xr-visibility-suspended");
+            this.getHandLane(side).interactionArmed = false;
+        });
         void nowMs;
     }
 
@@ -627,6 +637,11 @@ export class XRImmersiveHandRuntimeAuthority {
     }
 
     releaseCompetingHandInteractionsForManualPresentation(handedness, nowMs, reason) {
+        // Committed work disqualifies the visibility attempt; it is never stolen.
+        switch (this.getEstablishedHandCaptureOwner(handedness)) {
+            case "none": break;
+            default: return;
+        }
         const sourceId = `hand:${handedness}`;
         this.handRay.cancelHand?.(handedness, this.arbiter, this.events, nowMs, reason);
         this.poke.cancelHand?.(handedness, this.events, nowMs, this.arbiter, reason);
@@ -862,7 +877,8 @@ export class XRImmersiveHandRuntimeAuthority {
             controllerPoseReady: sourceLane?.controllerPresent === true,
             ownerKind: sourceLane?.ownerKind ?? null,
         });
-        const active = coexistence.handInteractionActive;
+        const active = coexistence.handInteractionActive
+            && this.handSessionPresentationPhase === XR_HAND_SESSION_PRESENTATION_PHASE.ACTIVE;
         const physicalSourceChanged = handState?.sourcePresent === true && lane.sourceRef !== handState?.sourceRef;
         const ownerEpochChanged = lane.ownerEpoch !== ownerEpoch;
         const becameInactive = lane.active && !active;
@@ -1028,7 +1044,7 @@ export class XRImmersiveHandRuntimeAuthority {
                 && hand?.sourcePresent === true;
             if (manualSprawlEligible) {
                 this.handPresentation.consumeSprawlCommit?.(
-                    this.handSprawlGesture.observe?.(hand, nowMs),
+                    this.handSprawlGesture.observe?.(hand, nowMs, this.getEstablishedHandCaptureOwner(handedness)),
                     nowMs,
                 );
             }
@@ -1102,16 +1118,14 @@ export class XRImmersiveHandRuntimeAuthority {
             const rayCaptured = handDistancePointerEnabled && this.handRay.isCaptured?.(handedness) === true;
             this.input?.sourceRegistry?.noteActivity?.(handedness, "hand", nowMs);
 
-            // PASS69.500: both hand distance-ray lanes are explicitly dormant. The
-            // lifecycle object is preserved for a future re-enable and same-side
-            // controller safety, but the ring/pinch path cannot extend or raycast.
-            const pointerState = handDistancePointerEnabled
-                ? this.pointerLifecycle.update(hand, rayCaptured, nowMs)
+            const generalRayEnabled = handDistancePointerEnabled && this.handDistancePointerPolicy.generalRayEnabled === true;
+            const pointerState = generalRayEnabled && this.handDistancePointerPolicy.indexRingRayEnabled === true
+                ? this.pointerLifecycle.update(hand, this.isHandBusyForBilateralBack(handedness), nowMs)
                 : this.pointerLifecycle.forcePolicyRetract?.(handedness, nowMs);
-            const generalDistanceAimAwake = handDistancePointerEnabled
+            const generalDistanceAimAwake = generalRayEnabled
                 && this.pointerLifecycle.requiresDistanceAim(pointerState);
             const rail = this.gestures.getRailObject?.() ?? null;
-            const railGestureAimRequested = handDistancePointerEnabled && !generalDistanceAimAwake && (
+            const railGestureAimRequested = handDistancePointerEnabled && this.handDistancePointerPolicy.pinchTelekinesisRayEnabled === true && !generalDistanceAimAwake && (
                 rayCaptured
                     ? true
                     : (hand?.pinch === true || hand?.pinchJustStarted === true)
@@ -1121,6 +1135,7 @@ export class XRImmersiveHandRuntimeAuthority {
                 ? this.aboutArcGesture.resolve(hand)
                 : XR_ABOUT_ARC_HAND_GESTURE_PHASE.DORMANT;
             const aboutArcGestureAimRequested = handDistancePointerEnabled && !generalDistanceAimAwake
+                && this.handDistancePointerPolicy.aboutArcDistanceRayEnabled === true
                 && !railGestureAimRequested
                 && aboutArcGestureLaneActive
                 && (aboutArcGesturePhase === XR_ABOUT_ARC_HAND_GESTURE_PHASE.OPEN_PALM
@@ -1158,6 +1173,14 @@ export class XRImmersiveHandRuntimeAuthority {
                 continue;
             }
 
+            const ownedRayPhase = this.handRay.getRecord?.(handedness)?.phase;
+            switch (ownedRayPhase) {
+                case "pending":
+                case "selected":
+                    this.handRay.update(hand, indexAim, pointerState, confirmState, roots, this.registry, this.arbiter, this.events, dt, nowMs, false, rayParticipation, aboutArcGesturePhase);
+                    continue;
+                default: break;
+            }
             this.handGrab.update(hand, roots, this.registry, this.arbiter, this.events, nowMs);
             const handGrabPhase = this.handGrab.getRecord?.(handedness)?.phase ?? "idle";
             if (handGrabPhase === "grabbed") {
@@ -1191,6 +1214,7 @@ export class XRImmersiveHandRuntimeAuthority {
             if (handDistancePointerEnabled)
                 this.handRay.update(hand, indexAim, pointerState, confirmState, roots, this.registry, this.arbiter, this.events, dt, nowMs, cardOwns || bilateralSuppressesRay || limbGestureSuppressesRay, rayParticipation, aboutArcGesturePhase);
         }
+        this.publishPointerSettingsState();
         // PASS69.499: bilateral Back is now resolved from authoritative per-side
         // limb motion so hand+hand, hand+controller, controller+hand, and
         // controller+controller all share one semantic Back recognizer. The older
@@ -1212,6 +1236,76 @@ export class XRImmersiveHandRuntimeAuthority {
         const cardPhase = this.immersiveCards.getRecord?.(handedness)?.phase ?? "idle";
         return cardPhase !== "idle";
     }
+
+    // #region Committed interaction ownership
+    getEstablishedHandCaptureOwner(handedness) {
+        const ray = this.handRay.getRecord?.(handedness);
+        const poke = this.poke.getRecord?.(handedness);
+        const card = this.immersiveCards.getRecord?.(handedness);
+        switch (true) {
+            case ray?.captured === true: return "distance-capture";
+            case ray?.phase === "selected": return "distance-selection";
+            case this.handGrab.getRecord?.(handedness)?.phase === "grabbed": return "physical-grab";
+            case poke?.phase === "pressed":
+            case poke?.surfaceScrollCaptured === true: return "physical-press-or-scroll";
+            case card?.activated === true:
+            case card?.swipeCommitted === true: return "card-committed";
+            default: return "none";
+        }
+    }
+
+    applyPointerSettingsIntent(intent) {
+        switch (true) {
+            case !this.running:
+            case intent?.panelKind !== "settings":
+            case intent?.controlType !== "toggle": return;
+            default: break;
+        }
+        const nowMs = performance.now();
+        const side = ({ "left-hand-pointer": "left", "right-hand-pointer": "right" })[intent.controlId];
+        switch (side) {
+            case "left":
+            case "right":
+                switch (true) {
+                    case this.input?.sourceRegistry?.getLane?.(side)?.ownerKind !== "hand":
+                    case this.isManualPresentationGestureLaneOwned(side):
+                    case this.getEstablishedHandCaptureOwner(side) !== "none": break;
+                    default:
+                        this.pointerLifecycle.requestVisibility(side, intent.toggleValue ? "extended" : "retracted", nowMs);
+                }
+                break;
+            default: {
+                const key = ({ "hand-telekinesis": "pinchTelekinesisRayEnabled", "hand-about-ray": "aboutArcDistanceRayEnabled" })[intent.controlId];
+                switch (key == null) {
+                    case true: return;
+                    default:
+                        this.handDistancePointerPolicy = Object.freeze({ ...this.handDistancePointerPolicy, [key]: intent.toggleValue === true });
+                        this.handRay.cancelPolicyLane?.(key, this.arbiter, this.events, nowMs);
+                        this.pointerLifecycle.prepareSourceReentry("left");
+                        this.pointerLifecycle.prepareSourceReentry("right");
+                }
+            }
+        }
+        this.publishPointerSettingsState(true);
+    }
+
+    publishPointerSettingsState(force = false) {
+        const detail = {
+            "left-hand-pointer": ["extended", "extending"].includes(this.pointerLifecycle.getState("left")?.phase),
+            "right-hand-pointer": ["extended", "extending"].includes(this.pointerLifecycle.getState("right")?.phase),
+            "hand-telekinesis": this.handDistancePointerPolicy.pinchTelekinesisRayEnabled,
+            "hand-about-ray": this.handDistancePointerPolicy.aboutArcDistanceRayEnabled,
+        };
+        const signature = Object.values(detail).join(":");
+        switch (force || signature !== this.pointerPublishedState) {
+            case true:
+                this.pointerPublishedState = signature;
+                globalThis.dispatchEvent?.(new CustomEvent("jamos:xr-hand-pointer-state", { detail }));
+                break;
+            default: break;
+        }
+    }
+    // #endregion
 
     isLimbBusyForNavigation(handedness, modality) {
         if (modality === "hand")
@@ -1623,7 +1717,7 @@ export class XRImmersiveHandRuntimeAuthority {
             },
         };
         target.handRayTelekinesis = {
-            ownsPinch: () => this.gestures.ownsRailCardPinch(),
+            ownsPinch: () => this.handDistancePointerPolicy.pinchTelekinesisRayEnabled === true && this.gestures.ownsRailCardPinch(),
             isEnabled: (handState) => this.gestures.isTelekinesisEligible(handState, rail, cardIndex),
             isCaptureValid: (handState) => this.gestures.isTelekinesisCaptureValid(handState, rail, cardIndex),
             getSpaceRoot: () => this.gestures.getFrontStageRootObject(),
@@ -1719,6 +1813,8 @@ export class XRImmersiveHandRuntimeAuthority {
     }
 
     dispose(reason = "dispose") {
+        globalThis.removeEventListener?.("jamos:xr-authored-settings-control-intent", this.pointerSettingsListener);
+        globalThis.removeEventListener?.("jamos:xr-hand-pointer-state-request", this.pointerStateRequestListener);
         void reason;
         this.removeAppliedFeedback();
         this.poke.cancelAll?.(this.events, performance.now(), this.arbiter);

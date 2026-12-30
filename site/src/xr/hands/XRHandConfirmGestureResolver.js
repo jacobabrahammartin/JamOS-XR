@@ -10,7 +10,7 @@ const RELEASE_SURFACE_GAP_METERS = 0.015;
 function createRecord(handedness) {
     return {
         handedness,
-        phase: XR_HAND_CONFIRM_PHASE.READY,
+        phase: XR_HAND_CONFIRM_PHASE.LATCHED,
         surfaceGapMeters: Number.POSITIVE_INFINITY,
         justConfirmed: false,
         confirmationCount: 0,
@@ -68,7 +68,7 @@ export class XRHandConfirmGestureResolver {
         const thumb = handState?.joints?.get?.("thumb-tip");
         const middle = handState?.joints?.get?.("middle-finger-tip");
         if (!handState?.hasPriority || !pointerEligible || !aimEligible || !thumb?.valid || !middle?.valid) {
-            record.phase = XR_HAND_CONFIRM_PHASE.READY;
+            record.phase = XR_HAND_CONFIRM_PHASE.LATCHED;
             record.surfaceGapMeters = Number.POSITIVE_INFINITY;
             return record;
         }
@@ -79,8 +79,7 @@ export class XRHandConfirmGestureResolver {
         // Existing index-thumb pinch owns its established grammar. A middle-finger
         // confirm never fires while the primary pinch lane is engaged.
         if (handState.pinch) {
-            if (record.surfaceGapMeters >= RELEASE_SURFACE_GAP_METERS)
-                record.phase = XR_HAND_CONFIRM_PHASE.READY;
+            record.phase = XR_HAND_CONFIRM_PHASE.LATCHED;
             return record;
         }
 
@@ -103,7 +102,7 @@ export class XRHandConfirmGestureResolver {
 
     reset() {
         for (const record of this.records) {
-            record.phase = XR_HAND_CONFIRM_PHASE.READY;
+            record.phase = XR_HAND_CONFIRM_PHASE.LATCHED;
             record.surfaceGapMeters = Number.POSITIVE_INFINITY;
             record.justConfirmed = false;
             record.confirmationCount = 0;
