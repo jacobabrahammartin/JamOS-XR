@@ -34690,6 +34690,13 @@ class MusicManager {
             return;
         const originalSpeak = window.speechSynthesis.speak.bind(window.speechSynthesis);
         window.speechSynthesis.speak = (utterance) => {
+            // XR owns its own session-scoped speech transport.  Do not let the
+            // browser-only music manager mutate its ducking state when XR TTS
+            // is routed through the same user-agent SpeechSynthesis service.
+            if (utterance?.__jamosSpeechAuthority === 'xr-native-voice-output') {
+                originalSpeak(utterance);
+                return;
+            }
             this.isDucked = true;
             this.applyVolume();
             const onEnd = () => {

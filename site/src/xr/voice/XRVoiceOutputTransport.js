@@ -4,6 +4,7 @@
 // cancellation semantics for immersive-session boundaries.
 
 const NOOP = () => undefined;
+const XR_UTTERANCE_AUTHORITY = 'xr-native-voice-output';
 
 function resolveScope(scope) {
     return scope ?? (typeof globalThis !== 'undefined' ? globalThis : null);
@@ -53,6 +54,21 @@ export class XRVoiceOutputTransport {
             this.setState('idle');
             return Promise.resolve(false);
         }
+
+        // This marker is deliberately placed on the utterance rather than on
+        // the global SpeechSynthesis object.  Quest Browser exposes one speech
+        // engine for the page, so the marker lets unrelated web audio hooks
+        // distinguish an immersive XR utterance without sharing their owner,
+        // lifecycle, or transport state with this coordinator.
+        try {
+            Object.defineProperty(utterance, '__jamosSpeechAuthority', {
+                configurable: true,
+                enumerable: false,
+                value: XR_UTTERANCE_AUTHORITY,
+                writable: false,
+            });
+        }
+        catch { }
 
         utterance.lang = String(request.lang ?? this.scope?.navigator?.language ?? 'en-US');
         utterance.rate = Number.isFinite(Number(request.rate)) ? Number(request.rate) : 1.02;
