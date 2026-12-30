@@ -1716,27 +1716,14 @@ export class XRControllerHandGraspSolver {
             ? Math.min(0.1, Math.max(1 / 240, relationshipDt))
             : 1 / 72;
 
-        if (state.heldPresentation?.active === true) {
-            if (this.applyControllerRootedTrackedPose(entry, state, handState, controller)) {
-                state.fallbackBridgeActive = false;
-                state.initialized = true;
-                state.lastPoseSource = "live-controller-rooted";
-                state.lastReason = state.phase === XR_CONTROLLER_GRASP_PHASE.RELEASING
-                    ? "live-controller-rooted-releasing"
-                    : "live-controller-rooted-held";
-                return true;
-            }
-            this.dispatchRootedPresentationEvent(
-                state,
-                XR_CONTROLLER_ROOTED_PRESENTATION_EVENT.CURRENT_POSE_LOST,
-                "held-palm-frame-degraded-return-raw",
-            );
-        }
-
         // The complete visual cohort has already been certified for this sampler
         // epoch. Raw optical articulation therefore commits all 25 bones as one
         // bounded synchronous transaction; no incomplete frame can partially
-        // mutate the rendered skeleton.
+        // mutate the rendered skeleton.  Controller relationship analysis remains
+        // available for ownership, diagnostics, and contact policy, but it must
+        // never replace a complete current XRHand pose.  Re-rooting a live hand
+        // to a controller grip is what caused the hand to collapse toward the
+        // controller/world anchor when Quest briefly reported a stale grip pose.
         if (state.lastPoseSource === "live-controller-rooted")
             state.bridgeActive = false;
         else if (state.lastPoseSource !== "live" && state.lastPoseSource !== "none")

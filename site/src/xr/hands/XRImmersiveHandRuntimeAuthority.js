@@ -1043,9 +1043,14 @@ export class XRImmersiveHandRuntimeAuthority {
             if (sourceLane?.ownerKind === "controller" && hand?.sourcePresent === true)
                 this.pointerLifecycle.updateControllerBlocked?.(hand, nowMs);
 
+            // Fist-to-sprawl is a presentation command lane, not a semantic
+            // interaction lane.  It must continue to receive current optical
+            // samples while a controller owns the same-side pointer/grab lane;
+            // the reservation below suspends new interaction starts without
+            // stealing an already committed capture.
             const manualSprawlEligible = this.handSessionPresentationPhase === XR_HAND_SESSION_PRESENTATION_PHASE.ACTIVE
-                && sourceLane?.ownerKind === "hand"
-                && hand?.sourcePresent === true;
+                && hand?.sourcePresent === true
+                && Number(hand?.validJoints ?? 0) > 0;
             if (manualSprawlEligible) {
                 this.handPresentation.consumeSprawlCommit?.(
                     this.handSprawlGesture.observe?.(hand, nowMs, this.getEstablishedHandCaptureOwner(handedness)),

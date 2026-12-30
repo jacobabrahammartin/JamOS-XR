@@ -2293,7 +2293,7 @@ export class XRSettingsAccessibilityAuthoredPresenter {
                 name: `${row.name}__MeshLabelLine`,
             }).then((line) => {
                 switch (this.panels[kind] === record
-                    && record.dynamicSettingsLabelRevision === labelRevision
+                    && (record.dynamicSettingsLabelRevision ?? 0) === labelRevision
                     && !this.disposed) {
                     case false: return;
                     default: break;

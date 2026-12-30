@@ -314,14 +314,50 @@ export class XRHolographicHandRenderer {
         if (this.disposed || !this.started)
             return;
         const timeSeconds = (Number(nowMs) || 0) / 1000;
+        const currentSides = new Set();
         for (let i = 0; i < handStates.length; i++) {
             const state = handStates[i];
             const entry = this.entries.get(state?.handedness);
             if (!entry)
                 continue;
+            currentSides.add(entry.side);
             const controller = this.findControllerState(controllerStates, state?.handedness);
             this.updateEntry(entry, state, controller, timeSeconds, nowMs);
         }
+
+        // A sampler state is the only authority allowed to keep a holographic
+        // hand visible.  When a source disappears, the sampler still returns its
+        // canonical left/right records, but a renderer caller may provide a
+        // filtered cohort.  Explicitly withhold every absent side so a previous
+        // complete pose can never remain as a detached static hand.
+        for (const entry of this.entries.values()) {
+            if (currentSides.has(entry.side))
+                continue;
+            this.withholdMissingHand(entry, nowMs);
+        }
+    }
+
+    withholdMissingHand(entry, nowMs = performance.now()) {
+        if (!entry)
+            return;
+        entry.root.visible = false;
+        entry.lastPoseEpoch = Number(entry.presentationSample?.poseEpoch ?? -1);
+        entry.lastPoseSource = "withheld-missing-current-hand";
+        entry.visualRigState = XR_HAND_VISUAL_RIG_STATE.LOST;
+        entry.visualRigSourceEpoch = 0;
+        entry.visualPoseEpoch = 0;
+        entry.committedVisualRigSourceEpoch = -1;
+        entry.committedVisualPoseEpoch = -1;
+        entry.visualAuthorization.state = XR_HAND_VISUAL_RIG_STATE.LOST;
+        entry.visualAuthorization.sourceEpoch = 0;
+        entry.visualAuthorization.poseEpoch = 0;
+        entry.visualAuthorization.disposition = XR_HAND_VISUAL_RIG_DISPOSITION.WITHHOLD;
+        entry.voxelPresenter?.update?.(
+            entry.presentationSample,
+            false,
+            entry.visualAuthorization,
+        );
+        void nowMs;
     }
 
     updateEntry(entry, state, controller, timeSeconds, nowMs) {
