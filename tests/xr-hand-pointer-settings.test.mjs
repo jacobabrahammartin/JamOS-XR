@@ -21,15 +21,21 @@ test('new native settings rows reuse shipped GLB geometry and remain in authored
     const rowContentRoot = instance.getObjectByName('RowContentRoot');
     const record = { instance, rowContentRoot }, presenter = Object.create(Presenter.prototype);
     presenter.panels = { settings: record }; presenter.disposed = false;
-    const original = glyphs.createTextLine;
-    const labels = [];
-    glyphs.createTextLine = async (text) => { labels.push(text); const group = new THREE.Group();
-        group.add(new THREE.Mesh(new THREE.BoxGeometry(.6,.1,.01), new THREE.MeshBasicMaterial())); return group; };
-    try { presenter.installHandPointerSettingRows('settings', record); await Promise.resolve(); }
-    finally { glyphs.createTextLine = original; }
+    const original = glyphs.loadGlyph;
+    glyphs.loadGlyph = async (character) => {
+        const group = new THREE.Group();
+        group.add(new THREE.Mesh(new THREE.BoxGeometry(character === 'i' ? .08 : .2, .1, .01), new THREE.MeshBasicMaterial()));
+        return group;
+    };
+    try {
+        presenter.installHandPointerSettingRows('settings', record);
+        await new Promise((resolve) => setTimeout(resolve, 0));
+    }
+    finally { glyphs.loadGlyph = original; }
     assert.equal(rowContentRoot.children.length, 11);
     const centers = rowContentRoot.children.map(row => new THREE.Box3().setFromObject(row).getCenter(new THREE.Vector3()).y);
     assert.ok(centers.slice(1).every((center, i) => center < centers[i]));
+    const labels = rowContentRoot.children.slice(7).map((row) => row.getObjectByName(`${row.name}__MeshLabelLine`)?.userData.jamosXRText);
     assert.deepEqual(labels, ['Left hand pointer', 'Right hand pointer', 'Pinch rail gestures', 'About distance gestures']);
     assert.equal(rowContentRoot.children[7].children.some(node => node.name.endsWith('__MeshLabel')), true);
     assert.equal(rowContentRoot.children[7].getObjectByName('XR_settings_panel__Row01_Tutorial_Mode__LabelText'), undefined);

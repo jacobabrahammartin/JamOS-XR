@@ -6,7 +6,7 @@ import { getSharedXRInvisibleInteractionMaterial } from '../assets/JamOSXRBakedU
 import { enforceXRFrontStageDepthTestInvariant, getXRFrontStageDepthTestInvariantReport, markXRFrontStagePanelAuthority, } from '../surfaces/XRFrontStagePanelAuthority.js';
 import { JamOSXRAuthoredRowScrollPanel } from '../row-scroll/JamOSXRAuthoredRowScrollPanel.js';
 import { defaultXRHoverGlowStateMachine } from '../interaction/XRHoverGlowStateMachine.js';
-import { sharedXRMeshTypefaceGlyphCache } from '../text/XRMeshTypefaceGlyphCache.js';
+import { sharedXRDynamicSettingsLabelAuthority } from '../text/XRDynamicSettingsLabelAuthority.js';
 const PANEL_CONFIG = {
     settings: {
         assetId: 'xr-settings-scroll-ready-panel',
@@ -103,6 +103,22 @@ const PANEL_CLOSE_ANIMATION_SECONDS = 0.34;
 const PANEL_CLOSED_SCALE = 0.001;
 function normalizedName(value) {
     return String(value ?? '').trim().toLowerCase().replace(/[_-]+/g, ' ').replace(/\s+/g, ' ');
+}
+function isAuthoredSettingsLabelNode(node) {
+    const name = normalizedName(node?.name);
+    return name.endsWith(' labeltext') || name.endsWith(' label text');
+}
+function removeClonedAuthoredSettingsLabels(row, protectedRoot) {
+    const protectedNodes = new Set();
+    protectedRoot?.traverse((node) => protectedNodes.add(node));
+    const labels = [];
+    row.traverse((node) => {
+        switch (protectedNodes.has(node) || !isAuthoredSettingsLabelNode(node)) {
+            case true: return;
+            default: labels.push(node);
+        }
+    });
+    labels.forEach((node) => node.parent?.remove(node));
 }
 function findExactNamedNode(root, expectedName) {
     const expected = normalizedName(expectedName);
@@ -678,6 +694,7 @@ export class XRSettingsAccessibilityAuthoredPresenter {
             scaleAccessoryLoadFailed: false,
             pendingScaleRequest: null,
             coreScaleTransition: null,
+            dynamicSettingsLabelRevision: 0,
         };
         headerTitleRoot.userData.jamosXRHoverGlowRole = 'text';
         headerTitleRoot.userData.jamosXRHoverGlowOwnership = 'associated-panel-hover-title-only';
@@ -2250,8 +2267,9 @@ export class XRSettingsAccessibilityAuthoredPresenter {
             const toggle = findExactNamedNode(row, PANEL_CONFIG.settings.controls[0].nodeName);
             toggle.name = control.nodeName;
             const panel = row.children.find((child) => String(child.name).endsWith('__RowPanel'));
-            // Preserve only the authored panel and toggle; labels come from the
-            // project's cached GLB glyphs, with no canvas or DOM overlay.
+            // Preserve only the authored panel and toggle. The source row may
+            // contain a nested authored label, so remove that label explicitly
+            // from the clone without touching the original authored row.
             row.children.slice().forEach((child) => {
                 const containsToggle = child === toggle || child.getObjectById(toggle.id) != null;
                 switch (child === panel || containsToggle) {
@@ -2259,6 +2277,7 @@ export class XRSettingsAccessibilityAuthoredPresenter {
                     default: row.remove(child);
                 }
             });
+            removeClonedAuthoredSettingsLabels(row, toggle);
             const bounds = getBoundsRelativeTo(panel ?? toggle, row);
             switch (bounds == null) {
                 case true: return;
@@ -2266,8 +2285,16 @@ export class XRSettingsAccessibilityAuthoredPresenter {
             }
             const size = bounds.getSize(new THREE.Vector3());
             const center = bounds.getCenter(new THREE.Vector3());
-            void sharedXRMeshTypefaceGlyphCache.createTextLine(control.handLabel, { height: size.y * 0.28 }).then((line) => {
-                switch (this.panels[kind] === record && !this.disposed) {
+            const labelRevision = record.dynamicSettingsLabelRevision ?? 0;
+            void sharedXRDynamicSettingsLabelAuthority.createTextLine(control.handLabel, {
+                height: size.y * 0.28,
+                maxWidth: size.x * 0.60,
+                tracking: size.y * 0.018,
+                name: `${row.name}__MeshLabelLine`,
+            }).then((line) => {
+                switch (this.panels[kind] === record
+                    && record.dynamicSettingsLabelRevision === labelRevision
+                    && !this.disposed) {
                     case false: return;
                     default: break;
                 }
@@ -2275,11 +2302,6 @@ export class XRSettingsAccessibilityAuthoredPresenter {
                 anchor.name = `${row.name}__MeshLabel`;
                 row.add(anchor);
                 anchor.add(line);
-                const labelBounds = getBoundsRelativeTo(line, anchor);
-                const labelWidth = labelBounds?.getSize(new THREE.Vector3()).x ?? 0;
-                line.position.sub(labelBounds?.getCenter(new THREE.Vector3()) ?? new THREE.Vector3());
-                const widthScale = Math.min(1, size.x * 0.60 / Math.max(0.0001, labelWidth));
-                anchor.scale.setScalar(widthScale);
                 anchor.position.set(bounds.min.x + size.x * 0.35, center.y, bounds.max.z + size.y * 0.02);
             }).catch((error) => { row.userData.jamosXRHandLabelError = String(error?.message ?? error); });
         });
@@ -3420,6 +3442,7 @@ export class XRSettingsAccessibilityAuthoredPresenter {
         const record = this.panels[kind];
         if (!record)
             return;
+        record.dynamicSettingsLabelRevision = (record.dynamicSettingsLabelRevision ?? 0) + 1;
         this.clearPanelHeaderHover(record);
         this.detachPanelTargets(record);
         record.scrollPanel?.dispose();
