@@ -1,8 +1,9 @@
 import * as THREE from "three";
 
 // PASS69.473 — JamOS XR holographic hand skin material.
-// PASS69.501 slows only presentation timing so the voxel assembly band is readable;
-// the normal hand shader language itself remains unchanged.
+// Presentation timing is intentionally short and gesture-like. The command
+// sequence is deliberate, so the visual response can be immediate without
+// creating an always-on animation that competes with hand interaction.
 // Presentation only: no tracking, gesture, collision or input authority lives here.
 
 export const XR_HOLOGRAPHIC_HAND_VISUALS = Object.freeze({
@@ -12,8 +13,8 @@ export const XR_HOLOGRAPHIC_HAND_VISUALS = Object.freeze({
     scanStrength: 0.075,
     circuitStrength: 0.10,
     noiseStrength: 0.045,
-    materializeSeconds: 0.46,
-    dematerializeSeconds: 0.34,
+    materializeSeconds: 0.24,
+    dematerializeSeconds: 0.18,
 });
 
 const VERTEX_SHADER = /* glsl */`

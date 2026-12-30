@@ -1,6 +1,7 @@
 import { XR_HOLOGRAPHIC_HAND_VISUALS } from "./XRHolographicHandMaterial.js";
 
 const clamp01 = (value) => Math.max(0, Math.min(1, Number(value) || 0));
+const easeOutCubic = (progress) => 1 - ((1 - clamp01(progress)) ** 3);
 
 // PASS69.487 — dematerialization is intentionally independent from the
 // materialization implementation. It is also an absolute-time sample and owns
@@ -21,6 +22,6 @@ export class XRHandDematerializationEffect {
         // fraction, matching transitionEndsAtMs and preserving visual continuity.
         const remainingDuration = Math.max(1, this.durationMs * start);
         const progress = clamp01(elapsed / remainingDuration);
-        return start * (1 - progress);
+        return start * (1 - easeOutCubic(progress));
     }
 }

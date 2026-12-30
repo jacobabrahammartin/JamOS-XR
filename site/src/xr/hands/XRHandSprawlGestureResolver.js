@@ -63,6 +63,10 @@ const PROFILE = Object.freeze({
     // to index-tip command authority with the explicit index-proximal-side contact.
     maxThumbIndexSealRatio: 0.40,
     sealedFistHoldMs: 45,
+    // A fist is an authorization token, not a persistent mode. If the hand
+    // stays closed beyond this window, the candidate expires so a later open
+    // hand cannot accidentally become a presentation command.
+    maxAuthorizedFistHoldMs: 520,
 
     // Intra-hand contact uses the same contact/release-envelope principle as
     // XRPhysicalPokeSystem, but it never enters the UI target registry.
@@ -76,11 +80,11 @@ const PROFILE = Object.freeze({
     indexSideMinRadiusMeters: 0.0055,
     indexSideOffsetRadiusScale: 0.70,
 
-    minSprawlCommitMs: 32,
-    maxSprawlCommitMs: 220,
+    minSprawlCommitMs: 24,
+    maxSprawlCommitMs: 160,
     minOpenScoreForCommit: 0.72,
     minOpennessDelta: 0.34,
-    minExpansionVelocityPerSecond: 1.35,
+    minExpansionVelocityPerSecond: 2.40,
     maxContinuousSampleGapMs: 80,
     releaseOpenScore: 0.78,
     rearmOpenScoreMax: 0.58,
@@ -555,6 +559,12 @@ export class XRHandSprawlGestureResolver {
                 return null;
             }
             case XR_HAND_SPRAWL_GESTURE_PHASE.FIST_SEALED: {
+                if (now - record.sealEnteredAtMs > PROFILE.maxAuthorizedFistHoldMs) {
+                    record.phase = XR_HAND_SPRAWL_GESTURE_PHASE.NEUTRAL;
+                    this.resetContactQualification(record, now);
+                    record.lastObservation = "fist-authorization-expired";
+                    return null;
+                }
                 if (!metrics.sealedFist) {
                     // The opening motion is the sprawl arm. No contact chord,
                     // pinch, thumb/index touch, or other helper gesture is

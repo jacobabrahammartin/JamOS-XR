@@ -1,6 +1,7 @@
 import { XR_HOLOGRAPHIC_HAND_VISUALS } from "./XRHolographicHandMaterial.js";
 
 const clamp01 = (value) => Math.max(0, Math.min(1, Number(value) || 0));
+const easeOutCubic = (progress) => 1 - ((1 - clamp01(progress)) ** 3);
 
 // PASS69.487 — materialization is a pure absolute-time sample. This object owns
 // no animation loop, frame delta, timer, renderer state, or dematerialization path.
@@ -22,6 +23,6 @@ export class XRHandMaterializationEffect {
         // frame jump from partial materialization directly to 1.
         const remainingDuration = Math.max(1, this.durationMs * (1 - start));
         const progress = clamp01(elapsed / remainingDuration);
-        return start + (1 - start) * progress;
+        return start + (1 - start) * easeOutCubic(progress);
     }
 }
