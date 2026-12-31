@@ -313,6 +313,7 @@ export class JamOSXRAdapter {
         // XRSessionManager reports a real immersive session.
         this.immersiveHandRuntime = null;
         this.immersiveHandRuntimeLoadRevision = 0;
+        this.wristModeTransitionPromise = null;
         this.pendingHandPresentationEntry = Object.freeze({ policy: 'scene-entry', expiresAtMs: 0 });
         try {
             const handoffListener = (event) => {
@@ -1402,6 +1403,13 @@ export class JamOSXRAdapter {
                         isBackAvailable: () => this.opts.isImmersiveRailGestureBackAvailable?.() === true,
                         performBack: (reason) => this.opts.performImmersiveRailGestureBack?.(reason),
                     },
+                    wristControlContext: {
+                        getCurrentMode: () => {
+                            const mode = String(this.opts.modeGate?.getMode?.() ?? '');
+                            return mode === 'xr-ar' ? 'ar' : mode === 'xr-vr' ? 'vr' : null;
+                        },
+                        onModeSelected: (detail) => this.handleWristModeSelection(detail),
+                    },
                     entryMaterializationPolicy,
                 });
                 runtime.start(session);
@@ -1411,6 +1419,32 @@ export class JamOSXRAdapter {
             .catch((error) => {
                 try { console.error("[JamOS XR] immersive hand runtime failed to load", error); } catch { }
             });
+    }
+    handleWristModeSelection(detail = {}) {
+        const requestedMode = detail?.requestedMode === 'ar' || detail?.requestedMode === 'vr'
+            ? detail.requestedMode
+            : null;
+        const currentMode = this.opts.modeGate?.getMode?.() === 'xr-ar'
+            ? 'ar'
+            : this.opts.modeGate?.getMode?.() === 'xr-vr'
+                ? 'vr'
+                : null;
+        if (!requestedMode || !this.sessionManager?.isActive?.() || requestedMode === currentMode)
+            return Promise.resolve(false);
+        if (this.wristModeTransitionPromise)
+            return this.wristModeTransitionPromise;
+
+        this.wristModeTransitionPromise = (async () => {
+            await this.exit();
+            await this.enter(requestedMode);
+            return true;
+        })().catch((error) => {
+            this.reportPanelIncident?.('XR wrist AR/VR mode switch failed', error);
+            return false;
+        }).finally(() => {
+            this.wristModeTransitionPromise = null;
+        });
+        return this.wristModeTransitionPromise;
     }
     stopImmersiveHandRuntime(reason = "immersive-runtime-stop") {
         ++this.immersiveHandRuntimeLoadRevision;
